@@ -130,13 +130,16 @@
 }
 
 /* 길과 선물이 같은 칸에 겹친다 */
+/* 칸 폭은 화면에 묶는다 — auto 칸이면 편지 줄(nowrap)의 길이만큼 칸이 늘어나 모바일에서 편지가 오른쪽으로 잘려 나간다 */
 .capsule-arrival__zone {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 16px;
 }
 
 .capsule-arrival__zone > * {
   grid-area: 1 / 1;
+  min-width: 0;
 }
 
 /* ── 배달 길 ──────────────────────────────────────────────────── */
