@@ -165,6 +165,18 @@
 .bw-kv-v { flex: 1; font-size: 14px; color: var(--bw-sub); min-width: 0; line-height: 1.55; }
 .bw-kv-v b { color: var(--bw-ink); }
 .bw-body { font-size: 15px; line-height: 1.7; color: var(--bw-sub); white-space: pre-line; margin: 0 0 16px; overflow-wrap: anywhere; }
+/* 교우 소식 — "출산 / 결혼 / 장례" 머리말 묶음(familyNews.ts). 머리말 = 톤 칩, 이름 줄 진하게, 소속은 작은 둘째 줄 */
+.bw-fam { display: flex; flex-direction: column; gap: 22px; margin: 4px 0 18px; }
+.bw-fam-g { --fam-c: var(--bw-ink); --fam-bg: var(--bw-chip); }
+.bw-fam-g.is-joy { --fam-c: var(--brand); --fam-bg: var(--brand-soft-strong); }
+.bw-fam-g.is-sorrow { --fam-c: var(--bw-sub); --fam-bg: var(--bw-chip); }
+.bw-fam-label { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin: 0 0 10px; border-radius: 8px; background: var(--fam-bg); color: var(--fam-c); font-size: 13.5px; font-weight: 800; letter-spacing: 0.02em; }
+.bw-fam-list { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--fam-bg); display: flex; flex-direction: column; gap: 12px; }
+.bw-fam-e { display: flex; flex-direction: column; gap: 2px; }
+.bw-fam-t { font-size: 16px; font-weight: 600; line-height: 1.5; color: var(--bw-ink); word-break: keep-all; overflow-wrap: anywhere; }
+.bw-fam-m { font-size: 13px; line-height: 1.45; color: var(--bw-mute); word-break: keep-all; }
+.bw-fam-d { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--bw-chip); font-size: 14px; line-height: 1.5; color: var(--bw-sub); word-break: keep-all; }
+.bw-fam-d .bw-ico { width: 16px; height: 16px; margin-top: 3px; color: var(--fam-c); }
 .bw-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 10px; }
 .bw-sheet-head .bw-h2 { font-size: 20px; }
 /* 교회 소식 시트 (2026-11 개편) — 다가오는 소식 / 안내 / 지난 소식, 날짜는 왼쪽 칸. 모바일 한 줄, lg+ 2열 카드 */

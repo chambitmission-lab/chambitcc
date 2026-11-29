@@ -21,6 +21,7 @@ import {
   whenLabel,
   WEEKDAY_KO,
 } from './bulletinWeek'
+import { parseFamilyNews } from './familyNews'
 import { buildWeekTimeline, countdown, icsFor, type TimelineNext } from './weekTimeline'
 import { WIcon } from './WeeklyIcons'
 import {
@@ -121,6 +122,35 @@ const copy = async (text: string, label: string, t: T) => {
   showToast(ok ? t('bwCopied').replace('{label}', label) : t('bwCopyFailed'), ok ? 'success' : 'error')
 }
 
+/** 본문 — "출산 / … · 장례 / …" 꼴(교우 소식)이면 묶음 카드로, 아니면 문단 그대로 */
+const BodyText = ({ text }: { text: string }) => {
+  const groups = useMemo(() => parseFamilyNews(text), [text])
+  if (!groups) return <p className="bw-body">{text}</p>
+  return (
+    <div className="bw-fam">
+      {groups.map((g, gi) => (
+        <section key={gi} className={`bw-fam-g is-${g.tone}`}>
+          <h3 className="bw-fam-label">{g.label}</h3>
+          <ul className="bw-fam-list">
+            {g.entries.map((e, ei) => (
+              <li key={ei} className="bw-fam-e">
+                <span className="bw-fam-t">{e.text}</span>
+                {e.meta && <span className="bw-fam-m">{e.meta}</span>}
+              </li>
+            ))}
+          </ul>
+          {g.details.map((d, di) => (
+            <p key={di} className="bw-fam-d">
+              <WIcon name="clock" />
+              <span>{d}</span>
+            </p>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 /* ── 소식 하나 ─────────────────────────────────────── */
 
 export const EventSheet = ({
@@ -171,7 +201,7 @@ export const EventSheet = ({
           <StatusChip st={st} />
         </div>
       )}
-      {ev.body && <p className="bw-body">{ev.body}</p>}
+      {ev.body && <BodyText text={ev.body} />}
       {ev.phone && (
         <>
           <p className="bw-tl-sec">{t('bwContact')}</p>
