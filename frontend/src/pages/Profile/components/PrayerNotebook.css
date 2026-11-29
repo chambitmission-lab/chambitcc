@@ -92,6 +92,19 @@
 .nb-chip-count { font-family: 'Gaegu', 'Pretendard', cursive; font-size: 16px; line-height: 1; opacity: 0.7; }
 .nb-chip[aria-selected='true'] { background: var(--nb-chip-on-bg); color: var(--nb-chip-on-ink); }
 .nb-chip[aria-selected='true'] .nb-chip-count { opacity: 0.85; }
+/* 모바일 — 가로 스크롤이면 넷째 칩이 책상 모서리에 잘려 보인다 → 4칸 균등 탭(이름 위·숫자 아래)으로 늘 다 보이게 */
+@media (max-width: 639.98px) {
+  .nb-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 6px; overflow: visible; margin: 0; padding: 2px 0; }
+  .nb-chips > .nb-chip {
+    flex-direction: column; justify-content: center; gap: 3px; min-width: 0;
+    padding: 8px 4px 7px; border-radius: 16px; font-size: 12.5px; line-height: 1.2; white-space: nowrap;
+  }
+  .nb-chips > .nb-chip .nb-chip-count { font-size: 17px; }
+}
+@media (max-width: 359.98px) {
+  .nb-chips { gap: 4px; }
+  .nb-chips > .nb-chip { padding-inline: 2px; font-size: 12px; letter-spacing: -0.04em; }
+}
 .nb-chip--sm { padding: 5px 11px; font-size: 12px; border-width: 1.2px; }
 
 /* ── 낱장 그리드 ── */
