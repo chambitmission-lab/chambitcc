@@ -97,6 +97,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['title-unlock', () => import('../pages/dev/TitleUnlockPreview')],
       // 말씀 퍼즐 — 목록 카드(?state=progress|ready|done) · 맞추기 화면 · 조각 쪽지 (표본 데이터)
       ['puzzle', () => import('../pages/dev/PuzzlePreview')],
+      // 말씀 퍼즐 카드 오른쪽 장 목록 개편 시안 — ?v=a|b|c|d|now&state=progress|done
+      ['puzzle-list', () => import('../pages/dev/PuzzleListPreview')],
       // /growth 하루하루의 발자취 — 순간 강조 피드 + 하루 한 문장(표본, 오늘 기준 상대 날짜)
       ['footprints', () => import('../pages/dev/FootprintsPreview')],
       // /growth 인사이트 자리 대안 시안 — ?v=a|b|c|d|mix, &sparse=1
