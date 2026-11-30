@@ -21,6 +21,28 @@
   z-index: 10;
 }
 
+/* 눕힌 폰·펼친 폴드(600~1023px) — 프레임이 화면보다 좁아 흰 제목 띠가 양옆에서 직각으로 끊겨
+   회색 캔버스 위에 상자처럼 떠 보였다. 띠 바탕과 밑줄만 화면 끝까지 늘려 위 전역 헤더(전체 폭 흰색)와 잇는다.
+   넘치는 폭은 #root overflow-x: clip 이 자른다. */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .bible-study-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background: inherit;
+    border-bottom: 1px solid var(--ig-border);
+    z-index: -1;
+  }
+  .bible-study-header--search::before {
+    bottom: 0;
+    border-bottom: none;
+  }
+}
+
 /* 검색 탭 — 아래 검색 화면과 같은 바탕색으로 이어 흰 띠 + 회색 본문 두 겹으로 갈리지 않게 */
 .bible-study-header--search {
   background: var(--ig-secondary-background);
