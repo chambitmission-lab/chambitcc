@@ -410,6 +410,7 @@ const BookSelector = ({ books, isLoading, error, onBookSelect, resumeMap, progre
         progressPending={progressPending}
         currentBookNumber={currentBookNumber}
         onMapSelect={handleMapSelect}
+        language={language}
         t={t}
       />
 

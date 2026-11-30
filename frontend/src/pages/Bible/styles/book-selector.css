@@ -2,6 +2,7 @@
    섹션별로 book-selector/ 아래에 나뉘어 있다. @import 순서 = 원본 순서. */
 
 @import './book-selector/summary.css'; /* 읽기 진행 요약 — 히어로 · 구약/신약 타일 */
+@import './book-selector/picture-scroll.css'; /* 읽기 현황 = 그림 두루마리(말씀 퍼즐 장면) */
 @import './book-selector/map.css'; /* 성경 지도(66권 히트맵) */
 @import './book-selector/skeleton.css'; /* 로딩 스켈레톤 */
 @import './book-selector/grid.css'; /* 책 카드 격자 */

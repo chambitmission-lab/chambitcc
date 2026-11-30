@@ -57,6 +57,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['nav-rail', () => import('../pages/dev/NavRailPreview')],
       // 성경 읽기 현황 히어로 — 진행률 카드 배치
       ['reading-hero', () => import('../pages/dev/ReadingHeroPreview')],
+      // 성경 읽기 현황 카드 개편 시안 — ?v=now/a(책꽂이)/b(오솔길 창)/c(한 줄 띠), 아래 실제 책 목록 행
+      ['reading-summary', () => import('../pages/dev/ReadingSummaryRedesign')],
       // 홈 공지 배너 포스터 썸네일 — 크롭 방식 시안 비교
       ['notice-banner', () => import('../pages/dev/NoticeBannerPreview')],
       // 헤더 워드마크("참빛교회") — 로고 시안 비교

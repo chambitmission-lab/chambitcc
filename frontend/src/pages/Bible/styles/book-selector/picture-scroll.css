@@ -1,0 +1,290 @@
+/* 성경 읽기 현황 — "그림 두루마리"(2026-11-30, ReadingSummaryCard).
+   위: 말씀 퍼즐 장면을 크게(글은 아래 그늘 띠에만), 아래: 10장면 필름(모은 조각만 맑게), 맨 아래 한 줄 수치.
+   바깥 .reading-summary 클래스는 유지 — PC 카드 순서(hub-desktop)·유리 그림자(hub-glass)·모바일 띄우기를 그대로 받는다.
+   시안: /#/dev/reading-summary?v=p1 */
+
+.reading-summary--scroll {
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text-body);
+}
+
+/* ─── 큰 그림 ─── */
+.pscroll-hero {
+  position: relative;
+  height: 15.5rem;
+  background: var(--surface-container) center 42% / cover no-repeat;
+  animation: pscroll-breathe 18s ease-in-out infinite alternate;
+}
+/* 아주 느린 빛 숨쉬기 — 확대·이동 없이 채도·밝기만(어르신 어지러움 배려) */
+@keyframes pscroll-breathe {
+  from {
+    filter: saturate(1) brightness(1);
+  }
+  to {
+    filter: saturate(1.1) brightness(1.04);
+  }
+}
+.pscroll-hero.is-fallback {
+  background-image: url('/images/bible/reading-walk-light.webp');
+  background-position: 74% 100%;
+}
+[data-theme='dark'] .pscroll-hero.is-fallback {
+  background-image: url('/images/bible/reading-walk-dark.webp');
+}
+.pscroll-hero.is-skel {
+  animation: pscroll-skel 1.4s ease-in-out infinite;
+}
+@keyframes pscroll-skel {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.pscroll-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 20, 36, 0.3) 0%,
+    rgba(12, 20, 36, 0) 28%,
+    rgba(12, 20, 36, 0) 42%,
+    rgba(12, 20, 36, 0.7) 100%
+  );
+}
+.pscroll-hero.is-skel .pscroll-hero__shade {
+  display: none;
+}
+
+.pscroll-hero__top {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pscroll-chip,
+.pscroll-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(20, 28, 44, 0.4);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pscroll-map {
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pscroll-map:hover,
+.pscroll-map.is-on {
+  background: rgba(20, 28, 44, 0.62);
+}
+.pscroll-map:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.pscroll-hero__text {
+  position: absolute;
+  left: 1.1rem;
+  right: 6.5rem;
+  bottom: 1rem;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+}
+.pscroll-hero__kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pscroll-hero__mode {
+  font-weight: 800;
+}
+.pscroll-hero__place {
+  opacity: 0.92;
+}
+.pscroll-hero__title {
+  margin: 0;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.pscroll-hero__pct {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.85rem;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.pscroll-hero__pct small {
+  font-size: 0.45em;
+  margin-left: 0.04em;
+}
+.pscroll-hero.is-skel .pscroll-hero__pct {
+  display: none;
+}
+
+/* ─── 10장면 필름 ─── */
+.pscroll-film {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.9rem 1.1rem 0.8rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pscroll-film:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.pscroll-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: var(--surface-container) center / cover no-repeat;
+  overflow: hidden;
+}
+.pscroll-tile.is-skel {
+  animation: pscroll-skel 1.4s ease-in-out infinite;
+}
+.pscroll-tile.is-done {
+  box-shadow: 0 0 0 2px #d9b25f, 0 0 0 3.5px rgba(217, 178, 95, 0.25);
+}
+.pscroll-tile.is-current {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+}
+
+.pscroll-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+/* 못 모은 조각 — 그림이 비치는 흐린 종이(완전히 가리지 않아 "무슨 그림인지" 궁금하게) */
+.pscroll-veil__cell {
+  -webkit-backdrop-filter: grayscale(0.9) blur(3px);
+  backdrop-filter: grayscale(0.9) blur(3px);
+  background: rgba(246, 243, 236, 0.5);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+}
+[data-theme='dark'] .pscroll-veil__cell {
+  background: rgba(22, 28, 40, 0.58);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+/* 모은 조각 — 종이가 걷히며 맑아진다(카드가 뜰 때 한 번) */
+.pscroll-veil__cell.is-open {
+  opacity: 0;
+  animation: pscroll-open 0.8s var(--d, 0ms) ease-out backwards;
+}
+@keyframes pscroll-open {
+  from {
+    opacity: 1;
+  }
+}
+
+/* ─── 맨 아래 한 줄 ─── */
+.pscroll-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1.1rem 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 14%, transparent);
+  font-size: 0.9375rem;
+  color: var(--text-body);
+}
+.pscroll-foot b {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+.pscroll-cycle {
+  margin: 0;
+  padding: 0 1.1rem 0.9rem;
+}
+.pscroll-map-panel {
+  padding: 0 0.875rem 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pscroll-hero,
+  .pscroll-hero.is-skel,
+  .pscroll-tile.is-skel,
+  .pscroll-veil__cell.is-open {
+    animation: none;
+  }
+}
+
+/* 좁은 화면 — 그림은 낮게, 필름은 5×2 */
+@media (max-width: 479.98px) {
+  .pscroll-hero {
+    height: 12.5rem;
+  }
+  .pscroll-hero__title {
+    font-size: 1.4rem;
+  }
+  .pscroll-hero__pct {
+    font-size: 2.25rem;
+  }
+  .pscroll-hero__text {
+    right: 5.25rem;
+  }
+  .pscroll-film {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.85rem 0.9rem 0.75rem;
+  }
+  .pscroll-foot {
+    padding: 0.7rem 0.9rem 0.8rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* PC 글씨 크기 배율(--text-mul) — desktop.css 와 같은 규칙 */
+@media (min-width: 1024px) {
+  .pscroll-chip,
+  .pscroll-map {
+    font-size: calc(0.875rem * var(--text-mul, 1));
+  }
+  .pscroll-hero__kicker {
+    font-size: calc(0.9375rem * var(--text-mul, 1));
+  }
+  .pscroll-hero__title {
+    font-size: calc(1.75rem * var(--text-mul, 1));
+  }
+  .pscroll-foot {
+    font-size: calc(0.9375rem * var(--text-mul, 1));
+  }
+}

@@ -59,6 +59,16 @@ export const BOOK_SELECTOR_TEXTS = {
     cycleConfirmOk: '시작하기',
     cycleStartFailed: '새 회차를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.',
     cycleStartConflict: '아직 이 회차를 완독하지 않았거나, 다른 기기에서 이미 새 회차를 시작했어요. 진행률을 다시 맞췄어요.',
+    // 그림 두루마리(말씀 퍼즐 그림) — 2026-11-30
+    sceneReading: (book: string, cycle: number) => (cycle > 1 ? `${cycle}독째 · ${book} 읽는 중` : `${book} 읽는 중`),
+    scenePassed: '지나온 장면',
+    sceneAhead: '다가오는 장면',
+    sceneCollecting: '모으고 있는 그림',
+    sceneAllDone: '모든 그림을 모았어요',
+    scenePlace: (book: string, ch: number, label: string) => `${book} ${ch}장 · ${label}`,
+    scenePieces: (got: number, total: number) => `${got}/${total}조각`,
+    sceneSummary: (ready: number, total: number) => `다 모은 그림 ${ready}/${total}`,
+    sceneFilmLabel: '말씀 퍼즐 보러 가기',
   },
   en: {
     selectBook: 'Select Book',
@@ -116,6 +126,15 @@ export const BOOK_SELECTOR_TEXTS = {
     cycleConfirmOk: 'Start',
     cycleStartFailed: "Couldn't start a new read-through. Please try again shortly.",
     cycleStartConflict: "This read-through isn't finished yet, or another device already started the next one. Your progress has been refreshed.",
+    sceneReading: (book: string, cycle: number) => (cycle > 1 ? `Read-through #${cycle} · Reading ${book}` : `Reading ${book}`),
+    scenePassed: 'Scene you passed',
+    sceneAhead: 'Coming up',
+    sceneCollecting: 'Picture in progress',
+    sceneAllDone: 'Every picture collected',
+    scenePlace: (book: string, ch: number, label: string) => `${book} ${ch} · ${label}`,
+    scenePieces: (got: number, total: number) => `${got}/${total} pieces`,
+    sceneSummary: (ready: number, total: number) => `Pictures collected ${ready}/${total}`,
+    sceneFilmLabel: 'Open Bible puzzles',
   }
 }
 

@@ -1,0 +1,422 @@
+/* /dev/reading-summary 시안 전용 — 채택되면 book-selector/summary.css 로 옮긴다 */
+
+.rsx-page {
+  padding: 1.5rem 1rem 4rem;
+}
+.rsx-switch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.5rem;
+  max-width: 860px;
+  margin: 0 auto 1.25rem;
+}
+.rsx-switch button {
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text-muted) 16%, transparent);
+  color: var(--text-body);
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.rsx-switch button b {
+  font-size: 0.92rem;
+  color: var(--text-strong);
+}
+.rsx-switch button.is-on {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-soft-strong);
+}
+.rsx-column {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.rsx-ghost {
+  height: 84px;
+  border-radius: 18px;
+  border: 1.5px dashed color-mix(in srgb, var(--text-muted) 35%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.875rem;
+}
+
+/* ─── 공통 카드 ─── */
+.pz {
+  margin-bottom: 1.25rem;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--text-muted) 14%, transparent);
+  box-shadow: 0 1px 2px rgba(22, 40, 90, 0.05), 0 12px 28px -14px rgba(22, 40, 90, 0.28);
+  overflow: hidden;
+  color: var(--text-body);
+}
+.pz-eyebrow {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.pz-big {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.pz-big small {
+  font-size: 0.45em;
+  margin-left: 0.05em;
+}
+.pz-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.1rem 0.85rem;
+  font-size: 0.95rem;
+  color: var(--text-body);
+  border-top: 1px solid color-mix(in srgb, var(--text-muted) 14%, transparent);
+}
+.pz-foot b {
+  color: var(--text-strong);
+}
+.pz-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-body);
+  background: var(--surface-container);
+}
+.pz-map:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.pz-map--light {
+  color: #fff;
+  background: rgba(20, 28, 44, 0.38);
+  backdrop-filter: blur(6px);
+}
+.pz-map--light:hover {
+  color: #fff;
+  background: rgba(20, 28, 44, 0.55);
+}
+
+/* ─── 그림 조각 ─── */
+.pz-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: center / cover no-repeat;
+  overflow: hidden;
+}
+.pz-tile--sm {
+  border-radius: 9px;
+}
+.pz-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+/* 못 모은 조각 — 그림이 비치는 흐린 종이(완전히 가리지 않아 "무슨 그림인지" 궁금하게) */
+.pz-veil__cell {
+  backdrop-filter: grayscale(0.9) blur(3px);
+  -webkit-backdrop-filter: grayscale(0.9) blur(3px);
+  background: rgba(246, 243, 236, 0.5);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+}
+[data-theme='dark'] .pz-veil__cell {
+  background: rgba(22, 28, 40, 0.62);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+/* 모은 조각 — 종이가 걷히며 맑아진다(한 번만) */
+.pz-veil__cell.is-open {
+  opacity: 0;
+  animation: pz-open 0.8s var(--d, 0ms) ease-out backwards;
+}
+@keyframes pz-open {
+  from {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-veil__cell.is-open {
+    animation: none;
+  }
+}
+.pz-tile.is-done {
+  box-shadow: 0 0 0 2px #d9b25f, 0 0 0 3.5px rgba(217, 178, 95, 0.25);
+}
+.pz-tile.is-current {
+  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 5px var(--brand);
+}
+
+/* ─── P1. 그림 두루마리 ─── */
+.pz-hero {
+  position: relative;
+  height: 250px;
+  background: center 42% / cover no-repeat;
+  animation: pz-breathe 18s ease-in-out infinite alternate;
+}
+/* 아주 느린 빛 숨쉬기 — 그림이 살아 있는 느낌만, 움직임(확대·이동)은 없다 */
+@keyframes pz-breathe {
+  from {
+    filter: saturate(1) brightness(1);
+  }
+  to {
+    filter: saturate(1.12) brightness(1.05);
+  }
+}
+.pz-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 20, 36, 0.28) 0%, rgba(12, 20, 36, 0) 28%, rgba(12, 20, 36, 0) 45%, rgba(12, 20, 36, 0.66) 100%);
+}
+.pz-hero__top {
+  position: absolute;
+  inset: 12px 12px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pz-chip {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(20, 28, 44, 0.38);
+  backdrop-filter: blur(6px);
+}
+.pz-hero__text {
+  position: absolute;
+  left: 1.1rem;
+  bottom: 1rem;
+  right: 6rem;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.pz-hero__kicker {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0.92;
+}
+.pz-hero__title {
+  margin: 0;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.pz-hero__pct {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.9rem;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.pz-hero__pct small {
+  font-size: 0.45em;
+}
+.pz-film {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  padding: 0.9rem 1.1rem 0.85rem;
+}
+.pz-film--tight {
+  padding-top: 0.2rem;
+}
+
+/* ─── P2. 말씀 갤러리 ─── */
+.pz-gal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 1.15rem 1.2rem 0.9rem;
+}
+.pz-gal-title {
+  margin: 0.25rem 0 0;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+.pz-gal-stat {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+}
+.pz-gal-sub {
+  font-size: 0.9rem;
+  color: var(--text-body);
+}
+.pz-wall {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9rem 0.7rem;
+  margin: 0;
+  padding: 0.3rem 1.2rem 1.1rem;
+  list-style: none;
+}
+.pz-frame {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  text-align: center;
+}
+.pz-frame .pz-tile {
+  margin-bottom: 0.35rem;
+  box-shadow: 0 6px 14px -8px rgba(30, 40, 70, 0.45);
+}
+.pz-frame .pz-tile.is-done {
+  box-shadow: 0 0 0 2px #d9b25f, 0 6px 14px -8px rgba(30, 40, 70, 0.45);
+}
+.pz-frame .pz-tile.is-current {
+  box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 5px var(--brand), 0 6px 14px -8px rgba(30, 40, 70, 0.45);
+}
+.pz-frame__title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pz-frame__sub {
+  font-size: 0.8rem;
+  color: var(--text-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pz-now {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--brand);
+  z-index: 1;
+}
+
+/* ─── P3. 다가오는 장면 ─── */
+.pz-up {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.2rem;
+  padding: 1rem 1.1rem 1rem;
+  align-items: center;
+}
+.pz-up__art {
+  position: relative;
+}
+.pz-up__art .pz-tile {
+  border-radius: 16px;
+  box-shadow: 0 14px 28px -14px rgba(30, 40, 70, 0.55);
+}
+.pz-up__count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(20, 28, 44, 0.55);
+}
+.pz-up__title {
+  margin: 0.2rem 0 0.4rem;
+  font-family: 'Noto Serif KR', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+.pz-up__line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  word-break: keep-all;
+}
+.pz-up__line b {
+  color: var(--brand);
+}
+.pz-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1rem;
+}
+.pz-step {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-muted) 20%, transparent);
+  font-size: 0;
+}
+.pz-step.is-here,
+.pz-step.is-goal {
+  flex: 0 0 auto;
+  height: auto;
+  min-width: 28px;
+  padding: 0.15rem 0.4rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+}
+.pz-step.is-here {
+  color: #fff;
+  background: var(--brand);
+}
+.pz-step.is-goal {
+  color: #8a6a22;
+  background: rgba(217, 178, 95, 0.25);
+  box-shadow: inset 0 0 0 1.5px #d9b25f;
+}
+
+@media (max-width: 560px) {
+  .pz-wall {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.7rem 0.4rem;
+  }
+  .pz-frame__sub {
+    display: none;
+  }
+  .pz-up {
+    grid-template-columns: 1fr;
+  }
+  .pz-film {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
