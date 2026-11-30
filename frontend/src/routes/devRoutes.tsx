@@ -41,6 +41,12 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['event-albums-admin', () => import('../pages/dev/EventAlbumAdminPreview')],
       // 주보 관리 데스크 — 관리자 로그인 없이 목록·상세·쪽 미리보기
       ['bulletins-admin', () => import('../pages/dev/BulletinAdminPreview')],
+      // 관리자 홈(/admin) — 로그인 없이 표본 현황 (?v=calm 할 일 없음·준비 끝 / ?v=loading)
+      ['admin-home', () => import('../pages/dev/AdminHomePreview')],
+      // 돌봄 레이더 — 표본 (?scope=pastor 목회자 틀 / ?v=empty / ?v=loading)
+      ['care-radar', () => import('../pages/dev/CareRadarPreview')],
+      // 말씀 반응 — 표본 (?v=empty / ?v=loading)
+      ['bible-engagement', () => import('../pages/dev/BibleEngagementPreview')],
       // 섬기는 사람들 카드 마우스 오버 시안 비교 — ?v=a~f (프록시로 운영 사진)
       ['people-hover', () => import('../pages/dev/PeopleHoverLab')],
       // 섬기는 사람들 사진 카드 입체감 시안 — 정적 효과 A~F 한 화면 비교

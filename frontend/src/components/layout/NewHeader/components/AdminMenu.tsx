@@ -10,6 +10,7 @@ import { safeStorage } from '../../../../utils/safeStorage'
 import { ADMIN_ICONS, IconChevron, IconShield, type AdminIconKey } from './AdminIcons'
 import { Svg } from './NavIcons'
 import { preloadRoute } from '../../../../utils/routePreload'
+import { ADMIN_GROUPS, type AdminGroup, type AdminItem } from './adminMenuGroups'
 
 // 관리 화면 청크는 메뉴 스윕이 받지 않는다 — 항목에 마우스가 올라오거나 손가락이 닿는 순간 받는다
 // (adminRouteLoaders, ?new=1 쿼리는 떼고 본다). 이미 받았으면 preloadRoute 가 그대로 돌아온다
@@ -20,79 +21,6 @@ const warmOnTouch = (path: string) => ({
 })
 
 type TranslationKey = keyof Translation
-
-type AdminGroupKey =
-  | 'adminGroupInsight' | 'adminGroupContent' | 'adminGroupComm'
-  | 'adminGroupOps' | 'adminGroupMembers'
-
-interface AdminItem {
-  path: string
-  key: AdminIconKey
-}
-
-interface AdminGroup {
-  titleKey: AdminGroupKey
-  items: AdminItem[]
-}
-
-// 업무 성격별로 묶어 스캔·탐색 시간을 줄인다
-const ADMIN_GROUPS: AdminGroup[] = [
-  {
-    titleKey: 'adminGroupInsight',
-    items: [
-      { path: '/admin', key: 'adminNavDashboard' },
-      { path: '/admin/care', key: 'adminNavCare' },
-      { path: '/admin/bible-engagement', key: 'adminNavEngagement' }
-    ]
-  },
-  {
-    titleKey: 'adminGroupContent',
-    items: [
-      { path: '/welcome', key: 'adminNavLanding' },
-      { path: '/admin/pastors', key: 'adminNavPastor' },
-      { path: '/admin/people', key: 'adminNavPeople' },
-      { path: '/admin/education', key: 'adminNavEducation' },
-      { path: '/admin/news', key: 'adminNavNews' },
-      { path: '/admin/daily-verse', key: 'adminNavVerse' },
-      { path: '/admin/bulletins', key: 'adminNavBulletin' },
-      { path: '/admin/offering', key: 'adminNavOffering' },
-      { path: '/admin/weekly-prayers', key: 'adminNavWeeklyPrayer' },
-      { path: '/admin/new-family', key: 'adminNavNewFamily' },
-      { path: '/admin/event-albums', key: 'adminNavEventAlbum' },
-      { path: '/admin/bible-plans', key: 'adminNavPlan' },
-      { path: '/admin/bible-commentaries', key: 'adminNavCommentary' },
-      { path: '/admin/situations', key: 'adminNavSituation' }
-    ]
-  },
-  {
-    titleKey: 'adminGroupComm',
-    items: [
-      { path: '/admin/notifications', key: 'adminNavNotice' },
-      { path: '/admin/push', key: 'adminNavPush' },
-      { path: '/admin/chatbot', key: 'adminNavChatbot' },
-      { path: '/admin/surveys', key: 'adminNavSurvey' },
-      { path: '/admin/handwriting', key: 'adminNavHandwriting' },
-      { path: '/admin/intercession', key: 'adminNavIntercession' }
-    ]
-  },
-  {
-    titleKey: 'adminGroupOps',
-    items: [
-      { path: '/admin/events', key: 'adminNavEvent' },
-      { path: '/admin/seats', key: 'adminNavSeats' },
-      { path: '/admin/elections', key: 'adminNavElections' },
-      { path: '/admin/culture', key: 'adminNavCulture' },
-      { path: '/admin/organization', key: 'adminNavOrganization' }
-    ]
-  },
-  {
-    titleKey: 'adminGroupMembers',
-    items: [
-      { path: '/admin/users', key: 'adminNavUser' },
-      { path: '/admin/groups', key: 'adminNavGroup' }
-    ]
-  }
-]
 
 const ALL_ITEMS = ADMIN_GROUPS.flatMap(g => g.items)
 const TOTAL_ITEMS = ALL_ITEMS.length

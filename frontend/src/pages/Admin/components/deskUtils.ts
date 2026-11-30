@@ -66,3 +66,8 @@ export function useDeskHotkeys(opts: DeskHotkeys) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 }
+
+/** 통계 화면(관리자 홈·돌봄 레이더·말씀 반응) 틀 — 데스크와 같은 판, 페이지 스크롤 */
+export const STAT_PAGE_CLS = 'min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100 lg:min-h-0 lg:p-4'
+export const STAT_FRAME_CLS =
+  'max-w-[1240px] mx-auto min-h-screen pb-10 bg-background-light dark:bg-background-dark lg:min-h-0 lg:pb-7 lg:rounded-3xl lg:border lg:border-gray-200/70 dark:lg:border-white/[0.08] lg:shadow-2xl'

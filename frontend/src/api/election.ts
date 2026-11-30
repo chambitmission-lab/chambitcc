@@ -16,6 +16,7 @@ import type {
   RosterPoolMember,
 } from '../types/election'
 import { request, requestRaw } from './utils/request'
+import { blobExtension, resizeImageToBlob } from '../utils/imageResize'
 
 // ── 성도 ──────────────────────────────────────────────────────────────
 
@@ -251,10 +252,24 @@ export const issuePaperBallot = (id: number, userId: number) =>
 export const cancelPaperIssue = (id: number, userId: number) =>
   adminDelete(`/elections/${id}/paper-issues/${userId}`, '교부를 되돌리지 못했습니다')
 
-/** 후보 사진 업로드 (R2). URL 저장은 선거 등록/수정 요청이 담당한다 */
+// 서버가 후보 사진을 긴 변 1200px 로 줄여 보관한다(portrait_upload.PORTRAIT_MAX_EDGE) — 같은 크기로 미리 줄여 보낸다
+const CANDIDATE_PHOTO_MAX_EDGE = 1200
+
+/**
+ * 후보 사진 업로드 (R2). URL 저장은 선거 등록/수정 요청이 담당한다.
+ *
+ * 휴대폰 원본(수 MB·4000px)을 그대로 올리면 운영 서버가 줄이고 다시 인코딩하는 데 몇 초씩 걸려,
+ * 두 장을 잇달아 올릴 때 앞단 프록시 제한(약 6초)에 걸려 실패하곤 했다. 브라우저에서 먼저 줄여 보내면
+ * 올리는 양도 서버가 할 일도 거의 없다. 줄이지 못하는 브라우저·파일이면 원본을 그대로 올린다.
+ */
 export const uploadCandidatePhoto = async (file: File): Promise<string> => {
   const formData = new FormData()
-  formData.append('file', file)
+  try {
+    const blob = await resizeImageToBlob(file, CANDIDATE_PHOTO_MAX_EDGE, 0.85, true)
+    formData.append('file', blob, `candidate.${blobExtension(blob)}`)
+  } catch {
+    formData.append('file', file)
+  }
   const body = await request<{ url: string }>('/elections/upload-photo', {
     method: 'POST',
     auth: 'required',
