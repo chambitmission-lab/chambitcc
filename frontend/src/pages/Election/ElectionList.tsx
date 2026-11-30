@@ -5,7 +5,7 @@ import { isAuthenticated } from '../../utils/auth'
 import { preloadRoute } from '../../utils/routePreload'
 import type { ElectionSummary } from '../../types/election'
 import { CenterNote, ChevronRight, DoneChip, SectionTitle, Spinner, SurveyShell } from '../Survey/surveyUi'
-import { STATUS_META, assemblyProgress, cardCls, phaseLabel, thresholdText } from './electionShared'
+import { STATUS_META, assemblyProgress, cardCls, isMotion, phaseLabel, thresholdText } from './electionShared'
 import { BallotIcon, TurnoutBar } from './electionUi'
 
 const chipCls = 'inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full border leading-[1.5]'
@@ -35,7 +35,9 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
         </div>
         <h3 className="text-[15.5px] font-bold text-ink-strong leading-snug lg:text-[21px]">{election.title}</h3>
         <p className="mt-1 text-[12px] text-ink-muted lg:mt-1.5 lg:text-[15.5px]">
-          {election.seats}명 선출 · 후보 {election.candidate_count}명 · {thresholdText(election.rules)}
+          {isMotion(election.rules)
+            ? `찬반 투표 · 찬성 ${thresholdText(election.rules)}이면 가결`
+            : `${election.seats}명 선출 · 후보 ${election.candidate_count}명 · ${thresholdText(election.rules)}`}
         </p>
       </div>
       <span className="shrink-0 self-center text-gray-300 dark:text-white/30">

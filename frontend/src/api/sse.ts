@@ -10,6 +10,10 @@ export interface SSEOptions {
   /** JSON 직렬화되어 body로 전송 */
   body?: unknown
   signal?: AbortSignal
+  /** 덧붙일 헤더 (선거 명단 투표의 입장권 등) */
+  headers?: Record<string, string>
+  /** true 면 로그인 토큰을 싣지 않는다 — 로그인과 무관한 스트림(명단 투표) */
+  anonymous?: boolean
 }
 
 export type SSEEventHandler = (event: string, data: string) => void
@@ -27,8 +31,8 @@ export const streamSSE = async (
 ): Promise<void> => {
   const { method = 'GET', body, signal } = options
 
-  const token = tokenStore.getAccess()
-  const headers: Record<string, string> = { Accept: 'text/event-stream' }
+  const token = options.anonymous ? null : tokenStore.getAccess()
+  const headers: Record<string, string> = { Accept: 'text/event-stream', ...(options.headers ?? {}) }
   if (token) headers['Authorization'] = `Bearer ${token}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 

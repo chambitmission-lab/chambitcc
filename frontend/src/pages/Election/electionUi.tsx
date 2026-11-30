@@ -77,12 +77,15 @@ export const TallyBars = ({
   candidates,
   basis = 'ballots',
   large = false,
+  motionVote = false,
 }: {
   result: ElectionRoundResult
   candidates: ElectionCandidate[]
   /** 기준의 분모 — 투표수면 표가 들어올수록 기준도 올라간다 */
   basis?: ThresholdBasis
   large?: boolean
+  /** 찬반 투표 — '당선' 대신 가결, 반대 칸에는 기준 문구를 달지 않는다 */
+  motionVote?: boolean
 }) => {
   const isLg = useMediaQuery('(min-width: 1024px)')
   const big = large && isLg
@@ -110,8 +113,9 @@ export const TallyBars = ({
           ) : null}
           <div className="min-w-0 flex-1">
             <p className={`font-bold text-ink-strong ${big ? 'text-[17px]' : 'text-[13.5px]'}`}>
-              <span className="text-amber-700 dark:text-amber-300 tabular-nums">{result.required}표</span> 이상 받으면
-              당선 기준 통과
+              {motionVote ? '찬성이 ' : ''}
+              <span className="text-amber-700 dark:text-amber-300 tabular-nums">{result.required}표</span>{' '}
+              {motionVote ? '이상이면 가결' : '이상 받으면 당선 기준 통과'}
             </p>
             <p className={`mt-0.5 text-ink-muted tabular-nums ${big ? 'text-[14px]' : 'text-[11.5px]'}`}>
               {basis === 'voters'
@@ -130,7 +134,9 @@ export const TallyBars = ({
         const cand = byId.get(row.candidate_id)
         if (!cand) return null
         const percent = Math.min(100, (row.votes / base) * 100)
-        const short = hasBase && !row.passed ? Math.max(result.required - row.votes, 0) : 0
+        // 찬반의 반대 칸(2번)은 기준과 상관이 없다
+        const short =
+          hasBase && !row.passed && !(motionVote && cand.number !== 1) ? Math.max(result.required - row.votes, 0) : 0
         const tone = row.elected
           ? 'bg-brand'
           : row.passed
@@ -144,7 +150,7 @@ export const TallyBars = ({
                 <span className={`font-bold text-ink-strong truncate ${big ? 'text-[19px]' : 'text-[14px]'}`}>
                   {cand.name}
                   {row.elected ? (
-                    <span className={`${tagCls} text-brand`}>{result.is_final ? '당선' : '기준 통과'}</span>
+                    <span className={`${tagCls} text-brand`}>{motionVote ? (result.is_final ? '가결' : '가결선 넘음') : result.is_final ? '당선' : '기준 통과'}</span>
                   ) : row.tied ? (
                     <span className={`${tagCls} text-amber-600 dark:text-amber-300`}>동률</span>
                   ) : row.passed ? (

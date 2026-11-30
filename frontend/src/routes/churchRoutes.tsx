@@ -25,6 +25,9 @@ const SeatEventList = lazy(menuRouteLoaders['/seats'])
 const SeatEventDetail = lazy(() => import('../pages/Seats/SeatEventDetail'))
 const ElectionList = lazy(() => import('../pages/Election/ElectionList'))
 const ElectionDetail = lazy(() => import('../pages/Election/ElectionDetail'))
+// 명단 투표 — 앱 계정 없이 스크린 QR + 이름·번호 뒷자리로 입장(공동의회)
+const VoteHome = lazy(() => import('../pages/Vote/VoteHome'))
+const VoteElection = lazy(() => import('../pages/Vote/VoteElection'))
 const Worship = lazy(menuRouteLoaders['/worship'])
 const Sermon = lazy(menuRouteLoaders['/sermon'])
 const EventCalendar = lazy(menuRouteLoaders['/events'])
@@ -53,6 +56,8 @@ export const churchRoutes = (
     <Route path="/seats/:id" element={<SeatEventDetail />} />
     <Route path="/elections" element={<ElectionList />} />
     <Route path="/elections/:id" element={<ElectionDetail />} />
+    <Route path="/vote" element={<VoteHome />} />
+    <Route path="/vote/:id" element={<VoteElection />} />
     <Route path="/worship" element={<Worship />} />
     <Route path="/sermon" element={<Sermon />} />
     <Route path="/events" element={<EventCalendar />} />

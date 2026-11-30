@@ -4,6 +4,9 @@
 // 명부로 바로 내려 보낸다 — 이미 투표한 선거인을 빼려 하면 저장 전체가 거절되고 그 선거 이름이 안내된다.
 // 선거마다 투표권이 다른 사람은 여기서 빼지 않는다. 그 선거의 수정 화면에서 '제외'로 체크를 푼다.
 // 공동의회를 지워도 소속 선거는 남는다(그때 명부 그대로 단독 선거가 된다).
+//
+// 명부는 두 가지 중 하나다: 앱 회원을 고르거나(로그인해서 투표), 엑셀 명단을 올리거나(앱 계정 없이
+// 스크린 QR + 이름·번호 뒷자리로 입장 — 성도 전체가 투표하는 공동의회). 둘을 섞지 않는다(같은 분이 두 번 셈해진다).
 import { useMemo, useState } from 'react'
 import { getElectionAssembly } from '../../../api/election'
 import {
@@ -12,10 +15,14 @@ import {
   useElectionRosterPool,
   useSaveAssembly,
 } from '../../../hooks/useElections'
+import { useGuestRoster, useSaveGuestRoster } from '../../../hooks/useElectionGuest'
+import { GuestRosterUpload } from './electionGuest/GuestRosterUpload'
+import { checkRoster } from './electionGuest/guestRosterParse'
+import ElectionEntryScreen from './electionGuest/ElectionEntryScreen'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { confirmDialog } from '../../../utils/confirmDialog'
 import { showToast, toastFeedback } from '../../../utils/toast'
-import type { ElectionAssembly, ElectionAssemblyDetail, RosterPoolMember } from '../../../types/election'
+import type { ElectionAssembly, ElectionAssemblyDetail, GuestRow, RosterPoolMember } from '../../../types/election'
 import { STATUS_META, inputCls, labelCls } from '../../Election/electionShared'
 import { ManagerPicker, RosterPicker } from './ElectionRosterPicker'
 import { CloseButton, Stepper } from './SeatEventComposer'
@@ -37,6 +44,11 @@ const AssemblyEditor = ({ assembly, onBack, onCreated }: EditorProps) => {
   const [offlineCount, setOfflineCount] = useState(assembly?.offline_voter_count ?? 0)
   const [voterIds, setVoterIds] = useState<Set<number>>(new Set(assembly?.voters.map((v) => v.user_id) ?? []))
   const [managerIds, setManagerIds] = useState<Set<number>>(new Set(assembly?.managers.map((m) => m.user_id) ?? []))
+  // 명부 방식 — 새 공동의회는 엑셀 명단이 기본(성도 전체가 투표). 회원을 이미 고른 공동의회는 회원 명부
+  const [mode, setMode] = useState<'list' | 'members'>(assembly?.voters.length ? 'members' : 'list')
+  const { data: savedGuests } = useGuestRoster(assembly?.id ?? 0)
+  const [guestRows, setGuestRows] = useState<GuestRow[] | null>(null)
+  const saveGuests = useSaveGuestRoster()
 
   // 승인된 활성 회원 + (이미 명부·선관위원이지만 지금은 비활성인 회원 — 목록에서 사라지지 않게)
   const users = useMemo<RosterPoolMember[]>(() => {
@@ -51,8 +63,26 @@ const AssemblyEditor = ({ assembly, onBack, onCreated }: EditorProps) => {
     return list.sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   }, [pool, assembly])
 
-  const save = useSaveAssembly({
-    onSuccess: (saved) => {
+  const save = useSaveAssembly()
+  const listCount = guestRows ? guestRows.length : (savedGuests?.total ?? 0)
+  const listProblems = guestRows ? checkRoster(guestRows).problems.length : 0
+
+  const submit = async () => {
+    if (!title.trim()) return showToast('공동의회 이름을 입력해주세요', 'error')
+    if (mode === 'members' && !voterIds.size && !offlineCount) return showToast('선거인을 한 명 이상 골라주세요', 'error')
+    if (mode === 'list' && !listCount && !offlineCount) return showToast('투표 명단을 올려 주세요', 'error')
+    if (mode === 'list' && listProblems) return showToast('명단에 겹치는 줄이 있어요. 고친 뒤 다시 올려 주세요', 'error')
+    try {
+      const saved = await save.mutateAsync({
+        id: assembly?.id,
+        data: {
+          title: title.trim(),
+          offline_voter_count: offlineCount,
+          voter_ids: mode === 'members' ? [...voterIds] : [],
+          manager_ids: [...managerIds],
+        },
+      })
+      if (mode === 'list' && guestRows) await saveGuests.mutateAsync({ assemblyId: saved.id, rows: guestRows })
       const n = saved.elections.length
       showToast(
         assembly
@@ -66,23 +96,11 @@ const AssemblyEditor = ({ assembly, onBack, onCreated }: EditorProps) => {
       )
       if (!assembly && onCreated) onCreated(saved.id)
       else onBack()
-    },
-    onError: (e) => showToast(e.message, 'error'),
-  })
-
-  const submit = () => {
-    if (!title.trim()) return showToast('공동의회 이름을 입력해주세요', 'error')
-    if (!voterIds.size && !offlineCount) return showToast('선거인을 한 명 이상 골라주세요', 'error')
-    save.mutate({
-      id: assembly?.id,
-      data: {
-        title: title.trim(),
-        offline_voter_count: offlineCount,
-        voter_ids: [...voterIds],
-        manager_ids: [...managerIds],
-      },
-    })
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : '저장하지 못했어요', 'error')
+    }
   }
+  const pending = save.isPending || saveGuests.isPending
 
   return (
     <>
@@ -122,10 +140,46 @@ const AssemblyEditor = ({ assembly, onBack, onCreated }: EditorProps) => {
           <div className="flex items-center gap-2">
             <h3 className="text-[14px] font-extrabold text-ink-strong tracking-[-0.02em]">선거인 명부</h3>
             <span className="ml-auto text-[12px] font-semibold text-ink-muted tabular-nums">
-              앱 {voterIds.size}명 + 종이 {offlineCount}명
+              {mode === 'list' ? `명단 ${listCount}명` : `앱 ${voterIds.size}명`} + 종이 {offlineCount}명
             </span>
           </div>
-          <RosterPicker users={users} loading={isLoading} selected={voterIds} setSelected={setVoterIds} />
+          <div role="radiogroup" aria-label="명부 방식" className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--surface-inset)]">
+            {(
+              [
+                ['list', '엑셀 명단', '로그인 없이 QR + 이름·번호로'],
+                ['members', '앱 회원 고르기', '로그인해서 투표'],
+              ] as const
+            ).map(([key, label, hint]) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={mode === key}
+                onClick={() => {
+                  if (key === 'list' && voterIds.size) {
+                    return showToast('고른 앱 회원을 모두 뺀 뒤에 엑셀 명단으로 바꿀 수 있어요', 'error')
+                  }
+                  if (key === 'members' && (savedGuests?.total || guestRows?.length)) {
+                    return showToast('올린 엑셀 명단이 있어요. 명단 투표를 쓰는 공동의회는 회원 명부와 섞을 수 없어요', 'error')
+                  }
+                  setMode(key)
+                }}
+                className={`rounded-xl px-3 py-2 text-left transition-colors ${
+                  mode === key ? 'bg-white dark:bg-card-dark shadow-sm' : 'hover:bg-white/60 dark:hover:bg-white/[0.04]'
+                }`}
+              >
+                <span className={`block text-[13.5px] font-bold ${mode === key ? 'text-brand' : 'text-ink-strong'}`}>{label}</span>
+                <span className="block text-[11.5px] text-ink-muted">{hint}</span>
+              </button>
+            ))}
+          </div>
+          {mode === 'list' ? (
+            <div className="lg:min-h-0 lg:overflow-y-auto">
+              <GuestRosterUpload rows={guestRows} onChange={setGuestRows} saved={savedGuests} />
+            </div>
+          ) : (
+            <RosterPicker users={users} loading={isLoading} selected={voterIds} setSelected={setVoterIds} />
+          )}
         </div>
       </div>
 
@@ -135,11 +189,11 @@ const AssemblyEditor = ({ assembly, onBack, onCreated }: EditorProps) => {
         </button>
         <button
           type="button"
-          onClick={submit}
-          disabled={save.isPending}
+          onClick={() => void submit()}
+          disabled={pending}
           className="flex-[2] sm:flex-none px-7 py-2.5 rounded-xl bg-brand text-white text-[14px] font-bold disabled:opacity-50"
         >
-          {save.isPending ? '저장하는 중…' : !assembly && onCreated ? '저장하고 선거 만들기' : '저장'}
+          {pending ? '저장하는 중…' : !assembly && onCreated ? '저장하고 선거 만들기' : '저장'}
         </button>
       </div>
     </>
@@ -160,6 +214,7 @@ const ElectionAssemblyManager = ({ onClose, onAddElection, startNew = false }: P
   // undefined = 목록, null = 새로 만들기, 객체 = 고치기
   const [editing, setEditing] = useState<ElectionAssemblyDetail | null | undefined>(startNew ? null : undefined)
   const [loadingEdit, setLoadingEdit] = useState<number | null>(null)
+  const [screenFor, setScreenFor] = useState<ElectionAssembly | null>(null)
   const remove = useDeleteAssembly(toastFeedback({ success: '공동의회를 삭제했어요' }))
 
   const openEdit = async (a: ElectionAssembly) => {
@@ -232,7 +287,10 @@ const ElectionAssemblyManager = ({ onClose, onAddElection, startNew = false }: P
                 <div key={a.id} className="rounded-2xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.06] p-4">
                   <h3 className="text-[16px] font-extrabold text-ink-strong break-keep">{a.title}</h3>
                   <p className="mt-0.5 text-[12.5px] text-ink-muted tabular-nums">
-                    선거인 앱 {a.voter_count}명 + 종이 {a.offline_voter_count}명 · 선관위원 {a.manager_count}명
+                    {a.guest_count
+                      ? `엑셀 명단 ${a.guest_count}명`
+                      : `선거인 앱 ${a.voter_count}명`} + 종이 {a.offline_voter_count}명 · 선관위원 {a.manager_count}명
+                    {a.entry_open ? <b className="ml-1.5 text-emerald-600 dark:text-emerald-300">· 현장 입장 받는 중</b> : null}
                   </p>
                   {a.elections.length ? (
                     <ul className="mt-2.5 space-y-1">
@@ -243,8 +301,10 @@ const ElectionAssemblyManager = ({ onClose, onAddElection, startNew = false }: P
                           </span>
                           <span className="min-w-0 truncate font-semibold">{e.title}</span>
                           <span className="ml-auto shrink-0 text-[12px] text-ink-muted tabular-nums">
-                            앱 {e.voter_count}명
-                            {e.status !== 'finished' && e.voter_count < a.voter_count ? ` (${a.voter_count - e.voter_count}명 제외)` : ''}
+                            {a.guest_count ? `${e.voter_count}명` : `앱 ${e.voter_count}명`}
+                            {!a.guest_count && e.status !== 'finished' && e.voter_count < a.voter_count
+                              ? ` (${a.voter_count - e.voter_count}명 제외)`
+                              : ''}
                           </span>
                         </li>
                       ))}
@@ -259,6 +319,11 @@ const ElectionAssemblyManager = ({ onClose, onAddElection, startNew = false }: P
                     <button type="button" onClick={() => void openEdit(a)} disabled={loadingEdit === a.id} className={ghostBtn}>
                       {loadingEdit === a.id ? '여는 중…' : '명부 수정'}
                     </button>
+                    {a.guest_count ? (
+                      <button type="button" onClick={() => setScreenFor(a)} className={ghostBtn}>
+                        스크린 QR · 안내 데스크
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => void confirmDelete(a)}
@@ -280,6 +345,9 @@ const ElectionAssemblyManager = ({ onClose, onAddElection, startNew = false }: P
           </div>
         )}
       </div>
+      {screenFor ? (
+        <ElectionEntryScreen assemblyId={screenFor.id} title={screenFor.title} onClose={() => setScreenFor(null)} />
+      ) : null}
     </div>
   )
 }

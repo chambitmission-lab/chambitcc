@@ -25,7 +25,7 @@ import type {
   ElectionRules,
   RosterPoolMember,
 } from '../../../types/election'
-import { inputCls, labelCls, presetForTitle } from '../../Election/electionShared'
+import { inputCls, isMotion, labelCls, presetForTitle } from '../../Election/electionShared'
 import { ManagerPicker, RosterPicker } from './ElectionRosterPicker'
 import ElectionRulesSection from './ElectionRulesSection'
 import { CloseButton, Stepper } from './SeatEventComposer'
@@ -195,6 +195,13 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
   }, [rules, defaultRules])
 
   const candidatesLocked = !!election && !election.can_edit_candidates
+  // 찬반 투표(정관 개정안 등) — 후보·선출 인원은 서버가 찬성·반대 / 1자리로 고정한다
+  const motionVote = isMotion(rules)
+  const setMotion = (on: boolean) => {
+    if (!rules || on === motionVote) return
+    rulesTouched.current = true
+    setRules({ ...rules, ballot_type: on ? 'motion' : 'choose', max_select: on ? null : rules.max_select })
+  }
   const votedIds = useMemo(
     () => new Set(election?.voters.filter((v) => v.has_voted).map((v) => v.user_id) ?? []),
     [election]
@@ -362,8 +369,8 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
   const submit = () => {
     if (!rules) return
     if (!title.trim()) return showToast('선거 이름을 입력해주세요', 'error')
-    const filled = candidates.filter((c) => c.name.trim())
-    if (!filled.length) return showToast('후보를 한 명 이상 등록해주세요', 'error')
+    const filled = motionVote ? [] : candidates.filter((c) => c.name.trim())
+    if (!motionVote && !filled.length) return showToast('후보를 한 명 이상 등록해주세요', 'error')
     if (candidates.some((c) => c.uploading)) return showToast('사진 업로드가 끝난 뒤 저장해주세요', 'error')
     if (rules.threshold_num > rules.threshold_den) return showToast('당선 기준 비율이 1을 넘을 수 없어요', 'error')
     if (assemblyId && !assembly) return showToast('공동의회 명부를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요', 'error')
@@ -436,13 +443,41 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
                 <label className={labelCls}>투표 안내 (선택)</label>
                 <textarea value={notice} onChange={(e) => setNotice(e.target.value)} rows={2} placeholder="예) 공동의회 중 안내에 따라 투표해 주세요" className={`${inputCls} resize-none`} />
               </div>
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[13.5px] font-bold text-ink-strong">선출 인원</p>
-                  <p className="text-[11.5px] text-ink-muted">이 선거로 뽑을 사람 수</p>
+              <div>
+                <p className="text-[13.5px] font-bold text-ink-strong">투표 방식</p>
+                <div role="radiogroup" aria-label="투표 방식" className="mt-1.5 grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--surface-inset)]">
+                  {(
+                    [
+                      [false, '사람 뽑기', '장로·집사·권사 선출'],
+                      [true, '찬반 투표', '정관 개정안·예산안'],
+                    ] as const
+                  ).map(([on, label, hint]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="radio"
+                      aria-checked={motionVote === on}
+                      disabled={candidatesLocked || !rules}
+                      onClick={() => setMotion(on)}
+                      className={`rounded-xl px-3 py-2 text-left transition-colors disabled:cursor-not-allowed ${
+                        motionVote === on ? 'bg-white dark:bg-card-dark shadow-sm' : 'hover:bg-white/60 dark:hover:bg-white/[0.04] disabled:opacity-50'
+                      }`}
+                    >
+                      <span className={`block text-[13.5px] font-bold ${motionVote === on ? 'text-brand' : 'text-ink-strong'}`}>{label}</span>
+                      <span className="block text-[11.5px] text-ink-muted">{hint}</span>
+                    </button>
+                  ))}
                 </div>
-                <Stepper value={seats} min={1} max={50} onChange={setSeats} suffix="명" />
               </div>
+              {!motionVote ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[13.5px] font-bold text-ink-strong">선출 인원</p>
+                    <p className="text-[11.5px] text-ink-muted">이 선거로 뽑을 사람 수</p>
+                  </div>
+                  <Stepper value={seats} min={1} max={50} onChange={setSeats} suffix="명" />
+                </div>
+              ) : null}
               <div>
                 <p className="text-[13.5px] font-bold text-ink-strong">선거관리위원 (선택)</p>
                 <p className="text-[11.5px] text-ink-muted break-keep">
@@ -485,6 +520,22 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
 
           {/* ② 후보 — 스크롤하는 칸(모바일은 위 본문, PC 는 이 칸)에 layoutScroll 이 있어야 스크롤된 상태에서도 드래그 자리가 맞는다 */}
           <motion.div layoutScroll className="space-y-3 lg:overflow-y-auto lg:px-5 lg:py-4 lg:border-r lg:border-black/[0.05] dark:lg:border-white/[0.06]">
+            {motionVote ? (
+              <>
+                <StepTitle n={3}>투표용지</StepTitle>
+                <p className="text-[12px] text-ink-muted break-keep">
+                  찬반 투표는 후보를 넣지 않아요. 투표용지에 두 칸만 나오고 하나를 골라요.
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-2xl py-7 text-center bg-[var(--brand-soft)] text-brand text-[22px] font-extrabold">찬성</div>
+                  <div className="rounded-2xl py-7 text-center bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[22px] font-extrabold">반대</div>
+                </div>
+                <p className="px-3 py-2.5 rounded-xl bg-[var(--surface-inset)] text-[12.5px] text-ink leading-relaxed break-keep">
+                  마감하면 <b>찬성</b> 표가 당선 기준(2단계)을 넘었는지로 <b>가결 · 부결</b>을 알려 드려요. 2차 투표는 없어요.
+                </p>
+              </>
+            ) : (
+            <>
             <StepTitle n={3} aside={`${candidates.filter((c) => c.name.trim()).length}명`}>후보</StepTitle>
             <p className="text-[12px] text-ink-muted break-keep">
               {candidatesLocked
@@ -562,6 +613,8 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
                 + 후보 추가
               </button>
             ) : null}
+            </>
+            )}
           </motion.div>
 
           {/* ③ 선거인 명부 */}

@@ -28,6 +28,8 @@ export interface ElectionRules {
   allow_abstain: boolean
   /** 기권·무효표를 당선 기준의 분모(투표수)에 넣는지 */
   blank_in_base: boolean
+  /** 사람 뽑기(기본) | 찬반 — 찬반은 후보가 찬성·반대 고정, 찬성이 기준을 넘으면 가결 (옛 응답엔 없을 수 있다) */
+  ballot_type?: 'choose' | 'motion'
 }
 
 export interface ElectionCandidate {
@@ -182,6 +184,8 @@ export interface ElectionAdminDetail extends ElectionDetail {
   excluded_voter_ids?: number[]
   /** 앱 미사용 선거인 수를 공동의회 값 대신 따로 정했는지 */
   offline_custom?: boolean
+  /** 명단 투표자 수 — 공동의회 엑셀 명단(voters 에는 없다, 안내 데스크에서 본다) */
+  guest_count?: number
 }
 
 export interface ElectionCandidateInput {
@@ -225,6 +229,10 @@ export interface ElectionAssembly {
   manager_count: number
   elections: AssemblyElectionBrief[]
   created_at?: string | null
+  /** 명단 투표자 (엑셀 명단 — 앱 계정 없이 현장 입장) */
+  guest_count?: number
+  /** 현장 입장을 받는 중 */
+  entry_open?: boolean
 }
 
 export interface ElectionAssemblyDetail extends ElectionAssembly {
@@ -273,4 +281,59 @@ export interface ElectionRulePreset {
   id: number
   name: string
   rules: ElectionRules
+}
+
+// ── 명단 투표 — 앱 계정 없이 스크린 QR + 이름·번호 뒷자리로 입장 ──────────
+
+export interface GuestRow {
+  name: string
+  phone?: string | null
+}
+
+export interface ElectionGuest {
+  id: number
+  name: string
+  phone_tail?: string | null
+  entered: boolean
+  /** 지금 열린 투표 중 휴대폰으로 한 것 */
+  voted_election_ids: number[]
+  /** 지금 열린 투표 중 종이 용지를 받은 것 */
+  paper_election_ids: number[]
+}
+
+export interface GuestRoster {
+  assembly_id: number
+  title: string
+  entry_open: boolean
+  total: number
+  entered: number
+  no_phone: number
+  open_election_ids: number[]
+  guests: ElectionGuest[]
+}
+
+/** 스크린용 입장 화면 — code 는 입장이 열려 있을 때만 */
+export interface EntryScreen {
+  assembly_id: number
+  title: string
+  entry_open: boolean
+  code?: string | null
+  seconds_left: number
+  window_seconds: number
+  total: number
+  entered: number
+}
+
+export interface GuestPass {
+  token: string
+  name: string
+  assembly_id: number
+  assembly_title: string
+}
+
+export interface GuestHome {
+  name: string
+  assembly_id: number
+  assembly_title: string
+  elections: ElectionSummary[]
 }

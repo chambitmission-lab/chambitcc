@@ -106,8 +106,8 @@ const ChatbotWidget = () => {
     })
   }, [])
 
-  // 인증 화면에서는 위젯을 숨긴다
-  const hidden = ['/login', '/register'].includes(location.pathname)
+  // 인증 화면, 명단 투표(로그인 없이 쓰는 화면)에서는 위젯을 숨긴다
+  const hidden = ['/login', '/register'].includes(location.pathname) || location.pathname.startsWith('/vote')
 
   // 닫기 — 즉시 언마운트하지 않고 퇴장 애니메이션(is-closing)을 재생한 뒤 내린다.
   // 모든 닫기 경로(×, 배경, Escape, 뒤로가기, 링크 이동)가 이 함수를 지난다.

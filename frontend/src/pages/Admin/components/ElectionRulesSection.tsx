@@ -248,6 +248,8 @@ const ElectionRulesSection = ({ header, rules, onChange, presets, autoNote, seat
             </div>
           </div>
 
+          {rules.ballot_type !== 'motion' ? (
+            <>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13.5px] font-bold text-ink-strong">한 표에 고를 수 있는 인원</p>
@@ -292,6 +294,8 @@ const ElectionRulesSection = ({ header, rules, onChange, presets, autoNote, seat
               </div>
             ) : null}
           </div>
+            </>
+          ) : null}
 
           <div>
             <label className={labelCls}>성원 (정족수)</label>

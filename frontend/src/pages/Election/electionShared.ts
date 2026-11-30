@@ -134,8 +134,22 @@ export const rulesKey = (rules: ElectionRules): string =>
       .sort(([a], [b]) => a.localeCompare(b))
   )
 
+/** 찬반 투표인가 — 후보가 찬성(1번)·반대(2번)로 고정, 결과는 가결·부결 */
+export const isMotion = (rules: ElectionRules | null | undefined): boolean => rules?.ballot_type === 'motion'
+
 /** 득표 기준 말고 나머지 기준을 사람 말로 — 접어 둔 당선 기준 요약에 쓴다 */
 export const rulesSummary = (rules: ElectionRules): { label: string; text: string }[] => {
+  if (isMotion(rules)) {
+    return [
+      { label: '투표 방식', text: '찬성·반대 중 하나를 골라요. 찬성이 기준을 넘으면 가결, 아니면 부결 (2차 없음)' },
+      { label: '성원', text: quorumText(rules) ?? '확인하지 않아요' },
+      {
+        label: '기권·무효표',
+        text: `${rules.allow_abstain ? '앱에서 기권할 수 있고' : '앱에서는 기권할 수 없고'}, 투표수에 ${rules.blank_in_base ? '넣어요' : '넣지 않아요'}`,
+      },
+      { label: '결과 공개', text: VISIBILITY_META[rules.result_visibility].label },
+    ]
+  }
   const runoff =
     rules.runoff_rule === 'top_multiple'
       ? `득표순으로 남은 자리의 ${rules.runoff_multiple}배수가 다음 회차 후보`

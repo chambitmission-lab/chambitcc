@@ -11,7 +11,7 @@
 // 한쪽만 고치면 같은 표가 두 화면에서 다르게 보인다.
 import { useEffect, useMemo, useState } from 'react'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
-import { thresholdText, turnoutPercent } from '../../Election/electionShared'
+import { isMotion, thresholdText, turnoutPercent } from '../../Election/electionShared'
 import { CandidateAvatar } from '../../Election/electionUi'
 import type { ElectionAdminDetail, ElectionRound } from '../../../types/election'
 import './ElectionStage.css'
@@ -292,7 +292,13 @@ const ElectionStage = ({ election, round, hideTally, onToggleHideTally, onExit, 
                                 <span className="els-name">{cand.name}</span>
                                 {row.elected ? (
                                   <span className="els-tag els-tag--elected">
-                                    {result.is_final ? '당선' : '기준 통과'}
+                                    {isMotion(round.rules)
+                                      ? result.is_final
+                                        ? '가결'
+                                        : '가결선 넘음'
+                                      : result.is_final
+                                        ? '당선'
+                                        : '기준 통과'}
                                   </span>
                                 ) : row.tied ? (
                                   <span className="els-tag els-tag--tied">동률</span>

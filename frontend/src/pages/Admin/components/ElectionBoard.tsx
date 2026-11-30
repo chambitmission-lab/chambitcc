@@ -33,6 +33,7 @@ import type {
 import {
   STATUS_META,
   closesAtLabel,
+  isMotion,
   phaseLabel,
   quorumText,
   thresholdText,
@@ -41,6 +42,8 @@ import {
 import { ClosesAtNote, PracticeBanner, ResultBreakdown, TallyBars } from '../../Election/electionUi'
 import ElectionCountingMode from './ElectionCountingMode'
 import ElectionQrModal from './ElectionQrModal'
+import ElectionEntryScreen from './electionGuest/ElectionEntryScreen'
+import { GuestDeskPanel } from './electionGuest/GuestDeskPanel'
 import ElectionStage from './ElectionStage'
 import { printAssemblyReport, printElectionReport } from './electionReport'
 import { CloseButton } from './SeatEventComposer'
@@ -331,6 +334,8 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
   }
 
   const canSetup = election.can_manage_setup !== false && !!onEdit
+  // 명단 투표(공동의회 엑셀 명단) — 선거인이 앱 회원이 아니라 명단에 있다. QR 은 스크린 입장 화면, 접수는 안내 데스크
+  const guestMode = !!election.assembly_id && !!election.guest_count
   const groupStarted = !!group && siblings.some((e) => e.current_round_no)
   const canRunoff = !!lastRound && lastRound.status === 'closed' && election.seats_left > 0
   const turnout = round ? turnoutPercent(round.voted_count, round.voters_total) : 0
@@ -377,7 +382,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
         </div>
         <div className="order-last sm:order-none w-full sm:w-auto flex items-center gap-1.5 sm:gap-3 overflow-x-auto">
           <button type="button" onClick={() => setShowQr(true)} className={chipBtn(false)}>
-            투표 QR
+            {guestMode ? '스크린 QR · 안내 데스크' : '투표 QR'}
           </button>
           {isOpen ? (
             <button type="button" onClick={() => void toggleReveal()} aria-pressed={revealed} className={chipBtn(revealed)}>
@@ -516,7 +521,12 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
                   </div>
                 ) : round.result ? (
                   <>
-                    <TallyBars result={round.result} candidates={election.candidates} basis={round.rules.threshold_basis} />
+                    <TallyBars
+                      result={round.result}
+                      candidates={election.candidates}
+                      basis={round.rules.threshold_basis}
+                      motionVote={isMotion(round.rules)}
+                    />
                     <div className="mt-4">
                       <ResultBreakdown result={round.result} />
                     </div>
@@ -597,7 +607,9 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
             />
           ) : null}
 
-          {isOpen && lastRound ? (
+          {guestMode ? <GuestDeskPanel assemblyId={election.assembly_id as number} /> : null}
+
+          {isOpen && lastRound && !guestMode ? (
             <IssuePanel
               election={election}
               pending={busy}
@@ -611,7 +623,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
             />
           ) : null}
 
-          {isOpen ? (
+          {isOpen && !guestMode ? (
             <WaitingPanel
               election={election}
               pending={busy}
@@ -659,7 +671,15 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
           onClose={() => setShowExport(false)}
         />
       ) : null}
-      {showQr ? <ElectionQrModal electionId={election.id} title={election.title} onClose={() => setShowQr(false)} /> : null}
+      {showQr && guestMode ? (
+        <ElectionEntryScreen
+          assemblyId={election.assembly_id as number}
+          title={group?.title ?? election.assembly_title ?? election.title}
+          onClose={() => setShowQr(false)}
+        />
+      ) : showQr ? (
+        <ElectionQrModal electionId={election.id} title={election.title} onClose={() => setShowQr(false)} />
+      ) : null}
       {counting && isOpen && lastRound ? (
         <ElectionCountingMode
           election={election}

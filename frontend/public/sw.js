@@ -716,7 +716,10 @@ self.addEventListener('fetch', (event) => {
     // 로그인 사용자 응답(Authorization 헤더)은 저장하지 않는다 — Cache Storage 는 URL 로만
     // 매칭하므로 같은 기기에서 계정을 바꾸면 오프라인 폴백에 앞 사람의 기도·프로필이 나온다.
     // 로그인 데이터의 오프라인 복원은 사용자별 키를 쓰는 React Query persist(IndexedDB)가 맡는다.
-    const isAuthed = !!event.request.headers.get('authorization');
+    // 선거 명단 투표(x-vote-pass)도 같은 이유로 저장하지 않는다 — 그쪽 실시간 스트림은 끝나지 않는
+    // 응답이라 clone 해 캐시에 넣으면 메모리에 끝없이 쌓인다.
+    const isAuthed =
+      !!event.request.headers.get('authorization') || !!event.request.headers.get('x-vote-pass');
     event.respondWith(
       // Network First 전략: 네트워크 우선, 실패 시 캐시 사용
       fetch(event.request)
