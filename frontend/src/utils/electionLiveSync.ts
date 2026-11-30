@@ -11,7 +11,15 @@
 // 키는 hooks/useElections.ts 의 electionKeys 와 같은 리터럴이다 — 그쪽이
 // notificationStream 을 import 하므로 여기서 되가져오면 순환한다.
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
-import type { AssemblyBoard, ElectionDetail, ElectionRoundStatus, ElectionSummary } from '../types/election'
+import type { AssemblyBoard, ElectionDetail, ElectionSummary } from '../types/election'
+import {
+  parseElectionUpdate,
+  sameCounts,
+  sameRound,
+  withRoundCounts,
+  withVoteCounts,
+  type ElectionUpdateEvent,
+} from './electionLiveEvent'
 import { invalidateThrottled } from './invalidateThrottled'
 
 const ALL: QueryKey = ['elections']
@@ -24,24 +32,6 @@ const BOARDS: QueryKey = ['elections', 'assembly-board']
 const detailKey = (id: number): QueryKey => ['elections', 'detail', id]
 const adminDetailKey = (id: number): QueryKey => ['elections', 'admin-detail', id]
 
-interface ElectionUpdateEvent {
-  election_id: number
-  kind?: 'ballot' | 'state'
-  round_no: number | null
-  round_status: ElectionRoundStatus | null
-  voted_count: number
-  voters_total: number
-}
-
-const parse = (raw: string): ElectionUpdateEvent | null => {
-  try {
-    const ev = JSON.parse(raw) as ElectionUpdateEvent
-    return typeof ev?.election_id === 'number' ? ev : null
-  } catch {
-    return null
-  }
-}
-
 /** 이미 무효화된 캐시는 건드리지 않는다 — setQueryData 가 무효 표시를 지워 버린다 */
 const patchable = (qc: QueryClient, queryKey: QueryKey): boolean => {
   const state = qc.getQueryState(queryKey)
@@ -53,19 +43,13 @@ const patchList = (qc: QueryClient, queryKey: QueryKey, ev: ElectionUpdateEvent)
   const list = qc.getQueryData<ElectionSummary[]>(queryKey)
   const row = list?.find((e) => e.id === ev.election_id)
   if (!row) return
-  if (row.current_round_no !== ev.round_no || row.current_round_status !== ev.round_status) {
+  if (!sameRound(row, ev)) {
     // 캐시가 다른 회차를 보고 있다 — 신호를 놓친 것이니 통째로 다시 받는다
     void qc.invalidateQueries({ queryKey })
     return
   }
-  if (row.voted_count === ev.voted_count && row.voters_total === ev.voters_total) return
-  qc.setQueryData<ElectionSummary[]>(queryKey, (old) =>
-    old?.map((e) =>
-      e.id === ev.election_id
-        ? { ...e, voted_count: ev.voted_count, voters_total: ev.voters_total }
-        : e,
-    ),
-  )
+  if (sameCounts(row, ev)) return
+  qc.setQueryData<ElectionSummary[]>(queryKey, (old) => old && withVoteCounts(old, ev))
 }
 
 const patchDetail = (qc: QueryClient, ev: ElectionUpdateEvent): void => {
@@ -82,17 +66,8 @@ const patchDetail = (qc: QueryClient, ev: ElectionUpdateEvent): void => {
     invalidateThrottled(qc, queryKey)
     return
   }
-  if (last.voted_count === ev.voted_count && last.voters_total === ev.voters_total) return
-  qc.setQueryData<ElectionDetail>(queryKey, (old) =>
-    old && {
-      ...old,
-      voted_count: ev.voted_count,
-      voters_total: ev.voters_total,
-      rounds: old.rounds.map((r) =>
-        r.id === last.id ? { ...r, voted_count: ev.voted_count, voters_total: ev.voters_total } : r,
-      ),
-    },
-  )
+  if (sameCounts(last, ev)) return
+  qc.setQueryData<ElectionDetail>(queryKey, (old) => old && withRoundCounts(old, last.id, ev))
 }
 
 /** 공동의회 현황판 탭(소속 선거 요약 묶음) — 목록과 같은 방식으로 투표 수만 고친다(요청 0).
@@ -101,28 +76,17 @@ const patchBoards = (qc: QueryClient, ev: ElectionUpdateEvent): void => {
   for (const [queryKey, board] of qc.getQueriesData<AssemblyBoard>({ queryKey: BOARDS })) {
     const row = board?.elections.find((e) => e.id === ev.election_id)
     if (!row || !patchable(qc, queryKey)) continue
-    if (row.current_round_no !== ev.round_no || row.current_round_status !== ev.round_status) {
+    if (!sameRound(row, ev)) {
       void qc.invalidateQueries({ queryKey })
       continue
     }
-    if (row.voted_count === ev.voted_count && row.voters_total === ev.voters_total) continue
-    qc.setQueryData<AssemblyBoard>(
-      queryKey,
-      (old) =>
-        old && {
-          ...old,
-          elections: old.elections.map((e) =>
-            e.id === ev.election_id
-              ? { ...e, voted_count: ev.voted_count, voters_total: ev.voters_total }
-              : e,
-          ),
-        },
-    )
+    if (sameCounts(row, ev)) continue
+    qc.setQueryData<AssemblyBoard>(queryKey, (old) => old && { ...old, elections: withVoteCounts(old.elections, ev) })
   }
 }
 
 export const applyElectionUpdate = (qc: QueryClient, raw: string): void => {
-  const ev = parse(raw)
+  const ev = parseElectionUpdate(raw)
   if (!ev || !ev.kind) {
     invalidateThrottled(qc, ALL)
     return

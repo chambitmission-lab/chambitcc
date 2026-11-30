@@ -12,14 +12,15 @@ import type {
   GuestRoster,
   GuestRow,
 } from '../types/election'
-import { request } from './utils/request'
+import { request, type RequestOptions } from './utils/request'
 import { votePass } from '../utils/votePass'
 
 export const VOTE_PASS_HEADER = 'X-Vote-Pass'
 
-const passHeaders = (): Record<string, string> => {
+/** 입장권으로 부르는 요청 — 로그인 토큰은 싣지 않고(auth: false) 이 휴대폰의 입장권 헤더만 싣는다 */
+const guestRequest = <T>(path: string, options: Omit<RequestOptions, 'auth' | 'headers'>): Promise<T> => {
   const pass = votePass.get()
-  return pass ? { [VOTE_PASS_HEADER]: pass.token } : {}
+  return request<T>(path, { ...options, auth: false, headers: pass ? { [VOTE_PASS_HEADER]: pass.token } : {} })
 }
 
 // ── 성도 ──────────────────────────────────────────────────────────────
@@ -38,26 +39,20 @@ export const enterAsGuest = (data: {
   })
 
 export const getGuestHome = (): Promise<GuestHome> =>
-  request<GuestHome>('/elections/guest/home', {
-    auth: false,
-    headers: passHeaders(),
+  guestRequest<GuestHome>('/elections/guest/home', {
     priority: 'high',
     errorMessage: '투표 목록을 불러오지 못했어요',
   })
 
 export const getGuestElection = (id: number): Promise<ElectionDetail> =>
-  request<ElectionDetail>(`/elections/guest/elections/${id}`, {
-    auth: false,
-    headers: passHeaders(),
+  guestRequest<ElectionDetail>(`/elections/guest/elections/${id}`, {
     priority: 'high',
     errorMessage: '투표를 불러오지 못했어요',
   })
 
 export const castGuestVote = (id: number, candidateIds: number[], abstain = false): Promise<ElectionDetail> =>
-  request<ElectionDetail>(`/elections/guest/elections/${id}/vote`, {
+  guestRequest<ElectionDetail>(`/elections/guest/elections/${id}/vote`, {
     method: 'POST',
-    auth: false,
-    headers: passHeaders(),
     json: { candidate_ids: candidateIds, abstain },
     errorMessage: '투표하지 못했어요',
   })

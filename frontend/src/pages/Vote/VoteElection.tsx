@@ -5,7 +5,14 @@
 import { useEffect } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { guestKeys, isPassRevoked, useCastGuestVote, useGuestElection, useGuestHome, useGuestLive } from '../../hooks/useElectionGuest'
+import {
+  dropGuestPass,
+  isPassRevoked,
+  useCastGuestVote,
+  useGuestElection,
+  useGuestHome,
+  useGuestLive,
+} from '../../hooks/useElectionGuest'
 import { votePass } from '../../utils/votePass'
 import { CenterNote, Spinner } from '../Survey/surveyUi'
 import { ElectionBallotView } from '../Election/ElectionBallotView'
@@ -24,9 +31,7 @@ const VoteElection = () => {
 
   const revoked = isPassRevoked(error)
   useEffect(() => {
-    if (!revoked) return
-    votePass.clear()
-    qc.removeQueries({ queryKey: guestKeys.all })
+    if (revoked) dropGuestPass(qc)
   }, [revoked, qc])
 
   const back = () => navigate('/vote')

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { enterAsGuest } from '../../api/electionGuest'
-import { guestKeys, isPassRevoked, useGuestHome, useGuestLive } from '../../hooks/useElectionGuest'
+import { dropGuestPass, isPassRevoked, resetGuestCache, useGuestHome, useGuestLive } from '../../hooks/useElectionGuest'
 import type { ElectionSummary } from '../../types/election'
 import { votePass } from '../../utils/votePass'
 import { isMotion } from '../Election/electionShared'
@@ -275,8 +275,7 @@ const VoteHome = () => {
   const [hasPass, setHasPass] = useState(() => !!votePass.get())
   const [notice, setNotice] = useState<string | null>(null)
   const onRevoked = useCallback(() => {
-    votePass.clear()
-    qc.removeQueries({ queryKey: guestKeys.all })
+    dropGuestPass(qc)
     setNotice('입장이 풀렸어요. 이 휴대폰으로 다시 입장해 주세요.')
     setHasPass(false)
   }, [qc])
@@ -286,7 +285,7 @@ const VoteHome = () => {
       <EntryForm
         notice={notice}
         onEntered={() => {
-          qc.removeQueries({ queryKey: guestKeys.all })
+          resetGuestCache(qc)
           setNotice(null)
           setHasPass(true)
         }}
