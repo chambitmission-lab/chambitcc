@@ -31,5 +31,12 @@ export const postcardFrameFor = (weekNo: number, sunday: Date, theme: 'light' | 
   return { src, pos: spec.pos, caption: spec.caption(season) }
 }
 
+/** PC 히어로 전용 — 가로로 긴 판(≈3:1)에 세로 사진을 깔면 탑 한 토막만 남아 엽서 느낌이 사라진다.
+ *  PC 에선 그 주 계절의 가로 풍경(건물 전체·하늘)을 고정으로 싣는다. */
+export const postcardWideFrameFor = (sunday: Date, theme: 'light' | 'dark'): PostcardFrame => {
+  const season = getNaturalSeason(sunday)
+  return { src: visitSceneFor(theme, sunday)!.src, pos: '70% 60%', caption: `${SEASON_WORD[season]} 하늘과 성전` }
+}
+
 /** 우표 속 작은 교회 — 그 주 계절 가로 풍경의 건물 쪽 */
 export const postcardStampFor = (sunday: Date, theme: 'light' | 'dark'): string => visitSceneFor(theme, sunday)!.src

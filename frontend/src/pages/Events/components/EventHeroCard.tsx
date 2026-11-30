@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Event } from '../../../types/event'
 import { useLanguage } from '../../../contexts/LanguageContext'
@@ -8,7 +9,7 @@ import { prefetchEventDetail } from '../../../hooks/useEvents'
 import { preloadRoute } from '../../../utils/routePreload'
 import { formatEventStartTime } from '../utils/dateGrouping'
 import { buildWeekCard, dayParts, daysLeftLabel, eventDayKey, mondayOf } from '../utils/weekPostcards'
-import { postcardFrameFor } from '../utils/postcardFrames'
+import { postcardFrameFor, postcardWideFrameFor } from '../utils/postcardFrames'
 import '../styles/weekPostcard.css'
 
 /**
@@ -34,7 +35,9 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
   const { m, d, wd, date } = dayParts(key)
   const week = buildWeekCard(mondayOf(date), [], mondayOf(date))
   const sunday = dayParts(week.days[6]).date
-  const frame = postcardFrameFor(week.no, sunday, theme === 'dark' ? 'dark' : 'light')
+  const tone = theme === 'dark' ? 'dark' : 'light'
+  const frame = postcardFrameFor(week.no, sunday, tone)
+  const wide = postcardWideFrameFor(sunday, tone)
   const time = formatEventStartTime(event)
   const imprint = `'${key.slice(2, 4)} ${key.slice(5, 7)} ${key.slice(8, 10)}`
 
@@ -55,16 +58,20 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
       <article className="wpc">
         <div className="px-3 pt-3 lg:px-3.5 lg:pt-3.5">
           <figure className="wpc-film wpc-film-straight">
-            <div className="relative overflow-hidden h-[180px] lg:h-[240px]">
-              <img
-                src={frame.src}
-                alt=""
-                aria-hidden="true"
-                decoding="async"
-                fetchPriority="high"
-                className="wpc-film-img absolute inset-0 w-full h-full object-cover"
-                style={{ objectPosition: frame.pos }}
-              />
+            <div className="relative overflow-hidden h-[180px] lg:h-[300px]">
+              {/* 모바일 = 주마다 도는 구도, PC = 가로 풍경(세로 사진은 넓은 판에서 탑 한 토막만 남는다) */}
+              <picture>
+                <source media="(min-width: 1024px)" srcSet={wide.src} />
+                <img
+                  src={frame.src}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="wpc-film-img absolute inset-0 w-full h-full object-cover object-[var(--pos)] lg:object-[var(--pos-lg)]"
+                  style={{ '--pos': frame.pos, '--pos-lg': wide.pos } as CSSProperties}
+                />
+              </picture>
               <span className="wpc-film-wash" aria-hidden="true" />
               <span className="wpc-imprint-shade" aria-hidden="true" />
               <span className="wpc-imprint text-[16px] lg:text-[18px]">{imprint}</span>
@@ -73,7 +80,8 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
               </span>
             </div>
             <figcaption className="wpc-hand wpc-caption pt-1.5 text-[19px] lg:text-[21px] leading-tight">
-              참빛 풍경 엽서 No.{week.no} — {frame.caption}
+              참빛 풍경 엽서 No.{week.no} — <span className="lg:hidden">{frame.caption}</span>
+              <span className="hidden lg:inline">{wide.caption}</span>
             </figcaption>
           </figure>
         </div>
