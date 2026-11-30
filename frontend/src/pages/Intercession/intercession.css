@@ -281,7 +281,7 @@ html.dark .ic-note__sub {
 }
 @media (min-width: 640px) {
   .ic-sheet {
-    max-width: 28rem;
+    max-width: var(--frame-md, 28rem);
     padding-bottom: 1.25rem;
     border-radius: 1.75rem;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);

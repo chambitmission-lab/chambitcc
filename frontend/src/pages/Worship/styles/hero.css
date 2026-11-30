@@ -16,7 +16,7 @@
 
 /* 모바일은 폰 프레임 폭, lg+ 는 다른 PC 화면(/news·/sermon…)과 같은 셸 */
 .worship-wrap {
-  max-width: 28rem;
+  max-width: var(--frame-md, 28rem);
   margin: 0 auto;
   padding: 16px 16px 48px;
 }

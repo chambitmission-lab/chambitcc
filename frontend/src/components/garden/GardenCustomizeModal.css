@@ -28,7 +28,7 @@
 .garden-customize-modal {
   position: relative;
   width: 100%;
-  max-width: 28rem;
+  max-width: var(--frame-md, 28rem);
   max-height: 90dvh;
   display: flex;
   flex-direction: column;

@@ -16,7 +16,7 @@
 
 /* ── 셸 ─────────────────────────────────────────── */
 .bt-shell {
-  max-width: 28rem;
+  max-width: var(--frame-md, 28rem);
   margin: 0 auto;
   padding: 12px 16px 32px;
 }

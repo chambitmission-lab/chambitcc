@@ -20,7 +20,7 @@
 }
 
 .answered-shell {
-  max-width: 28rem; /* tailwind max-w-md */
+  max-width: var(--frame-md, 28rem); /* tailwind max-w-md */
   margin: 0 auto;
   background-color: var(--surface);
   border-left: 1px solid var(--card-border);

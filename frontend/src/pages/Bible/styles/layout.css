@@ -3,7 +3,7 @@
 /* Bible Study Layout - 레이아웃 및 컨테이너 */
 
 .bible-study-container {
-  max-width: 448px; /* max-w-md와 동일 */
+  max-width: var(--frame-md, 28rem); /* max-w-md와 동일 */
   margin: 0 auto;
   padding: 0;
   /* 100vh는 설치형 WebAPK 새로고침 후 오계산됨 — 실측 --vvh 우선 (index.html 주입) */

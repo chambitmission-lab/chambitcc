@@ -461,7 +461,7 @@
   /* 하단 고정 네비(높이+세이프에어리어) 위에 띄운다 */
   bottom: calc(5rem + max(0.75rem, env(safe-area-inset-bottom)));
   /* 데스크톱에서 앱 컬럼(max-w-md=28rem) 오른쪽 가장자리에 붙인다 */
-  right: max(1rem, calc((100vw - 28rem) / 2 + 1rem));
+  right: max(1rem, calc((100vw - var(--frame-md, 28rem)) / 2 + 1rem));
   z-index: 30;
   display: inline-flex;
   align-items: center;

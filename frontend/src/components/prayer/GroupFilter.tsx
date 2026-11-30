@@ -67,7 +67,7 @@ const GroupFilter = ({
         top: `${rect.bottom + 8}px`,
         left: '16px',
         right: '16px',
-        maxWidth: '448px',
+        maxWidth: 'var(--frame-md, 28rem)',
         margin: '0 auto',
       })
     }

@@ -13,6 +13,11 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      // 모바일 프레임 폭(max-w-md). 기본 28rem, 눕힌 폰·펼친 폴드 구간(600~1023px)에서는
+      // index.css 가 --frame-md 를 넓혀 좁은 기둥만 남지 않게 한다. lg+ 는 28rem 그대로.
+      maxWidth: {
+        md: "var(--frame-md, 28rem)",
+      },
       colors: {
         primary: "#0095f6",
         "ig-red": "#ed4956",

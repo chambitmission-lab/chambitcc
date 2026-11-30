@@ -11,7 +11,7 @@
 
 .pv-sheet {
   width: 100%;
-  max-width: 28rem; /* max-w-md 컨테이너와 정렬 */
+  max-width: var(--frame-md, 28rem); /* max-w-md 컨테이너와 정렬 */
   max-height: 82dvh;
   display: flex;
   flex-direction: column;
