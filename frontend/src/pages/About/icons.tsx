@@ -3,7 +3,7 @@
 // (예전 자체 인라인 선화 SVG 와 export 이름·props 를 그대로 유지해 호출부 무변경)
 // 화살표 셰브런만 안내 기호라 duotone 대신 bold 로 또렷하게.
 import type { CSSProperties } from 'react'
-import { BookOpen, CaretDown, CaretRight, Clock, Flag, Heart, MapPin, MoonStars, Phone, Plant, PlayCircle, Sun, SunDim, SunHorizon, UsersThree, type Icon, type IconWeight } from '../../components/icons/phosphor'
+import { BookOpen, CaretDown, CaretRight, Clock, Compass, Flag, Heart, MapPin, MoonStars, Phone, Plant, PlayCircle, Sun, SunDim, SunHorizon, UsersThree, type Icon, type IconWeight } from '../../components/icons/phosphor'
 
 interface IconProps {
   size?: number
@@ -44,6 +44,8 @@ export const BookOpenIcon = make(BookOpen)
 export const PlayCircleIcon = make(PlayCircle)
 /** 깃발 — 발자취 */
 export const FlagIcon = make(Flag)
+/** 나침반 — 목회비전 */
+export const CompassIcon = make(Compass)
 /** 섬기는 사람들 */
 export const PeopleIcon = make(UsersThree)
 /** 하트 — 손수건 만남 */

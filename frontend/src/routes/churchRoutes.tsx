@@ -7,6 +7,7 @@ import { eventDetailLoader, menuRouteLoaders } from '../utils/routePreload'
 
 const About = lazy(menuRouteLoaders['/about'])
 const Greeting = lazy(menuRouteLoaders['/greeting'])
+const Vision = lazy(menuRouteLoaders['/vision'])
 const Visit = lazy(menuRouteLoaders['/visit'])
 const Organization = lazy(menuRouteLoaders['/organization'])
 const People = lazy(menuRouteLoaders['/people'])
@@ -37,6 +38,7 @@ export const churchRoutes = (
   <>
     <Route path="/about" element={<About />} />
     <Route path="/greeting" element={<Greeting />} />
+    <Route path="/vision" element={<Vision />} />
     <Route path="/visit" element={<Visit />} />
     <Route path="/organization" element={<Organization />} />
     <Route path="/people" element={<People />} />

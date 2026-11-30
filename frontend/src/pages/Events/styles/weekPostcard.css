@@ -88,8 +88,14 @@
 .dark .wpc-stamp { background: radial-gradient(circle, transparent 2.2px, #d9dde6 2.6px) -4px -4px / 8px 8px; }
 .wpc-postmark { position: relative; z-index: 2; display: block; width: 100%; color: var(--wpc-red); opacity: 0.75; transform: rotate(-10deg); pointer-events: none; }
 .wpc-zip { display: inline-flex; align-items: center; gap: 3px; }
-.wpc-zip i { display: block; width: 16px; height: 20px; border: 1.5px solid var(--wpc-red); opacity: 0.8; }
-.wpc-zip b { color: var(--wpc-red); font-weight: 700; margin: 0 1px; opacity: 0.8; }
+.wpc-zip i {
+  display: flex; align-items: center; justify-content: center;
+  width: 18px; height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--wpc-red) 80%, transparent);
+  /* 칸은 우체국 빨강, 숫자는 받는 사람과 같은 만년필 잉크 손글씨 */
+  color: var(--wpc-accent); font-style: normal; font-size: 21px; line-height: 1;
+  padding-top: 2px;
+}
 
 /* ── 일정 줄 — 어르신 눈높이 ── */
 .wpc-rows { border-top: 1px solid var(--wpc-rule); }
@@ -138,7 +144,7 @@
 /* 좁은 휴대폰 — 우편번호 칸을 줄여 '참빛 식구들에게'가 한 줄로 */
 @media (max-width: 400px) {
   .wpc-zip { gap: 2px; }
-  .wpc-zip i { width: 12px; height: 16px; }
+  .wpc-zip i { width: 14px; height: 18px; font-size: 17px; }
 }
 
 /* 히어로 사진 면 — 반듯하게 + 사진 위 손글씨 */

@@ -50,6 +50,7 @@ const ZOOM_ROUTES = [
   // 교회 안내
   '/about',
   '/greeting',
+  '/vision',
   '/visit',
   '/history',
   '/organization',

@@ -17,7 +17,7 @@ export const NAV_TOP_GROUPS: NavTopGroup[] = [
   {
     id: 'church',
     labelKey: 'navTopChurch',
-    items: navEntries(['/about', '/greeting', '/visit', '/history', '/people', '/organization']),
+    items: navEntries(['/about', '/greeting', '/vision', '/visit', '/history', '/people', '/organization']),
   },
   {
     id: 'word',

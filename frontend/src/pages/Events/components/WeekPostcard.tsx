@@ -19,7 +19,10 @@ import '../styles/weekPostcard.css'
  * 시안: /#/dev/events-board?v=final2
  */
 
-const WD_FULL = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
+/** 참빛교회 우편번호 — 엽서 머리의 빨간 칸에 손글씨로 채운다(하드코딩) */
+const CHURCH_ZIP = '14542'
+
+const WD_FULL =['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
 
 const warm = (id: number) => {
   void preloadRoute(`/events/${id}`)
@@ -150,8 +153,11 @@ const WeekPostcard = ({ week }: { week: WeekCard }) => {
             <span className="font-bold mr-2 opacity-70">받는 사람</span>
             <span className="wpc-hand wpc-accent whitespace-nowrap text-[23px] lg:text-[26px]">참빛 식구들에게</span>
           </p>
-          <span className="wpc-zip shrink-0" aria-hidden="true">
-            <i /><i /><i /><b>-</b><i /><i /><i />
+          {/* 교회 우편번호(5자리 국가기초구역번호) — 칸마다 손글씨 한 자 */}
+          <span className="wpc-zip shrink-0" role="img" aria-label={`우편번호 ${CHURCH_ZIP}`}>
+            {CHURCH_ZIP.split('').map((d, i) => (
+              <i key={i} className="wpc-hand">{d}</i>
+            ))}
           </span>
         </div>
 

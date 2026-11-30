@@ -7,6 +7,7 @@ import { EditableText, EditableImage, HeroEditButton } from '../../components/Ab
 import { captureAboutHeroLqip, readAboutHeroLqip } from '../../utils/aboutHeroLqip'
 import {
   BookOpenIcon,
+  CompassIcon,
   ChevronRightIcon,
   FlagIcon,
   PeopleIcon,
@@ -217,6 +218,7 @@ const About = () => {
   )
 
   const moreLinks = [
+    { to: '/vision', Icon: CompassIcon, title: ko ? '목회비전' : 'Our Vision' },
     { to: '/sermon', Icon: BookOpenIcon, title: ko ? '최근 설교' : 'Recent Sermons' },
     { to: '/history', Icon: FlagIcon, title: ko ? '참빛의 발자취' : 'Our Story' },
     { to: '/people', Icon: PeopleIcon, title: ko ? '섬기는 사람들' : 'Our People' },

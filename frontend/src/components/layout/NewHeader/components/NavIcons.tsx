@@ -37,6 +37,14 @@ const IconLetter = (p: IconProps) => (
   </Svg>
 )
 
+/* 목회비전 — 나침반(교회가 향하는 방향) */
+const IconCompass = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9z" />
+  </Svg>
+)
+
 /* 발자취 — 이어지는 길 */
 const IconTrail = (p: IconProps) => (
   <Svg {...p}>
@@ -272,6 +280,7 @@ const IconSeat = (p: IconProps) => (
 export const NAV_ICONS = {
   about: IconChurch,
   greeting: IconLetter,
+  vision: IconCompass,
   visit: IconPin,
   organization: IconOrgChart,
   people: IconPeopleCard,

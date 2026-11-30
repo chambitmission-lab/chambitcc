@@ -1,0 +1,610 @@
+/* /#/dev/vision — 목회비전 새 화면 시안(3차) */
+
+.vp-frame {
+  min-height: 100vh;
+  background: var(--app-canvas);
+  padding: 12px 16px 40px;
+}
+
+.vp-phone {
+  width: 390px;
+  height: 780px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--app-canvas);
+  box-shadow:
+    0 0 0 8px #1d1d1f,
+    0 20px 50px -16px rgba(0, 0, 0, 0.45);
+}
+
+.vp-page {
+  color: var(--text-body);
+  word-break: keep-all;
+}
+
+.vp-hand {
+  font-family: 'Nanum Pen Script', var(--font-serif-kr);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ── 히어로(넓은 계절 풍경) ── */
+.vp-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  aspect-ratio: 2172 / 724;
+  max-height: 440px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  box-shadow: var(--card-shadow-hero, 0 20px 50px -24px rgba(0, 0, 0, 0.35));
+}
+.vp-hero picture,
+.vp-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+.vp-hero-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 18, 40, 0.38) 0%, rgba(8, 18, 40, 0.12) 45%, rgba(8, 18, 40, 0) 60%);
+}
+.vp-hero.ink-navy .vp-hero-wash {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 45%, rgba(255, 255, 255, 0) 60%);
+}
+.vp-year {
+  position: relative;
+  max-width: 58%;
+  padding-left: 56px;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+.vp-hero.ink-navy .vp-year {
+  color: #11284f;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.6);
+}
+.vp-year-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+.vp-year-text {
+  margin-top: 8px;
+  font-size: 60px;
+  line-height: 1.15;
+}
+.vp-year-quote {
+  margin-top: 14px;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 20px;
+  line-height: 1.7;
+}
+.vp-year-ref {
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* 말씀 인용 */
+.vp-verse {
+  margin-top: 14px;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 20px;
+  line-height: 1.7;
+  color: var(--text-strong);
+}
+.vp-verse.is-center {
+  text-align: center;
+}
+
+/* ── 여섯 다짐 카드 ── */
+.vp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.vp-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+.vp-card-num {
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.vp-card-ko {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text-strong);
+  flex: 1;
+}
+.vp-card-en {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-body);
+}
+.vp-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 700;
+}
+.vp-card-go.is-empty {
+  visibility: hidden;
+  min-height: 36px;
+}
+
+/* 서명 */
+.vp-sign {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-body);
+}
+.vp-sign img {
+  height: 52px;
+  width: auto;
+  filter: var(--ink-glyph-filter, none);
+}
+
+/* 아래 이어 보기 */
+.vp-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 36px;
+}
+.vp-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ───────── U1 잡지형 ───────── */
+.u1-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding: 48px 8px;
+  border-bottom: 1px solid var(--card-border);
+}
+.u1-row.is-last {
+  border-bottom: 0;
+}
+.u1-head {
+  padding-top: 6px;
+}
+.u1-kicker {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+.u1-kicker::before {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 3px;
+  margin-bottom: 12px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+.u1-ref {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.u1-vision {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+.u1-vision strong {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--text-strong);
+}
+.u1-motto {
+  font-size: 56px;
+  line-height: 1.15;
+  color: var(--text-strong);
+}
+
+/* ───────── U2 가운데 섹션 ───────── */
+.u2-kicker {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.u2-vision {
+  padding: 64px 16px 56px;
+  text-align: center;
+}
+.u2-statement {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-strong);
+}
+.u2-pre,
+.u2-post {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+.u2-statement strong {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.u2-values .vp-cards {
+  margin-top: 20px;
+}
+.u2-motto {
+  position: relative;
+  overflow: hidden;
+  margin-top: 56px;
+  border-radius: 28px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.u2-motto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u2-motto-copy {
+  position: relative;
+  padding: 48px 24px;
+}
+.u2-motto.ink-navy {
+  color: #11284f;
+}
+.u2-motto.ink-navy .u2-kicker {
+  color: #1c4a9a;
+}
+.u2-motto.ink-white {
+  color: #fff;
+}
+.u2-motto.ink-white .u2-kicker {
+  color: #fff;
+}
+.u2-motto-text {
+  margin-top: 8px;
+  font-size: 64px;
+  line-height: 1.15;
+}
+.u2-motto-sub {
+  margin-top: 10px;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 21px;
+}
+.u2-motto .vp-sign {
+  justify-content: center;
+  color: inherit;
+}
+.u2-motto.ink-white .vp-sign img {
+  filter: invert(1) brightness(1.2);
+}
+
+/* ── 태블릿 이하 ── */
+@media (max-width: 1023px) {
+  .vp-hero {
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: 360px;
+    align-items: flex-start;
+  }
+  .vp-hero picture,
+  .vp-hero img {
+    object-position: center 35%;
+  }
+  .vp-hero .vp-hero-wash,
+  .vp-hero.ink-navy .vp-hero-wash {
+    background: linear-gradient(180deg, rgba(8, 18, 40, 0.68) 0%, rgba(8, 18, 40, 0.25) 60%, rgba(8, 18, 40, 0.1) 100%);
+  }
+  .vp-year,
+  .vp-hero.ink-navy .vp-year {
+    max-width: none;
+    width: 100%;
+    padding: 32px 24px;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  }
+  .vp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u1-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* ── 모바일 ── */
+@media (max-width: 640px) {
+  .vp-hero {
+    border-radius: 22px;
+    min-height: 340px;
+  }
+  .vp-year-text {
+    font-size: 40px;
+  }
+  .vp-year-quote {
+    font-size: 17px;
+  }
+  .vp-verse {
+    font-size: 18px;
+  }
+  .vp-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .vp-card {
+    padding: 20px;
+  }
+  .vp-card-go.is-empty {
+    display: none;
+  }
+
+  .u1-row {
+    padding: 36px 4px;
+  }
+  .u1-vision {
+    font-size: 19px;
+  }
+  .u1-vision strong {
+    font-size: 28px;
+  }
+  .u1-motto {
+    font-size: 44px;
+  }
+
+  .u2-vision {
+    padding: 44px 4px 36px;
+  }
+  .u2-pre,
+  .u2-post {
+    font-size: 19px;
+  }
+  .u2-statement strong {
+    font-size: 28px;
+  }
+  .u2-motto {
+    border-radius: 22px;
+    min-height: 300px;
+  }
+  .u2-motto-text {
+    font-size: 46px;
+  }
+  .u2-motto-sub {
+    font-size: 18px;
+  }
+}
+
+/* ───────── U2 글꼴 시안 ───────── */
+/* 공통: 작은 머리말은 한 톤 부드럽게 */
+.font-f1 .u2-kicker,
+.font-f2 .u2-kicker,
+.font-f3 .u2-kicker {
+  font-weight: 600;
+}
+
+/* ① 편지 — 고운바탕 */
+.font-f1 .u2-statement,
+.font-f1 .vp-card-ko,
+.font-f1 .vp-card-num {
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+}
+.font-f1 .u2-statement strong {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.font-f1 .u2-pre,
+.font-f1 .u2-post {
+  font-weight: 400;
+}
+.font-f1 .vp-card-ko {
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+.font-f1 .vp-card-en {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* ② 둥근 — 고운돋움(400 한 굵기) */
+.font-f2 .u2-statement,
+.font-f2 .vp-card-ko,
+.font-f2 .vp-card-num {
+  font-family: 'Gowun Dodum', var(--font-sans, sans-serif);
+  font-weight: 400;
+}
+.font-f2 .u2-statement strong {
+  font-weight: 400;
+  font-size: 48px;
+}
+.font-f2 .vp-card-ko {
+  font-size: 19px;
+  line-height: 1.75;
+}
+.font-f2 .vp-card-en {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* ③ 섞기 — 큰 문장 바탕 / 다짐 돋움 / 숫자 손글씨 */
+.font-f3 .u2-statement {
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+}
+.font-f3 .u2-statement strong {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.font-f3 .u2-pre,
+.font-f3 .u2-post {
+  font-weight: 400;
+}
+.font-f3 .vp-card-ko {
+  font-family: 'Gowun Dodum', var(--font-sans, sans-serif);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+.font-f3 .vp-card-num {
+  font-family: 'Nanum Pen Script', var(--font-serif-kr);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+}
+.font-f3 .vp-card-en {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+@media (max-width: 640px) {
+  .font-f2 .u2-statement strong {
+    font-size: 30px;
+  }
+}
+
+/* ───────── 비전 문장 발광 시안 (반복 애니메이션 없음 — 한 번 또는 정지) ───────── */
+.u2-statement strong {
+  position: relative;
+  display: inline-block;
+}
+
+/* ① 은은한 푸른 빛 — 정지 */
+.glow-g1 strong {
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--brand) 35%, transparent),
+    0 0 42px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+/* ② 빛이 한 번 지나감 → 은은한 빛이 남음 */
+.glow-g2.is-lit strong {
+  animation: vp-glow-settle 1.2s ease-out 1.6s both;
+}
+.glow-g2 strong::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(255, 246, 214, 0) 40%,
+    rgba(255, 246, 214, 0.95) 50%,
+    rgba(255, 246, 214, 0) 60%,
+    transparent 65%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  opacity: 0;
+}
+.glow-g2.is-lit strong::after {
+  opacity: 1;
+  animation: vp-glow-sweep 2s ease-in-out 0.4s both;
+}
+@keyframes vp-glow-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes vp-glow-settle {
+  from {
+    text-shadow: 0 0 0 transparent;
+  }
+  to {
+    text-shadow:
+      0 0 16px rgba(255, 214, 140, 0.45),
+      0 0 40px color-mix(in srgb, var(--brand) 22%, transparent);
+  }
+}
+
+/* ③ 새벽 금빛 — 글자 뒤 금빛이 한 번 밝아져 머문다 */
+.glow-g3 strong::before {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 10%;
+  bottom: -10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 205, 120, 0.42) 0%, rgba(255, 205, 120, 0.14) 45%, rgba(255, 205, 120, 0) 72%);
+  filter: blur(8px);
+  z-index: -1;
+  opacity: 0;
+}
+.glow-g3.is-lit strong::before {
+  animation: vp-glow-dawn 2.4s ease-out 0.3s forwards;
+}
+.glow-g3 strong {
+  z-index: 0;
+  transition: text-shadow 2.4s ease-out 0.3s;
+}
+.glow-g3.is-lit strong {
+  text-shadow: 0 0 22px rgba(255, 200, 110, 0.4);
+}
+@keyframes vp-glow-dawn {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-g2.is-lit strong,
+  .glow-g2.is-lit strong::after,
+  .glow-g3.is-lit strong::before {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}

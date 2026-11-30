@@ -1,0 +1,369 @@
+/* /vision 목회비전 — 시안 /#/dev/vision (U2 가운데 섹션 · ③ 섞기 글꼴 · 새벽 금빛) */
+
+.vs-page {
+  color: var(--text-body);
+  word-break: keep-all;
+}
+
+.vs-hand {
+  font-family: 'Nanum Pen Script', var(--font-serif-kr);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.vs-kicker {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+/* ── 올해 표어 히어로 — PC 넓은 계절 풍경(사진 자체가 가로용: 왼쪽 하늘, 오른쪽 교회) ── */
+.vs-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  aspect-ratio: 2172 / 724;
+  max-height: 440px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  box-shadow: var(--card-shadow-hero, 0 20px 50px -24px rgba(0, 0, 0, 0.35));
+}
+.vs-hero picture,
+.vs-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+.vs-hero-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 18, 40, 0.38) 0%, rgba(8, 18, 40, 0.12) 45%, rgba(8, 18, 40, 0) 60%);
+}
+.vs-hero.ink-navy .vs-hero-wash {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 45%, rgba(255, 255, 255, 0) 60%);
+}
+.vs-year {
+  position: relative;
+  max-width: 58%;
+  padding-left: 56px;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+.vs-hero.ink-navy .vs-year {
+  color: #11284f;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.6);
+}
+.vs-year-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+.vs-year-text {
+  margin-top: 8px;
+  font-size: 60px;
+  line-height: 1.15;
+}
+.vs-year-ref {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ── 교회 비전 ── */
+.vs-vision {
+  padding: 64px 16px 56px;
+  text-align: center;
+}
+.vs-statement {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  color: var(--text-strong);
+}
+.vs-statement-pre,
+.vs-statement-post {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--text-body);
+}
+.vs-statement-main {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  max-width: 100%;
+}
+.vs-statement strong {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  transition: text-shadow 2.4s ease-out 0.3s;
+}
+.vs-m-br {
+  display: none;
+}
+/* 새벽 금빛 — 화면에 들어오면 문장 뒤 금빛이 천천히 한 번 밝아져 머문다(반복 없음).
+   amber 계열은 앱에서 '빛·영광' 의미로만 쓰는 색 — 교회 이름 '참빛'과 맞닿는다 */
+.vs-statement-main::before {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 10%;
+  bottom: -10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 205, 120, 0.42) 0%, rgba(255, 205, 120, 0.14) 45%, rgba(255, 205, 120, 0) 72%);
+  filter: blur(8px);
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+.vs-statement.is-lit .vs-statement-main::before {
+  animation: vs-dawn 2.4s ease-out 0.3s forwards;
+}
+.vs-statement.is-lit strong {
+  text-shadow: 0 0 22px rgba(255, 200, 110, 0.4);
+}
+@keyframes vs-dawn {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-statement strong {
+    transition: none;
+  }
+  .vs-statement.is-lit .vs-statement-main::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.vs-verse {
+  margin-top: 14px;
+  text-align: center;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 20px;
+  line-height: 1.7;
+  color: var(--text-strong);
+}
+
+/* ── 6대 핵심가치 카드 ── */
+.vs-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.vs-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+.vs-card-num {
+  font-family: 'Nanum Pen Script', var(--font-serif-kr);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--brand);
+}
+.vs-card-ko {
+  margin-top: 10px;
+  flex: 1;
+  font-family: 'Gowun Dodum', var(--font-sans, sans-serif);
+  font-size: 19px;
+  line-height: 1.75;
+  color: var(--text-strong);
+}
+.vs-card-en {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-body);
+  opacity: 0.75;
+}
+.vs-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 700;
+}
+.vs-card-go.is-empty {
+  visibility: hidden;
+  min-height: 36px;
+}
+
+/* ── 교회 영구 표어 — 새벽 하늘 띠 ── */
+.vs-motto {
+  position: relative;
+  overflow: hidden;
+  margin-top: 56px;
+  border-radius: 28px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.vs-motto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vs-motto-copy {
+  position: relative;
+  padding: 48px 24px;
+}
+.vs-motto.ink-navy {
+  color: #11284f;
+}
+.vs-motto.ink-navy .vs-kicker {
+  color: #1c4a9a;
+}
+.vs-motto.ink-white,
+.vs-motto.ink-white .vs-kicker {
+  color: #fff;
+}
+.vs-motto-text {
+  margin-top: 8px;
+  font-size: 64px;
+  line-height: 1.15;
+}
+.vs-motto-sub {
+  margin-top: 10px;
+  font-family: 'Gowun Batang', var(--font-serif-kr);
+  font-size: 21px;
+}
+.vs-sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.vs-sign img {
+  height: 52px;
+  width: auto;
+}
+.vs-motto.ink-white .vs-sign img {
+  filter: invert(1) brightness(1.2);
+}
+
+/* 아래 이어 보기 */
+.vs-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 36px;
+}
+.vs-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── 태블릿 이하 — 히어로는 세로 교회 사진, 표어는 위쪽 가운데 ── */
+@media (max-width: 1023px) {
+  .vs-hero {
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: 360px;
+    align-items: flex-start;
+  }
+  .vs-hero picture,
+  .vs-hero img {
+    object-position: center 35%;
+  }
+  .vs-hero .vs-hero-wash,
+  .vs-hero.ink-navy .vs-hero-wash {
+    background: linear-gradient(180deg, rgba(8, 18, 40, 0.68) 0%, rgba(8, 18, 40, 0.25) 60%, rgba(8, 18, 40, 0.1) 100%);
+  }
+  .vs-year,
+  .vs-hero.ink-navy .vs-year {
+    max-width: none;
+    width: 100%;
+    padding: 32px 24px;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  }
+  .vs-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── 모바일 ── */
+@media (max-width: 640px) {
+  .vs-hero {
+    border-radius: 22px;
+    min-height: 340px;
+  }
+  .vs-year-text {
+    font-size: 40px;
+  }
+  .vs-vision {
+    padding: 44px 4px 36px;
+  }
+  .vs-statement-pre,
+  .vs-statement-post {
+    font-size: 19px;
+  }
+  .vs-statement strong {
+    font-size: 28px;
+  }
+  .vs-m-br {
+    display: inline;
+  }
+  .vs-verse {
+    font-size: 18px;
+  }
+  .vs-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .vs-card {
+    padding: 20px;
+  }
+  .vs-card-go.is-empty {
+    display: none;
+  }
+  .vs-motto {
+    border-radius: 22px;
+    min-height: 300px;
+  }
+  .vs-motto-text {
+    font-size: 46px;
+  }
+  .vs-motto-sub {
+    font-size: 18px;
+  }
+}

@@ -26,6 +26,7 @@ export const NAV_CATALOG: NavEntry[] = [
   // 교회 안내
   { path: '/about', labelKey: 'about', descKey: 'navDescAbout', icon: 'about', group: 'church' },
   { path: '/greeting', labelKey: 'greeting', descKey: 'navDescGreeting', icon: 'greeting', group: 'church' },
+  { path: '/vision', labelKey: 'vision', descKey: 'navDescVision', icon: 'vision', group: 'church' },
   { path: '/visit', labelKey: 'visit', descKey: 'navDescVisit', icon: 'visit', group: 'church' },
   { path: '/history', labelKey: 'history', descKey: 'navDescHistory', icon: 'history', group: 'church' },
   { path: '/people', labelKey: 'people', descKey: 'navDescPeople', icon: 'people', group: 'church' },

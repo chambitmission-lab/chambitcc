@@ -81,6 +81,7 @@ export const adminRouteLoaders = {
 export const menuRouteLoaders: Record<string, RouteLoader> = {
   '/about': () => import('../pages/About/About'),
   '/greeting': () => import('../pages/Greeting/Greeting'),
+  '/vision': () => import('../pages/Vision/Vision'),
   '/visit': () => import('../pages/Visit/Visit'),
   '/organization': () => import('../pages/Organization/Organization'),
   '/people': () => import('../pages/People/People'),
