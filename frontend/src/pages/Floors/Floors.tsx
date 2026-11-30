@@ -73,7 +73,7 @@ export default function Floors() {
 
   return (
     <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen page-stage">
-      <div className={`fl-page lang-${lang} mx-auto max-w-[1100px] px-4 pt-3 pb-16 lg:px-5`}>
+      <div className={`fl-page lang-${lang} mx-auto max-w-[1240px] px-4 pt-3 pb-16 lg:px-5`}>
         <section className="fl-card">
           <p className="fl-kicker">{c.kicker}</p>
           <h1 className="fl-title">{c.title}</h1>
