@@ -236,6 +236,8 @@
 }
 .pscroll-map-panel {
   padding: 0 0.875rem 0.875rem;
+  /* 모바일에서 지도를 열면 여기까지 내려 준다 — 상단 고정 헤더에 머리가 가리지 않게 */
+  scroll-margin-top: 4.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

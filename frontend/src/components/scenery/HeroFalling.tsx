@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import type { NaturalSeason } from "../../utils/naturalSeason";
+import LetterSeasonFx from "../../pages/Ministry/LetterSeasonFx";
 import "./heroFalling.css";
 
 /**
@@ -433,9 +434,31 @@ const Shape = ({ kind, color }: Pick<Bit, "kind" | "color">) => {
   );
 };
 
+/**
+ * 겨울 — /worship 과 같은 캔버스 눈(LetterSeasonFx, 2026-12-01).
+ * CSS 동그라미 눈은 "/worship 눈 느낌으로" 요청 → 깊이별 가루·솜뭉치·육각 결정 + 천천히 바뀌는 바람.
+ * 일부는 무대 바닥(.visit-fall-ground)에 내려앉아 녹는다. 옅은 하늘 위 윤곽은 CSS 그림자(heroFalling.css).
+ */
+const WinterSnow = () => {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const groundRef = useRef<HTMLSpanElement>(null);
+  return (
+    <div
+      ref={boxRef}
+      className="visit-hero-fall visit-hero-fall--winter-canvas"
+      aria-hidden="true"
+    >
+      <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} />
+      <span ref={groundRef} className="visit-fall-ground" />
+    </div>
+  );
+};
+
 /** season 이 여름·없음이면 아무것도 안 그린다 */
 const HeroFalling = ({ season }: { season?: NaturalSeason }) =>
-  !season || season === "summer" ? null : (
+  !season || season === "summer" ? null : season === "winter" ? (
+    <WinterSnow />
+  ) : (
     <div
       className={`visit-hero-fall visit-hero-fall--${season}`}
       aria-hidden="true"

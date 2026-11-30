@@ -103,6 +103,20 @@
   animation: none;
 }
 
+/* 겨울(캔버스 눈, 2026-12-01) — /worship 과 같은 LetterSeasonFx. 옅은 하늘·눈밭 위 흰 눈이 묻히지 않게
+   캔버스 한 장에 푸른 회색 그림자 윤곽을 준다(예전 CSS 동그라미 눈과 같은 그림자) */
+.visit-hero-fall--winter-canvas > canvas {
+  filter: drop-shadow(0 0.5px 1.5px rgba(70, 100, 150, 0.45));
+}
+/* 눈이 내려앉는 무대 바닥 */
+.visit-fall-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+}
+
 /* 모바일(7:5 작은 카드) — 알맹이를 줄이고 수를 덜어 글자 주변이 번잡하지 않게 */
 @media (max-width: 1023px) {
   .visit-fall.is-pc-only {

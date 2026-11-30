@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BibleBook } from '../../../../types/bible'
 import type { ReadingProgressResponse } from '../../../../api/bibleReading'
@@ -71,6 +71,22 @@ const ReadingSummaryCard = ({
 }: ReadingSummaryCardProps) => {
   const navigate = useNavigate()
   const [showMap, setShowMap] = useState(false)
+  const mapPanelRef = useRef<HTMLDivElement>(null)
+
+  // 모바일 — 지도는 카드 맨 아래에 펼쳐져 화면 밖에 생기기 쉽다. 열었을 때 패널 머리가 화면 아래쪽에 묻혀 있으면
+  // 패널 머리까지 한 번 내려 준다(PC는 2단이라 이미 보인다). 짧은 거리라 smooth, 모션 줄이기면 즉시.
+  useEffect(() => {
+    if (!showMap) return
+    if (window.matchMedia('(min-width: 1024px)').matches) return
+    const raf = requestAnimationFrame(() => {
+      const el = mapPanelRef.current
+      if (!el) return
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.6) return
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [showMap])
 
   // 지도 청크 선로드 — 요약 카드(토글 버튼)가 보이는 동안 3G 이하가 아니면 유휴 시간에 받는다
   useEffect(() => {
@@ -229,7 +245,7 @@ const ReadingSummaryCard = ({
       )}
 
       {showMap && (
-        <div className="pscroll-map-panel">
+        <div ref={mapPanelRef} className="pscroll-map-panel">
           <BibleProgressMap
             books={books}
             infoMap={infoMap}
