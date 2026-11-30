@@ -3,34 +3,50 @@
  * 층마다 "걸어서 둘러보기" 걸음(사진 한 장 + 이끄는 말 + 한 줄 설명)을 둔다.
  * 4층은 없다(예배실이 높아 5층에 위쪽 입구가 있음).
  */
-import b1Hall from '../../assets/floor-guide/b1-3.webp'
-import b1Lounge from '../../assets/floor-guide/b1-2.webp'
-import b1Stage from '../../assets/floor-guide/b1-4.webp'
-import b1Lit from '../../assets/floor-guide/b1-1.webp'
-import b2Gate from '../../assets/floor-guide/b2-2.webp'
-import b2Park from '../../assets/floor-guide/b2-1.webp'
-import f1Entry from '../../assets/floor-guide/f1-6.webp'
-import f1Cafe from '../../assets/floor-guide/f1-5.webp'
-import f1Office from '../../assets/floor-guide/f1-1.webp'
-import f1Infant from '../../assets/floor-guide/f1-2.webp'
-import f1Kinder from '../../assets/floor-guide/f1-3.webp'
-import f1Rest from '../../assets/floor-guide/f1-4.webp'
-import f2Choir from '../../assets/floor-guide/f2-1.webp'
-import f2Staff from '../../assets/floor-guide/f2-2.webp'
-import f2Session from '../../assets/floor-guide/f2-4.webp'
-import f2Chapel from '../../assets/floor-guide/f2-5.webp'
-import f2Youth from '../../assets/floor-guide/f2-3.webp'
-import f3Lobby from '../../assets/floor-guide/f3-2.webp'
-import f3Sanctuary from '../../assets/floor-guide/f3-1.webp'
-import f3Newcomer from '../../assets/floor-guide/f3-3.webp'
-import f5Door from '../../assets/floor-guide/f5-1.webp'
-import f6Dining from '../../assets/floor-guide/f6-1.webp'
-import f6Fellowship from '../../assets/floor-guide/f6-2.webp'
+import { FLOOR_BLUR } from './floorBlur'
+
+export type FloorPic = { src: string; srcSet: string; blur: string }
+
+const urls = (g: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(g).map(([k, v]) => [k.split('/').pop()!.replace('.webp', ''), v as string]))
+// 큰 사진(약 1300px)과 작은 사진(800px, sm/) — 화면 폭·배율에 맞는 쪽만 받는다
+const FULL = urls(import.meta.glob('../../assets/floor-guide/*.webp', { eager: true, query: '?url', import: 'default' }))
+const SMALL = urls(import.meta.glob('../../assets/floor-guide/sm/*.webp', { eager: true, query: '?url', import: 'default' }))
+
+const pic = (name: string): FloorPic => ({
+  src: FULL[name],
+  srcSet: `${SMALL[name]} 800w, ${FULL[name]} 1300w`,
+  blur: FLOOR_BLUR[name],
+})
+
+const b1Hall = pic('b1-3')
+const b1Lounge = pic('b1-2')
+const b1Stage = pic('b1-4')
+const b1Lit = pic('b1-1')
+const b2Gate = pic('b2-2')
+const b2Park = pic('b2-1')
+const f1Entry = pic('f1-6')
+const f1Cafe = pic('f1-5')
+const f1Office = pic('f1-1')
+const f1Infant = pic('f1-2')
+const f1Kinder = pic('f1-3')
+const f1Rest = pic('f1-4')
+const f2Choir = pic('f2-1')
+const f2Staff = pic('f2-2')
+const f2Session = pic('f2-4')
+const f2Chapel = pic('f2-5')
+const f2Youth = pic('f2-3')
+const f3Lobby = pic('f3-2')
+const f3Sanctuary = pic('f3-1')
+const f3Newcomer = pic('f3-3')
+const f5Door = pic('f5-1')
+const f6Dining = pic('f6-1')
+const f6Fellowship = pic('f6-2')
 
 export type Lang = 'ko' | 'en'
 type T = Record<Lang, string>
 
-export type FloorStep = { src: string; lead: T; text: T; alt: T }
+export type FloorStep = { pic: FloorPic; lead: T; text: T; alt: T }
 export type Floor = {
   key: string
   short: string
@@ -40,8 +56,8 @@ export type Floor = {
   steps: FloorStep[]
 }
 
-const s = (src: string, alt: [string, string], lead: [string, string], text: [string, string]): FloorStep => ({
-  src,
+const s = (pic: FloorPic, alt: [string, string], lead: [string, string], text: [string, string]): FloorStep => ({
+  pic,
   alt: { ko: alt[0], en: alt[1] },
   lead: { ko: lead[0], en: lead[1] },
   text: { ko: text[0], en: text[1] },

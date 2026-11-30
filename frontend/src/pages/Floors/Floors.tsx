@@ -1,7 +1,8 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
-import { DEFAULT_FLOOR, FLOORS, floorByKey, type Lang } from './floorData'
+import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
+import { DEFAULT_FLOOR, FLOORS, floorByKey, type Floor, type Lang } from './floorData'
 import './floors.css'
 
 /**
@@ -42,6 +43,23 @@ const COPY = {
   },
 }
 
+// 사진 칸 폭: PC 는 두 칸(카드 안쪽 절반), 모바일은 한 칸 — 이 값으로 800px / 큰 사진 중 하나를 고른다
+const SIZES = '(min-width: 768px) min(50vw, 600px), 100vw'
+
+// 다른 층 사진을 미리 받아 둔다 — 층 버튼을 누르는 순간 이미 캐시에 있어 바로 보인다
+const warmed = new Set<string>()
+const warmFloor = (f: Floor | undefined) => {
+  if (!f || warmed.has(f.key)) return
+  warmed.add(f.key)
+  for (const st of f.steps) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.sizes = SIZES
+    img.srcset = st.pic.srcSet
+    img.src = st.pic.src
+  }
+}
+
 const Arrow = ({ dir }: { dir: 'up' | 'down' | 'right' }) => (
   <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
     <path
@@ -66,6 +84,22 @@ export default function Floors() {
   const below = FLOORS[idx + 1]
   const stepsRef = useRef<HTMLDivElement>(null)
 
+  // 첫 화면이 끝나면 가까운 층부터 나머지 사진을 받아 둔다(절약 모드·2G 는 안 받고, 3G 는 위아래 층만)
+  useEffect(() => {
+    warmed.add(floor.key)
+    const budget = preloadBudget()
+    if (budget === 'none') return
+    return scheduleAfterFirstScreen(
+      () => {
+        const byNear = FLOORS.map((f, i) => ({ f, d: Math.abs(i - idx) }))
+          .filter((x) => x.d > 0 && (budget === 'full' || x.d === 1))
+          .sort((a, b) => a.d - b.d)
+        byNear.forEach((x) => warmFloor(x.f))
+      },
+      { settleMs: 600, idleTimeoutMs: 3000 },
+    )
+  }, [floor.key, idx])
+
   const pick = (key: string, jump = false) => {
     setParams({ f: key }, { replace: true })
     if (jump) stepsRef.current?.scrollIntoView({ block: 'start' })
@@ -85,6 +119,9 @@ export default function Floors() {
                 key={f.key}
                 type="button"
                 onClick={() => pick(f.key)}
+                onPointerEnter={() => warmFloor(f)}
+                onPointerDown={() => warmFloor(f)}
+                onFocus={() => warmFloor(f)}
                 aria-pressed={f.key === floor.key}
                 aria-label={f.label[lang]}
                 className={f.key === floor.key ? 'is-on' : ''}
@@ -101,8 +138,19 @@ export default function Floors() {
 
           <ol className={`fl-steps${floor.steps.length === 1 ? ' is-single' : ''}`}>
             {floor.steps.map((st, i) => (
-              <li key={st.src}>
-                <img src={st.src} alt={st.alt[lang]} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+              <li key={st.pic.src}>
+                <img
+                  src={st.pic.src}
+                  srcSet={st.pic.srcSet}
+                  sizes={SIZES}
+                  alt={st.alt[lang]}
+                  width={1280}
+                  height={800}
+                  loading={i < 2 ? 'eager' : 'lazy'}
+                  fetchPriority={i === 0 ? 'high' : 'auto'}
+                  decoding="async"
+                  style={{ backgroundImage: `url(${st.pic.blur})` }}
+                />
                 <div>
                   <p className="fl-step-lead">
                     <span aria-hidden="true">{i + 1}</span>

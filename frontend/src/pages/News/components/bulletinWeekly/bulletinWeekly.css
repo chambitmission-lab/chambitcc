@@ -21,6 +21,9 @@
   --bw-warm-soft: rgba(232, 115, 12, 0.11);
   --bw-press: rgba(0, 0, 0, 0.035);
   color: var(--bw-ink);
+  /* 한글은 어절 단위로 줄바꿈("바랍니|다." 방지), 긴 URL 등은 넘칠 때만 끊기 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 [data-theme='dark'] .bw-root,
 .dark .bw-root {
@@ -44,6 +47,9 @@
   --bw-warm-soft: rgba(232, 115, 12, 0.11);
   --bw-press: rgba(0, 0, 0, 0.035);
   color: var(--bw-ink);
+  /* 한글은 어절 단위로 줄바꿈("바랍니|다." 방지), 긴 URL 등은 넘칠 때만 끊기 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 [data-theme='dark'] .bw-sheet,
 .dark .bw-sheet {
