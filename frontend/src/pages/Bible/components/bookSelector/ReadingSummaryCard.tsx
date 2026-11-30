@@ -78,14 +78,31 @@ const ReadingSummaryCard = ({
   useEffect(() => {
     if (!showMap) return
     if (window.matchMedia('(min-width: 1024px)').matches) return
-    const raf = requestAnimationFrame(() => {
-      const el = mapPanelRef.current
-      if (!el) return
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.6) return
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
-    })
-    return () => cancelAnimationFrame(raf)
+    // 지도는 lazy 청크라 첫 프레임엔 패널이 비어 있다(여백 14px뿐). 그때 내리면 문서 끝에 막혀
+    // 덜 내려가거나 아예 안 움직이고, 지도는 뒤늦게 화면 밖에 그려져 "눌러도 반응 없음"이 됐다.
+    // 지도가 실제로 그려져 패널에 높이가 생긴 뒤에 한 번만 내린다.
+    const el = mapPanelRef.current
+    if (!el) return
+    // 지도는 몇 단계에 걸쳐 커진다 — 커지는 도중에 내리면 그 순간의 문서 끝에서 멈춘다.
+    // 높이 변화가 잠깐(120ms) 멎은 뒤에 내린다.
+    let timer = 0
+    const settle = () => {
+      window.clearTimeout(timer)
+      if (el.offsetHeight < 80) return
+      timer = window.setTimeout(() => {
+        ro.disconnect()
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.35) return
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+      }, 120)
+    }
+    const ro = new ResizeObserver(settle)
+    ro.observe(el)
+    settle()
+    return () => {
+      ro.disconnect()
+      window.clearTimeout(timer)
+    }
   }, [showMap])
 
   // 지도 청크 선로드 — 요약 카드(토글 버튼)가 보이는 동안 3G 이하가 아니면 유휴 시간에 받는다
