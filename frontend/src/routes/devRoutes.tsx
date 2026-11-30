@@ -161,6 +161,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['daily-verse-admin', () => import('../pages/dev/DailyVerseAdminPreview')],
       // /admin/offering 관리 데스크 미리보기 — 안내 문구 + 계좌 4개(예금주 빈 칸·숨김 포함)
       ['offering-admin', () => import('../pages/dev/OfferingAdminPreview')],
+      // 당회소식 시안 — ?v=public /news 당회 탭 | admin 관리 데스크·올리기 모달
+      ['council', () => import('../pages/dev/CouncilPreview')],
       // /admin/bible-plans 관리 데스크 미리보기 — 일정 빈 플랜·임시저장·달력 고정 표본
       ['bible-plans-admin', () => import('../pages/dev/BiblePlanAdminPreview')],
       // /admin/situations 관리 데스크 미리보기 — 구절 빈 상황·숨김·기본 상황 표본 + 추천 시험기

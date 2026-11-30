@@ -15,6 +15,7 @@
  * - SignalIcon    : 전파가 끊긴 안테나 (불러오기 실패)
  * - InboxIcon     : 비어 있는 수신함 (빈 목록)
  * - OfferingBoxIcon : 십자가를 새긴 헌금함 (온라인 헌금)
+ * - CouncilIcon   : 결의 도장이 찍힌 공문 (당회소식)
  * - BankIcon      : 기둥 넷을 인 은행 건물 (계좌)
  * - CopyIcon      : 겹친 카드 두 장 (계좌번호 복사)
  */
@@ -364,6 +365,18 @@ export function CheckIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...base} {...props}>
       <path d="M4.8 12.6 9.6 17.4 19.2 6.6" />
+    </svg>
+  )
+}
+
+/** 결의 도장이 찍힌 공문 — 당회소식. 줄 세 개 = 결정사항, 오른쪽 아래 둥근 인장 = 공식 결정 */
+export function CouncilIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M14 20.5H6.2A1.7 1.7 0 0 1 4.5 18.8V5.2a1.7 1.7 0 0 1 1.7-1.7h8.6l3.7 3.7v3.3" />
+      <path d="M8 8.5h6M8 11.8h4.5M8 15.1h3" />
+      <circle cx="17.3" cy="17" r="3.4" />
+      <path d="M16 17h2.6" />
     </svg>
   )
 }

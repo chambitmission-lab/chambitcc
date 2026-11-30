@@ -247,6 +247,16 @@ const IconOfferingBox = (p: IconProps) => (
   </Svg>
 )
 
+/* 당회소식 — 결의 도장이 찍힌 공문 */
+const IconCouncilSeal = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M14 20.5H6.2A1.7 1.7 0 0 1 4.5 18.8V5.2a1.7 1.7 0 0 1 1.7-1.7h8.6l3.7 3.7v3.3" />
+    <path d="M8 8.5h6M8 11.8h4.5M8 15.1h3" />
+    <circle cx="17.3" cy="17" r="3.4" />
+    <path d="M16 17h2.6" />
+  </Svg>
+)
+
 /* 설문조사 — 클립보드 위 응답 막대 */
 const IconSurveyBoard = (p: IconProps) => (
   <Svg {...p}>
@@ -288,6 +298,7 @@ export const ADMIN_ICONS = {
   adminNavNews: IconNoticeBoard,
   adminNavBulletin: IconNewspaper,
   adminNavOffering: IconOfferingBox,
+  adminNavCouncil: IconCouncilSeal,
   adminNavWeeklyPrayer: IconPrayerHeart,
   adminNavNewFamily: IconSprout,
   adminNavEventAlbum: IconCamera,

@@ -14,6 +14,7 @@ export const news = {
   newsTabBulletin: '주보',
   newsTabNewFamily: '새가족',
   newsTabEventAlbum: '행사',
+  newsTabCouncil: '당회',
   newsTabOffering: '헌금',
 
   // ── 페이지 헤더 ──────────────────────────────

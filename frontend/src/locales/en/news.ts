@@ -12,6 +12,7 @@ export const news = {
   newsTabBulletin: 'Bulletin',
   newsTabNewFamily: 'New Family',
   newsTabEventAlbum: 'Events',
+  newsTabCouncil: 'Session',
   newsTabOffering: 'Giving',
 
   // ── Page header ──────────────────────────────

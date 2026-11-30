@@ -9,12 +9,15 @@ import { useEventAlbumPosts } from '../../../../hooks/useEventAlbum'
 import { coverThumb } from '../../../../types/eventAlbum'
 import { useOffering } from '../../../../hooks/useOffering'
 import { accountText } from '../../../../types/offering'
+import { useCouncil } from '../../../../hooks/useCouncil'
+import { COUNCIL_KIND_LABEL, councilShortTitle } from '../../../../types/council'
 import { tokenStore } from '../../../../utils/tokenStore'
 import { formatDotDate, relativeDayLabel } from '../../../../utils/dateUtils'
 import { preloadRoute } from '../../../../utils/routePreload'
 import {
   AlbumIcon,
   BulletinIcon,
+  CouncilIcon,
   MegaphoneIcon,
   NoticeBoardIcon,
   OfferingBoxIcon,
@@ -22,12 +25,12 @@ import {
   SproutIcon,
 } from '../../../../pages/News/components/NewsIcons'
 
-// 헤더 "소식" 메가 패널 — 왼쪽은 /news 의 6개 탭, 오른쪽은 호버한 탭의 실제 최신 글 미리보기.
+// 헤더 "소식" 메가 패널 — 왼쪽은 /news 의 7개 탭, 오른쪽은 호버한 탭의 실제 최신 글 미리보기.
 // 소식이 단독 링크였을 땐 공지·주보·새가족·행사·헌금 탭이 있다는 걸 눌러봐야 알았다.
 // 미리보기는 활성 탭 하나만 마운트한다 — 백엔드가 직렬 처리라 6개를 한꺼번에 부르면 손해고,
 // 훅·쿼리 키를 /news 섹션과 그대로 공유해 여기서 본 글은 소식 화면에서 다시 받지 않는다.
 
-type TabKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'offering'
+type TabKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'council' | 'offering'
 
 const TABS: {
   key: TabKey
@@ -41,6 +44,7 @@ const TABS: {
   { key: 'bulletin', path: '/news?tab=bulletin', Icon: BulletinIcon, labelKey: 'newsTabBulletin', descKey: 'navNewsMenuDescBulletin' },
   { key: 'new-family', path: '/news?tab=new-family', Icon: SproutIcon, labelKey: 'newsTabNewFamily', descKey: 'navNewsMenuDescNewFamily' },
   { key: 'event-album', path: '/news?tab=event-album', Icon: AlbumIcon, labelKey: 'newsTabEventAlbum', descKey: 'navNewsMenuDescEventAlbum' },
+  { key: 'council', path: '/news?tab=council', Icon: CouncilIcon, labelKey: 'newsTabCouncil', descKey: 'navNewsMenuDescCouncil' },
   { key: 'offering', path: '/news?tab=offering', Icon: OfferingBoxIcon, labelKey: 'newsTabOffering', descKey: 'navNewsMenuDescOffering' },
 ]
 
@@ -135,6 +139,8 @@ const Preview = ({ tab, go }: { tab: TabKey; go: (to: string) => void }) => {
       return <NewFamilyPreview go={go} />
     case 'event-album':
       return <EventAlbumPreview go={go} />
+    case 'council':
+      return <CouncilPreview go={go} />
     case 'offering':
       return <OfferingPreview go={go} />
   }
@@ -347,6 +353,24 @@ const OfferingPreview = ({ go }: { go: (to: string) => void }) => {
           <span className="truncate">
             {accountText(a, 'bank', language)} <span className="tabular-nums">{a.account_number}</span>
           </span>
+        </Row>
+      ))}
+    </div>
+  )
+}
+
+const CouncilPreview = ({ go }: { go: (to: string) => void }) => {
+  const { t } = useLanguage()
+  const { data = [], isLoading, isError } = useCouncil()
+  if (isLoading) return <Skeleton rows={4} />
+  if (isError) return <Empty>{t('navNewsMenuError')}</Empty>
+  if (!data.length) return <Empty>{t('navNewsMenuEmpty')}</Empty>
+  return (
+    <div>
+      {data.slice(0, 4).map((m) => (
+        <Row key={m.id} onClick={() => go('/news?tab=council')} date={m.meeting_date.replace(/-/g, '.')}>
+          <Chip>{COUNCIL_KIND_LABEL[m.kind]}</Chip>
+          <span className="truncate">{m.items[0]?.text ?? councilShortTitle(m)}</span>
         </Row>
       ))}
     </div>

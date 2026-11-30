@@ -24,6 +24,7 @@ import NoticeArchiveSection from './components/NoticeArchiveSection'
 import NewFamilySection from './components/NewFamilySection'
 import EventAlbumSection from './components/EventAlbumSection'
 import OfferingSection from './components/OfferingSection'
+import CouncilSection from './components/CouncilSection'
 import NewsPaperRail from './components/NewsPaperRail'
 import {
   MegaphoneIcon,
@@ -32,13 +33,14 @@ import {
   SproutIcon,
   AlbumIcon,
   OfferingBoxIcon,
+  CouncilIcon,
   ImagePageIcon,
   ScreenPageIcon,
   SignalIcon,
 } from './components/NewsIcons'
 
 /** 최상위 그룹 — 소식 허브 */
-type SectionKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'offering'
+type SectionKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'council' | 'offering'
 /** 주보 하위 탭 */
 type BulletinTabKey = 'image' | 'digital'
 
@@ -56,6 +58,8 @@ const SECTIONS: {
   { key: 'bulletin', Icon: BulletinIcon, labelKey: 'newsTabBulletin', seal: { from: '#5b8cf0', to: '#3562d9' } },
   { key: 'new-family', Icon: SproutIcon, labelKey: 'newsTabNewFamily', seal: { from: '#45a8f7', to: '#1f86e8' } },
   { key: 'event-album', Icon: AlbumIcon, labelKey: 'newsTabEventAlbum', seal: { from: '#6f86f4', to: '#4d5ee0' } },
+  // 당회소식 — 레거시 메뉴 순서(교회소식·주보·새가족·당회소식·헌금)대로 헌금 앞
+  { key: 'council', Icon: CouncilIcon, labelKey: 'newsTabCouncil', seal: { from: '#5a7fe8', to: '#3458c9' } },
   { key: 'offering', Icon: OfferingBoxIcon, labelKey: 'newsTabOffering', seal: { from: '#3ea7f0', to: '#1a6fd4' } },
 ]
 
@@ -73,6 +77,7 @@ const isSectionKey = (value: string | null): value is SectionKey =>
   value === 'bulletin' ||
   value === 'new-family' ||
   value === 'event-album' ||
+  value === 'council' ||
   value === 'offering'
 
 
@@ -230,7 +235,7 @@ const News = () => {
           </p>
         </header>
 
-        {/* 그룹 세그먼트 — 주보 / 새가족 */}
+        {/* 그룹 세그먼트 — 소식 허브 7탭 */}
         <div className="news-seg-wrap px-4 pt-2 pb-1 lg:px-6">
           <SegmentTrack
             count={SECTIONS.length}
@@ -250,16 +255,16 @@ const News = () => {
                 onClick={() => handleSectionChange(s.key)}
                 aria-pressed={section === s.key}
                 className={[
-                  // 탭이 6개라 한 칸이 320px 폭에서 ~47px 밖에 안 된다. 가장 긴 '새가족'(3글자)이
-                  // 기준 — 360px 미만에선 아이콘을 접고 글자만 남겨 줄이 깨지지 않게 한다.
-                  'relative z-10 flex-1 h-10 rounded-xl text-[11.5px] min-[380px]:text-[12px] lg:h-12 lg:text-[15.5px] font-bold transition-colors duration-200',
+                  // 탭이 7개라 한 칸이 320px 폭에서 ~43px, 390px 에서도 ~53px 밖에 안 된다. 가장 긴
+                  // '새가족'(3글자)이 기준 — 폰 폭(<480px)에선 아이콘을 접고 글자만 남겨 줄이 깨지지 않게 한다.
+                  'relative z-10 flex-1 min-w-0 h-10 rounded-xl text-[11.5px] min-[380px]:text-[12px] lg:h-12 lg:text-[15.5px] font-bold transition-colors duration-200',
                   'inline-flex items-center justify-center gap-0.5 min-[400px]:gap-1 lg:gap-1.5 whitespace-nowrap',
                   section === s.key
                     ? 'text-white'
                     : 'text-gray-600 dark:text-white/60 hover:text-brand dark:hover:text-white active:scale-[0.97]',
                 ].join(' ')}
               >
-                <s.Icon width={14} height={14} className="hidden min-[360px]:block shrink-0 lg:w-[18px] lg:h-[18px]" />
+                <s.Icon width={14} height={14} className="hidden min-[480px]:block shrink-0 lg:w-[18px] lg:h-[18px]" />
                 {t(s.labelKey)}
               </button>
             ))}
@@ -277,6 +282,9 @@ const News = () => {
 
         {/* 행사 앨범 */}
         {section === 'event-album' && <EventAlbumSection />}
+
+        {/* 당회소식 */}
+        {section === 'council' && <CouncilSection />}
 
         {/* 온라인 헌금 안내 */}
         {section === 'offering' && <OfferingSection />}
