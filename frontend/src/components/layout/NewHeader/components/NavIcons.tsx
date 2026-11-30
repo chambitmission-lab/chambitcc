@@ -45,6 +45,15 @@ const IconCompass = (p: IconProps) => (
   </Svg>
 )
 
+/* 층별 안내 — 층이 나뉜 건물 */
+const IconFloors = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M5 9h14M5 15h14" />
+    <path d="M10.5 21v-3h3v3" />
+  </Svg>
+)
+
 /* 발자취 — 이어지는 길 */
 const IconTrail = (p: IconProps) => (
   <Svg {...p}>
@@ -282,6 +291,7 @@ export const NAV_ICONS = {
   greeting: IconLetter,
   vision: IconCompass,
   visit: IconPin,
+  floors: IconFloors,
   organization: IconOrgChart,
   people: IconPeopleCard,
   history: IconTrail,

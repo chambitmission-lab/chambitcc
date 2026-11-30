@@ -44,6 +44,7 @@ type PaletteExtras = Pick<PageEntry, 'keywords' | 'quick' | 'memberOnly' | 'glyp
 // 카탈로그 경로 → 팔레트 사정. 순서가 팔레트의 기본 노출 순서다(빠른 이동은 quick 만)
 const CATALOG_PALETTE: [string, PaletteExtras][] = [
   ['/worship', { keywords: ['예배', '시간', '주일', '새벽', '수요', '금요', 'worship', 'service', 'time'], quick: true }],
+  ['/floors', { keywords: ['층별안내', '층별', '층', '시설', '오르겔홀', '식당', '카페', '토브', '화장실', '유치부실', '새가족실', 'floor', 'floors', 'restroom'] }],
   ['/visit', { keywords: ['오시는길', '위치', '주소', '지도', '주차', '상동역', 'directions', 'map', 'parking', 'address'], quick: true }],
   ['/sermon', { keywords: ['설교', '말씀', '다시보기', '영상', 'sermon', 'message', 'replay'], quick: true }],
   ['/bible', { keywords: ['성경', '읽기', '통독', '오디오', '낭독', 'bible', 'read', 'audio'], quick: true }],

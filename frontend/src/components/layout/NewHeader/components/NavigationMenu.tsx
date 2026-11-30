@@ -30,7 +30,7 @@ const MENU_SECTIONS: NavSection[] = [
   {
     titleKey: 'navGroupChurch',
     items: navEntries([
-      '/about', '/greeting', '/vision', '/visit', '/people', '/organization', '/history',
+      '/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history',
       '/worship', '/education', '/events', '/seats', '/culture',
     ]),
   },
@@ -53,7 +53,7 @@ const DEFAULT_FEATURED = ['/worship', '/bible', '/events']
 const FEATURED_MAX = 6
 
 const DESKTOP_SECTIONS: NavSection[] = [
-  { titleKey: 'navTopChurch', items: navEntries(['/about', '/greeting', '/vision', '/visit', '/people', '/organization', '/history']) },
+  { titleKey: 'navTopChurch', items: navEntries(['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history']) },
   { titleKey: 'navTopWord', items: navEntries(['/worship', '/bible', '/sermon', '/ministry', '/education']) },
   { titleKey: 'navTopTogether', items: navEntries(['/news', '/events', '/seats', '/culture', '/mission', '/survey']) },
   { titleKey: 'navGroupMyFaith', items: navEntries(['/today', '/companion', '/groups', '/classes', '/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession']) },

@@ -9,6 +9,7 @@ const About = lazy(menuRouteLoaders['/about'])
 const Greeting = lazy(menuRouteLoaders['/greeting'])
 const Vision = lazy(menuRouteLoaders['/vision'])
 const Visit = lazy(menuRouteLoaders['/visit'])
+const Floors = lazy(menuRouteLoaders['/floors'])
 const Organization = lazy(menuRouteLoaders['/organization'])
 const People = lazy(menuRouteLoaders['/people'])
 const History = lazy(menuRouteLoaders['/history'])
@@ -40,6 +41,7 @@ export const churchRoutes = (
     <Route path="/greeting" element={<Greeting />} />
     <Route path="/vision" element={<Vision />} />
     <Route path="/visit" element={<Visit />} />
+    <Route path="/floors" element={<Floors />} />
     <Route path="/organization" element={<Organization />} />
     <Route path="/people" element={<People />} />
     <Route path="/history" element={<History />} />

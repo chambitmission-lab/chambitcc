@@ -83,6 +83,7 @@ export const menuRouteLoaders: Record<string, RouteLoader> = {
   '/greeting': () => import('../pages/Greeting/Greeting'),
   '/vision': () => import('../pages/Vision/Vision'),
   '/visit': () => import('../pages/Visit/Visit'),
+  '/floors': () => import('../pages/Floors/Floors'),
   '/organization': () => import('../pages/Organization/Organization'),
   '/people': () => import('../pages/People/People'),
   // 발자취 기록(백엔드 JSON)을 먼저 채우고 연다 — 화면 모듈이 로드 시점에 기록을 가공한다

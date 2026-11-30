@@ -28,6 +28,7 @@ export const NAV_CATALOG: NavEntry[] = [
   { path: '/greeting', labelKey: 'greeting', descKey: 'navDescGreeting', icon: 'greeting', group: 'church' },
   { path: '/vision', labelKey: 'vision', descKey: 'navDescVision', icon: 'vision', group: 'church' },
   { path: '/visit', labelKey: 'visit', descKey: 'navDescVisit', icon: 'visit', group: 'church' },
+  { path: '/floors', labelKey: 'floors', descKey: 'navDescFloors', icon: 'floors', group: 'church' },
   { path: '/history', labelKey: 'history', descKey: 'navDescHistory', icon: 'history', group: 'church' },
   { path: '/people', labelKey: 'people', descKey: 'navDescPeople', icon: 'people', group: 'church' },
   { path: '/organization', labelKey: 'organization', descKey: 'navDescOrganization', icon: 'organization', group: 'church' },

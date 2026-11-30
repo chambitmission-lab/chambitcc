@@ -52,6 +52,7 @@ const ZOOM_ROUTES = [
   '/greeting',
   '/vision',
   '/visit',
+  '/floors',
   '/history',
   '/organization',
   '/people',
