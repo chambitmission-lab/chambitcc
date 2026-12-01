@@ -9,7 +9,7 @@ import {
   LAND,
   ORIGIN,
   ORIGIN_COUNTRY,
-  FLIGHT_MS,
+  flightMs,
   drawFlight,
   fitBand,
   lampGlow,
@@ -455,8 +455,9 @@ export function LampMap({
       flights.current = flights.current.filter(f => {
         const to = xy.find(q => q.p.country === f.country)
         if (!to) return false
-        const raw = Math.min((t - f.start) / FLIGHT_MS, 1)
-        drawFlight(ctx, routeArc(o, [to.x, to.y]).B, raw, sc, t, c, pal.dark)
+        const arc = routeArc(o, [to.x, to.y])
+        const raw = Math.min((t - f.start) / flightMs(arc.d, sc), 1)
+        drawFlight(ctx, arc.B, raw, sc, t, c, pal.dark)
         if (raw >= 1) {
           bursts.current.push({ country: f.country, start: t })
           props.current.onLanded(f.country)

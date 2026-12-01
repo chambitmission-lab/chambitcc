@@ -106,8 +106,9 @@ export const originMark = (ctx: CanvasRenderingContext2D, x: number, y: number, 
 type Pt = [number, number]
 type FlightPath = (u: number) => Pt
 
-/** 이륙~착륙 한 번 걸리는 시간(ms) */
-export const FLIGHT_MS = 3800
+/** 이륙~착륙 한 번 걸리는 시간(ms) — 노선 길이 d(px)에 비례해 화면 위 속도가 비슷하게.
+ *  (2026-12-01 어지러움 패스: 먼 노선이 3.8초에 화면을 가로지르던 것을 늦췄다) */
+export const flightMs = (d: number, sc: number) => clamp(2400 + (d / sc) * 4.5, 3000, 6500)
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const smooth = (x: number) => {
@@ -177,6 +178,9 @@ const jetEngines = (ctx: CanvasRenderingContext2D) => {
   }
 }
 
+/** 기울 때 날개폭이 줄어드는 정도 — 크면 기체가 숨 쉬듯 출렁여 어지럽다 */
+const ROLL_K = 0.18
+
 interface JetLook {
   bank: number
   dark: boolean
@@ -187,7 +191,7 @@ interface JetLook {
 }
 
 const drawJet = (ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, s: number, o: JetLook) => {
-  const roll = 1 - Math.abs(o.bank) * 0.4 // 기울면 날개폭이 줄어 보인다
+  const roll = 1 - Math.abs(o.bank) * ROLL_K // 기울면 날개폭이 줄어 보인다
   // 그림자 — 해가 왼쪽 위, 고도가 높을수록 멀고 흐리게(실루엣을 조금씩 키워 겹쳐 번짐을 낸다)
   ctx.save()
   ctx.translate(x + o.shadowOff, y + o.shadowOff * 1.15)
@@ -288,14 +292,14 @@ const contrails = (ctx: CanvasRenderingContext2D, B: FlightPath, p: number, s: n
           if (!dark) {
             // 밝은 바다에선 흰 줄이 묻히니 아주 옅은 그늘을 먼저 깐다
             ctx.strokeStyle = `rgba(30,80,140,${(0.1 * w * wt).toFixed(3)})`
-            ctx.lineWidth = (1.6 + (1 - w) * 3.2) * s + 0.6
+            ctx.lineWidth = (1.2 + (1 - w) * 2.2) * s + 0.6
             ctx.beginPath()
             ctx.moveTo(prev[0], prev[1] + 0.8)
             ctx.lineTo(pt[0], pt[1] + 0.8)
             ctx.stroke()
           }
           ctx.strokeStyle = `rgba(255,255,255,${(0.92 * Math.pow(w, 1.3) * wt).toFixed(3)})`
-          ctx.lineWidth = (0.9 + (1 - w) * 3.4) * s
+          ctx.lineWidth = (0.7 + (1 - w) * 2.2) * s
           ctx.beginPath()
           ctx.moveTo(prev[0], prev[1])
           ctx.lineTo(pt[0], pt[1])
@@ -330,21 +334,23 @@ export const drawFlight = (
 ) => {
   const p = cruiseEase(raw)
   const alt = altOf(raw)
-  const s = (0.5 + 0.7 * alt) * sc
+  // 크기 변화는 1.5배까지만(예전 2.4배는 줌이 출렁였다)
+  const s = (0.8 + 0.4 * alt) * sc
   contrails(ctx, B, p, s, dark)
   const [x, y] = B(p)
   const ang = heading(B, p)
-  const bank = bankOf(B, p)
+  // 기울기는 고도와 함께 들고 난다 — 이착륙 끝에서 날개가 튀지 않게
+  const bank = bankOf(B, p) * alt
   drawJet(ctx, x, y, ang, s, {
     bank,
     dark,
     brand: c.brand,
-    shadowOff: (1.5 + alt * 16) * sc,
+    shadowOff: (1.5 + alt * 8) * sc,
     shadowSoft: 0.05 + alt * 0.45,
     shadowAlpha: (dark ? 0.6 : 0.4) * (1 - alt * 0.5),
   })
   // 기체 좌표 → 화면
-  const roll = 1 - Math.abs(bank) * 0.4
+  const roll = 1 - Math.abs(bank) * ROLL_K
   const at = (lx: number, ly: number): Pt => [
     x + (Math.cos(ang) * lx - Math.sin(ang) * ly) * s,
     y + (Math.sin(ang) * lx + Math.cos(ang) * ly) * s,
@@ -354,17 +360,14 @@ export const drawFlight = (
   const [rx, ry] = at(-5, 13 * roll)
   navLight(ctx, lx, ly, 3.2 * sc, '255,70,70', dark ? 0.95 : 0.85)
   navLight(ctx, rx, ry, 3.2 * sc, '40,220,110', dark ? 0.95 : 0.85)
-  // 꼬리 섬광 — 두 번 깜빡
-  const ph = (t % 1300) / 1300
-  if (ph < 0.06 || (ph > 0.14 && ph < 0.2)) {
-    const [tx, ty] = at(-13.4, 0)
-    navLight(ctx, tx, ty, 5 * sc, '255,255,255', 1)
-  }
+  // 꼬리등 — 번쩍이는 섬광 대신 천천히 밝아졌다 어두워진다
+  const [tx, ty] = at(-13.4, 0)
+  navLight(ctx, tx, ty, 3.4 * sc, '255,255,255', 0.35 + 0.3 * Math.sin(t / 420))
   // 착륙등 — 낮게 날 때 기수 앞으로 번지는 빛
   const landing = 1 - smooth(alt / 0.6)
   if (landing > 0.02) {
     const [nx, ny] = at(20, 0)
-    navLight(ctx, nx, ny, 9 * sc, dark ? '255,240,200' : '255,250,230', 0.75 * landing)
+    navLight(ctx, nx, ny, 9 * sc, dark ? '255,240,200' : '255,250,230', 0.5 * landing)
   }
 }
 
