@@ -44,7 +44,7 @@ const CREDENTIALS = [
 ] as const
 
 // 01 만남 — 관리자 히어로 사진이 없을 때 빈 상자 대신 깔 새벽 그림
-const MEET_FALLBACK = '/images/history/verse-dawn.webp'
+const MEET_FALLBACK = '/images/about/meet-default.webp'
 
 // 첫 화면 바로가기 — HashRouter 라 #앵커 링크 대신 scrollIntoView
 const SECTIONS = ['about-intro', 'about-meetings', 'about-pastor', 'about-cta'] as const
