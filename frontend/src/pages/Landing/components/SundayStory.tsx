@@ -14,7 +14,10 @@ import churchAutumnNight from '../../../assets/landing/church-autumn-night-tall.
 import churchWinterDay from '../../../assets/landing/church-winter-day-tall.webp'
 import churchWinterNight from '../../../assets/landing/church-winter-night-tall.webp'
 import morningField from '../../../assets/hero/autumn-morning.webp'
-import eveningField from '../../../assets/hero/autumn-evening.webp'
+import doorDay from '../../../assets/landing/door-day.webp'
+import doorNight from '../../../assets/landing/door-night.webp'
+import coffeeDay from '../../../assets/landing/coffee-day.webp'
+import coffeeNight from '../../../assets/landing/coffee-night.webp'
 
 // 주일 아침, 한 장면씩 — 처음 오는 사람이 가장 두려운 건 '모르는 것'이라
 // 정보 대신 도착부터 커피까지의 90분을 미리 겪게 한다.
@@ -62,13 +65,27 @@ const SceneArt = ({ index, heroUrl }: { index: number; heroUrl?: string | null }
       </>
     )
   }
-  if (index === 1) return <img src="/images/history/verse-path.webp" alt="" loading="lazy" decoding="async" className={cls} />
+  // 둘째 장면 = 반쯤 열린 예배당 문과 안내 테이블 — 라이트는 주일 아침, 다크는 같은 자리의 저녁
+  if (index === 1) {
+    return (
+      <>
+        <img src={doorDay} alt="" loading="lazy" decoding="async" className={`${cls} dark:hidden`} />
+        <img src={doorNight} alt="" loading="lazy" decoding="async" className={`${cls} hidden dark:block`} />
+      </>
+    )
+  }
   if (index === 2) {
     return heroUrl
       ? <img src={heroUrl} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" className={`${cls} object-[70%_center]`} />
       : <img src={morningField} alt="" loading="lazy" decoding="async" className={cls} />
   }
-  return <img src={eveningField} alt="" loading="lazy" decoding="async" className={cls} />
+  // 마지막 장면 = 새가족실 창가의 커피 한 잔 — 라이트는 늦은 오전, 다크는 같은 자리의 저녁
+  return (
+    <>
+      <img src={coffeeDay} alt="" loading="lazy" decoding="async" className={`${cls} dark:hidden`} />
+      <img src={coffeeNight} alt="" loading="lazy" decoding="async" className={`${cls} hidden dark:block`} />
+    </>
+  )
 }
 
 const SundayStory = ({ isAdmin, ko }: { isAdmin: boolean; ko: boolean }) => {
