@@ -11,6 +11,7 @@ import { preloadBudget, scheduleAfterFirstScreen } from '../../../../utils/idleP
 import { lazyModal } from '../../../../utils/lazyModal'
 import { MapTrifold } from '../../../../components/icons/phosphor'
 import { pctLabel, type BookInfoMap } from '../readingProgressInfo'
+import { useVerseScroll } from '../../hooks/useVerseScroll'
 import type { BookSelectorLang, BookSelectorTexts } from './bookSelectorTexts'
 import { buildSummaryStats } from './readingPosition'
 import { pickHeroScene, type HeroMode } from './pictureScroll'
@@ -72,6 +73,7 @@ const ReadingSummaryCard = ({
   const navigate = useNavigate()
   const [showMap, setShowMap] = useState(false)
   const mapPanelRef = useRef<HTMLDivElement>(null)
+  const { scrollVerseIntoView } = useVerseScroll()
 
   // 모바일 — 지도는 카드 맨 아래에 펼쳐져 화면 밖에 생기기 쉽다. 열었을 때 패널 머리가 화면 아래쪽에 묻혀 있으면
   // 패널 머리까지 한 번 내려 준다(PC는 2단이라 이미 보인다). 짧은 거리라 smooth, 모션 줄이기면 즉시.
@@ -92,8 +94,10 @@ const ReadingSummaryCard = ({
       timer = window.setTimeout(() => {
         ro.disconnect()
         if (el.getBoundingClientRect().top < window.innerHeight * 0.35) return
+        // 브라우저 smooth scrollIntoView 는 실기기(모바일)에서 소리 없이 무시된다 — PC 에선 되는데
+        // 폰에선 "눌러도 그대로"였다. 절 스크롤과 같은 rAF 엔진으로 직접 움직인다(헤더 아래 72px).
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+        scrollVerseIntoView(el, 'start', reduce, 72)
       }, 120)
     }
     const ro = new ResizeObserver(settle)
@@ -103,7 +107,7 @@ const ReadingSummaryCard = ({
       ro.disconnect()
       window.clearTimeout(timer)
     }
-  }, [showMap])
+  }, [showMap, scrollVerseIntoView])
 
   // 지도 청크 선로드 — 요약 카드(토글 버튼)가 보이는 동안 3G 이하가 아니면 유휴 시간에 받는다
   useEffect(() => {

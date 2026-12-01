@@ -26,7 +26,7 @@ export const useVerseScroll = () => {
   useEffect(() => () => cancelVerseScroll(), [cancelVerseScroll])
 
   const scrollVerseIntoView = useCallback(
-    (el: HTMLElement, block: VerseScrollBlock = 'center', instant = false) => {
+    (el: HTMLElement, block: VerseScrollBlock = 'center', instant = false, startOffset = 112) => {
       cancelVerseScroll()
       // 실제 스크롤 컨테이너가 기기/브라우저에 따라 갈린다(이 앱은 html/body
       // overflow-x:hidden + height:100% 구조라 body가 스크롤러인 환경이 있음).
@@ -59,14 +59,14 @@ export const useVerseScroll = () => {
       if (!scroller) return // 스크롤 자체가 불가능한 상태
 
       // 목표 위치:
-      // - 'start'  : 고정 헤더+미니 플레이어 아래(112px)
+      // - 'start'  : 고정 헤더+미니 플레이어 아래(112px). 미니 플레이어가 없는 화면은 startOffset 으로 조정
       // - 'center' : 뷰포트 중앙(단, 헤더 아래로는 안 올라가게)
       // - 'follow' : 낭독 따라가기용 하단 앵커. 절의 '아래쪽'을 화면 82%에 맞춘다.
       //   → 절이 하단에 닿았을 때만, 딱 한 절만큼만 밀어 올려 계속 하단에 머물게 한다
       //     (맨 위로 확 끌어올리는 점프가 없어 멀미가 안 난다).
       const viewportTarget =
         block === 'start'
-          ? 112
+          ? startOffset
           : block === 'follow'
             ? Math.max(112, window.innerHeight * 0.82 - el.getBoundingClientRect().height)
             : Math.max(112, (window.innerHeight - el.getBoundingClientRect().height) / 2)
