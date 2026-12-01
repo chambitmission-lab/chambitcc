@@ -135,6 +135,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['events-board', () => import('../pages/dev/EventsBoardPreview')],
       // /events 히어로를 우편엽서 목록과 맞추는 시안 — ?v=h1 봉투|h2 큰 사진|h3 초대장
       ['events-hero', () => import('../pages/dev/EventsHeroPreview')],
+      // 홈 히어로 대림절·성탄 감성 포인트 시안 5가지 — 라이트·다크 나란히, 날짜 막대로 12/1~25
+      ['hero-advent', () => import('../pages/dev/HeroAdventPreview')],
       // /events 달력 영역(달력+고른 날+다가오는 일정) 개편 시안 — ?v=a 벽달력|b 우표 시트|c 스티커판|d 일력
       ['events-calendar', () => import('../pages/dev/EventsCalendarPreview')],
       // /news 오른쪽 레일(NewsSidebar) 개편 시안 — ?v=all|now|a 주보 꽂이|b 주일 사이|c 꼭 챙길 일|d 쪽 넘겨보기

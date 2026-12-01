@@ -83,3 +83,8 @@ export const PUZZLE_IMAGES: Record<string, string> = {
   cross: '/images/puzzle/puzzle-cross-v1.webp',
   resurrection: '/images/puzzle/puzzle-resurrection-v1.webp',
 }
+
+/** 작은 칸(읽기 현황 필름 등)용 192px 썸네일 — 960px 원본 10장을 60px 칸에 쓰면 디코드·축소 비용으로 스크롤이 끊긴다 */
+export const PUZZLE_THUMBS: Record<string, string> = Object.fromEntries(
+  Object.entries(PUZZLE_IMAGES).map(([key, src]) => [key, src.replace('-v1.webp', '-thumb-v1.webp')]),
+)

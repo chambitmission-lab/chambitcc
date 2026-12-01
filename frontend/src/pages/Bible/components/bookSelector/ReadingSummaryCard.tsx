@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BibleBook } from '../../../../types/bible'
 import type { ReadingProgressResponse } from '../../../../api/bibleReading'
-import { PUZZLE_IMAGES, type Puzzle } from '../../../../api/puzzles'
+import { PUZZLE_IMAGES, PUZZLE_THUMBS, type Puzzle } from '../../../../api/puzzles'
 import { isApiError } from '../../../../api/utils/request'
 import { useStartReadingCycle } from '../../../../hooks/useBibleReading'
 import { usePuzzles } from '../../../../hooks/usePuzzles'
@@ -41,18 +41,31 @@ const MODE_LABEL: Record<HeroMode, 'scenePassed' | 'sceneAhead' | 'sceneCollecti
   allDone: 'sceneAllDone',
 }
 
-/** 그림 위 3×3 조각 가림막 — 모은 조각(piece.collected)은 맑게, 못 모은 조각은 흐린 종이빛 */
-const PieceVeil = ({ puzzle }: { puzzle: Puzzle }) => (
-  <span className="pscroll-veil" aria-hidden="true">
-    {puzzle.pieces.map(piece => (
-      <span
-        key={piece.index}
-        className={`pscroll-veil__cell${piece.collected ? ' is-open' : ''}`}
-        style={{ '--d': `${piece.index * 60}ms` } as CSSProperties}
-      />
-    ))}
-  </span>
-)
+/**
+ * 그림 위 3×3 조각 가림막 — 모은 조각은 맑게, 못 모은 조각은 흐린 종이빛.
+ * 칸마다 backdrop-filter(90개)를 걸었더니 모바일에서 이 카드를 지날 때 스크롤이 끊겼다.
+ * 지금은 타일당 흐린 그림 한 겹(정적 filter) + 종이 격자 + 모은 칸만 뚫어 보이는 맑은 그림 한 겹(mask).
+ */
+const PieceVeil = ({ puzzle, src }: { puzzle: Puzzle; src: string }) => {
+  const bg = { backgroundImage: `url(${src})` }
+  const mask = puzzle.pieces
+    .map((piece, i) =>
+      piece.collected ? `linear-gradient(#000,#000) ${(i % 3) * 50}% ${Math.floor(i / 3) * 50}% / 33.5% 33.5% no-repeat` : '',
+    )
+    .filter(Boolean)
+    .join(', ')
+  return (
+    <span className="pscroll-veil" aria-hidden="true">
+      <span className="pscroll-veil__blur" style={bg} />
+      <span className="pscroll-veil__grid">
+        {puzzle.pieces.map(piece => (
+          <span key={piece.index} className="pscroll-veil__cell" />
+        ))}
+      </span>
+      {mask && <span className="pscroll-veil__clear" style={{ ...bg, mask, WebkitMask: mask } as CSSProperties} />}
+    </span>
+  )
+}
 
 /**
  * 성경 읽기 현황 — "그림 두루마리"(2026-11-30 P1, /#/dev/reading-summary).
@@ -233,10 +246,10 @@ const ReadingSummaryCard = ({
             <span
               key={p.key}
               className={`pscroll-tile${p.ready ? ' is-done' : ''}${hero?.puzzle.key === p.key ? ' is-current' : ''}`}
-              style={{ backgroundImage: `url(${PUZZLE_IMAGES[p.key]})` }}
+              style={{ backgroundImage: `url(${PUZZLE_THUMBS[p.key]})` }}
               title={`${p.title} · ${t.scenePieces(p.collected_count, p.total_pieces)}`}
             >
-              {!p.ready && <PieceVeil puzzle={p} />}
+              {!p.ready && <PieceVeil puzzle={p} src={PUZZLE_THUMBS[p.key]} />}
             </span>
           ))}
         </button>

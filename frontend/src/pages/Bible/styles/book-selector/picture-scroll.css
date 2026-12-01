@@ -15,16 +15,25 @@
   position: relative;
   height: 15.5rem;
   background: var(--surface-container) center 42% / cover no-repeat;
-  animation: pscroll-breathe 18s ease-in-out infinite alternate;
 }
-/* 아주 느린 빛 숨쉬기 — 확대·이동 없이 채도·밝기만(어르신 어지러움 배려) */
+/* 아주 느린 빛 숨쉬기 — 확대·이동 없이 밝기만(어르신 어지러움 배려).
+   filter 애니메이션은 큰 그림을 매 프레임 다시 칠해 모바일 스크롤을 끊었다 — 따뜻한 빛 한 겹의 opacity 만 움직인다(합성 전용) */
+.pscroll-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 240, 205, 0.12);
+  opacity: 0;
+  animation: pscroll-breathe 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
 @keyframes pscroll-breathe {
-  from {
-    filter: saturate(1) brightness(1);
-  }
   to {
-    filter: saturate(1.1) brightness(1.04);
+    opacity: 1;
   }
+}
+.pscroll-hero.is-skel::before {
+  display: none;
 }
 .pscroll-hero.is-fallback {
   background-image: url('/images/bible/reading-walk-light.webp');
@@ -76,9 +85,8 @@
   font-size: 0.875rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(20, 28, 44, 0.4);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  /* backdrop-filter 없이 — 숨쉬는 그림 위에서 매 프레임 다시 흐려져 스크롤을 끊었다 */
+  background: rgba(20, 28, 44, 0.56);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,7 +98,7 @@
 }
 .pscroll-map:hover,
 .pscroll-map.is-on {
-  background: rgba(20, 28, 44, 0.62);
+  background: rgba(20, 28, 44, 0.74);
 }
 .pscroll-map:focus-visible {
   outline: 2px solid #fff;
@@ -184,17 +192,30 @@
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
 }
 
-.pscroll-veil {
+/* 가림막 — backdrop-filter 를 쓰지 않는다(칸 90개가 모바일 스크롤을 끊었다).
+   흐린 그림 한 겹 → 종이 격자 → 모은 칸만 뚫린 맑은 그림 한 겹 */
+.pscroll-veil,
+.pscroll-veil__grid,
+.pscroll-veil__clear {
   position: absolute;
   inset: 0;
+}
+.pscroll-veil__blur,
+.pscroll-veil__clear {
+  background: center / cover no-repeat;
+}
+/* 못 모은 조각 — 그림이 비치는 흐린 종이(완전히 가리지 않아 "무슨 그림인지" 궁금하게) */
+.pscroll-veil__blur {
+  position: absolute;
+  inset: -6px;
+  filter: grayscale(0.9) blur(3px);
+}
+.pscroll-veil__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
 }
-/* 못 모은 조각 — 그림이 비치는 흐린 종이(완전히 가리지 않아 "무슨 그림인지" 궁금하게) */
 .pscroll-veil__cell {
-  -webkit-backdrop-filter: grayscale(0.9) blur(3px);
-  backdrop-filter: grayscale(0.9) blur(3px);
   background: rgba(246, 243, 236, 0.5);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
 }
@@ -203,13 +224,12 @@
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 /* 모은 조각 — 종이가 걷히며 맑아진다(카드가 뜰 때 한 번) */
-.pscroll-veil__cell.is-open {
-  opacity: 0;
-  animation: pscroll-open 0.8s var(--d, 0ms) ease-out backwards;
+.pscroll-veil__clear {
+  animation: pscroll-open 0.9s ease-out backwards;
 }
 @keyframes pscroll-open {
   from {
-    opacity: 1;
+    opacity: 0;
   }
 }
 
@@ -241,10 +261,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pscroll-hero,
+  .pscroll-hero::before,
   .pscroll-hero.is-skel,
   .pscroll-tile.is-skel,
-  .pscroll-veil__cell.is-open {
+  .pscroll-veil__clear {
     animation: none;
   }
 }
