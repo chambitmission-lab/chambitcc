@@ -166,6 +166,12 @@ export const VERSE_SCENE: ThemePair = {
   light: '/images/home/verse-scene-light.webp',
   dark: '/images/home/verse-scene-dark.webp',
 }
+/** 같은 카드의 겨울(12~2월) 판 — 눈밭에 앉은 예수님과 어린양, 다크는 모닥불.
+ * scripts/gen-verse-scene-winter.py 로 굽는다(테두리·로고 제거 + 왼쪽 눈밭 늘림, 3.07:1 유지) */
+export const VERSE_SCENE_WINTER: ThemePair = {
+  light: '/images/home/verse-scene-winter-light.webp',
+  dark: '/images/home/verse-scene-winter-dark.webp',
+}
 /** PC 좌측 레일 하단 삽화 (DesktopNavRail.tsx 인라인 스타일) — 언덕 위 작은 예배당.
  * 배경이 레일 색(--desktop-chrome)과 같은 평면이라, 그 토큰이 바뀌면 에셋도 다시 구워야 한다.
  * 모든 페이지에 뜨지만 xl(1280px+) 레일에서만 쓰므로, 매니페스트(ROUTE_ASSETS)가 아니라
