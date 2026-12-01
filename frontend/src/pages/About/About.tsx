@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useAuth } from '../../hooks/useAuth'
-import { ABOUT_HERO_FALLBACK, useAboutContent } from '../../hooks/useAboutContent'
+import { useAboutContent } from '../../hooks/useAboutContent'
 import { EditableText, EditableImage, HeroEditButton } from '../../components/AboutEditor'
 import { captureAboutHeroLqip, readAboutHeroLqip } from '../../utils/aboutHeroLqip'
 import {
@@ -44,6 +44,7 @@ const CREDENTIALS = [
 ] as const
 
 // 01 만남 — 관리자 히어로 사진이 없을 때 빈 상자 대신 깔 새벽 그림
+const MEET_FALLBACK = '/images/about/meet-default.webp'
 
 // 첫 화면 바로가기 — HashRouter 라 #앵커 링크 대신 scrollIntoView
 const SECTIONS = ['about-intro', 'about-meetings', 'about-pastor', 'about-cta'] as const
@@ -305,7 +306,7 @@ const About = () => {
                 onLoad={(e) => handleHeroLoaded(e.currentTarget)}
               />
             ) : (
-              <img className="ab-pic-img" src={ABOUT_HERO_FALLBACK} alt="" aria-hidden="true" decoding="async" />
+              <img className="ab-pic-img" src={MEET_FALLBACK} alt="" aria-hidden="true" decoding="async" />
             )}
             <HeroEditButton isAdmin={isAdminUser} />
           </figure>

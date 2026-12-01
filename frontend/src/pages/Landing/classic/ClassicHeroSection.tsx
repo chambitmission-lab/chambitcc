@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EditableText } from '../../../components/AboutEditor'
 import { HandHeartIcon } from '../../../components/icons/ActionIcons'
-import { ABOUT_HERO_FALLBACK, useAboutContent } from '../../../hooks/useAboutContent'
+import { useAboutContent } from '../../../hooks/useAboutContent'
 import { useLandingStats } from '../../../hooks/useLandingStats'
 import { BookOpenIcon, ChevronRightIcon, ClockIcon, HeartIcon, MapPinIcon, PlayCircleIcon, SproutIcon } from '../../About/icons'
 import { fmtNum } from '../components/landingUtils'
@@ -103,9 +103,7 @@ const InfoCard = ({
 
 const ClassicHeroSection = ({ isAdmin, ko, onTour }: { isAdmin: boolean; ko: boolean; onTour: () => void }) => {
   const navigate = useNavigate()
-  const { tx, heroBackgroundUrl: uploadedHeroUrl } = useAboutContent()
-  // 올린 사진이 없으면 /about 과 같은 기본 교회 사진
-  const heroBackgroundUrl = uploadedHeroUrl ?? ABOUT_HERO_FALLBACK
+  const { tx, heroBackgroundUrl } = useAboutContent()
   const { data: stats } = useLandingStats()
   const [armed, setArmed] = useState(() => typeof IntersectionObserver === 'undefined')
   const tickerRef = useRef<HTMLDivElement>(null)
