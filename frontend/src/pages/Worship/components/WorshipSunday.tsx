@@ -139,7 +139,8 @@ export default function WorshipSunday({ services, loading, seoulNow, sunday, ong
         {scene && <img src={scene.src} alt="" aria-hidden="true" />}
         <span className="worship-photo-shade" aria-hidden="true" />
         <span className="worship-photo-halo" aria-hidden="true" />
-        <LetterSeasonFx key={season} season={season} boxRef={boxRef} targetRef={groundRef} />
+        {/* 겨울 눈은 사진 위에서 너무 많다는 피드백(2026-12-01) → 절반 아래로(PC 64→26·모바일 32→13) */}
+        <LetterSeasonFx key={season} season={season} boxRef={boxRef} targetRef={groundRef} amount={season === 'winter' ? 0.4 : 1} />
         <span ref={groundRef} className="worship-photo-ground" aria-hidden="true" />
         <div className="worship-photo-copy">
           <p className="worship-kicker">

@@ -117,9 +117,11 @@ interface LetterSeasonFxProps {
   paused?: boolean
   /** 밤 장면(여름 반딧불·눈이 종이에 앉지 않음)을 강제 — 늘 어두운 설교 극장용. 없으면 페이지 테마를 따른다 */
   night?: boolean
+  /** 입자 양 배율(기본 1) — 화면별로 덜어 낼 때. 반딧불엔 안 걸린다 */
+  amount?: number
 }
 
-const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night }: LetterSeasonFxProps) => {
+const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, amount = 1 }: LetterSeasonFxProps) => {
   // 그리기 루프는 effect 안에서 한 번만 만들고, 멈춤 여부는 ref 로만 읽는다(루프를 다시 만들지 않게)
   const pausedRef = useRef(paused)
   useEffect(() => {
@@ -207,7 +209,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night }:
 
     // 멀리 있는 것부터 그리도록 깊이순
     // 모바일은 판이 좁아 같은 개수면 화면 가득 쏟아져 보인다 → 사계절 입자는 절반만(여름밤 반딧불만 그대로)
-    const density = window.matchMedia('(min-width: 1024px)').matches ? 1 : 0.5
+    const density = (window.matchMedia('(min-width: 1024px)').matches ? 1 : 0.5) * amount
     let ps: P[] = Array.from({ length: Math.max(1, Math.round(spec.count * density)) }, () => spawn(null, true)).sort((a, b) => a.z - b.z)
 
     const flies: Firefly[] = Array.from({ length: 16 }, (_, i) => {
@@ -465,7 +467,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night }:
       ro.disconnect()
       io.disconnect()
     }
-  }, [s, boxRef, targetRef])
+  }, [s, boxRef, targetRef, amount])
 
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-20" />
 }
