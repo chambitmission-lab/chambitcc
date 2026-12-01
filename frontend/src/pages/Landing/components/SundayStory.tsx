@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EditableText } from '../../../components/AboutEditor'
-import { useAboutContent } from '../../../hooks/useAboutContent'
+import { ABOUT_HERO_FALLBACK, useAboutContent } from '../../../hooks/useAboutContent'
 import type { AboutFieldKey } from '../../../types/aboutContent'
 import { ChevronRightIcon, ClockIcon, MapPinIcon } from '../../About/icons'
 import { getNaturalSeason, type NaturalSeason } from '../../../utils/naturalSeason'
@@ -166,7 +166,7 @@ const SundayStory = ({ isAdmin, ko }: { isAdmin: boolean; ko: boolean }) => {
                 className={`ld-scene-art${i === 0 ? ' ld-scene-art--tall' : ''}`}
                 style={i === 0 ? ({ '--art-ratio': churchArt.ratio } as CSSProperties) : undefined}
               >
-                <SceneArt index={i} heroUrl={heroBackgroundUrl} />
+                <SceneArt index={i} heroUrl={heroBackgroundUrl ?? ABOUT_HERO_FALLBACK} />
               </div>
               {/* 모바일에선 시계 띠가 이미 시각을 보여주지만, 장면마다 작은 꼬리표로 한 번 더 */}
               <p className="ld-scene-tag">

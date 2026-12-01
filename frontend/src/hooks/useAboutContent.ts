@@ -15,6 +15,9 @@ import type {
   UpdateAboutContentRequest,
 } from '../types/aboutContent'
 
+/** 관리자가 올린 사진이 없을 때의 기본 교회 사진 — /about 만남 구역·비로그인 랜딩 히어로 공용 */
+export const ABOUT_HERO_FALLBACK = '/images/about/meet-default.webp'
+
 export const aboutContentKeys = {
   all: ['about-content'] as const,
 }

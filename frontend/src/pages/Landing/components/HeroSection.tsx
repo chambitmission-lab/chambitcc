@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { EditableText } from '../../../components/AboutEditor'
-import { useAboutContent } from '../../../hooks/useAboutContent'
+import { ABOUT_HERO_FALLBACK, useAboutContent } from '../../../hooks/useAboutContent'
 import { useLandingStats } from '../../../hooks/useLandingStats'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { MapPinIcon } from '../../About/icons'
@@ -17,7 +17,9 @@ void ensureFontFamily('gowunBatang')
 
 const HeroSection = ({ isAdmin, ko, onStory }: { isAdmin: boolean; ko: boolean; onStory: () => void }) => {
   const navigate = useNavigate()
-  const { tx, heroBackgroundUrl } = useAboutContent()
+  const { tx, heroBackgroundUrl: uploadedHeroUrl } = useAboutContent()
+  // 올린 사진이 없으면 /about 과 같은 기본 교회 사진
+  const heroBackgroundUrl = uploadedHeroUrl ?? ABOUT_HERO_FALLBACK
   const { data: stats } = useLandingStats()
 
   const titleLines = tx('landingCineTitle').split('\n')
