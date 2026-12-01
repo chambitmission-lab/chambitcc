@@ -5,6 +5,14 @@ import { safeStorage } from './safeStorage';
 // 같은 브라우저에서 사용자가 바뀌면 각자 자기 키를 갖기 때문에 격리가 유지된다.
 const PUSH_PREF_PREFIX = 'push_pref_';
 
+// 진행 중인 구독 해제(로그아웃은 이걸 기다리지 않고 화면을 넘긴다).
+// 구독 쪽에서 이게 끝나기를 기다려 해제·구독 순서가 뒤집히지 않게 한다.
+let pendingUnsubscribe: Promise<void> | null = null;
+
+// healPushSubscription 중복 실행 방지용 (앱 시작 + visibilitychange가 겹칠 수 있음)
+let nextHealAllowedAt = 0;
+let healInFlight = false;
+
 /**
  * Base64 문자열을 Uint8Array로 변환 (VAPID 키용)
  */
@@ -123,6 +131,12 @@ export const subscribeToPushNotificationsDetailed = async (): Promise<PushSubscr
   }
 
   try {
+    // 직전 로그아웃의 구독 해제가 아직 돌고 있으면 끝난 뒤에 구독한다.
+    // 안 기다리면 아직 안 끊긴 옛 구독을 그대로 서버에 등록하고, 곧이어 늦게 도착한
+    // 해제가 그 구독을 끊어 방금 켠 알림이 꺼진다(같은 기기에서 계정을 빠르게 바꿀 때).
+    // 권한 요청은 사용자 제스처가 살아 있어야 하므로 이 대기는 반드시 그 뒤에 둔다.
+    if (pendingUnsubscribe) await pendingUnsubscribe;
+
     // Service Worker 등록 대기
     const registration = await navigator.serviceWorker.ready;
     if (!('pushManager' in registration)) {
@@ -187,9 +201,27 @@ export const subscribeToPushNotifications = async (): Promise<boolean> => {
 /**
  * 푸시 알림 구독 해제
  */
-export const unsubscribeFromPushNotifications = async (
+export const unsubscribeFromPushNotifications = (
   token?: string | null
 ): Promise<boolean> => {
+  // 앞선 해제가 있으면 그 뒤에 줄 세운다 — 구독 쪽은 마지막 것 하나만 기다리면 된다.
+  const run = (pendingUnsubscribe ?? Promise.resolve())
+    .then(() => runUnsubscribe(token));
+  const tracked: Promise<void> = run.then(
+    () => undefined,
+    () => undefined
+  ).finally(() => {
+    if (pendingUnsubscribe === tracked) pendingUnsubscribe = null;
+  });
+  pendingUnsubscribe = tracked;
+  return run;
+};
+
+const runUnsubscribe = async (token?: string | null): Promise<boolean> => {
+  // 계정이 바뀌는 길목이므로, 다음 사용자의 자가 치유가 이전 사용자 때 찍힌
+  // "1시간 쉬기"에 막히지 않게 시계를 되돌린다.
+  nextHealAllowedAt = 0;
+
   try {
     if (!('serviceWorker' in navigator)) {
       return false;
@@ -203,16 +235,18 @@ export const unsubscribeFromPushNotifications = async (
       return false;
     }
 
-    // 백엔드에서 구독 해제 — 실패해도 로컬 브라우저 구독은 반드시 끊는다.
-    // (예: 토큰 만료 후 logout 호출 흐름)
-    try {
-      await unsubscribePush(subscription.endpoint, token);
-    } catch (backendError) {
-      console.warn('백엔드 구독 해제 실패 (브라우저 구독은 계속 해제 진행):', backendError);
-    }
-
-    // 브라우저에서 구독 해제
+    // 브라우저 구독부터 끊는다(로컬 작업이라 바로 끝난다). 예전엔 백엔드 응답(최대 5초)을
+    // 기다린 뒤에 끊어서, 그 사이 다른 계정이 로그인하면 옛 구독을 물려받았다가 곧 끊겼다.
+    const endpoint = subscription.endpoint;
     await subscription.unsubscribe();
+
+    // 백엔드 레코드 삭제 — 실패해도 브라우저 구독은 이미 끊겼으므로 알림은 가지 않고,
+    // 남은 레코드는 다음 발송 때 만료(410)로 정리된다. (예: 토큰 만료 후 logout 흐름)
+    try {
+      await unsubscribePush(endpoint, token);
+    } catch (backendError) {
+      console.warn('백엔드 구독 해제 실패 (브라우저 구독은 이미 해제됨):', backendError);
+    }
 
     console.log('✅ 푸시 알림 구독 해제 완료');
     return true;
@@ -272,9 +306,6 @@ export const restorePushSubscriptionForUser = async (
   }
 };
 
-// healPushSubscription 중복 실행 방지용 (앱 시작 + visibilitychange가 겹칠 수 있음)
-let nextHealAllowedAt = 0;
-let healInFlight = false;
 const HEAL_MIN_INTERVAL_MS = 60 * 60 * 1000; // 확인 완료 후 1시간
 const HEAL_RETRY_INTERVAL_MS = 60 * 1000; // 실패 후 1분
 

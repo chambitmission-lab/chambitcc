@@ -16,7 +16,7 @@ import numpy as np
 CROP = (40, 44, 990, 988)        # x0, y0, x1, y1 — 테두리·모서리 안쪽
 LOGO = (911 - 40, 904 - 44, 30)  # 오려 낸 좌표의 로고 중심, 반지름
 ASPECT = 1200 / 391
-OUT_H = 640
+OUT_H = 520
 # 오른쪽에서 이만큼은 원본 그대로(인물·모닥불 구간)
 KEEP = {'light': 590, 'dark': 800}
 
@@ -88,5 +88,5 @@ if __name__ == '__main__':
     for kind, src, seed in (('light', light, 7), ('dark', dark, 11)):
         img = build(src, kind, seed)
         path = f'{out_dir}/verse-scene-winter-{kind}.webp'
-        cv2.imwrite(path, img, [cv2.IMWRITE_WEBP_QUALITY, 82])
+        cv2.imwrite(path, img, [cv2.IMWRITE_WEBP_QUALITY, 78])
         print(path, img.shape)
