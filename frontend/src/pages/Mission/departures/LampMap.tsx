@@ -9,8 +9,8 @@ import {
   LAND,
   ORIGIN,
   ORIGIN_COUNTRY,
+  FLIGHT_MS,
   drawFlight,
-  easeInOut,
   fitBand,
   lampGlow,
   originMark,
@@ -33,8 +33,6 @@ export interface LampPoint {
   /** 공항 코드 — 이름표 */
   code: string
 }
-
-const FLIGHT_MS = 2600
 
 interface Pal {
   oceanTop: string
@@ -458,7 +456,7 @@ export function LampMap({
         const to = xy.find(q => q.p.country === f.country)
         if (!to) return false
         const raw = Math.min((t - f.start) / FLIGHT_MS, 1)
-        drawFlight(ctx, routeArc(o, [to.x, to.y]).B, easeInOut(raw), sc, t, c)
+        drawFlight(ctx, routeArc(o, [to.x, to.y]).B, raw, sc, t, c, pal.dark)
         if (raw >= 1) {
           bursts.current.push({ country: f.country, start: t })
           props.current.onLanded(f.country)

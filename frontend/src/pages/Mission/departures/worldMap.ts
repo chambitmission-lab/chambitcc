@@ -98,67 +98,275 @@ export const originMark = (ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.fill()
 }
 
-/** 위에서 본 여객기 — 기수 +x, 길이 약 22 단위. 반쪽 외곽선을 대칭으로 접는다 */
-const PLANE_HALF: [number, number][] = [
-  [11, 0], [9.8, -1.1], [7.5, -1.55], [2.6, -1.6], [-1.2, -10.6], [-3.9, -10.6], [-1.9, -1.6],
-  [-7.4, -1.3], [-9.5, -4.7], [-11.3, -4.7], [-10.2, -0.9], [-11.2, 0],
-]
-const PLANE: [number, number][] = [...PLANE_HALF, ...PLANE_HALF.slice(1, -1).reverse().map(([a, b]) => [a, -b] as [number, number])]
+// ── 비행 — 제트 여객기(2026-12-01, 시안 4종 중 'B 이륙·순항·착륙' 채택) ──────────
+// 작게 이륙해 높이 오르며 커지고 땅 그림자가 멀어지며 흐려진다. 순항 때만 엔진 두 줄 비행운,
+// 선회하면 날개가 기울고, 날개 끝 항법등(빨강·초록)과 꼬리 섬광, 이착륙 땐 기수 착륙등.
+// 진행은 이륙 가속 → 일정한 순항 → 착륙 감속. 기체 좌표: 위에서 본 모습, 기수 +x, 길이 약 27.
 
-const drawPlane = (ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, s: number, color: string) => {
+type Pt = [number, number]
+type FlightPath = (u: number) => Pt
+
+/** 이륙~착륙 한 번 걸리는 시간(ms) */
+export const FLIGHT_MS = 3800
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+const smooth = (x: number) => {
+  const k = clamp(x, 0, 1)
+  return k * k * (3 - 2 * k)
+}
+
+/** 이륙 가속 → 일정한 순항 → 착륙 감속(가속 구간 a) */
+const cruiseEase = (raw: number, a = 0.24) => {
+  const v = 1 / (1 - a)
+  if (raw < a) return (v * raw * raw) / (2 * a)
+  if (raw > 1 - a) return 1 - (v * (1 - raw) * (1 - raw)) / (2 * a)
+  return v * (raw - a / 2)
+}
+
+/** 고도 0~1 — 앞 32% 상승, 뒤 32% 하강 */
+const altOf = (r: number) => Math.min(smooth(r / 0.32), smooth((1 - r) / 0.32))
+
+const heading = (B: FlightPath, p: number, h = 0.01): number => {
+  const [fx, fy] = B(Math.min(1, p + h))
+  const [bx, by] = B(Math.max(0, p - h))
+  return Math.atan2(fy - by, fx - bx)
+}
+
+/** 선회율 → 기울기(-0.5~0.5). 곡선이 휘는 방향으로 날개가 눕는다 */
+const bankOf = (B: FlightPath, p: number) => {
+  let d = heading(B, Math.min(1, p + 0.04)) - heading(B, Math.max(0, p - 0.04))
+  while (d > Math.PI) d -= Math.PI * 2
+  while (d < -Math.PI) d += Math.PI * 2
+  return clamp(d * 2.4, -0.5, 0.5)
+}
+
+const jetFuselage = (ctx: CanvasRenderingContext2D) => {
+  ctx.beginPath()
+  ctx.moveTo(13.6, 0)
+  ctx.bezierCurveTo(13.6, -1.25, 12.2, -1.65, 10.2, -1.65)
+  ctx.lineTo(-8.6, -1.5)
+  ctx.bezierCurveTo(-11.4, -1.3, -12.9, -0.55, -13.4, 0)
+  ctx.bezierCurveTo(-12.9, 0.55, -11.4, 1.3, -8.6, 1.5)
+  ctx.lineTo(10.2, 1.65)
+  ctx.bezierCurveTo(12.2, 1.65, 13.6, 1.25, 13.6, 0)
+  ctx.closePath()
+}
+/** 주날개 + 수평 꼬리날개 */
+const jetWings = (ctx: CanvasRenderingContext2D) => {
+  ctx.beginPath()
+  for (const s of [-1, 1]) {
+    ctx.moveTo(4.6, 1.3 * s)
+    ctx.lineTo(-3.6, 12.8 * s)
+    ctx.lineTo(-5.6, 13 * s)
+    ctx.lineTo(-3.4, 4.2 * s)
+    ctx.lineTo(-2.6, 1.3 * s)
+    ctx.closePath()
+    ctx.moveTo(-8.6, 1.1 * s)
+    ctx.lineTo(-12.4, 5.4 * s)
+    ctx.lineTo(-13.6, 5.4 * s)
+    ctx.lineTo(-12.2, 1 * s)
+    ctx.closePath()
+  }
+}
+const ENGINE_Y = 5.3
+const jetEngines = (ctx: CanvasRenderingContext2D) => {
+  ctx.beginPath()
+  for (const y of [-ENGINE_Y, ENGINE_Y]) {
+    ctx.moveTo(4.4, y)
+    ctx.ellipse(2.4, y, 2, 0.95, 0, 0, Math.PI * 2)
+  }
+}
+
+interface JetLook {
+  bank: number
+  dark: boolean
+  brand: string
+  shadowOff: number
+  shadowSoft: number
+  shadowAlpha: number
+}
+
+const drawJet = (ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, s: number, o: JetLook) => {
+  const roll = 1 - Math.abs(o.bank) * 0.4 // 기울면 날개폭이 줄어 보인다
+  // 그림자 — 해가 왼쪽 위, 고도가 높을수록 멀고 흐리게(실루엣을 조금씩 키워 겹쳐 번짐을 낸다)
+  ctx.save()
+  ctx.translate(x + o.shadowOff, y + o.shadowOff * 1.15)
+  ctx.rotate(ang)
+  ctx.scale(s, s)
+  ctx.fillStyle = o.dark ? '#000' : '#0d2a4a'
+  const layers = 4
+  for (let k = 0; k < layers; k++) {
+    const g = 1 + (k / layers) * o.shadowSoft
+    ctx.save()
+    ctx.scale(g, g * roll)
+    ctx.globalAlpha = o.shadowAlpha / layers
+    jetFuselage(ctx)
+    ctx.fill()
+    jetWings(ctx)
+    ctx.fill()
+    jetEngines(ctx)
+    ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
-  ctx.scale(s, s)
-  ctx.fillStyle = color
+  ctx.scale(s, s * roll)
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 0.5
+  ctx.strokeStyle = o.dark ? 'rgba(0,0,0,0.6)' : 'rgba(20,38,66,0.78)'
+  // 날개 — 기운 쪽은 살짝 어둡게
+  const flat = Math.abs(o.bank) < 0.05
+  const wg = ctx.createLinearGradient(0, -13, 0, 13)
+  wg.addColorStop(0, flat ? '#e9eef4' : o.bank > 0 ? '#eef2f7' : '#c9d2de')
+  wg.addColorStop(0.5, '#f7f9fc')
+  wg.addColorStop(1, flat ? '#dfe5ed' : o.bank > 0 ? '#c9d2de' : '#eef2f7')
+  ctx.fillStyle = wg
+  jetWings(ctx)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#7d8896'
+  jetEngines(ctx)
+  ctx.fill()
+  ctx.fillStyle = '#3a434f'
   ctx.beginPath()
-  PLANE.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)))
+  for (const ey of [-ENGINE_Y, ENGINE_Y]) {
+    ctx.moveTo(4.45, ey)
+    ctx.ellipse(4, ey, 0.45, 0.7, 0, 0, Math.PI * 2)
+  }
+  ctx.fill()
+  // 동체 — 위가 빛 받는 원통
+  const fg = ctx.createLinearGradient(0, -1.7, 0, 1.7)
+  fg.addColorStop(0, '#d5dce6')
+  fg.addColorStop(0.35, '#ffffff')
+  fg.addColorStop(1, '#b9c3d0')
+  ctx.fillStyle = fg
+  jetFuselage(ctx)
+  ctx.fill()
+  ctx.stroke()
+  // 조종석 창
+  ctx.fillStyle = '#2b3645'
+  ctx.beginPath()
+  ctx.moveTo(12.4, -0.75)
+  ctx.quadraticCurveTo(13.1, 0, 12.4, 0.75)
+  ctx.lineTo(11.7, 0.6)
+  ctx.lineTo(11.7, -0.6)
+  ctx.closePath()
+  ctx.fill()
+  // 수직 꼬리날개(위에서 보면 가는 띠) — 브랜드 블루
+  ctx.fillStyle = o.brand
+  ctx.beginPath()
+  ctx.moveTo(-6.8, -0.42)
+  ctx.lineTo(-13.2, -0.32)
+  ctx.lineTo(-13.2, 0.32)
+  ctx.lineTo(-6.8, 0.42)
   ctx.closePath()
   ctx.fill()
   ctx.restore()
 }
 
-/** 경로 B(u)를 따라 비행운 + 그림자 + 여객기 + 꼬리 점멸등 */
-export const drawFlight = (
-  ctx: CanvasRenderingContext2D,
-  B: (u: number) => [number, number],
-  p: number,
-  sc: number,
-  t: number,
-  c: MapInk,
-) => {
-  const N = 28
-  const from = Math.max(0, p - 0.3)
+/** 엔진 두 곳에서 뒤로 흐르는 비행운 — 순항 고도에서만, 오래된 쪽일수록 넓게 퍼지고 옅어진다 */
+const contrails = (ctx: CanvasRenderingContext2D, B: FlightPath, p: number, s: number, dark: boolean) => {
+  const N = 26
+  const from = Math.max(0, p - 0.4)
+  if (p - from < 0.005) return
   ctx.lineCap = 'round'
-  for (let k = 0; k < N; k++) {
-    const [a0, b0] = B(from + ((p - from) * k) / N)
-    const [a1, b1] = B(from + ((p - from) * (k + 1)) / N)
-    const w = k / N
-    ctx.strokeStyle = `rgba(${c.glow},${(w * 0.7).toFixed(3)})`
-    ctx.lineWidth = (0.6 + w * 2.2) * sc
-    ctx.beginPath()
-    ctx.moveTo(a0, b0)
-    ctx.lineTo(a1, b1)
-    ctx.stroke()
-  }
-  const [x, y] = B(p)
-  const [fx, fy] = B(Math.min(1, p + 0.01))
-  const [bx, by] = B(Math.max(0, p - 0.01))
-  const ang = Math.atan2(fy - by, fx - bx)
-  const alt = Math.sin(p * Math.PI)
-  const size = (0.62 + 0.38 * alt) * sc
-  const off = (2 + alt * 9) * sc
-  drawPlane(ctx, x + off, y + off, ang, size, 'rgba(0,0,0,0.2)')
-  drawPlane(ctx, x, y, ang, size, c.ink)
-  if (Math.floor(t / 500) % 2) {
-    ctx.fillStyle = '#ff4d4f'
-    ctx.beginPath()
-    ctx.arc(x - Math.cos(ang) * 10.5 * size, y - Math.sin(ang) * 10.5 * size, 1.2 * sc, 0, Math.PI * 2)
-    ctx.fill()
+  const off = ENGINE_Y * s
+  for (const side of [-1, 1]) {
+    let prev: Pt | null = null
+    for (let k = 0; k <= N; k++) {
+      const u = from + ((p - from) * k) / N
+      const [px, py] = B(u)
+      const a = heading(B, u)
+      const pt: Pt = [px - Math.sin(a) * off * side - Math.cos(a) * 1.5 * s, py + Math.cos(a) * off * side - Math.sin(a) * 1.5 * s]
+      if (prev) {
+        const w = k / N // 0 = 오래됨, 1 = 막 나옴
+        const wt = clamp((altOf(u) - 0.55) / 0.35, 0, 1) // 경로 u 로 고도를 근사
+        if (wt > 0.01) {
+          if (!dark) {
+            // 밝은 바다에선 흰 줄이 묻히니 아주 옅은 그늘을 먼저 깐다
+            ctx.strokeStyle = `rgba(30,80,140,${(0.1 * w * wt).toFixed(3)})`
+            ctx.lineWidth = (1.6 + (1 - w) * 3.2) * s + 0.6
+            ctx.beginPath()
+            ctx.moveTo(prev[0], prev[1] + 0.8)
+            ctx.lineTo(pt[0], pt[1] + 0.8)
+            ctx.stroke()
+          }
+          ctx.strokeStyle = `rgba(255,255,255,${(0.92 * Math.pow(w, 1.3) * wt).toFixed(3)})`
+          ctx.lineWidth = (0.9 + (1 - w) * 3.4) * s
+          ctx.beginPath()
+          ctx.moveTo(prev[0], prev[1])
+          ctx.lineTo(pt[0], pt[1])
+          ctx.stroke()
+        }
+      }
+      prev = pt
+    }
   }
 }
 
-export const easeInOut = (raw: number) => (raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2)
+const navLight = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, a: number) => {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+  g.addColorStop(0, `rgba(${rgb},${a})`)
+  g.addColorStop(0.35, `rgba(${rgb},${a * 0.5})`)
+  g.addColorStop(1, `rgba(${rgb},0)`)
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+/** 경로 B(u)를 따라 한 번의 비행 — raw = 0~1 경과 비율 */
+export const drawFlight = (
+  ctx: CanvasRenderingContext2D,
+  B: FlightPath,
+  raw: number,
+  sc: number,
+  t: number,
+  c: MapInk,
+  dark: boolean,
+) => {
+  const p = cruiseEase(raw)
+  const alt = altOf(raw)
+  const s = (0.5 + 0.7 * alt) * sc
+  contrails(ctx, B, p, s, dark)
+  const [x, y] = B(p)
+  const ang = heading(B, p)
+  const bank = bankOf(B, p)
+  drawJet(ctx, x, y, ang, s, {
+    bank,
+    dark,
+    brand: c.brand,
+    shadowOff: (1.5 + alt * 16) * sc,
+    shadowSoft: 0.05 + alt * 0.45,
+    shadowAlpha: (dark ? 0.6 : 0.4) * (1 - alt * 0.5),
+  })
+  // 기체 좌표 → 화면
+  const roll = 1 - Math.abs(bank) * 0.4
+  const at = (lx: number, ly: number): Pt => [
+    x + (Math.cos(ang) * lx - Math.sin(ang) * ly) * s,
+    y + (Math.sin(ang) * lx + Math.cos(ang) * ly) * s,
+  ]
+  // 항법등 — 왼쪽 날개 끝 빨강, 오른쪽 초록
+  const [lx, ly] = at(-5, -13 * roll)
+  const [rx, ry] = at(-5, 13 * roll)
+  navLight(ctx, lx, ly, 3.2 * sc, '255,70,70', dark ? 0.95 : 0.85)
+  navLight(ctx, rx, ry, 3.2 * sc, '40,220,110', dark ? 0.95 : 0.85)
+  // 꼬리 섬광 — 두 번 깜빡
+  const ph = (t % 1300) / 1300
+  if (ph < 0.06 || (ph > 0.14 && ph < 0.2)) {
+    const [tx, ty] = at(-13.4, 0)
+    navLight(ctx, tx, ty, 5 * sc, '255,255,255', 1)
+  }
+  // 착륙등 — 낮게 날 때 기수 앞으로 번지는 빛
+  const landing = 1 - smooth(alt / 0.6)
+  if (landing > 0.02) {
+    const [nx, ny] = at(20, 0)
+    navLight(ctx, nx, ny, 9 * sc, dark ? '255,240,200' : '255,250,230', 0.75 * landing)
+  }
+}
 
 // ── 이름표 — 겹치면 우선순위 낮은 쪽을 숨긴다 ───────────────
 export interface LabelItem {
