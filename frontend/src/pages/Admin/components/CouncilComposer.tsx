@@ -4,6 +4,7 @@
 // 결정사항은 한 줄씩 칸으로 받고, 회의록에서 통째로 붙여넣으면 "1. …" 번호대로 나눠 준다.
 import { useMemo, useState, type FormEvent } from 'react'
 import AdminComposerShell from './AdminComposerShell'
+import DatePicker from '../../../components/common/DatePicker'
 import { ComposerFooter, inputCls } from './AdminFormBits'
 import { I } from './deskBits'
 import { DESK_IC } from './deskIcons'
@@ -107,7 +108,11 @@ const CouncilComposer = ({ initial, onClose, onSave, saving = false }: Props) =>
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <div>
           <Label>회의일</Label>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} required />
+          <DatePicker
+            value={date}
+            onChange={setDate}
+            className={`${inputCls} h-[46px] hover:border-brand flex items-center justify-between gap-2 text-left`}
+          />
         </div>
         <div>
           <Label>종류</Label>
