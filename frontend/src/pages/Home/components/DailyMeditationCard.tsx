@@ -26,6 +26,7 @@ import { useThemeArt } from '../../../hooks/useThemeArt'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { currentTheme } from '../../../utils/themeAssets'
 import { VERSE_SCENE, VERSE_SCENE_WINTER } from '../../../utils/themeAssets'
+import VerseSceneFire from './VerseSceneFire'
 import heroSummerMorning from '../../../assets/hero/morning.webp'
 import heroSummerAfternoon from '../../../assets/hero/afternoon.webp'
 import heroSummerEvening from '../../../assets/hero/evening.webp'
@@ -769,6 +770,8 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
         <blockquote
           className={`meditation-verse-quote${winterScene ? ' is-winter' : ''}${sceneReady ? ' is-art-ready' : ''}${verseDensity}`}
         >
+          {/* 겨울 밤 장면의 모닥불을 타게 하는 레이어 — 다크에서만 보인다(CSS) */}
+          {winterScene && <VerseSceneFire />}
           <div className="meditation-verse-body">
             <span className="meditation-verse-glyph" aria-hidden>
               <svg viewBox="0 0 24 24" fill="currentColor">
