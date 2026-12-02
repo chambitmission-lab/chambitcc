@@ -16,13 +16,19 @@
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: 560px;
+  /* 높이를 그림 비율(1918×820)에 맞춰 폭 기준으로 통째 보이게 — 고정 높이(640px)면 1.7배 확대돼 보였다.
+     좁은 화면은 히어로 글자+편지 머리까지 덮도록 최소 높이를 두고 그만큼만 확대 */
+  width: 100%; /* 폭을 못 박아야 min-height 가 걸릴 때 aspect-ratio 가 폭을 늘리지 않는다 */
+  height: auto;
+  aspect-ratio: 1918 / 820;
+  min-height: 360px;
   z-index: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(19, 19, 19, 0) 45%, #131313 100%),
-    linear-gradient(103deg, rgba(11, 18, 38, 0.66) 0%, rgba(11, 18, 38, 0.24) 100%),
-    url('../../../assets/hero/winter-evening.webp') center 22% / cover no-repeat;
+    linear-gradient(180deg, rgba(19, 19, 19, 0) 60%, #131313 100%),
+    linear-gradient(103deg, rgba(11, 18, 38, 0.62) 0%, rgba(11, 18, 38, 0.28) 45%, rgba(11, 18, 38, 0.04) 100%),
+    /* 참빛교회 눈 내리는 밤 삽화 — 교회가 오른쪽에 있어 오른쪽 기준으로 잡아 건물이 잘리지 않게 */
+    url('../../../assets/hero/greeting-winter-night.webp') 88% 30% / cover no-repeat;
 }
 
 .dark .gr-page > .gr-hero,
@@ -107,11 +113,7 @@
   color: #d2d6e2;
 }
 
-@media (min-width: 1024px) {
-  .dark .gr-page::before {
-    height: 640px;
-  }
-}
+
 
 /* 담임목사 소개 "철을 따라" — 계절 카드는 밝은 틴트 대신 어두운 바탕에 계절색 글자.
    바탕은 아주 옅은 계절색, 글자색은 한 단계 밝게 */

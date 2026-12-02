@@ -54,8 +54,8 @@ import growthHeroEveningDark from '../assets/growth/hero-evening-dark.webp'
 import heroSpringDay from '../assets/hero/spring-afternoon.webp'
 import heroSummerDay from '../assets/hero/afternoon.webp'
 import heroAutumnDay from '../assets/hero/autumn-afternoon.webp'
-import heroWinterDay from '../assets/hero/winter-afternoon.webp'
-import heroWinterEvening from '../assets/hero/winter-evening.webp'
+import greetingWinterDay from '../assets/hero/greeting-winter-day.webp'
+import greetingWinterNight from '../assets/hero/greeting-winter-night.webp'
 import churchSpringDay from '../assets/hero/church-spring-day.webp'
 import churchSpringNight from '../assets/hero/church-spring-night.webp'
 import churchSummerDay from '../assets/hero/church-summer-day.webp'
@@ -387,14 +387,14 @@ export const GREETING_HERO_DAY_BY_SEASON: Record<NaturalSeason, string> = {
   spring: heroSpringDay,
   summer: heroSummerDay,
   autumn: heroAutumnDay,
-  winter: heroWinterDay,
+  winter: greetingWinterDay, // 겨울은 참빛교회 눈 풍경 삽화(2026-12-02)
 }
-/** /greeting 히어로 — 다크는 계절 무관 겨울 밤 은하수 고정(theme.css [data-theme="dark"] .gr-hero-card) */
+/** /greeting 히어로 — 다크는 계절 무관 참빛교회 눈 내리는 밤 삽화 고정(theme.css [data-theme="dark"] .gr-hero-card) */
 export const GREETING_HERO: ThemePair = {
   get light() {
     return GREETING_HERO_DAY_BY_SEASON[getNaturalSeason(new Date())]
   },
-  dark: heroWinterEvening,
+  dark: greetingWinterNight,
 }
 /** /greeting 담임목사 소개 "철을 따라" 계절 카드 배경 (profile.css / night.css 의 --gr-s-art 와 같은 파일).
  *  CSS ::before 배경이라 담임목사 응답 → 카드 렌더 뒤에야 발견되던 것을 청크와 함께 받아 둔다.

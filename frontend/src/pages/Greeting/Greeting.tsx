@@ -100,19 +100,22 @@ const Greeting = () => {
   const [params] = useSearchParams()
   const popPortrait =
     params.get('portrait') !== 'off' ? cutPortraitFor(current?.name_ko) : ''
-  const heroDayImage = HERO_DAY_BY_SEASON[getNaturalSeason(new Date())]
+  const heroSeason = getNaturalSeason(new Date())
+  const heroDayImage = HERO_DAY_BY_SEASON[heroSeason]
+  // 겨울 = 참빛교회 눈 풍경 삽화: 교회가 오른쪽에 있어 좁은 화면에서도 건물이 잘리지 않게 오른쪽 기준
+  const heroPos = heroSeason === 'winter' ? '88% 30%' : undefined
 
   return (
     <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen page-stage">
       {/* lg+: 본문(읽기 폭 유지) + 우측 위젯 레일 2단 — /about 과 같은 규격 */}
       <div className="lg:max-w-[1240px] lg:mx-auto lg:flex lg:items-start lg:gap-6 lg:px-5 lg:pt-3 lg:pb-12">
         <div className="gr-page max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:overflow-clip lg:min-h-0">
-          {/* Hero — 실사 하늘 카드 한 장 (라이트=계절의 낮, 다크=겨울 밤 은하수 고정).
+          {/* Hero — 실사 하늘 카드 한 장 (라이트=계절의 낮·겨울은 참빛교회 눈 풍경, 다크=참빛교회 눈 내리는 밤 고정).
               장식은 사진뿐, 주인공은 문장이다 (인물 사진은 아래 편지의 몫). */}
           <header className="gr-hero">
             <div
               className="gr-hero-card"
-              style={{ '--gr-hero-image-day': `url(${heroDayImage})` } as CSSProperties}
+              style={{ '--gr-hero-image-day': `url(${heroDayImage})`, '--gr-hero-pos': heroPos } as CSSProperties}
             >
               <span className="gr-hero-badge">
                 <EditableText fieldKey="greetingBadge" isAdmin={isAdminUser}>

@@ -225,7 +225,7 @@
   --garden-hero-min-height-lg: 300px;
   --garden-hero-aspect-lg: 1376 / 560;
 
-  /* /greeting 인사말 히어로 — 다크는 계절 무관 겨울 밤 은하수 고정(가장 어두운 무드) + 딥 네이비 스크림 */
+  /* /greeting 인사말 히어로 — 다크는 계절 무관 참빛교회 눈 내리는 밤 삽화 고정 + 딥 네이비 스크림 */
   --gr-hero-scrim:
     linear-gradient(103deg, rgba(11, 18, 38, 0.82) 0%, rgba(13, 22, 46, 0.6) 50%, rgba(11, 18, 38, 0.4) 100%);
   --gr-hero-base: #131d3a;
@@ -336,7 +336,7 @@
 }
 
 [data-theme="dark"] .gr-hero-card {
-  --gr-hero-image: url('../assets/hero/winter-evening.webp');
+  --gr-hero-image: url('../assets/hero/greeting-winter-night.webp');
 }
 
 /* 글래스 카드 — 상단 고정 카드(말씀·묵상·읽기)용. 피드에는 쓰지 않는다. */
