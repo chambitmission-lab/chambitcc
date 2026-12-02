@@ -150,7 +150,10 @@ async function wake(env) {
 export default {
   // Cron Trigger가 부르는 진입점
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(wake(env));
+    // 실패를 대시보드 Errors 로 잡히게 한다. 2026-12-03 기동 403 이 Errors 0 으로 묻혀 있었다.
+    const logs = await wake(env);
+    const bad = logs.filter((l) => l.startsWith('ERROR'));
+    if (bad.length > 0) throw new Error(bad.join(' | '));
   },
 
   // 수동 테스트용: Cloudtype 토큰을 아는 사람만 호출 가능.
