@@ -118,7 +118,7 @@ const BibleStudy = () => {
   const audioRef = useRef<BibleAudioHandle>(null)
   const [audioStarted, setAudioStarted] = useState<boolean>(false)
 
-  const { data: books, isLoading: booksLoading, error: booksError } = useBibleBooks()
+  const { data: books, isLoading: booksLoading, error: booksError, refetch: refetchBooks } = useBibleBooks()
   const { isLoggedIn } = useAuth()
   const { language } = useLanguage()
   const qc = useQueryClient()
@@ -572,6 +572,7 @@ const BibleStudy = () => {
                     books={books}
                     isLoading={booksLoading}
                     error={booksError}
+                    onRetry={() => { void refetchBooks() }}
                     onBookSelect={handleBookSelect}
                     resumeMap={resumeMap}
                     progress={progressData}

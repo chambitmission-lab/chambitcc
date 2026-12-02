@@ -23,6 +23,8 @@ interface BookSelectorProps {
   books: BibleBook[] | undefined
   isLoading: boolean
   error: Error | null
+  /** 실패 시 '다시 시도' — 없으면 버튼을 숨긴다 */
+  onRetry?: () => void
   onBookSelect: (bookId: number, bookName: string, resume?: ResumePosition) => void
   resumeMap?: Map<number, ResumePosition>
   /** 읽기 진행률 원본 — 요약 줄·분류 칩·책 카드·지도의 모든 수치가 여기서 파생된다 */
@@ -115,7 +117,7 @@ const NT_CATEGORIES: BookCategory[] = [
   ...BOOK_GENRES.filter(g => g.min >= 40),
 ]
 
-const BookSelector = ({ books, isLoading, error, onBookSelect, resumeMap, progress, progressPending }: BookSelectorProps) => {
+const BookSelector = ({ books, isLoading, error, onRetry, onBookSelect, resumeMap, progress, progressPending }: BookSelectorProps) => {
   const { language } = useLanguage()
   // 직접 고른 탭(세션 한정). null이면 진행 상황에서 자동으로 고른 탭을 쓴다
   const [chosenTestament, setChosenTestament] = useState<Testament | null>(loadChosenTestament)
@@ -297,9 +299,16 @@ const BookSelector = ({ books, isLoading, error, onBookSelect, resumeMap, progre
         <div className="no-results">
           <span className="material-icons-round">error_outline</span>
           <p>{t.errorBooks}</p>
-          <p style={{ fontSize: '0.875rem', marginTop: '0.5rem' }}>
-            Error: {error.message}
-          </p>
+          <p style={{ fontSize: '0.875rem', marginTop: '0.5rem' }}>{t.errorBooksHint}</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-4 rounded-full bg-[var(--brand)] px-5 py-2.5 text-[15px] font-semibold text-white active:scale-[0.97]"
+            >
+              {t.retry}
+            </button>
+          )}
         </div>
       </div>
     )
