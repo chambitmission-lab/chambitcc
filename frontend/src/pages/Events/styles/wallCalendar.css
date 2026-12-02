@@ -91,3 +91,54 @@
   .wcal-chip { margin-left: 6px; padding: 2px 8px; font-size: 13px; }
   .wcal-day-top .wcal-nav-btn { width: 36px; height: 36px; }
 }
+
+/* ── 내 일정 층 — 인쇄된 달력 위에 초록 펜으로 적어 둔 것 (로그인했을 때만) ── */
+.wcal { --wcal-mine: #17694a; }
+.dark .wcal { --wcal-mine: #86d3b0; }
+
+/* 층 고르기: 전체 · 교회 · 내 일정 */
+.wcal-layers { display: flex; gap: 4px; margin: 0 14px 12px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--wpc-ink) 7%, transparent); }
+.wcal-layer { flex: 1; height: 40px; border-radius: 999px; font-size: 15px; font-weight: 800; text-align: center; opacity: 0.75; transition: background-color 0.15s, opacity 0.15s; }
+.wcal-layer:hover { opacity: 1; }
+.wcal-layer[aria-pressed='true'] { opacity: 1; background: var(--wpc-paper); box-shadow: 0 1px 3px rgba(40, 30, 10, 0.22); }
+.wcal .wcal-layer.is-mine[aria-pressed='true'] { color: var(--wcal-mine); }
+
+/* 칸: 내 표시가 붙은 교회 일정엔 펜 동그라미, 그 아래 손글씨 한마디 */
+.wcal-mark { position: relative; display: inline-flex; max-width: 100%; }
+.wcal-ring { position: absolute; left: -8px; top: -5px; width: calc(100% + 16px); height: calc(100% + 10px); overflow: visible; pointer-events: none; }
+.wcal-ring path { fill: none; stroke: var(--wcal-mine); stroke-width: 1.8; stroke-linecap: round; }
+.wcal-hand { max-width: 100%; overflow: hidden; font-size: 18px; line-height: 1; white-space: nowrap; color: var(--wcal-mine); transform: rotate(-4deg); }
+.wcal-mark + .wcal-hand { margin-top: 2px; }
+
+/* 일력: 내 일정 카드 */
+.wcal-rows + .wcal-mine { margin-top: 10px; }
+.wcal-mine { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 12px 14px; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--wcal-mine) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wcal-mine) 24%, transparent); transition: background-color 0.15s; }
+.wcal-mine:hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); }
+.wcal-mine-ico { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; color: var(--wpc-paper); background: var(--wcal-mine); }
+.wcal-mine-kind { display: block; font-size: 13.5px; font-weight: 800; color: var(--wcal-mine); }
+.wcal-mine b { display: block; font-size: 17px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.wcal-mine-sub { display: block; font-size: 14.5px; opacity: 0.8; word-break: keep-all; }
+.wcal-mine-go { flex-shrink: 0; display: inline-flex; color: var(--wcal-mine); }
+.wcal-private { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--wpc-ink) 25%, transparent); font-size: 13.5px; opacity: 0.75; }
+
+/* ── 내 일정 직접 적기 — 일력 칸에서 한 줄 (적어 둔 것은 카드로, 누르면 그 자리에서 고친다) ── */
+.wcal-mine-edit { font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+.wcal .wcal-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--wcal-mine) 55%, transparent); font-size: 16px; font-weight: 800; color: var(--wcal-mine); transition: background-color 0.15s; }
+.wcal .wcal-add:hover { background: color-mix(in srgb, var(--wcal-mine) 9%, transparent); }
+
+.wcal-note { margin-top: 10px; padding: 12px 14px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wcal-mine) 8%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--wcal-mine) 45%, transparent); }
+.wcal-note-title { display: block; width: 100%; padding: 4px 2px 6px; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--wcal-mine) 45%, transparent); border-radius: 0; background: transparent; font-size: 28px; line-height: 1.2; color: var(--wcal-mine); outline: none; }
+.wcal-note-title::placeholder { color: var(--wcal-mine); opacity: 0.45; }
+.wcal-note-title:focus { border-bottom-color: var(--wcal-mine); }
+.wcal-note-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; font-size: 15px; font-weight: 700; }
+.wcal-note-time { display: inline-flex; align-items: center; gap: 8px; }
+.wcal-note-time input { height: 40px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--wpc-ink) 22%, transparent); border-radius: 10px; background: var(--wpc-paper); font: inherit; font-size: 16px; color: var(--wpc-ink); }
+.dark .wcal-note-time input { color-scheme: dark; }
+.wcal-note-hint { font-weight: 500; opacity: 0.75; }
+.wcal .wcal-note-clear { min-height: 40px; padding: 0 4px; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.wcal-note-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.wcal-note-actions button { height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.wcal .wcal-note-del { margin-right: auto; padding: 0 10px; color: var(--wpc-sun); }
+.wcal-note-cancel { background: color-mix(in srgb, var(--wpc-ink) 8%, transparent); }
+.wcal .wcal-note-save { color: var(--wpc-paper); background: var(--wcal-mine); }
+.wcal-note-actions button:disabled { opacity: 0.45; cursor: default; }

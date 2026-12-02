@@ -250,6 +250,12 @@ export const cultureKeys = {
   notices: () => [...cultureKeys.all, 'notices'] as const,
 }
 
+/** 내 일정 — /events 달력에 직접 적어 둔 한 줄 (본인만 보는 데이터라 main.tsx 에서 persist 제외) */
+export const personalEventKeys = {
+  all: ['personal-events'] as const,
+  range: (startDate: string, endDate: string) => [...personalEventKeys.all, startDate, endDate] as const,
+}
+
 /** 행사 좌석 예약 — 훅(useSeatEvents)과 SSE 동기화(utils/seatLiveSync)가 같은 키를 쓴다 */
 export const seatKeys = {
   all: ['seat-events'] as const,

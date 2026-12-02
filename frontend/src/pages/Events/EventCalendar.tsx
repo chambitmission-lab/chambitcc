@@ -12,6 +12,7 @@ import WeekPostcard, { PastPostcards } from './components/WeekPostcard'
 import EmptyState from './components/EmptyState'
 import { getNextEvent } from './utils/dateGrouping'
 import { buildWeekCards } from './utils/weekPostcards'
+import { useMySchedule, type CalendarLayer } from './hooks/useMySchedule'
 import { kstNow, toKstCalendarDate } from '../../utils/kstTime'
 import './styles/index.css'
 import { can } from '../../utils/access'
@@ -38,6 +39,8 @@ const EventCalendar = () => {
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | undefined>()
   // 달력에서 고른 날(YYYY-MM-DD) — 달력 아래 일력 칸에 그날 일정을 펼친다(없으면 오늘). 달을 넘기면 비운다
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  // 달력 층 — 전체 / 교회 일정만 / 내 일정만 (모바일 달력과 PC 레일 달력이 함께 쓴다)
+  const [layer, setLayer] = useState<CalendarLayer>('all')
 
   // 현재 보이는 달의 1일 ~ (과거 달이면 해당 달 말일 / 현재·미래 달이면 다음 달 말일) 까지 fetch
   const { startDate, endDate } = useMemo(() => {
@@ -74,6 +77,9 @@ const EventCalendar = () => {
     // loadMore 는 렌더마다 새로 만들어지지만 react-query 가 진행 중 fetch 를 dedupe 한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasMore, loading, loadingMore, isPlaceholder])
+
+  // 내 일정 층(참석 응답·소그룹 모임·좌석·타임캡슐·통독) — 로그인했을 때만, 달력 위에 겹쳐 보인다
+  const mine = useMySchedule(events, startDate, endDate)
 
   // 법정 공휴일(임시·대체공휴일 포함) — 달력 칸을 붉게, 이름은 큰 달력 칸·작은 달력 아래 줄에
   const holidayYears = useMemo(() => yearsForMonthView(viewDate), [viewDate])
@@ -197,6 +203,9 @@ const EventCalendar = () => {
           onSelectDate={handleSelectDate}
           onStepDay={handleStepDay}
           selectedKey={selectedKey}
+          mine={mine}
+          layer={layer}
+          onLayer={setLayer}
           className="mx-4 mb-6 lg:hidden"
         />
 
@@ -236,6 +245,9 @@ const EventCalendar = () => {
           onStepDay={handleStepDay}
           selectedKey={selectedKey}
           upcoming={upcomingList}
+          mine={mine}
+          layer={layer}
+          onLayer={setLayer}
         />
       </aside>
       </div>

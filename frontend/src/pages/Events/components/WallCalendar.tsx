@@ -1,9 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Event } from '../../../types/event'
+import type { PersonalEvent } from '../../../api/personalEvent'
+import PersonalNoteEditor from './PersonalNoteEditor'
 import { KO_WEEKDAYS, calendarDateKey, kstNow } from '../../../utils/date'
 import { buildEventDateMap, formatEventStartTime } from '../utils/dateGrouping'
 import { daysLeftLabel } from '../utils/weekPostcards'
+import { MY_KIND_LABEL, type CalendarLayer, type MyKind, type MySchedule } from '../hooks/useMySchedule'
 import '../styles/weekPostcard.css'
 import '../styles/wallCalendar.css'
 
@@ -12,6 +15,10 @@ import '../styles/wallCalendar.css'
  * 칸 안에 일정 이름이 그대로 인쇄돼 있어 누르지 않아도 무슨 날인지 보이고,
  * 점선 아래 일력 칸엔 고른 날(없으면 오늘) 일정이 늘 펼쳐져 있다.
  * 시안 /#/dev/events-calendar (a·d)
+ *
+ * 로그인하면 '내 일정' 층이 겹친다 — 인쇄된 달력 위에 초록 펜으로 적어 둔 메모처럼:
+ * 칸엔 손글씨 한마디(참석 응답·좌석이 붙은 교회 일정엔 펜 동그라미), 일력엔 종류 카드.
+ * 일력의 '이 날에 적어 두기'로 내 일정 한 줄을 직접 적을 수 있다(그 자리에서 고치기·지우기).
  */
 
 interface WallCalendarProps {
@@ -29,8 +36,36 @@ interface WallCalendarProps {
   onStepDay: (d: Date) => void
   /** PC 레일에서만 — 종이 맨 아래 '다가오는 일정' */
   upcoming?: { event: Event; key: string }[]
+  /** 내 일정 층 — 비로그인이면 enabled=false 로 와서 달력이 예전 그대로다 */
+  mine?: MySchedule
+  /** 전체 / 교회 일정만 / 내 일정만 */
+  layer?: CalendarLayer
+  onLayer?: (layer: CalendarLayer) => void
   className?: string
 }
+
+const LAYERS: { id: CalendarLayer; label: string }[] = [
+  { id: 'all', label: '전체' },
+  { id: 'church', label: '교회' },
+  { id: 'mine', label: '내 일정' },
+]
+
+// 내 일정 종류 선화 (24 격자, 스트로크)
+const PENCIL = 'M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'
+const MY_KIND_PATH: Record<MyKind, string> = {
+  memo: PENCIL,
+  plan: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
+  group:
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  rsvp: 'M20 6L9 17l-5-5',
+  seat: 'M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z M14 5v14',
+  capsule: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M3 7l9 6 9-6',
+}
+const Stroke = ({ d, size, width = 2 }: { d: string; size: number; width?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+)
 
 // 달마다 손글씨 한마디 (0 = 1월)
 const MONTH_WORD = [
@@ -117,6 +152,9 @@ const WallCalendar = ({
   onSelectDate,
   onStepDay,
   upcoming,
+  mine,
+  layer = 'all',
+  onLayer,
   className = '',
 }: WallCalendarProps) => {
   const navigate = useNavigate()
@@ -140,13 +178,23 @@ const WallCalendar = ({
   const viewingThisMonth = year === today.getFullYear() && month === today.getMonth()
   const shownKey = selectedKey ?? (viewingThisMonth ? todayKey : null)
   const shown = shownKey ? parseKey(shownKey) : null
-  const shownEvents = shownKey ? (eventMap.get(shownKey) ?? []) : []
+  // 층 — 내 일정은 로그인했을 때만 있다. '내 일정'만 볼 땐 교회 일정을 걷어 내되, 내 표시가 붙은 것은 칸에 남긴다
+  const hasMine = !!mine?.enabled
+  const showChurch = !hasMine || layer !== 'mine'
+  const showMine = hasMine && layer !== 'church'
+  const shownEvents = shownKey && showChurch ? (eventMap.get(shownKey) ?? []) : []
+  const shownMine = shownKey && showMine ? (mine?.byDate.get(shownKey) ?? []) : []
+  // 적는 중인 내 일정 — 어느 날에(key), 무엇을 고치는지(item 없으면 새로 적기). 다른 날을 펼치면 저절로 닫힌다
+  const [note, setNote] = useState<{ key: string; item?: PersonalEvent } | null>(null)
+  const noteOpen = !!note && note.key === shownKey && showMine
   const shownHoliday = shownKey ? holidays?.get(shownKey) : undefined
   const shownRed = !!shown && (shown.getDay() === 0 || !!shownHoliday)
 
   // 일정 없는 날엔 그 뒤 가장 가까운 일정으로 이어 준다
   const nextKey =
-    shownKey && shownEvents.length === 0 ? [...eventMap.keys()].filter((k) => k > shownKey).sort()[0] : undefined
+    shownKey && showChurch && shownEvents.length === 0 && shownMine.length === 0
+      ? [...eventMap.keys()].filter((k) => k > shownKey).sort()[0]
+      : undefined
   const nextAfter = nextKey ? { key: nextKey, event: eventMap.get(nextKey)![0] } : null
 
   const step = (n: number) => {
@@ -170,6 +218,22 @@ const WallCalendar = ({
         <p className="wpc-hand wcal-word">{MONTH_WORD[month]}</p>
       </header>
 
+      {hasMine && onLayer && (
+        <div className="wcal-layers" role="group" aria-label="달력에 보일 일정">
+          {LAYERS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={layer === l.id}
+              onClick={() => onLayer(l.id)}
+              className={`wcal-layer ${l.id === 'mine' ? 'is-mine' : ''}`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="wcal-wds" aria-hidden="true">
         {KO_WEEKDAYS.map((w, i) => (
           <span key={w} className={i === 0 ? 'is-red' : i === 6 ? 'is-sat' : ''}>{w}</span>
@@ -179,7 +243,12 @@ const WallCalendar = ({
       <div className="wcal-grid">
         {cells.map(({ d, inMonth }) => {
           const key = calendarDateKey(d)
-          const list = inMonth ? (eventMap.get(key) ?? []) : []
+          const all = inMonth ? (eventMap.get(key) ?? []) : []
+          const myList = inMonth && showMine ? (mine?.byDate.get(key) ?? []) : []
+          // 칸에 인쇄할 일정 — 내 표시가 붙은 것을 앞세운다(그 이름에 동그라미가 쳐진다)
+          const markedEv = showMine ? all.find((e) => mine?.marked.has(e.id)) : undefined
+          const list = showChurch ? all : all.filter((e) => mine?.marked.has(e.id))
+          const labelEv = markedEv ?? list[0]
           const holidayName = holidays?.get(key)
           const isToday = key === todayKey
           const isSelected = inMonth && key === selectedKey
@@ -194,7 +263,7 @@ const WallCalendar = ({
               aria-pressed={inMonth ? isSelected : undefined}
               aria-label={
                 inMonth
-                  ? `${fullDay(d)}${isToday ? ' 오늘' : ''}${holidayName ? ` ${holidayName}` : ''}${list.length ? ` 일정 ${list.length}개: ${list.map((e) => e.title).join(', ')}` : ''}`
+                  ? `${fullDay(d)}${isToday ? ' 오늘' : ''}${holidayName ? ` ${holidayName}` : ''}${list.length ? ` 일정 ${list.length}개: ${list.map((e) => e.title).join(', ')}` : ''}${myList.length ? ` 내 일정 ${myList.length}개: ${myList.map((m) => `${MY_KIND_LABEL[m.kind]} ${m.title}`).join(', ')}` : ''}`
                   : undefined
               }
               title={holidayName}
@@ -202,10 +271,23 @@ const WallCalendar = ({
             >
               <span className={`wcal-num wpc-serif ${tone}`}>{d.getDate()}</span>
               {inMonth && holidayName && <span className="wcal-holiday">{shortHolidayName(holidayName)}</span>}
-              {list.length > 0 && (
-                <span className="wcal-label">
-                  {twoLines(shortTitle(list[0].title)).map((line, i) => <span key={i}>{line}</span>)}
-                  {list.length > 1 && <i>외 {list.length - 1}</i>}
+              {labelEv && (
+                <span className="wcal-mark">
+                  <span className="wcal-label">
+                    {twoLines(shortTitle(labelEv.title)).map((line, i) => <span key={i}>{line}</span>)}
+                    {list.length > 1 && <i>외 {list.length - 1}</i>}
+                  </span>
+                  {markedEv && (
+                    <svg className="wcal-ring" viewBox="0 0 56 40" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M6 22C4 9 20 3 34 4c12 1 19 8 17 18-2 10-16 15-29 13C11 33 5 28 7 18c1-7 10-12 22-13" vectorEffect="non-scaling-stroke" />
+                    </svg>
+                  )}
+                </span>
+              )}
+              {myList.length > 0 && (
+                <span className="wpc-hand wcal-hand">
+                  {myList[0].short}
+                  {myList.length > 1 && ` +${myList.length - 1}`}
                 </span>
               )}
             </button>
@@ -234,7 +316,7 @@ const WallCalendar = ({
               <p className="wpc-hand wcal-day-word">{SUNDAY_WORD[shown.getDay()]}</p>
             </div>
 
-            {shownEvents.length > 0 ? (
+            {shownEvents.length > 0 && (
               <ul className="wcal-rows">
                 {shownEvents.map((ev) => (
                   <li key={ev.id}>
@@ -248,9 +330,35 @@ const WallCalendar = ({
                   </li>
                 ))}
               </ul>
-            ) : (
+            )}
+
+            {/* 내 일정 — 종류 카드. 누르면 그 화면(기도방 모임·좌석표·통독·캡슐)으로 */}
+            {shownMine.map((m) => {
+              const personal = m.personal
+              // 고치는 중인 줄은 편집 칸이 대신한다
+              if (personal && noteOpen && note?.item?.id === personal.id) return null
+              const onPick = () => {
+                if (personal) setNote({ key: shownKey, item: personal })
+                else if (m.to) navigate(m.to)
+              }
+              return (
+              <button key={m.id} type="button" onClick={onPick} className="wcal-mine">
+                <span className="wcal-mine-ico"><Stroke d={MY_KIND_PATH[m.kind]} size={20} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="wcal-mine-kind">{MY_KIND_LABEL[m.kind]}</span>
+                  <b>{m.title}</b>
+                  <span className="wcal-mine-sub">{m.sub}</span>
+                </span>
+                <span className="wcal-mine-go">
+                  {personal ? <span className="wcal-mine-edit">고치기</span> : <Stroke d="M9 6l6 6-6 6" size={18} />}
+                </span>
+              </button>
+              )
+            })}
+
+            {shownEvents.length === 0 && shownMine.length === 0 && !noteOpen && (
               <div>
-                <p className="wcal-none">일정이 없는 날이에요.</p>
+                <p className="wcal-none">{layer === 'mine' && hasMine ? '내 일정이 없는 날이에요.' : '일정이 없는 날이에요.'}</p>
                 {nextAfter && (
                   <button type="button" onClick={() => open(nextAfter.event.id)} className="wcal-next">
                     <span className="wcal-pill">
@@ -263,6 +371,29 @@ const WallCalendar = ({
                   </button>
                 )}
               </div>
+            )}
+
+            {/* 내 일정 직접 적기 — 그 자리에 펼친다 */}
+            {showMine &&
+              (noteOpen ? (
+                <PersonalNoteEditor
+                  key={note?.item?.id ?? 'new'}
+                  dateKey={shownKey}
+                  initial={note?.item}
+                  onClose={() => setNote(null)}
+                />
+              ) : (
+                <button type="button" onClick={() => setNote({ key: shownKey })} className="wcal-add">
+                  <Stroke d="M12 5v14 M5 12h14" size={18} width={2.4} />
+                  이 날에 적어 두기
+                </button>
+              ))}
+
+            {showMine && (
+              <p className="wcal-private">
+                <Stroke d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4" size={15} />
+                초록 펜으로 적힌 것은 나에게만 보여요
+              </p>
             )}
           </div>
         </section>
