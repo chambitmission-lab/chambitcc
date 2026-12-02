@@ -62,7 +62,11 @@ const seedPieces = (qc: QueryClient, s: HomeSummary) => {
   const ok = (name: keyof HomeSummary) => !failed.has(name) && s[name] !== null && s[name] !== undefined
 
   // 오늘의 묵상 카드는 묶음에 없다 — 홈 맨 위라 critical 단독 요청으로 먼저 받는다(DailyMeditationCard)
-  if (ok('plan_today')) qc.setQueryData(biblePlanKeys.today(), s.plan_today)
+  // 묶음의 오늘의 읽기는 읽기 전용이다(서버가 자유 읽기 동기화를 응답 뒤로 미루고 사용자별 10분에 한 번만 돈다).
+  // 방금 장을 다 읽어 무효화된 캐시 위에 그걸 심으면 "오늘 분량 완료"가 몇 분 뒤에야 보였다 —
+  // 무효화돼 있으면 심지 않고 단건 훅(/bible-plans/today, 동기화 포함)이 받게 둔다.
+  const todayInvalidated = qc.getQueryState(biblePlanKeys.today())?.isInvalidated === true
+  if (ok('plan_today') && !todayInvalidated) qc.setQueryData(biblePlanKeys.today(), s.plan_today)
   if (ok('sermon_takeaways')) qc.setQueryData(sermonKeys.takeaways(), s.sermon_takeaways!.items)
   if (ok('daily_verse')) qc.setQueryData(dailyVerseKeys.today(), s.daily_verse)
   if (ok('weekly_prayer')) qc.setQueryData(weeklyPrayerKeys.current(), s.weekly_prayer)
