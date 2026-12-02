@@ -1,0 +1,509 @@
+/* /#/dev/news-xmas — /news 성탄 감성 시안. 실제 화면 위에 얹는 레이어만 */
+
+.xs { --xs-gold: #e9b44c; --xs-gold-deep: #b9822a; --xs-gold-soft: rgba(233, 180, 76, 0.16); }
+.dark .xs { --xs-gold: #f3c868; --xs-gold-deep: #e0a640; --xs-gold-soft: rgba(243, 200, 104, 0.14); }
+.xs header { position: relative; }
+.xs-abs-fill { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+
+/* ── 눈 ── */
+.xs-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; color: #9fb8dc; }
+.dark .xs-snow { color: #ffffff; }
+.xs-snow--header { z-index: 0; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.xs header > h1, .xs header > p:not(.xs-word__text) { position: relative; z-index: 1; }
+
+/* 눈 쌓임 */
+.xs-cap { position: absolute; pointer-events: none; fill: #fff; filter: drop-shadow(0 1.5px 1.5px rgba(70, 100, 150, 0.18)); }
+.dark .xs-cap { fill: #e6edf8; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }
+.xs-cap--seg { left: 14px; right: 14px; top: -8px; height: 12px; width: calc(100% - 28px); z-index: 3; }
+.xs-cap--hero { left: 0; right: 0; top: 0; width: 100%; height: 14px; transform: scaleY(-1); z-index: 2; filter: none; opacity: 0.95; }
+.xs-cap--hero { fill: #eef4fc; }
+.dark .xs-cap--hero { fill: rgba(230, 237, 248, 0.85); }
+
+/* ── 탭 구슬 별빛(공통) ── */
+.xs-marker-spark {
+  position: absolute; right: 7px; top: 4px; color: #fff7da; pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(255, 230, 160, 0.95));
+  animation: xs-twinkle 2.6s ease-in-out infinite;
+}
+@media (min-width: 1024px) { .xs-marker-spark { right: 10px; top: 6px; } }
+@keyframes xs-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.8) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+
+/* ── 베들레헴 별 ── */
+.xs-star { position: absolute; display: block; pointer-events: none; transform: translate(-50%, -50%); z-index: 2; }
+.xs-star svg { position: relative; display: block; animation: xs-star-breathe 4s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 225, 150, 0.9)); }
+.xs-star__halo {
+  position: absolute; left: 50%; top: 50%; width: 260%; height: 260%; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 180, 0.65), rgba(255, 210, 120, 0.18) 40%, transparent 68%);
+  animation: xs-halo 4s ease-in-out infinite;
+}
+.xs-star__beam {
+  position: absolute; left: 50%; top: 50%; width: 2px; transform: translateX(-50%); border-radius: 2px;
+  background: linear-gradient(rgba(255, 240, 200, 0.9), rgba(255, 220, 150, 0));
+}
+@keyframes xs-star-breathe { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.06); } }
+@keyframes xs-halo { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+/* ── 카운트다운 칩 ── */
+.xs-count {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em;
+  color: #7a4f0e; background: #fff6e0; box-shadow: inset 0 0 0 1px rgba(233, 180, 76, 0.45);
+}
+.xs-count svg { color: var(--xs-gold); }
+.xs-count b { font-size: 14px; font-variant-numeric: tabular-nums; color: #9a5d00; }
+.dark .xs-count { color: #f7dfa6; background: rgba(243, 200, 104, 0.12); box-shadow: inset 0 0 0 1px rgba(243, 200, 104, 0.35); }
+.dark .xs-count b { color: #ffe2a0; }
+@media (min-width: 1024px) { .xs-count { height: 34px; padding: 0 14px; font-size: 14px; } .xs-count b { font-size: 17px; } }
+.xs-count--header { position: absolute; right: 16px; top: 22px; z-index: 2; }
+@media (min-width: 1024px) { .xs-count--header { right: 24px; top: 30px; } }
+.xs-count--plain { height: auto; padding: 0; background: none !important; box-shadow: none !important; }
+
+/* ══ B 참빛교회의 성탄 밤 ══ */
+.xs--b .nh-hero--news {
+  background-image: url('../../assets/hero/greeting-winter-day.webp');
+  background-size: cover !important;
+  background-position: right 30% !important;
+}
+.dark .xs--b .nh-hero--news { background-image: url('../../assets/hero/greeting-winter-night.webp'); }
+.xs-scrim {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 42%, rgba(255, 255, 255, 0.2) 70%, transparent 82%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.6), transparent 45%);
+}
+.dark .xs-scrim {
+  background: linear-gradient(90deg, rgba(23, 26, 36, 0.94) 0%, rgba(23, 26, 36, 0.8) 42%, rgba(23, 26, 36, 0.15) 70%, transparent 82%),
+    linear-gradient(0deg, rgba(23, 26, 36, 0.55), transparent 45%);
+}
+@media (max-width: 1023px) {
+  .xs-scrim { background: linear-gradient(90deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0.25) 80%, transparent),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.85) 18%, transparent 55%); }
+  .dark .xs-scrim { background: linear-gradient(90deg, rgba(23, 26, 36, 0.92) 0%, rgba(23, 26, 36, 0.75) 50%, rgba(23, 26, 36, 0.2) 80%, transparent),
+    linear-gradient(0deg, rgba(23, 26, 36, 0.85) 18%, transparent 55%); }
+}
+.xs-snow--hero-b { color: #ffffff; }
+.xs-star--church .xs-star__beam { opacity: 0.55; }
+.xs-count--hero { position: absolute; right: 14px; bottom: 14px; z-index: 11; backdrop-filter: blur(8px); background: rgba(255, 248, 228, 0.88); }
+.dark .xs-count--hero { background: rgba(30, 26, 18, 0.6); }
+
+/* ══ C 대림 촛불 ══ */
+.xs-candles {
+  position: absolute; right: 14px; top: 14px; z-index: 2; display: flex; align-items: flex-end; gap: 7px;
+}
+@media (min-width: 1024px) { .xs-candles { right: 26px; top: 20px; gap: 12px; } }
+.xs-candle { position: relative; display: flex; flex-direction: column; align-items: center; width: 22px; }
+.xs-candle.is-christ { width: 26px; }
+@media (min-width: 1024px) { .xs-candle { width: 30px; } .xs-candle.is-christ { width: 34px; } }
+.xs-candle__flame-wrap { position: relative; width: 12px; height: 18px; }
+@media (min-width: 1024px) { .xs-candle__flame-wrap { width: 15px; height: 23px; } }
+.xs-candle__flame { position: relative; width: 100%; height: 100%; color: #b9b2a4; transform-origin: 50% 95%; }
+.xs-candle.is-lit .xs-candle__flame { animation: xs-flicker 1.8s ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(255, 180, 70, 0.9)); }
+.xs-candle__glow {
+  position: absolute; left: 50%; top: 55%; width: 64px; height: 64px; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 100, 0.5), rgba(255, 170, 60, 0.12) 45%, transparent 70%);
+  animation: xs-halo 2.4s ease-in-out infinite; pointer-events: none;
+}
+.xs-candle__body {
+  width: 100%; height: 30px; margin-top: 1px; border-radius: 4px 4px 3px 3px;
+  background: linear-gradient(90deg, #efe7d6, #fffaf0 40%, #f3ead8 80%, #e4d9c3);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.05), 0 2px 6px -2px rgba(90, 70, 30, 0.25);
+}
+.xs-candle.is-christ .xs-candle__body { height: 40px; background: linear-gradient(90deg, #f4f1ea, #ffffff 40%, #f6f3ec 80%, #e9e4da); }
+@media (min-width: 1024px) { .xs-candle__body { height: 40px; } .xs-candle.is-christ .xs-candle__body { height: 52px; } }
+.xs-candle:not(.is-lit) .xs-candle__body { filter: saturate(0.6) brightness(0.97); }
+.dark .xs-candle__body { background: linear-gradient(90deg, #8e8676, #cfc5b0 40%, #a69c88 80%, #7d7465); box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.6); }
+.dark .xs-candle.is-lit .xs-candle__body { background: linear-gradient(90deg, #c9b58a, #fff1cf 40%, #e8d3a4 80%, #b8a174); box-shadow: 0 0 14px -2px rgba(255, 190, 90, 0.45); }
+.xs-candle__label { margin-top: 4px; font-size: 10px; font-weight: 700; color: #9a8f7c; white-space: nowrap; }
+.xs-candle.is-lit .xs-candle__label { color: #9a5d00; }
+.dark .xs-candle__label { color: rgba(255, 255, 255, 0.4); }
+.dark .xs-candle.is-lit .xs-candle__label { color: #f5d38a; }
+@media (min-width: 1024px) { .xs-candle__label { font-size: 12.5px; } }
+@keyframes xs-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0); } 25% { transform: scale(0.94, 1.06) rotate(-2deg); }
+  50% { transform: scale(1.04, 0.96) rotate(1.5deg); } 75% { transform: scale(0.97, 1.04) rotate(-1deg); }
+}
+/* 촛불 자리만큼 머리말 글을 비켜 준다 */
+.xs--c header > h1, .xs--c header > p:not(.xs-word__text) { padding-right: 168px; }
+@media (min-width: 1024px) { .xs--c header > h1, .xs--c header > p:not(.xs-word__text) { padding-right: 230px; } }
+
+.xs-word {
+  margin-top: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
+  padding: 10px 14px; border-radius: 14px; background: linear-gradient(90deg, rgba(255, 196, 100, 0.16), rgba(255, 196, 100, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(233, 180, 76, 0.28);
+}
+.dark .xs-word { background: linear-gradient(90deg, rgba(255, 190, 90, 0.12), rgba(255, 190, 90, 0.02)); box-shadow: inset 0 0 0 1px rgba(243, 200, 104, 0.2); }
+.xs-word__tag { font-size: 11.5px; font-weight: 800; color: #9a5d00; white-space: nowrap; }
+.dark .xs-word__tag { color: #f5d38a; }
+.xs-word__text { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.55; color: var(--text-body, #333); }
+.dark .xs-word__text { color: rgba(255, 255, 255, 0.82); }
+.xs-word__ref { font-size: 0.85em; font-weight: 700; color: #a8863f; white-space: nowrap; }
+@media (min-width: 1024px) { .xs-word { margin-top: 18px; padding: 12px 18px; } .xs-word__tag { font-size: 13.5px; } .xs-word__text { font-size: 16.5px; } }
+
+.xs-candlelight {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(60% 80% at 0% 0%, rgba(255, 196, 100, 0.14), transparent 70%);
+}
+.dark .xs-candlelight { background: radial-gradient(60% 80% at 0% 0%, rgba(255, 180, 80, 0.12), transparent 70%); }
+.xs--c .news-seg .news-seg__marker {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 4px rgba(255, 190, 90, 0.14), 0 0 22px 3px rgba(255, 190, 90, 0.35), 0 4px 14px -4px rgba(49, 130, 246, 0.55);
+}
+
+/* ══ D 별을 따라 25밤 ══ */
+.xs-road {
+  position: relative; margin-top: 12px; padding: 12px 14px 12px; border-radius: 18px;
+  background: linear-gradient(180deg, #13213f, #1d3160 70%, #26407a);
+  color: #fff; overflow: hidden; box-shadow: 0 10px 26px -14px rgba(20, 40, 90, 0.6);
+}
+.dark .xs-road { background: linear-gradient(180deg, #0f1730, #172447 70%, #1e2f5a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px -12px rgba(0, 0, 0, 0.7); }
+.xs-road::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+  background-image: radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 34% 12%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 58% 28%, #fff, transparent), radial-gradient(1px 1px at 76% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 34%, #fff, transparent), radial-gradient(1px 1px at 22% 80%, #fff, transparent),
+    radial-gradient(1px 1px at 66% 84%, #fff, transparent), radial-gradient(1.2px 1.2px at 46% 70%, #fff, transparent);
+}
+.xs-road__head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.xs-road__title { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+.xs-road__title svg { color: var(--xs-gold); }
+.xs-road .xs-count--plain { color: #f7dfa6; font-size: 12.5px; }
+.xs-road .xs-count--plain b { color: #ffe2a0; font-size: 16px; }
+.xs-road__track { position: relative; height: 66px; margin: 6px 4px 14px 8px; }
+.xs-road__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.xs-road__line path { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 1.2; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.xs-road__dot {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.22); display: flex; align-items: center; justify-content: center;
+}
+.xs-road__dot.is-sunday { width: 9px; height: 9px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35); }
+.xs-road__dot.is-past { background: var(--xs-gold); box-shadow: 0 0 6px rgba(243, 200, 104, 0.7); }
+.xs-road__dot.is-today { width: 22px; height: 22px; background: none; color: #fff5d6; filter: drop-shadow(0 0 6px rgba(255, 220, 140, 1)); animation: xs-star-breathe 2.6s ease-in-out infinite; z-index: 2; }
+.xs-road__today {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px;
+  font-size: 10.5px; font-weight: 800; color: #ffe7ad; white-space: nowrap; filter: none;
+}
+.xs-road__manger { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.xs-road__manger img {
+  width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px rgba(243, 200, 104, 0.55), 0 0 14px rgba(255, 210, 120, 0.45);
+  filter: saturate(0.85) brightness(0.9);
+}
+.xs-road__manger.is-arrived img { filter: none; box-shadow: 0 0 0 2.5px #f3c868, 0 0 24px rgba(255, 210, 120, 0.9); }
+.xs-road__manger span { font-size: 10px; font-weight: 800; color: #f7dfa6; }
+.xs-road__word { position: relative; margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; font-weight: 600; color: rgba(255, 255, 255, 0.86); }
+.xs-road__word .xs-word__ref { color: #f3c868; }
+@media (min-width: 1024px) {
+  .xs-road { margin-top: 14px; padding: 16px 22px 16px; border-radius: 22px; }
+  .xs-road__title { font-size: 17px; }
+  .xs-road .xs-count--plain { font-size: 15px; } .xs-road .xs-count--plain b { font-size: 19px; }
+  .xs-road__track { height: 78px; }
+  .xs-road__dot { width: 9px; height: 9px; } .xs-road__dot.is-sunday { width: 11px; height: 11px; }
+  .xs-road__dot.is-today { width: 26px; height: 26px; }
+  .xs-road__today { font-size: 12.5px; }
+  .xs-road__manger img { width: 48px; height: 48px; }
+  .xs-road__manger span { font-size: 12px; }
+  .xs-road__word { font-size: 15.5px; margin-top: 8px; }
+}
+.xs-star--sheep { left: 66%; top: 16%; }
+@media (min-width: 1024px) { .xs-star--sheep { left: 74%; top: 14%; } }
+.xs-star--sheep .xs-star__beam { opacity: 0.4; }
+
+/* ── 조작 막대 ── */
+.xs-panel {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9999; width: min(880px, calc(100vw - 24px));
+  padding: 10px 12px; border-radius: 18px; background: rgba(20, 22, 30, 0.88); color: #fff; backdrop-filter: blur(14px);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55); font-size: 13px;
+}
+.xs-panel__row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.xs-panel button { height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-weight: 700; }
+.xs-panel button.is-on { background: #3182f6; }
+.xs-panel__note { margin: 8px 2px; color: rgba(255, 255, 255, 0.78); line-height: 1.5; }
+.xs-panel__row--tools { gap: 10px; }
+.xs-panel__day { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; }
+.xs-panel__day b { color: #f3c868; font-size: 15px; }
+.xs-panel__day input { flex: 1; accent-color: #f3c868; }
+.xs:not(.xs--embed) { padding-bottom: 150px; }
+
+.xs-phone { position: fixed; inset: 0; z-index: 9998; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding-bottom: 130px; }
+.xs-phone__frame { width: 390px; height: min(800px, calc(100vh - 170px)); border-radius: 34px; overflow: hidden; border: 8px solid #111; background: #fff; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5); }
+.xs-phone__frame iframe { width: 100%; height: 100%; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-star svg, .xs-star__halo, .xs-marker-spark, .xs-candle.is-lit .xs-candle__flame, .xs-candle__glow, .xs-road__dot.is-today { animation: none; }
+}
+
+/* ══════════ 2차 (A1·A2·A3) ══════════ */
+.xs--a1 .nh-hero--news, .xs--a2 .nh-hero--news, .xs--a3 .nh-hero--news {
+  /* 그림은 테두리 안쪽까지만 — 반투명 1px 테두리 밑으로 밝은 하늘이 비쳐 가장자리 선이 생기던 것 */
+  background-clip: padding-box;
+  background-origin: padding-box;
+  background-image: url('../../assets/hero/greeting-winter-day.webp');
+  background-size: cover !important;
+  background-position: right 30% !important;
+}
+.dark .xs--a1 .nh-hero--news, .dark .xs--a2 .nh-hero--news, .dark .xs--a3 .nh-hero--news { background-image: url('../../assets/hero/greeting-winter-night.webp'); }
+
+/* 소식 카드 — 윗변 눈 쌓임이 밖으로 보이게 자르기를 풀고(배경은 radius 로 그대로 잘린다),
+   안쪽 눈은 둥근 판(.xs-hero-fx)이 대신 자른다 */
+.xs--a1 .nh-hero--news, .xs--a2 .nh-hero--news, .xs--a3 .nh-hero--news { overflow: visible; }
+.xs-hero-fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 5; }
+.xs-hero-fx__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
+.xs-fx { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.xs-fx--header { bottom: auto; z-index: 30; }
+/* 옅은 바탕 위 흰 눈 — /visit 과 같은 푸른 회색 윤곽 */
+.xs-fx > canvas { filter: drop-shadow(0 0.5px 1.5px rgba(70, 100, 150, 0.45)); }
+.dark .xs-fx > canvas { filter: none; }
+.xs--a1 .xs-hero-fx .xs-fx > canvas, .xs--a2 .xs-hero-fx .xs-fx > canvas, .xs--a3 .xs-hero-fx .xs-fx > canvas { filter: none; }
+.xs--a1 .news-seg-wrap, .xs--a2 .news-seg-wrap, .xs--a3 .news-seg-wrap { position: relative; }
+
+/* ── 눈 쌓임 ── */
+.xs-ledge { position: absolute; left: 0; right: 0; width: 100%; pointer-events: none; z-index: 6; display: block; }
+.xs-ledge svg { display: block; overflow: visible; filter: drop-shadow(0 2px 2.5px rgba(60, 90, 140, 0.2)); }
+.xs-ledge__ground { position: absolute; left: 8%; right: 8%; }
+.xs-ledge__hi { stop-color: #ffffff; }
+.xs-ledge__mid { stop-color: #fbfdff; }
+.xs-ledge__lo { stop-color: #dfe9f6; }
+.xs-ledge__rim { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; opacity: 0.95; }
+.xs-ledge__glint path { fill: #fff; }
+.xs-ledge__glint { opacity: 0; animation: xs-glint 4.2s ease-in-out infinite; filter: drop-shadow(0 0 2px rgba(150, 200, 255, 0.9)); }
+@keyframes xs-glint { 0%, 70%, 100% { opacity: 0; transform-box: fill-box; } 80% { opacity: 1; } 88% { opacity: 0.2; } }
+.dark .xs-ledge svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)); }
+.dark .xs-ledge__hi { stop-color: #f3f7fd; }
+.dark .xs-ledge__mid { stop-color: #dfe7f3; }
+.dark .xs-ledge__lo { stop-color: #aebdd4; }
+.dark .xs-ledge__rim { stroke: #ffffff; opacity: 0.7; }
+.xs-ledge--seg { z-index: 4; }
+.xs-ledge--rail { z-index: 4; }
+.xs aside.rail-lift { padding-top: 16px; margin-top: -16px; }
+.xs aside.rail-lift > *:first-child { position: relative; }
+
+/* ── 트리 ── */
+.xs-tree { position: absolute; display: block; pointer-events: none; z-index: 7; filter: drop-shadow(0 6px 8px rgba(20, 50, 40, 0.18)); }
+.xs-tree__g1 { stop-color: #3c8a63; }
+.xs-tree__g2 { stop-color: #1d5a42; }
+.dark .xs-tree__g1 { stop-color: #2f7556; }
+.dark .xs-tree__g2 { stop-color: #143f2f; }
+.xs-tree__vein { stroke: rgba(10, 40, 25, 0.22); stroke-width: 0.9; fill: none; stroke-linecap: round; }
+.xs-tree__snow { fill: #ffffff; filter: drop-shadow(0 0.8px 0.6px rgba(40, 70, 110, 0.25)); }
+.dark .xs-tree__snow { fill: #e9eff8; }
+.xs-tree__wire { fill: none; stroke: rgba(255, 226, 150, 0.45); stroke-width: 0.7; }
+.xs-tree__trunk { fill: #7a5236; }
+.dark .xs-tree__trunk { fill: #5a3c28; }
+.xs-tree__mound { fill: #ffffff; filter: drop-shadow(0 1px 1.5px rgba(60, 90, 140, 0.28)); }
+.dark .xs-tree__mound { fill: #dfe7f3; }
+.xs-tree__bulb { animation: xs-bulb 3s ease-in-out infinite; }
+@keyframes xs-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.xs-tree__star { animation: xs-star-breathe 3.6s ease-in-out infinite; transform-origin: 0 0; }
+.xs-tree__star-halo { fill: rgba(255, 220, 130, 0.35); filter: blur(3px); }
+.dark .xs-tree__star-halo { fill: rgba(255, 215, 120, 0.5); }
+.dark .xs-tree { filter: drop-shadow(0 0 18px rgba(255, 200, 100, 0.22)); }
+
+/* A1 — 탭 막대 오른쪽 끝 눈더미 위에 선다 */
+.xs-tree--seg { right: 10px; bottom: calc(100% - 4px); width: 54px !important; height: 80px !important; }
+@media (min-width: 1024px) { .xs-tree--seg { right: 26px; width: 92px !important; height: 136.5px !important; } }
+/* 트리 자리만큼 머리말 글을 비켜 준다 */
+.xs--a1 header > p { padding-right: 84px; }
+
+/* A2 — 양들 곁(바구니 왼쪽) */
+.xs-tree--sheep { right: 47%; bottom: 26%; width: 66px !important; height: 97.9px !important; }
+@media (min-width: 1024px) { .xs-tree--sheep { right: 318px; bottom: 20%; width: 96px !important; height: 142.4px !important; } }
+
+/* A2 — 머리말 위 전구 줄 */
+.xs-lights { position: absolute; left: 0; right: 0; top: -2px; display: block; pointer-events: none; z-index: 2; }
+.xs-lights svg { display: block; }
+.xs-lights__wire { fill: none; stroke: #4b5563; stroke-width: 1.1; opacity: 0.55; }
+.dark .xs-lights__wire { stroke: #9ca3af; opacity: 0.35; }
+.xs-lights__cap { fill: #6b7280; }
+.xs-lights__bulb { animation: xs-bulb 2.7s ease-in-out infinite; }
+.xs-lights__glow { fill: currentColor; opacity: 0.28; filter: blur(4px); }
+.dark .xs-lights__glow { opacity: 0.5; }
+.xs--a2 header { padding-top: 30px !important; }
+@media (min-width: 1024px) { .xs--a2 header { padding-top: 40px !important; } }
+
+/* A3 — 교회 마당 트리 */
+.xs-tree--yard { filter: drop-shadow(0 0 14px rgba(255, 210, 120, 0.35)); }
+
+.xs-panel button.is-old { opacity: 0.55; font-weight: 600; }
+.xs-panel button.is-old.is-on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-ledge__glint, .xs-tree__bulb, .xs-tree__star, .xs-lights__bulb { animation: none; }
+}
+.xs div:has(> header) { position: relative; }
+
+/* ── 제미나이 트리 그림(2026-12-02) ── */
+.xs-treeimg { position: absolute; display: block; pointer-events: none; z-index: 7; transform: translateX(-50%); }
+.xs-treeimg img { display: block; width: auto; max-width: none; filter: drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)); }
+.xs-treeimg__dark { display: none !important; }
+.dark .xs-treeimg__light { display: none !important; }
+.dark .xs-treeimg__dark { display: block !important; filter: brightness(0.78) saturate(1.05) drop-shadow(0 0 16px rgba(255, 200, 110, 0.45)); }
+/* 전구가 숨 쉬듯 — 그림 전체 밝기를 아주 조금만 */
+.xs-treeimg img { animation: xs-tree-breathe 3.4s ease-in-out infinite; }
+@keyframes xs-tree-breathe { 0%, 100% { filter: drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)) brightness(1); } 50% { filter: drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)) brightness(1.06); } }
+.dark .xs-treeimg img { animation-name: xs-tree-breathe-dark; }
+@keyframes xs-tree-breathe-dark { 0%, 100% { filter: brightness(0.78) drop-shadow(0 0 14px rgba(255, 200, 110, 0.4)); } 50% { filter: brightness(0.86) drop-shadow(0 0 22px rgba(255, 200, 110, 0.6)); } }
+.xs-treeimg--seg { left: auto; right: -14px; bottom: calc(100% - 8px); transform: none; }
+@media (min-width: 1024px) { .xs-treeimg--seg, .xs-treeimg--seg img { height: 132px !important; } .xs-treeimg--seg { right: 6px; } }
+.xs-treeimg--sheep { left: 50%; bottom: 18%; }
+@media (min-width: 1024px) { .xs-treeimg--sheep { left: auto; right: 300px; transform: none; bottom: 14%; } .xs-treeimg--sheep, .xs-treeimg--sheep img { height: 150px !important; } }
+@media (prefers-reduced-motion: reduce) { .xs-treeimg img { animation: none; } }
+
+/* A1 — 트리 발치 선물 꾸러미(눈더미 위, 트리 왼쪽 앞) */
+.xs-gifts { position: absolute; display: block; width: auto; max-width: none; pointer-events: none; z-index: 8; filter: drop-shadow(0 3px 4px rgba(40, 30, 30, 0.25)); }
+.dark .xs-gifts { filter: brightness(0.82) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
+.xs-gifts--seg { right: 32px; bottom: calc(100% - 8px); height: 36px !important; }
+@media (min-width: 1024px) { .xs-gifts--seg { right: 84px; bottom: calc(100% - 10px); height: 58px !important; } }
+.xs--a1 header > p { padding-right: 110px; }
+.xs-treeimg__glow {
+  position: absolute; left: 50%; top: 9%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 236, 170, 0.85) 0%, rgba(255, 214, 120, 0.4) 28%, rgba(255, 200, 90, 0) 62%);
+  mix-blend-mode: screen; animation: xs-halo 3.2s ease-in-out infinite;
+}
+.xs-treeimg img { position: relative; }
+.xs-treeimg__glow { z-index: 2; }
+@media (min-width: 1024px) { .xs-treeimg--seg, .xs-treeimg--seg img { height: 150px !important; } }
+.xs-treeimg__glow { mix-blend-mode: normal; background: radial-gradient(circle, rgba(255, 226, 140, 0.75) 0%, rgba(255, 205, 100, 0.32) 30%, rgba(255, 200, 90, 0) 62%); }
+.dark .xs-treeimg__glow { mix-blend-mode: screen; background: radial-gradient(circle, rgba(255, 236, 170, 0.9) 0%, rgba(255, 214, 120, 0.45) 28%, rgba(255, 200, 90, 0) 62%); }
+
+/* ── A1 트리+선물 한 무리(같은 눈 바닥) ── */
+.xs-scene { position: absolute; display: block; pointer-events: none; z-index: 7; }
+.xs-scene .xs-treeimg { position: absolute; }
+.xs-scene__gifts { position: absolute; display: block; width: auto; max-width: none; z-index: 8; filter: drop-shadow(0 2px 2px rgba(60, 40, 30, 0.25)); }
+.dark .xs-scene__gifts { filter: brightness(0.8) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+/* 선물 밑동을 묻는 눈 둔덕 */
+.xs-scene__drift {
+  position: absolute; bottom: -3px; z-index: 9; border-radius: 50% 50% 40% 40% / 100% 100% 30% 30%;
+  background: radial-gradient(ellipse at 50% 20%, #ffffff 40%, #e7eef8 100%);
+  box-shadow: 0 1px 1.5px rgba(60, 90, 140, 0.25);
+}
+.dark .xs-scene__drift { background: radial-gradient(ellipse at 50% 20%, #e9eff8 40%, #b9c6da 100%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+/* 바닥 그림자 */
+.xs-scene__shadow {
+  position: absolute; bottom: -4px; height: 10px; border-radius: 50%; z-index: 0;
+  background: radial-gradient(ellipse, rgba(50, 80, 130, 0.28), rgba(50, 80, 130, 0) 70%);
+}
+.dark .xs-scene__shadow { background: radial-gradient(ellipse, rgba(255, 200, 110, 0.22), rgba(255, 200, 110, 0) 70%); }
+/* 탭 막대 눈 쌓임 윗면에 앉힌다 */
+.xs-scene--seg { right: 2px; bottom: calc(100% - 5px); }
+.xs-scene--pc { display: none; }
+@media (min-width: 1024px) {
+  .xs-scene--m { display: none; }
+  .xs-scene--pc { display: block; right: 14px; bottom: calc(100% - 6px); }
+}
+/* 트리 무리 자리만큼 머리말 글을 비켜 준다 */
+.xs--a1 header > p { padding-right: 120px; }
+
+/* ══ A4 — 라이트 = 전구 줄(A2) / 다크 = 탭 위 트리·선물(A1) ══ */
+.xs--a4 .nh-hero--news {
+  overflow: visible; background-clip: padding-box; background-origin: padding-box;
+  background-image: url('../../assets/hero/greeting-winter-day.webp');
+  background-size: cover !important; background-position: right 30% !important;
+}
+.dark .xs--a4 .nh-hero--news { background-image: url('../../assets/hero/greeting-winter-night.webp'); }
+.xs--a4 .xs-hero-fx .xs-fx > canvas { filter: none; }
+.xs--a4 .news-seg-wrap { position: relative; }
+.xs-only-dark { display: none !important; }
+.dark .xs-only-dark { display: block !important; }
+.dark .xs-only-light { display: none !important; }
+/* 라이트: 전구 줄 자리 */
+.xs--a4 header { padding-top: 30px !important; }
+@media (min-width: 1024px) { .xs--a4 header { padding-top: 40px !important; } }
+/* 다크: 트리 무리 자리 */
+/* PC/모바일 트리 무리 나누기(.xs-only-dark 의 display 를 다시 덮는다) */
+.dark .xs--a4 .xs-scene--pc { display: none !important; }
+@media (min-width: 1024px) {
+  .dark .xs--a4 .xs-scene--m { display: none !important; }
+  .dark .xs--a4 .xs-scene--pc { display: block !important; }
+}
+/* A4 라이트 — 탭 위 트리(선물 없음). PC/모바일 나누기 */
+.xs--a4 header > p { padding-right: 90px; }
+.xs--a4 .xs-scene--pc.xs-only-light { display: none !important; }
+@media (min-width: 1024px) {
+  .xs--a4 .xs-scene--m.xs-only-light { display: none !important; }
+  .xs--a4 .xs-scene--pc.xs-only-light { display: block !important; }
+}
+.dark .xs--a4 .xs-scene.xs-only-light { display: none !important; }
+
+/* 밝은 트리 그림 고정(다크에서도 톤을 낮추지 않음) — 밤엔 금빛만 살짝 두른다 */
+.xs-treeimg--lightonly .xs-treeimg__dark { display: none !important; }
+.dark .xs-treeimg--lightonly .xs-treeimg__light { display: block !important; animation-name: xs-tree-breathe-night; }
+@keyframes xs-tree-breathe-night { 0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 205, 120, 0.3)) brightness(1); } 50% { filter: drop-shadow(0 0 16px rgba(255, 205, 120, 0.45)) brightness(1.06); } }
+
+/* ── 트리 꼭대기 별빛(2026-12-02 개선) ──
+   그림 속 별 중심 = 가로 56.8% · 세로 10.6%(라이트 트리 그림 기준).
+   빛무리(halo) + 가는 십자 빛살 + 짧은 대각선 빛살 + 흰 중심점. 빛살은 천천히 반짝이며 살짝 돈다 */
+.xs-flare {
+  position: absolute; left: 56.8%; top: 10.6%; width: 78%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  z-index: 3; pointer-events: none;
+}
+.xs-flare > span { position: absolute; inset: 0; margin: auto; border-radius: 50%; }
+.xs-flare__halo {
+  width: 62%; height: 62%;
+  background: radial-gradient(circle, rgba(255, 214, 110, 0.55) 0%, rgba(255, 190, 70, 0.22) 38%, rgba(255, 180, 60, 0) 70%);
+  animation: xs-flare-halo 3.2s ease-in-out infinite;
+}
+.xs-flare__rays {
+  border-radius: 0 !important;
+  /* 가로·세로 가는 빛줄 — 가운데 진하고 끝으로 사라진다 */
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(255, 226, 150, 0) 6%, rgba(255, 236, 180, 0.95) 50%, rgba(255, 226, 150, 0) 94%, transparent 100%) center / 100% 2px no-repeat,
+    linear-gradient(0deg, transparent 0%, rgba(255, 226, 150, 0) 6%, rgba(255, 236, 180, 0.95) 50%, rgba(255, 226, 150, 0) 94%, transparent 100%) center / 2px 100% no-repeat;
+  -webkit-mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 40%, transparent 70%);
+}
+.xs-flare__rays--cross { animation: xs-flare-cross 3.2s ease-in-out infinite; }
+.xs-flare__rays--diag { width: 64%; height: 64%; opacity: 0.7; animation: xs-flare-diag 3.2s ease-in-out infinite; }
+.xs-flare__core {
+  width: 9%; height: 9%;
+  background: radial-gradient(circle, #fff 0%, #fff8dc 45%, rgba(255, 220, 140, 0) 100%);
+  box-shadow: 0 0 6px 2px rgba(255, 220, 140, 0.9);
+  animation: xs-flare-core 3.2s ease-in-out infinite;
+}
+@keyframes xs-flare-halo { 0%, 100% { opacity: 0.75; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes xs-flare-cross { 0%, 100% { opacity: 0.55; transform: rotate(-4deg) scale(0.82); } 50% { opacity: 1; transform: rotate(4deg) scale(1.05); } }
+@keyframes xs-flare-diag { 0%, 100% { opacity: 0.25; transform: rotate(45deg) scale(0.75); } 50% { opacity: 0.75; transform: rotate(52deg) scale(0.95); } }
+@keyframes xs-flare-core { 0%, 100% { opacity: 0.85; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.15); } }
+/* 라이트 — 흰 바탕에서도 보이게 빛살을 금빛으로 조금 더 진하게 */
+.xs-flare__rays {
+  filter: drop-shadow(0 0 1.5px rgba(230, 160, 40, 0.65));
+}
+/* 다크 — 빛을 더하는 합성으로 더 밝게, 빛무리 넓게 */
+.dark .xs-flare { mix-blend-mode: screen; width: 92%; }
+.dark .xs-flare__halo { background: radial-gradient(circle, rgba(255, 228, 150, 0.75) 0%, rgba(255, 200, 90, 0.3) 36%, rgba(255, 180, 60, 0) 70%); }
+.dark .xs-flare__rays { filter: drop-shadow(0 0 2px rgba(255, 210, 120, 0.9)); }
+/* 예전 둥근 빛 덩어리는 쓰지 않는다 */
+.xs-treeimg__glow { display: none; }
+@media (prefers-reduced-motion: reduce) { .xs-flare > span { animation: none; } }
+/* 라이트 보강 — 흰 바탕에서 별빛이 묻히지 않게 진한 금빛 */
+html:not(.dark) .xs-flare { width: 90%; }
+html:not(.dark) .xs-flare__halo { background: radial-gradient(circle, rgba(255, 196, 60, 0.6) 0%, rgba(255, 176, 40, 0.28) 34%, rgba(255, 170, 40, 0) 70%); }
+html:not(.dark) .xs-flare__rays {
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(245, 170, 30, 0) 6%, rgba(240, 168, 30, 1) 50%, rgba(245, 170, 30, 0) 94%, transparent 100%) center / 100% 2.2px no-repeat,
+    linear-gradient(0deg, transparent 0%, rgba(245, 170, 30, 0) 6%, rgba(240, 168, 30, 1) 50%, rgba(245, 170, 30, 0) 94%, transparent 100%) center / 2.2px 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgba(255, 190, 60, 0.9));
+}
+html:not(.dark) .xs-flare__core { box-shadow: 0 0 8px 3px rgba(255, 196, 70, 0.95); }
+
+/* 별빛 — 은은하게만(2026-12-02 "과하다"): 빛살 없이 작은 빛무리와 중심점이 천천히 숨 쉰다 */
+.xs-flare, html:not(.dark) .xs-flare, .dark .xs-flare { width: 46%; }
+.xs-flare__rays { display: none !important; }
+html:not(.dark) .xs-flare__halo, .xs-flare__halo {
+  width: 100%; height: 100%;
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.42) 0%, rgba(255, 200, 90, 0.16) 40%, rgba(255, 190, 80, 0) 70%);
+  animation: xs-flare-soft 4s ease-in-out infinite;
+}
+.dark .xs-flare__halo { background: radial-gradient(circle, rgba(255, 226, 150, 0.5) 0%, rgba(255, 205, 110, 0.18) 40%, rgba(255, 190, 80, 0) 70%); }
+html:not(.dark) .xs-flare__core, .xs-flare__core {
+  width: 12%; height: 12%; box-shadow: 0 0 5px 1px rgba(255, 215, 130, 0.6);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 240, 200, 0.5) 50%, rgba(255, 220, 140, 0) 100%);
+  animation: xs-flare-soft 4s ease-in-out infinite;
+}
+@keyframes xs-flare-soft { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 0.95; transform: scale(1.04); } }
+
+/* 별빛 — 조금 더 넓게 퍼지게(밝기는 그대로 은은하게, 가장자리가 길게 사라진다) */
+.xs-flare, html:not(.dark) .xs-flare, .dark .xs-flare { width: 82%; }
+html:not(.dark) .xs-flare__halo, .xs-flare__halo {
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.4) 0%, rgba(255, 205, 100, 0.2) 22%, rgba(255, 198, 90, 0.08) 45%, rgba(255, 190, 80, 0) 70%);
+}
+.dark .xs-flare__halo { background: radial-gradient(circle, rgba(255, 226, 150, 0.48) 0%, rgba(255, 210, 115, 0.22) 22%, rgba(255, 200, 100, 0.09) 45%, rgba(255, 190, 80, 0) 70%); }
+html:not(.dark) .xs-flare__core, .xs-flare__core { width: 7%; height: 7%; }

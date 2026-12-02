@@ -109,3 +109,23 @@
       0 48px 70px -30px rgba(0, 0, 0, 0.75);
   }
 }
+
+/* 성탄 기간(대림절 ~ 12/31, utils/newsChristmas.ts) — 소식 카드 배경 = 눈 덮인 참빛교회
+ * 인사말 겨울 그림과 같은 파일이라 한 번 받으면 같이 쓴다. 장식(눈·전구·트리)은 christmas/ 지연 청크.
+ * 그림은 테두리 안쪽까지만(padding-box) — 반투명 1px 테두리 밑으로 밝은 하늘이 비치던 선을 막는다.
+ * 윗변 눈 쌓임이 밖으로 보이게 자르기를 풀고(배경은 radius 로 그대로 잘린다), 안쪽 눈은 .nx-hero-fx 가 자른다. */
+.nh-hero.nh-hero--xmas {
+  overflow: visible;
+  background-image: url('../../assets/hero/greeting-winter-day.webp');
+  background-size: cover;
+  background-position: right 30%;
+  background-clip: padding-box;
+  background-origin: padding-box;
+}
+.dark .nh-hero.nh-hero--xmas { background-image: url('../../assets/hero/greeting-winter-night.webp'); }
+
+/* 성탄 기간 오른쪽 레일 — 첫 카드 위 눈 쌓임 자리(16px)를 두고 그만큼 끌어올린다.
+   .rail-lift(theme.css)가 padding 을 통째로 정해서 Tailwind pt 는 먹지 않는다 */
+@media (min-width: 1024px) {
+  .rail-lift.rail-lift--xmas { padding-top: 16px; margin-top: -16px; }
+}

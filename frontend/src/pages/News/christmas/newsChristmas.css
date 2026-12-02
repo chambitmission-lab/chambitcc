@@ -1,0 +1,120 @@
+/* /news 성탄 장식(NewsChristmas.tsx) — 대림절 ~ 12/31 에만 받는 지연 청크.
+   소식 카드 배경 교체(.nh-hero--xmas)는 깜빡임이 없게 news-hero.css 에 있다. */
+
+/* ── /worship 눈 ── */
+.nx-fx { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.nx-fx--header { bottom: auto; z-index: 30; }
+/* 옅은 바탕 위 흰 눈 — /visit 과 같은 푸른 회색 윤곽. 교회 그림·다크 위에선 필요 없다 */
+.nx-fx--header > canvas { filter: drop-shadow(0 0.5px 1.5px rgba(70, 100, 150, 0.45)); }
+.dark .nx-fx--header > canvas { filter: none; }
+.nx-hero-fx { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 5; }
+.nx-hero-fx__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
+
+/* ── 소식 카드 글자 쪽 옅은 막(교회 그림 위 가독) ── */
+.nx-scrim {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 42%, rgba(255, 255, 255, 0.2) 70%, transparent 82%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.6), transparent 45%);
+}
+.dark .nx-scrim {
+  background: linear-gradient(90deg, rgba(23, 26, 36, 0.94) 0%, rgba(23, 26, 36, 0.8) 42%, rgba(23, 26, 36, 0.15) 70%, transparent 82%),
+    linear-gradient(0deg, rgba(23, 26, 36, 0.55), transparent 45%);
+}
+@media (max-width: 1023px) {
+  .nx-scrim {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0.25) 80%, transparent),
+      linear-gradient(0deg, rgba(255, 255, 255, 0.85) 18%, transparent 55%);
+  }
+  .dark .nx-scrim {
+    background: linear-gradient(90deg, rgba(23, 26, 36, 0.92) 0%, rgba(23, 26, 36, 0.75) 50%, rgba(23, 26, 36, 0.2) 80%, transparent),
+      linear-gradient(0deg, rgba(23, 26, 36, 0.85) 18%, transparent 55%);
+  }
+}
+
+/* ── 눈 쌓임 ── */
+.nx-ledge { position: absolute; left: 0; right: 0; width: 100%; display: block; pointer-events: none; z-index: 6; }
+.nx-ledge svg { display: block; overflow: visible; filter: drop-shadow(0 2px 2.5px rgba(60, 90, 140, 0.2)); }
+.nx-ledge__ground { position: absolute; left: 8%; right: 8%; }
+.nx-ledge__hi { stop-color: #ffffff; }
+.nx-ledge__mid { stop-color: #fbfdff; }
+.nx-ledge__lo { stop-color: #dfe9f6; }
+.nx-ledge__rim { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; opacity: 0.95; }
+.nx-ledge__glint path { fill: #fff; }
+.nx-ledge__glint { opacity: 0; animation: nx-glint 4.2s ease-in-out infinite; filter: drop-shadow(0 0 2px rgba(150, 200, 255, 0.9)); }
+@keyframes nx-glint { 0%, 70%, 100% { opacity: 0; } 80% { opacity: 1; } 88% { opacity: 0.2; } }
+.dark .nx-ledge svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)); }
+.dark .nx-ledge__hi { stop-color: #f3f7fd; }
+.dark .nx-ledge__mid { stop-color: #dfe7f3; }
+.dark .nx-ledge__lo { stop-color: #aebdd4; }
+.dark .nx-ledge__rim { opacity: 0.7; }
+.nx-ledge--seg { z-index: 4; }
+.nx-rail-ledge { position: absolute; left: 12px; right: 12px; top: 16px; box-shadow: none !important; background: none !important; height: 0; z-index: 4; pointer-events: none; }
+
+/* ── 전구 줄 ── */
+.nx-lights { position: absolute; left: 0; right: 0; top: -2px; display: block; pointer-events: none; z-index: 2; }
+.nx-lights svg { display: block; }
+.nx-lights__wire { fill: none; stroke: #4b5563; stroke-width: 1.1; opacity: 0.55; }
+.dark .nx-lights__wire { stroke: #9ca3af; opacity: 0.35; }
+.nx-lights__cap { fill: #6b7280; }
+.nx-lights__bulb { animation: nx-bulb 2.7s ease-in-out infinite; }
+.nx-lights__glow { fill: currentColor; opacity: 0.28; filter: blur(4px); }
+.dark .nx-lights__glow { opacity: 0.5; }
+@keyframes nx-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* ── 트리 ── */
+.nx-tree { position: absolute; display: block; pointer-events: none; z-index: 7; right: 2px; bottom: calc(100% - 5px); }
+.nx-tree__img { position: relative; display: block; width: auto; max-width: none; animation: nx-tree-breathe 3.4s ease-in-out infinite; }
+@keyframes nx-tree-breathe {
+  0%, 100% { filter: drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)) brightness(1); }
+  50% { filter: drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)) brightness(1.06); }
+}
+.dark .nx-tree__img { animation-name: nx-tree-breathe-night; }
+@keyframes nx-tree-breathe-night {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 205, 120, 0.3)) brightness(1); }
+  50% { filter: drop-shadow(0 0 16px rgba(255, 205, 120, 0.45)) brightness(1.06); }
+}
+.nx-tree__shadow {
+  position: absolute; left: 2%; right: 2%; bottom: -4px; height: 10px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(50, 80, 130, 0.28), rgba(50, 80, 130, 0) 70%);
+}
+.dark .nx-tree__shadow { background: radial-gradient(ellipse, rgba(255, 200, 110, 0.22), rgba(255, 200, 110, 0) 70%); }
+/* 별 자리 빛무리 — 은은하게 넓게 퍼지며 천천히 숨 쉰다 */
+.nx-tree__star {
+  position: absolute; left: 56.8%; top: 10.6%; width: 82%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle, rgba(255, 214, 120, 0.4) 0%, rgba(255, 205, 100, 0.2) 22%, rgba(255, 198, 90, 0.08) 45%, rgba(255, 190, 80, 0) 70%);
+  animation: nx-star-soft 4s ease-in-out infinite;
+}
+.dark .nx-tree__star {
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 226, 150, 0.48) 0%, rgba(255, 210, 115, 0.22) 22%, rgba(255, 200, 100, 0.09) 45%, rgba(255, 190, 80, 0) 70%);
+}
+@keyframes nx-star-soft { 0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.92); } 50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.04); } }
+.nx-tree--pc { display: none; }
+@media (min-width: 1024px) {
+  .nx-tree--m { display: none; }
+  .nx-tree--pc { display: block; right: 14px; bottom: calc(100% - 6px); }
+}
+
+/* ── 고른 탭 구슬 별빛 ── */
+.nx-marker-spark {
+  position: absolute; right: 7px; top: 4px; color: #fff7da; pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(255, 230, 160, 0.95));
+  animation: nx-twinkle 2.6s ease-in-out infinite;
+}
+@media (min-width: 1024px) { .nx-marker-spark { right: 10px; top: 6px; } }
+@keyframes nx-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.8) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-ledge__glint, .nx-lights__bulb, .nx-tree__img, .nx-tree__star, .nx-marker-spark { animation: none; }
+}
+
+/* ── 제목 글자 위 눈(NewsXmasTitleSnow) ── */
+.nx-title-snow {
+  position: absolute; inset: 0; pointer-events: none; user-select: none; white-space: nowrap;
+  color: #000; /* 필터가 모양(알파)만 쓴다 — 실제로 보이는 건 흰 눈뿐 */
+  filter: url(#nx-title-snow) drop-shadow(0 1px 0.6px rgba(70, 100, 150, 0.35));
+}
+.nx-title-snow__color { flood-color: #ffffff; }
+.dark .nx-title-snow { filter: url(#nx-title-snow) drop-shadow(0 1px 0.5px rgba(110, 140, 190, 0.6)); }
+.dark .nx-title-snow__color { flood-color: #f6f9ff; }

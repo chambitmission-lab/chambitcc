@@ -1,7 +1,7 @@
 // 교회소식 게시판 섹션 (/news 의 '소식' 탭 본문)
 // Single Responsibility: 소식 목록(분류·검색·더보기)과 상세 열람 전환
 import { formatDotDate, parseApiDate } from '../../../utils/date'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import NewsDetailView from './NewsDetailView'
@@ -11,6 +11,10 @@ import { useLanguage } from '../../../contexts/LanguageContext'
 import type { NewsItem } from '../../../types/news'
 import '../news-hero.css'
 import { can } from '../../../utils/access'
+import { isNewsChristmasSeason } from '../../../utils/newsChristmas'
+
+// 성탄 기간에만 받는 장식 청크(눈 쌓임·카드 안 눈·글자 쪽 옅은 막)
+const NewsXmasHeroDecor = lazy(() => import('../christmas/NewsChristmas').then((m) => ({ default: m.NewsXmasHeroDecor })))
 
 const formatDate = (value: string | null) => (value ? formatDotDate(value) : '')
 
@@ -56,6 +60,8 @@ const NewsSection = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const admin = can('content:manage')
+  // 성탄 장식 기간(대림절 ~ 12/31) — 화면이 떠 있는 동안 바뀌지 않게 처음 한 번만 정한다
+  const [xmas] = useState(isNewsChristmasSeason)
 
   const [category, setCategory] = useState<string | null>(null)
   const [searchInput, setSearchInput] = useState('')
@@ -128,7 +134,12 @@ const NewsSection = () => {
     <div className="px-4 pt-3 pb-8 lg:px-6 lg:pt-4">
       {/* Hero — 배경 삽화는 news-hero.css(.nh-hero--news).
           그림은 오른쪽 끝에 높이맞춤으로 서고, 왼쪽·아래(검색창 자리)는 알파로 카드에 녹는다 */}
-      <div className="nh-hero nh-hero--news relative overflow-hidden rounded-3xl bg-white dark:bg-card-dark border border-[var(--card-border)] news-lift p-5 mb-4 lg:p-7 lg:mb-5">
+      <div className={`nh-hero ${xmas ? 'nh-hero--xmas' : 'nh-hero--news'} relative overflow-hidden rounded-3xl bg-white dark:bg-card-dark border border-[var(--card-border)] news-lift p-5 mb-4 lg:p-7 lg:mb-5`}>
+        {xmas && (
+          <Suspense fallback={null}>
+            <NewsXmasHeroDecor />
+          </Suspense>
+        )}
         <div className="relative z-10">
           <div className="flex items-center gap-2.5 mb-3">
             <div className="w-11 h-11 rounded-2xl bg-brand text-white flex items-center justify-center shadow-[0_6px_18px_-6px_var(--brand-glow)]">

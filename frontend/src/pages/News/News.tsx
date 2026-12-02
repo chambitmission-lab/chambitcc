@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
@@ -26,6 +26,7 @@ import EventAlbumSection from './components/EventAlbumSection'
 import OfferingSection from './components/OfferingSection'
 import CouncilSection from './components/CouncilSection'
 import NewsPaperRail from './components/NewsPaperRail'
+import { isNewsChristmasSeason } from '../../utils/newsChristmas'
 import {
   MegaphoneIcon,
   NoticeBoardIcon,
@@ -38,6 +39,15 @@ import {
   ScreenPageIcon,
   SignalIcon,
 } from './components/NewsIcons'
+
+// 성탄 장식(대림절 ~ 12/31) — 그 기간에만 받는 지연 청크. 같은 파일이라 한 번만 받는다
+const xmasChunk = () => import('./christmas/NewsChristmas')
+const NewsXmasLights = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasLights })))
+const NewsXmasSegDecor = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasSegDecor })))
+const NewsXmasHeaderSnow = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasHeaderSnow })))
+const NewsXmasMarkerSpark = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasMarkerSpark })))
+const NewsXmasTitleSnow = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasTitleSnow })))
+const NewsXmasRailLedge = lazy(() => xmasChunk().then((m) => ({ default: m.NewsXmasRailLedge })))
 
 /** 최상위 그룹 — 소식 허브 */
 type SectionKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'council' | 'offering'
@@ -106,6 +116,12 @@ const News = () => {
   const section: SectionKey = isSectionKey(tabParam) ? tabParam : 'news'
   const activeSection = SECTIONS.find(s => s.key === section)
   useThemeArt(SECTION_ART[section] ?? NEWS_HERO.news, section in SECTION_ART)
+  // 성탄 장식 기간 — 화면이 떠 있는 동안 바뀌지 않게 처음 한 번만 정한다
+  const [xmas] = useState(isNewsChristmasSeason)
+  // 눈이 내려앉을 탭 막대 눈더미 윗면 · 눈 판 높이를 잴 머리말/탭 막대
+  const [segGround, setSegGround] = useState<HTMLSpanElement | null>(null)
+  const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null)
+  const [segEl, setSegEl] = useState<HTMLDivElement | null>(null)
 
   // 목록은 React Query 캐시 우선 — 재방문 시 캐시로 즉시 그리고 뒤에서 조용히 갱신
   const { data: bulletins = [], isLoading: loading, error: listError } = useBulletins()
@@ -221,22 +237,45 @@ const News = () => {
       <div className="lg:max-w-[1240px] lg:mx-auto lg:flex lg:items-start lg:gap-6 lg:px-5 lg:pt-3 lg:pb-12">
       {/* lg:overflow-clip(hidden 아님) — 둥근 모서리는 똑같이 자르면서 스크롤 컨테이너를 만들지 않아
           안쪽 sticky(행사 앨범 2단의 왼쪽 목록)가 화면에 붙는다 */}
-      <div className="max-w-md mx-auto bg-[var(--app-canvas)] min-h-screen pb-20 lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:overflow-clip lg:min-h-0">
-        {/* 헤더 */}
-        <header className="px-4 pt-5 pb-2 lg:px-6 lg:pt-7 lg:pb-3">
+      <div className="relative max-w-md mx-auto bg-[var(--app-canvas)] min-h-screen pb-20 lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:overflow-clip lg:min-h-0">
+        {/* 성탄 — 머리말·탭 막대 위 /worship 눈(일부는 탭 막대 눈더미에 앉는다) */}
+        {xmas && (
+          <Suspense fallback={null}>
+            <NewsXmasHeaderSnow header={headerEl} seg={segEl} ground={segGround} />
+          </Suspense>
+        )}
+        {/* 헤더 — 성탄 기간엔 위에 전구 줄 자리, 오른쪽에 트리 자리를 비운다 */}
+        <header
+          ref={setHeaderEl}
+          className={`relative px-4 pb-2 lg:px-6 lg:pb-3 ${xmas ? 'pt-[30px] lg:pt-10' : 'pt-5 lg:pt-7'}`}
+        >
+          {xmas && (
+            <Suspense fallback={null}>
+              <NewsXmasLights />
+            </Suspense>
+          )}
           <p className="text-brand text-[11.5px] lg:text-[13px] font-bold tracking-[0.12em] uppercase mb-1.5">
             NEWS
           </p>
           <h1 className="text-ink-strong text-[26px] lg:text-[34px] font-bold leading-none tracking-[-0.02em]">
-            {t('newsPageTitle')}
+            {xmas ? (
+              <span className="relative inline-block">
+                {t('newsPageTitle')}
+                <Suspense fallback={null}>
+                  <NewsXmasTitleSnow text={t('newsPageTitle')} />
+                </Suspense>
+              </span>
+            ) : (
+              t('newsPageTitle')
+            )}
           </h1>
-          <p className="text-gray-500 dark:text-white/55 text-[13px] lg:text-[16px] lg:text-gray-600 lg:mt-3 mt-2">
+          <p className={`text-gray-500 dark:text-white/55 text-[13px] lg:text-[16px] lg:text-gray-600 lg:mt-3 mt-2 ${xmas ? 'pr-[90px]' : ''}`}>
             {t('newsPageSubtitle')}
           </p>
         </header>
 
         {/* 그룹 세그먼트 — 소식 허브 7탭 */}
-        <div className="news-seg-wrap px-4 pt-2 pb-1 lg:px-6">
+        <div ref={setSegEl} className="news-seg-wrap relative px-4 pt-2 pb-1 lg:px-6">
           <SegmentTrack
             count={SECTIONS.length}
             index={SECTIONS.findIndex(s => s.key === section)}
@@ -246,6 +285,20 @@ const News = () => {
               activeSection?.seal
                 ? ({ '--seal-from': activeSection.seal.from, '--seal-to': activeSection.seal.to } as React.CSSProperties)
                 : undefined
+            }
+            markerChildren={
+              xmas ? (
+                <Suspense fallback={null}>
+                  <NewsXmasMarkerSpark />
+                </Suspense>
+              ) : undefined
+            }
+            decor={
+              xmas ? (
+                <Suspense fallback={null}>
+                  <NewsXmasSegDecor groundRef={setSegGround} />
+                </Suspense>
+              ) : undefined
             }
           >
             {SECTIONS.map(s => (
@@ -343,8 +396,15 @@ const News = () => {
       {/* sticky top 은 본문 열의 실제 top(고정 헤더 56px + 컨테이너 lg:pt-3 12px = 68px)과
           같아야 한다. 72px(4.5rem)로 두면 sticky 가 정적 위치보다 아래로 밀어내서
           우측 열만 4px 내려앉는다 */}
+      {/* 성탄 기간엔 첫 카드 위 눈 쌓임 자리로 위 여백 16px 을 두고 그만큼 끌어올린다(rail-lift--xmas·top 3.25rem) —
+          카드 자체의 위치는 평소와 같다 */}
       {/* 모든 탭이 같은 본문 폭을 쓴다 — 예전엔 디지털 주보만 레일을 숨겨 그 탭만 넓어졌다(2026-11-07) */}
-      <aside className="rail-lift hidden lg:flex lg:w-[312px] lg:shrink-0 lg:flex-col lg:gap-3 lg:sticky lg:top-[4.25rem] lg:max-h-[calc((100dvh-5.25rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide lg:[&>*]:shrink-0">
+      <aside className={`rail-lift ${xmas ? 'rail-lift--xmas lg:top-[3.25rem]' : 'lg:top-[4.25rem]'} hidden lg:flex lg:w-[312px] lg:shrink-0 lg:flex-col lg:gap-3 lg:sticky lg:max-h-[calc((100dvh-5.25rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide lg:[&>*]:shrink-0`}>
+        {xmas && (
+          <Suspense fallback={null}>
+            <NewsXmasRailLedge />
+          </Suspense>
+        )}
         <NewsPaperRail
           bulletins={bulletins}
           sections={SECTIONS.filter(sec => sec.key !== section).map(sec => ({ key: sec.key, label: t(sec.labelKey), Icon: sec.Icon }))}
@@ -367,6 +427,8 @@ const SegmentTrack = ({
   className,
   markerClassName,
   markerStyle,
+  markerChildren,
+  decor,
   children,
 }: {
   count: number
@@ -375,9 +437,14 @@ const SegmentTrack = ({
   markerClassName: string
   /** 마커 색 변주용 CSS 변수(--seal-from/--seal-to) 등 */
   markerStyle?: React.CSSProperties
+  /** 마커 위에 얹는 것(성탄 별빛) */
+  markerChildren?: React.ReactNode
+  /** 트랙 위에 얹는 장식(성탄 눈 쌓임·트리) — 트랙 기준 absolute */
+  decor?: React.ReactNode
   children: React.ReactNode
 }) => (
   <div className={`relative isolate ${className}`}>
+    {decor}
     <span
       aria-hidden="true"
       className={`absolute z-0 top-1 bottom-1 left-1 transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.5,1)] will-change-transform motion-reduce:transition-none ${markerClassName}`}
@@ -386,7 +453,9 @@ const SegmentTrack = ({
         width: `calc((100% - 0.5rem) / ${count})`,
         transform: `translateX(${Math.max(index, 0) * 100}%)`,
       }}
-    />
+    >
+      {markerChildren}
+    </span>
     {children}
   </div>
 )

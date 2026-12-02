@@ -54,6 +54,7 @@ import growthHeroEveningDark from '../assets/growth/hero-evening-dark.webp'
 import heroSpringDay from '../assets/hero/spring-afternoon.webp'
 import heroSummerDay from '../assets/hero/afternoon.webp'
 import heroAutumnDay from '../assets/hero/autumn-afternoon.webp'
+import { isNewsChristmasSeason } from './newsChristmas'
 import greetingWinterDay from '../assets/hero/greeting-winter-day.webp'
 import greetingWinterNight from '../assets/hero/greeting-winter-night.webp'
 import churchSpringDay from '../assets/hero/church-spring-day.webp'
@@ -250,9 +251,12 @@ export const EDUCATION_HERO: ThemePair = {
 export const GROUP_DETAIL_HERO: ThemePair = { light: '/images/groups/hero-light.webp', dark: '/images/groups/hero-dark.webp' }
 /** /culture 히어로 (culture-hero.css) */
 export const CULTURE_HERO: ThemePair = { light: '/images/culture/hero-light.webp', dark: '/images/culture/hero-dark.webp' }
-/** /news 탭별 히어로 (news-hero.css) — 활성 탭은 News 가 등록, 매니페스트엔 기본 탭만 */
+/** /news 탭별 히어로 (news-hero.css) — 활성 탭은 News 가 등록, 매니페스트엔 기본 탭만.
+ *  성탄 기간(대림절 ~ 12/31)엔 소식 카드가 눈 덮인 참빛교회(인사말 겨울 그림)라 그 쌍을 미리 받는다 */
+const NEWS_HERO_PLAIN: ThemePair = { light: '/images/news/church-news-light.webp', dark: '/images/news/church-news-dark.webp' }
+const NEWS_HERO_XMAS: ThemePair = { light: greetingWinterDay, dark: greetingWinterNight }
 export const NEWS_HERO: Record<'news' | 'new-family' | 'event-album', ThemePair> = {
-  news: { light: '/images/news/church-news-light.webp', dark: '/images/news/church-news-dark.webp' },
+  news: isNewsChristmasSeason() ? NEWS_HERO_XMAS : NEWS_HERO_PLAIN,
   'new-family': { light: '/images/news/new-family-light.webp', dark: '/images/news/new-family-dark.webp' },
   'event-album': { light: '/images/news/event-album-light.webp', dark: '/images/news/event-album-dark.webp' },
 }

@@ -141,6 +141,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['events-calendar', () => import('../pages/dev/EventsCalendarPreview')],
       // /news 오른쪽 레일(NewsSidebar) 개편 시안 — ?v=all|now|a 주보 꽂이|b 주일 사이|c 꼭 챙길 일|d 쪽 넘겨보기
       ['news-rail', () => import('../pages/dev/NewsRailPreview')],
+      // /news 겨울(대림절·성탄) 이벤트 감성 시안 — ?v=now|a 첫눈|b 성탄 밤|c 대림 촛불|d 별을 따라 25밤 &day=1~25
+      ['news-xmas', () => import('../pages/dev/NewsChristmasPreview')],
       // 새 화면 /vision 목회비전 시안 — ?v=u1 잡지형|u2 가운데 섹션 (3차)
       ['vision', () => import('../pages/dev/VisionPreview')],
       // 새 화면 '교회 층별 안내' 시안 — ?v=a 건물 단면|b 무엇을 찾으세요|c 사진 층 카드|d 주일 아침 길
