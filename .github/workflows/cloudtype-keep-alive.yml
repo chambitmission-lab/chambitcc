@@ -58,7 +58,7 @@ jobs:
               "${API}/project/${SCOPE}/${PROJECT}/stage/${STAGE}/deployment")" || return 1
             printf '%s' "$raw" | jq -c \
               'if type == "array"
-               then {stats: [.[] | {name, stage, status: (.stat.status // "unknown")}]}
+               then {stats: [.[] | {name, stage, status: (.stat.status // "unknown"), deploying, request}]}
                else {stats: [], response: .} end'
           }
 
@@ -85,7 +85,15 @@ jobs:
           started=''
           for svc in ${SERVICES}; do
             st="$(status_of "$stat_json" "$svc")"
-            echo "[${svc}] status=${st}"
+            dep="$(printf '%s' "$stat_json" | jq -r --arg n "$svc" --arg s "${STAGE}" \
+              'first(.stats[]? | select(.name == $n and .stage == $s) | .deploying) // ""')"
+            echo "[${svc}] status=${st}${dep:+ (배포 진행 중)}"
+
+            # 재배포 직후엔 status 가 잠시 stopped 로 남는다. 또 보내면 빌드가 처음부터 다시 돈다.
+            if [ -n "${dep}" ] && [ "${st}" != "running" ]; then
+              echo "[${svc}] 배포 진행 중 → 그대로 둔다"
+              continue
+            fi
 
             # 이미 올라오는 중인 서비스에 start를 또 보내면 처음부터 다시 시작되어
             # 오히려 다운타임이 길어진다. 기동 중인 상태는 건드리지 않고 기다린다.
@@ -99,12 +107,19 @@ jobs:
                 ;;
             esac
 
-            echo "[${svc}] 중지 상태 → 기동 요청"
+            # 2026-12: API 키로는 start 가 403(list·deploy 만 허용)이라
+            # deploy API 로 현재 설정을 그대로 재배포해 깨운다. 비밀 값은 '****' 로 오지만
+            # 클라우드타입이 기존 값을 유지한다(2026-12-03 실측).
+            echo "[${svc}] 중지 상태 → 재배포로 기동 요청"
+            printf '%s' "$stat_json" | jq -c --arg n "$svc" --arg s "${STAGE}" \
+              '{request: [first(.stats[] | select(.name == $n and .stage == $s) | .request)], stagenames: [$s]}' \
+              > /tmp/deploy.json
             code="$(curl -sS --max-time 60 -o /tmp/start.out -w '%{http_code}' \
               -X PUT \
               -H "Authorization: Bearer ${TOKEN}" \
-              -H 'Content-Length: 0' \
-              "${API}/project/${SCOPE}/${PROJECT}/stage/${STAGE}/deployment/${svc}/start")"
+              -H 'Content-Type: application/json' \
+              --data @/tmp/deploy.json \
+              "${API}/project/${SCOPE}/${PROJECT}/deploy")"
 
             if [ "${code}" -ge 200 ] && [ "${code}" -lt 300 ]; then
               echo "[${svc}] 기동 요청 성공 (HTTP ${code})"
@@ -113,7 +128,7 @@ jobs:
               [ "${svc}" = "mariadb" ] && sleep 20
             else
               echo "::error::[${svc}] 기동 요청 실패 (HTTP ${code})"
-              head -c 500 /tmp/start.out
+              sed -E 's/"(value|password|rootpassword)":"[^"]*"/"\1":"<redacted>"/g' /tmp/start.out | head -c 500
               exit 1
             fi
           done

@@ -43,14 +43,21 @@ async function fetchStat(token) {
       name: d.name,
       stage: d.stage,
       status: d.stat?.status ?? 'unknown',
+      // 재배포가 진행 중이면 배포 id 가 실린다. 이때 status 는 잠시 stopped 로 남아 있다.
+      deploying: d.deploying ?? null,
+      // 재배포에 그대로 보낼 서비스 설정. 비밀 값은 '****' 로 가려져 오지만
+      // 클라우드타입이 기존 값을 유지한다(2026-12-03 mariadb·chambit 실측 확인).
+      request: d.request ?? null,
     })),
   };
 }
 
+function itemOf(statJson, name) {
+  return (statJson.stats ?? []).find((s) => s.name === name && s.stage === STAGE);
+}
+
 function statusOf(statJson, name) {
-  const hit = (statJson.stats ?? []).find(
-    (s) => s.name === name && s.stage === STAGE,
-  );
+  const hit = itemOf(statJson, name);
   return hit ? hit.status : 'absent';
 }
 
@@ -85,33 +92,42 @@ async function wake(env) {
   const started = [];
   const booting = [];
   for (const svc of SERVICES) {
-    const st = statusOf(statJson, svc);
-    log(`[${svc}] status=${st}`);
+    const item = itemOf(statJson, svc);
+    const st = item ? item.status : 'absent';
+    log(`[${svc}] status=${st}${item?.deploying ? ' (배포 진행 중)' : ''}`);
 
     if (st === 'running') continue;
-    if (IN_PROGRESS.has(st)) {
+    if (IN_PROGRESS.has(st) || item?.deploying) {
       // 5분 간격이라 직전 회차가 띄운 서비스를 기동 중에 다시 만나는 일이 잦다.
       log(`[${svc}] 기동 중 → 그대로 둔다`);
       booting.push(svc);
       continue;
     }
 
-    log(`[${svc}] 중지 상태 → 기동 요청`);
-    const res = await fetch(
-      `${API}/project/${SCOPE}/${PROJECT}/stage/${STAGE}/deployment/${svc}/start`,
-      {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Length': '0' },
-        signal: AbortSignal.timeout(60_000),
-      },
-    );
+    if (!item?.request) {
+      log(`ERROR: [${svc}] 재배포할 설정(request)이 응답에 없습니다.`);
+      return logs;
+    }
+
+    // 2026-12: API 키로는 start 가 403(list·deploy 만 허용)이라
+    // 공식 배포 액션과 같은 deploy API 로 현재 설정을 그대로 재배포해 깨운다.
+    log(`[${svc}] 중지 상태 → 재배포로 기동 요청`);
+    const res = await fetch(`${API}/project/${SCOPE}/${PROJECT}/deploy`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request: [item.request], stagenames: [STAGE] }),
+      signal: AbortSignal.timeout(60_000),
+    });
     if (res.ok) {
       log(`[${svc}] 기동 요청 성공 (HTTP ${res.status})`);
       started.push(svc);
       // DB가 먼저 자리를 잡아야 앱이 붙는다.
       if (svc === 'mariadb') await sleep(20_000);
     } else {
-      const body = (await res.text()).slice(0, 500);
+      // 응답에 설정(env)이 실려 올 수 있으니 값은 지운다.
+      const body = (await res.text())
+        .replace(/"(value|password|rootpassword)":"[^"]*"/g, '"$1":"<redacted>"')
+        .slice(0, 500);
       log(`ERROR: [${svc}] 기동 요청 실패 (HTTP ${res.status}) ${body}`);
       return logs;
     }
