@@ -771,7 +771,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           className={`meditation-verse-quote${winterScene ? ' is-winter' : ''}${sceneReady ? ' is-art-ready' : ''}${verseDensity}`}
         >
           {/* 겨울 밤 장면의 모닥불을 타게 하는 레이어 — 다크에서만 보인다(CSS) */}
-          {winterScene && <VerseSceneFire />}
+          {winterScene && <VerseSceneFire cover rich />}
           <div className="meditation-verse-body">
             <span className="meditation-verse-glyph" aria-hidden>
               <svg viewBox="0 0 24 24" fill="currentColor">

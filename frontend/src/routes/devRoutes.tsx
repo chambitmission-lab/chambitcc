@@ -129,6 +129,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['about-invite', () => import('../pages/dev/AboutInvitePreview')],
       // 말씀 카드 카카오톡 피드 카드 개편 시안 — ?v=all|now|a|b|c|d|e
       ['kakao-postcard', () => import('../pages/dev/KakaoPostcardPreview')],
+      // 홈 말씀 카드 겨울 밤 모닥불 — 그림 속 멈춘 불 덮개 시안(지금/덮개)
+      ['verse-fire-cover', () => import('../pages/dev/VerseFireCoverPreview')],
       // /greeting 담임목사 사진 입체 연출 시안 — ?v=all|a|b|c|d
       ['greeting-portrait', () => import('../pages/dev/GreetingPortraitPreview')],
       // /events 일정 목록 감성 개편 시안 — ?v=a 쪽지|b 일력|c 게시판|d 다이어리
