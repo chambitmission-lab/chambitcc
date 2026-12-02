@@ -179,9 +179,8 @@ export const useMySchedule = (events: Event[], startDate: string, endDate: strin
         id: `capsule-${c.id}`,
         kind: 'capsule',
         short: sentToOther ? '캡슐 배달' : '캡슐 도착',
-        title: sentToOther
-          ? `${c.recipient_name ?? '받는 분'}께 보낸 타임캡슐이 도착하는 날`
-          : '타임캡슐이 도착하는 날',
+        // 카드 머리에 종류('타임캡슐')가 이미 적혀 있다 — 이름을 짧게 두어 휴대폰에서 '날' 한 글자만 넘어가지 않게
+        title: sentToOther ? `${c.recipient_name ?? '받는 분'}께 도착하는 날` : '편지가 도착하는 날',
         sub: c.title ?? (c.role === 'recipient' ? `${c.sender_name} 님이 보낸 편지` : '내가 나에게 보낸 편지'),
         to: `/capsule/${c.id}`,
       })

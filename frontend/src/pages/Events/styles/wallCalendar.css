@@ -109,6 +109,10 @@
 .wcal-ring path { fill: none; stroke: var(--wcal-mine); stroke-width: 1.8; stroke-linecap: round; }
 .wcal-hand { max-width: 100%; overflow: hidden; font-size: 18px; line-height: 1; white-space: nowrap; color: var(--wcal-mine); transform: rotate(-4deg); }
 .wcal-mark + .wcal-hand { margin-top: 2px; }
+/* 휴대폰 칸은 네 글자 폭이라 '캡슐 배달' 같은 한마디의 끝이 잘린다 — 두 줄로 적는다(PC 레일 칸은 한 줄에 다 들어간다) */
+@container (max-width: 390px) {
+  .wcal-hand { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: center; line-height: 0.95; padding-bottom: 1px; }
+}
 
 /* 일력: 내 일정 카드 */
 .wcal-rows + .wcal-mine { margin-top: 10px; }
@@ -116,7 +120,7 @@
 .wcal-mine:hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); }
 .wcal-mine-ico { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; color: var(--wpc-paper); background: var(--wcal-mine); }
 .wcal-mine-kind { display: block; font-size: 13.5px; font-weight: 800; color: var(--wcal-mine); }
-.wcal-mine b { display: block; font-size: 17px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.wcal-mine b { display: block; font-size: 17px; font-weight: 800; line-height: 1.35; word-break: keep-all; text-wrap: balance; }
 .wcal-mine-sub { display: block; font-size: 14.5px; opacity: 0.8; word-break: keep-all; }
 .wcal-mine-go { flex-shrink: 0; display: inline-flex; color: var(--wcal-mine); }
 .wcal-private { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--wpc-ink) 25%, transparent); font-size: 13.5px; opacity: 0.75; }
