@@ -204,7 +204,9 @@
 }
 
 /* ── 모닥불 — 겨울 밤 장면의 불을 실제로 타게 한다 (VerseSceneFire.tsx) ─────────────
- * 그림 속 불은 멈춰 있어, 같은 자리에 불꽃 혀·불티·불빛 일렁임을 겹친다.
+ * 그림 속 불은 멈춰 있어, 같은 자리에 날름거리는 불꽃 혀·빛 알갱이·불티·불빛 일렁임을 겹친다.
+ * 무대 전체를 빛처럼 겹쳐(screen) 그림 속 불이 속불로 살아 있다 — 무대가 쌓임 맥락이라
+ * 안쪽 요소 하나하나에 blend 를 줘도 삽화까지 닿지 않으므로 무대에 건다.
  * 무대(.meditation-verse-fire)는 삽화 레이어(::before)와 같은 상자이고, 그 안의 .mvf-scene 이
  * `right center / cover` 로 깔린 삽화와 똑같은 크기·위치를 컨테이너 단위(cqw/cqh)로 재현한다
  * — 박스가 어떤 비율이어도 불꽃이 그림의 장작 위에 정확히 선다. 3.06875 = 1964/640(삽화 비율).
@@ -218,6 +220,7 @@
   overflow: hidden;
   pointer-events: none;
   container-type: size;
+  mix-blend-mode: screen;
   animation: mvf-appear 0.9s ease 0.3s both;
 }
 /* 긴 절 — 삽화가 바닥 띠(right bottom)로 바뀌므로 무대도 같은 띠로 */
@@ -239,111 +242,91 @@
   top: auto;
   bottom: 0;
 }
-/* viewBox(1420,340 ~ 1680,600)를 삽화 위 같은 자리에 — 1420/1964, 340/640, 260/1964, 260/640 */
-.mvf-svg {
+
+/* 주변 불빛 — 눈밭·어린양·옷자락이 따로 일렁인다. 투명도만 움직여 합성 단계에서 돈다.
+ * 묶음(.mvf-glow)의 투명도는 입자 불의 숨에 맞춰 JS 가 넣는다(VerseSceneFire). */
+.mvf-glow { position: absolute; inset: 0; }
+.mvf-light { position: absolute; border-radius: 50%; will-change: opacity; }
+.mvf-light-halo {
+  background: radial-gradient(closest-side, rgba(255, 176, 96, 0.4), rgba(255, 132, 60, 0.15) 46%, rgba(255, 120, 48, 0) 100%);
+  animation: mvf-flick-a 3.1s ease-in-out infinite;
+}
+.mvf-light-snow {
+  background: radial-gradient(closest-side, rgba(255, 150, 80, 0.3), rgba(255, 130, 60, 0) 100%);
+  animation: mvf-flick-b 4.3s ease-in-out infinite;
+}
+/* 어린양·옷자락 — 불 쪽(왼쪽) 면만 물든다 */
+.mvf-light-lamb {
+  background: radial-gradient(ellipse 62% 56% at 12% 62%, rgba(255, 176, 104, 0.3), rgba(255, 150, 80, 0) 72%);
+  animation: mvf-flick-c 2.7s ease-in-out infinite;
+}
+.mvf-light-robe {
+  background: radial-gradient(ellipse 60% 55% at 8% 70%, rgba(255, 150, 90, 0.16), rgba(255, 140, 80, 0) 70%);
+  animation: mvf-flick-b 3.7s ease-in-out -1.4s infinite;
+}
+/* 장작 속 잉걸불 */
+.mvf-ember {
   position: absolute;
-  left: 72.301%;
-  top: 53.125%;
-  width: 13.238%;
-  height: 40.625%;
-  overflow: visible;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, 0.85), rgba(255, 120, 44, 0.5) 52%, rgba(255, 90, 30, 0) 100%);
+  animation: mvf-ember 2.9s ease-in-out infinite;
+}
+@keyframes mvf-flick-a {
+  0%, 100% { opacity: 0.7; }
+  11% { opacity: 0.96; }
+  23% { opacity: 0.62; }
+  37% { opacity: 0.9; }
+  49% { opacity: 0.55; }
+  66% { opacity: 1; }
+  81% { opacity: 0.76; }
+}
+@keyframes mvf-flick-b {
+  0%, 100% { opacity: 0.6; }
+  18% { opacity: 0.95; }
+  33% { opacity: 0.5; }
+  57% { opacity: 1; }
+  72% { opacity: 0.68; }
+  88% { opacity: 0.88; }
+}
+@keyframes mvf-flick-c {
+  0%, 100% { opacity: 0.55; }
+  14% { opacity: 1; }
+  29% { opacity: 0.6; }
+  46% { opacity: 0.92; }
+  61% { opacity: 0.45; }
+  79% { opacity: 0.85; }
+}
+@keyframes mvf-ember {
+  0%, 100% { opacity: 0.6; }
+  27% { opacity: 1; }
+  52% { opacity: 0.7; }
+  71% { opacity: 0.95; }
 }
 
-/* 불꽃 혀 — 밑동을 축으로 늘고 줄고 눕는다. 가닥마다 길이가 다른(서로 약수가 아닌) 박자라
- * 같은 모양이 되풀이되는 느낌이 없다. */
-.mvf-tongue {
+/* 입자 캔버스·불꽃 혀 SVG — 삽화 위 자리(%)는 VerseSceneFire 가 인라인으로 준다 */
+.mvf-canvas, .mvf-svg { position: absolute; overflow: visible; }
+/* 불꽃 혀 묶음 — 키·쏠림은 입자 불의 숨/바람이 JS 로 넣는다. 밑동이 축 */
+.mvf-flame { transform-box: fill-box; transform-origin: 50% 100%; }
+/* 겹마다 다른 박자로 늘고 준다 — 날름거림 자체는 SVG 필터(위로 흐르는 노이즈)가 만든다 */
+.mvf-flame-body {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: mvf-flicker-a 1.13s ease-in-out infinite;
+  animation: mvf-breathe 3.7s ease-in-out infinite;
 }
-.mvf-t-left  { animation-name: mvf-flicker-b; animation-duration: 0.87s; }
-.mvf-t-right { animation-name: mvf-flicker-c; animation-duration: 0.97s; animation-delay: -0.4s; }
-.mvf-t-mid   { animation-name: mvf-flicker-c; animation-duration: 0.79s; }
-.mvf-t-core  { animation-name: mvf-flicker-b; animation-duration: 0.61s; animation-delay: -0.2s; }
-
-@keyframes mvf-flicker-a {
-  0%, 100% { transform: scale(1, 1) skewX(0deg); }
-  17% { transform: scale(0.93, 1.14) skewX(-4deg); }
-  36% { transform: scale(1.06, 0.9) skewX(3deg); }
-  54% { transform: scale(0.9, 1.22) skewX(-2deg); }
-  73% { transform: scale(1.04, 0.95) skewX(5deg); }
-  88% { transform: scale(0.96, 1.08) skewX(-1deg); }
-}
-@keyframes mvf-flicker-b {
-  0%, 100% { transform: scale(1, 0.92) skewX(2deg); }
-  22% { transform: scale(0.9, 1.18) skewX(-6deg); }
-  45% { transform: scale(1.08, 0.84) skewX(4deg); }
-  68% { transform: scale(0.94, 1.1) skewX(-3deg); }
-  84% { transform: scale(1.03, 0.98) skewX(6deg); }
-}
-@keyframes mvf-flicker-c {
-  0%, 100% { transform: scale(0.96, 1.06) skewX(-3deg); }
-  19% { transform: scale(1.07, 0.86) skewX(5deg); }
-  41% { transform: scale(0.9, 1.2) skewX(-5deg); }
-  63% { transform: scale(1.02, 0.94) skewX(2deg); }
-  81% { transform: scale(0.94, 1.14) skewX(-1deg); }
-}
-
-/* 떨어져 오르는 불꽃 끝 — 불꽃 위에서 떨어져 나와 올라가며 사그라든다 */
-.mvf-lick {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  opacity: 0;
-  animation: mvf-lick 1.7s ease-out infinite;
-}
-.mvf-lick-2 { animation-duration: 2.3s; animation-delay: -0.9s; }
-@keyframes mvf-lick {
-  0% { transform: translate(0, 14px) scale(1.1, 0.7); opacity: 0; }
-  20% { opacity: 0.85; }
-  100% { transform: translate(5px, -30px) scale(0.35, 1.2); opacity: 0; }
-}
-
-/* 불티 — 흔들리며 날아오르다 식는다. translate 단위는 삽화 픽셀 */
-.mvf-spark {
-  fill: #ffcf7a;
-  opacity: 0;
-  animation: mvf-spark-a 2.9s ease-out infinite;
-}
-.mvf-spark-2 { animation-name: mvf-spark-b; animation-duration: 3.7s; animation-delay: -1.1s; }
-.mvf-spark-3 { animation-name: mvf-spark-b; animation-duration: 2.3s; animation-delay: -0.6s; }
-.mvf-spark-4 { animation-duration: 4.1s; animation-delay: -2.4s; }
-.mvf-spark-5 { animation-name: mvf-spark-b; animation-duration: 3.1s; animation-delay: -1.9s; }
-@keyframes mvf-spark-a {
-  0% { transform: translate(0, 20px); opacity: 0; }
-  12% { opacity: 1; }
-  45% { transform: translate(12px, -48px); opacity: 0.9; }
-  75% { transform: translate(4px, -92px); opacity: 0.5; fill: #ff8a3c; }
-  100% { transform: translate(18px, -128px); opacity: 0; fill: #e0552a; }
-}
-@keyframes mvf-spark-b {
-  0% { transform: translate(0, 20px); opacity: 0; }
-  15% { opacity: 1; }
-  40% { transform: translate(-10px, -36px); opacity: 0.9; }
-  70% { transform: translate(-2px, -78px); opacity: 0.55; fill: #ff8a3c; }
-  100% { transform: translate(-16px, -112px); opacity: 0; fill: #e0552a; }
-}
-
-/* 불빛 — 고르지 않게 밝아졌다 어두워지며 눈밭과 어린양을 물들인다 */
-.mvf-glow {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: mvf-glow 2.3s ease-in-out infinite;
-}
-@keyframes mvf-glow {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  13% { opacity: 1; transform: scale(1.05); }
-  22% { opacity: 0.66; transform: scale(0.97); }
-  39% { opacity: 0.94; transform: scale(1.03); }
-  48% { opacity: 0.58; transform: scale(0.95); }
-  64% { opacity: 1; transform: scale(1.06); }
-  79% { opacity: 0.8; transform: scale(1); }
+.mvf-flame-mid { animation-duration: 2.9s; animation-delay: -0.8s; }
+.mvf-flame-core { animation-duration: 2.3s; animation-delay: -1.5s; }
+@keyframes mvf-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  24% { transform: scale(0.94, 1.12); }
+  51% { transform: scale(1.05, 0.9); }
+  77% { transform: scale(0.97, 1.07); }
 }
 @keyframes mvf-appear {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* 화면 밖 — 멈춤(VerseSceneFire 의 IntersectionObserver 가 표시) */
-.meditation-verse-fire[data-paused] .mvf-svg * { animation-play-state: paused; }
+/* 화면 밖 — 멈춤(VerseSceneFire 의 IntersectionObserver 가 표시. 캔버스·필터는 JS 가 멈춘다) */
+.meditation-verse-fire[data-paused] .mvf-scene * { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .dark .meditation-verse-quote.is-winter.is-art-ready .meditation-verse-fire { display: none; }
 }

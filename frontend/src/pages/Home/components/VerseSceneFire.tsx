@@ -1,90 +1,300 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 /**
  * 겨울 밤 묵상 장면(verse-scene-winter-dark.webp)의 모닥불 위에 얹는 "타는 불" 레이어.
  *
- * 그림 속 불은 멈춰 있으므로 그 자리에 불꽃 혀·떨어져 오르는 불꽃 끝·불티·빛 일렁임을
- * 겹쳐 장작불이 타는 것처럼 보이게 한다. 좌표는 전부 삽화 원본 픽셀(1964×640) 기준이고
- * viewBox 가 모닥불 둘레(1420,340 ~ 1680,600)를 그대로 가리킨다 — 삽화를 다시 구워
- * 모닥불 위치가 바뀌면 이 viewBox 와 meditation-content.css 의 .mvf-svg 위치(%)를 함께 고친다.
+ * 그림 속 불은 멈춰 있으므로 그 자리에 세 겹을 빛처럼 겹쳐(무대 전체 screen) 불멍 느낌을 낸다.
+ *   1) 주변 불빛 — 눈밭·어린양·옷자락·장작 속 잉걸불(CSS 투명도 애니메이션)
+ *   2) 입자 불 — 캔버스에 빛 알갱이를 쌓아 속을 채우고, 불티가 꼬리를 끌며 오른다
+ *   3) 불꽃 혀 — SVG 불꽃 모양을 위로 흐르는 노이즈 필터로 일그러뜨려 날름거리게 한다
+ * 입자 불의 느린 숨·바람 하나가 불꽃 혀의 키·쏠림과 주변 불빛 세기까지 이끌어, 전부 같은 박자로
+ * 커졌다 잦아든다.
  *
- * 보이는 조건(다크·겨울·삽화 도착)과 움직임은 CSS 가 맡는다(meditation-content.css "모닥불").
+ * 좌표는 전부 삽화 원본 픽셀(1964×640) 기준이고 FX·FY 가 장작 한가운데(불꽃 밑동)다 — 삽화를
+ * 다시 구워 모닥불 위치가 바뀌면 이 두 값만 고친다(불꽃 혀 path·필터 영역은 FX=1540 기준으로
+ * 그려져 있어 함께 옮긴다).
+ *
+ * 보이는 조건(다크·겨울·삽화 도착)은 CSS 가 맡는다(meditation-content.css "모닥불").
  * 장식이라 aria-hidden, 움직임 줄이기 설정에서는 통째로 숨는다.
  */
+const W = 1964
+const H = 640
+const FX = 1540
+const FY = 527
+
+const box = (x: number, y: number, w: number, h: number): CSSProperties => ({
+  left: `${(x / W) * 100}%`,
+  top: `${(y / H) * 100}%`,
+  width: `${(w / W) * 100}%`,
+  height: `${(h / H) * 100}%`,
+})
+
+/** 입자 캔버스가 덮는 자리 — 불티가 오를 하늘까지 */
+const CV = { x: 1400, y: 210, w: 280, h: 390 }
+/** 불꽃 혀 SVG 가 덮는 자리 */
+const SV = { x: 1400, y: 280, w: 280, h: 320 }
+/** 초당 불꽃 알갱이 수 · 알갱이 하나의 밝기(불꽃 혀와 겹치므로 낮게) */
+const FLAME_RATE = 40
+const FLAME_ALPHA = 0.24
+
+type Particle = {
+  kind: 0 | 1 // 0 불꽃, 1 불티
+  x: number; y: number; vx: number; vy: number
+  age: number; life: number; r: number; seed: number
+}
+
+/** 나이(0~1)에 따른 불꽃 색: 흰 노랑 → 호박 → 주황 → 검붉음 */
+const FLAME_STOPS: [number, number, number, number][] = [
+  [0, 255, 244, 205],
+  [0.28, 255, 196, 92],
+  [0.6, 255, 118, 36],
+  [1, 170, 40, 14],
+]
+function flameColor(k: number): [number, number, number] {
+  for (let i = 1; i < FLAME_STOPS.length; i++) {
+    const [k1, r1, g1, b1] = FLAME_STOPS[i]
+    if (k <= k1) {
+      const [k0, r0, g0, b0] = FLAME_STOPS[i - 1]
+      const t = (k - k0) / (k1 - k0)
+      return [r0 + (r1 - r0) * t, g0 + (g1 - g0) * t, b0 + (b1 - b0) * t]
+    }
+  }
+  return [170, 40, 14]
+}
+
 export default function VerseSceneFire() {
-  const ref = useRef<HTMLDivElement>(null)
-  // 화면 밖에서는 멈춘다 — SVG 변형 애니메이션은 메인 스레드에서 돌아, 피드를 내려 읽는 동안
-  // 안 보이는 불꽃이 매 프레임 스타일 계산을 먹지 않게 한다. 라이트 테마(display:none)에서는
-  // 교차가 잡히지 않아 멈춘 채로 남는다.
-  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined')
+  const stageRef = useRef<HTMLDivElement>(null)
+  const glowRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const flameRef = useRef<SVGGElement>(null)
+
   useEffect(() => {
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
+    const stage = stageRef.current
+    const cv = canvasRef.current
+    const ctx = cv?.getContext('2d')
+    if (!stage || !cv || !ctx) return
+    const svg = svgRef.current
+    const flame = flameRef.current
+    const glow = glowRef.current
+
+    const cx = FX - CV.x
+    const cy = FY - CV.y
+    const ps: Particle[] = []
+    let raf = 0
+    let running = false
+    let last = 0
+    let t = Math.random() * 20
+    let flameAcc = 0
+    let sparkAcc = 0
+
+    const resize = () => {
+      const r = cv.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      cv.width = Math.max(1, Math.round(r.width * dpr))
+      cv.height = Math.max(1, Math.round(r.height * dpr))
+    }
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    ro?.observe(cv)
+    resize()
+
+    const tick = (now: number) => {
+      raf = 0
+      if (!running) return
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      t += dt
+      // 숨 — 불이 스스로 커졌다 잦아드는 느린 박자(불멍 리듬), 바람 — 불꽃 끝이 쏠리는 쪽
+      const breath = 0.8 + 0.2 * Math.sin(t * 0.83) * Math.sin(t * 0.31 + 1.3) + 0.07 * Math.sin(t * 2.1)
+      const wind = Math.sin(t * 0.47) * 7 + Math.sin(t * 1.63 + 2) * 3
+
+      // 같은 숨·바람으로 불꽃 혀의 키·쏠림과 주변 불빛 세기를 맞춘다
+      if (flame) {
+        flame.style.transform =
+          `skewX(${(-wind * 0.5).toFixed(2)}deg) scale(${(0.9 + 0.1 * breath).toFixed(3)}, ${(0.6 + 0.47 * breath).toFixed(3)})`
+      }
+      if (glow) glow.style.opacity = Math.min(1, 0.5 + 0.5 * breath).toFixed(3)
+
+      flameAcc += dt * FLAME_RATE * breath
+      while (flameAcc >= 1) {
+        flameAcc -= 1
+        const spread = (Math.random() + Math.random() - 1) * 15
+        ps.push({
+          kind: 0,
+          x: cx + spread,
+          y: cy - Math.random() * 6,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -(54 + Math.random() * 44) * breath * (1 - Math.abs(spread) / 26),
+          age: 0,
+          life: 0.75 + Math.random() * 0.55,
+          r: 11 + Math.random() * 7,
+          seed: Math.random() * 6.28,
+        })
+      }
+      // 불이 세질 때 불티가 더 튄다
+      sparkAcc += dt * (0.9 + Math.max(0, breath - 0.85) * 9)
+      while (sparkAcc >= 1) {
+        sparkAcc -= 1
+        ps.push({
+          kind: 1,
+          x: cx + (Math.random() - 0.5) * 20,
+          y: cy - 24 - Math.random() * 22,
+          vx: (Math.random() - 0.5) * 26,
+          vy: -(58 + Math.random() * 64),
+          age: 0,
+          life: 1.7 + Math.random() * 2.1,
+          r: 1 + Math.random() * 1.1,
+          seed: Math.random() * 6.28,
+        })
+      }
+
+      ctx.setTransform(cv.width / CV.w, 0, 0, cv.height / CV.h, 0, 0)
+      ctx.clearRect(0, 0, CV.w, CV.h)
+      ctx.globalCompositeOperation = 'lighter'
+      for (let i = ps.length - 1; i >= 0; i--) {
+        const p = ps[i]
+        p.age += dt
+        const k = p.age / p.life
+        if (k >= 1) {
+          ps.splice(i, 1)
+          continue
+        }
+        if (p.kind === 0) {
+          // 올라갈수록 가운데(+바람 쪽)로 모여 끝이 뾰족해진다
+          p.vx += (cx + wind * k * 1.6 - p.x) * 3.2 * dt
+          p.x += (p.vx + Math.sin(t * 5.2 + p.seed) * 7) * dt
+          p.y += p.vy * dt
+          const rad = p.r * (1 - k * 0.8)
+          const [r, g, b] = flameColor(k)
+          const a = Math.min(1, k * 9) * Math.pow(1 - k, 1.15) * FLAME_ALPHA
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad)
+          grad.addColorStop(0, `rgba(${r | 0},${g | 0},${b | 0},${a})`)
+          grad.addColorStop(0.55, `rgba(${r | 0},${g | 0},${b | 0},${a * 0.45})`)
+          grad.addColorStop(1, `rgba(${r | 0},${g | 0},${b | 0},0)`)
+          ctx.fillStyle = grad
+          ctx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2)
+        } else {
+          p.vx += (wind * 2.2 + Math.sin(t * 2.6 + p.seed) * 22 - p.vx) * 1.4 * dt
+          p.vy *= 1 - 0.32 * dt
+          const px = p.x
+          const py = p.y
+          p.x += p.vx * dt
+          p.y += p.vy * dt
+          const twinkle = 0.7 + 0.3 * Math.sin(t * 14 + p.seed * 3)
+          const a = Math.min(1, k * 12) * Math.pow(1 - k, 1.4) * twinkle
+          const g = 205 - 120 * k
+          const b = 120 - 90 * k
+          ctx.strokeStyle = `rgba(255,${g | 0},${b | 0},${a})`
+          ctx.lineWidth = p.r
+          ctx.lineCap = 'round'
+          ctx.beginPath()
+          ctx.moveTo(px - p.vx * 0.03, py - p.vy * 0.03)
+          ctx.lineTo(p.x, p.y)
+          ctx.stroke()
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+
+    // 화면 밖에서는 전부 멈춘다 — 캔버스 루프·SVG 필터(SMIL)·CSS 애니메이션. 피드를 내려 읽는 동안
+    // 안 보이는 불이 매 프레임을 먹지 않게 한다. 라이트 테마·움직임 줄이기(display:none)에서는
+    // 교차가 잡히지 않아 처음부터 멈춘 채로 남는다.
+    const setRunning = (on: boolean) => {
+      if (on === running) return
+      running = on
+      stage.toggleAttribute('data-paused', !on)
+      if (on) {
+        svg?.unpauseAnimations()
+        last = performance.now()
+        raf = requestAnimationFrame(tick)
+      } else {
+        svg?.pauseAnimations()
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+    svg?.pauseAnimations()
+
+    let io: IntersectionObserver | null = null
+    if (typeof IntersectionObserver === 'undefined') {
+      setRunning(true)
+    } else {
+      io = new IntersectionObserver(([entry]) => setRunning(entry.isIntersecting))
+      io.observe(stage)
+    }
+    return () => {
+      running = false
+      cancelAnimationFrame(raf)
+      ro?.disconnect()
+      io?.disconnect()
+    }
   }, [])
 
   return (
-    <div ref={ref} className="meditation-verse-fire" data-paused={inView ? undefined : ''} aria-hidden>
+    <div ref={stageRef} className="meditation-verse-fire" data-paused="" aria-hidden>
       <div className="mvf-scene">
-        <svg className="mvf-svg" viewBox="1420 340 260 260" preserveAspectRatio="none">
+        {/* 눈밭·어린양·옷자락에 번지는 불빛 + 장작 속 잉걸불 */}
+        <div ref={glowRef} className="mvf-glow">
+          <div className="mvf-light mvf-light-halo" style={box(FX - 150, FY - 175, 300, 300)} />
+          <div className="mvf-light mvf-light-snow" style={box(FX - 230, FY - 12, 460, 110)} />
+          <div className="mvf-light mvf-light-lamb" style={box(FX + 32, FY - 135, 120, 200)} />
+          <div className="mvf-light mvf-light-robe" style={box(FX + 150, FY - 190, 150, 260)} />
+          <div className="mvf-ember" style={box(FX - 34, FY - 10, 68, 24)} />
+        </div>
+
+        {/* 속을 채우는 입자 불 + 꼬리 끄는 불티 */}
+        <canvas ref={canvasRef} className="mvf-canvas" style={box(CV.x, CV.y, CV.w, CV.h)} />
+
+        {/* 날름거리는 불꽃 혀 */}
+        <svg
+          ref={svgRef}
+          className="mvf-svg"
+          style={box(SV.x, SV.y, SV.w, SV.h)}
+          viewBox={`${SV.x} ${SV.y} ${SV.w} ${SV.h}`}
+          preserveAspectRatio="none"
+        >
           <defs>
-            <radialGradient id="mvf-glow-g">
-              <stop offset="0" stopColor="#ffb45e" stopOpacity="0.5" />
-              <stop offset="0.45" stopColor="#ff8a3c" stopOpacity="0.2" />
-              <stop offset="1" stopColor="#ff7a30" stopOpacity="0" />
-            </radialGradient>
             {/* 아래(장작)로 갈수록 투명 — 불꽃 밑동이 앞쪽 장작을 덮지 않게 */}
             <linearGradient id="mvf-outer-g" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="#ffb347" stopOpacity="0" />
-              <stop offset="0.16" stopColor="#ffa23a" stopOpacity="0.9" />
-              <stop offset="0.7" stopColor="#ff7a24" stopOpacity="0.85" />
-              <stop offset="1" stopColor="#f2551a" stopOpacity="0.55" />
+              <stop offset="0" stopColor="#ff9a3a" stopOpacity="0" />
+              <stop offset="0.14" stopColor="#ff8f30" stopOpacity="0.85" />
+              <stop offset="0.6" stopColor="#f96a1e" stopOpacity="0.8" />
+              <stop offset="1" stopColor="#d9401a" stopOpacity="0.35" />
             </linearGradient>
             <linearGradient id="mvf-mid-g" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="#ffe08a" stopOpacity="0" />
-              <stop offset="0.18" stopColor="#ffd876" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#ffab3d" stopOpacity="0.8" />
+              <stop offset="0" stopColor="#ffd876" stopOpacity="0" />
+              <stop offset="0.16" stopColor="#ffd06a" stopOpacity="0.95" />
+              <stop offset="1" stopColor="#ff9c34" stopOpacity="0.7" />
             </linearGradient>
             <linearGradient id="mvf-core-g" x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" stopColor="#fff6d6" stopOpacity="0" />
-              <stop offset="0.25" stopColor="#fff6d6" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#ffe59a" stopOpacity="0.85" />
+              <stop offset="0.22" stopColor="#fff4cf" stopOpacity="0.95" />
+              <stop offset="1" stopColor="#ffe08a" stopOpacity="0.75" />
             </linearGradient>
+            {/* 노이즈 타일(200×200)을 이어 붙여 위로 흘린다 — dy 가 타일 높이만큼 가면 처음과 같아
+              * 이음매가 없다. 필터 영역 높이가 타일의 두 배인 것은 흘러 올라온 만큼 아래를 채우기 위해서 */}
+            <filter id="mvf-lick" filterUnits="userSpaceOnUse" x="1440" y="390" width="200" height="400"
+              colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.02 0.014" numOctaves="2" seed="7"
+                stitchTiles="stitch" x="1440" y="390" width="200" height="200" result="noise" />
+              <feTile in="noise" result="tiled" />
+              <feOffset in="tiled" dy="0" result="flow">
+                <animate attributeName="dy" from="0" to="-200" dur="2.8s" repeatCount="indefinite" />
+              </feOffset>
+              <feDisplacementMap in="SourceGraphic" in2="flow" scale="30" xChannelSelector="R" yChannelSelector="G" />
+              <feGaussianBlur stdDeviation="1.6" />
+            </filter>
           </defs>
-
-          {/* 눈밭·어린양에 번지는 불빛 */}
-          <circle className="mvf-glow" cx="1548" cy="512" r="128" fill="url(#mvf-glow-g)" />
-
-          {/* 떨어져 올라가는 불꽃 끝 */}
-          <path className="mvf-lick mvf-lick-1" fill="#ff9a3a"
-            d="M1543 452 C1540 444 1545 438 1548 428 C1552 438 1556 444 1553 452 C1551 456 1545 456 1543 452 Z" />
-          <path className="mvf-lick mvf-lick-2" fill="#ffb24a"
-            d="M1560 462 C1558 456 1561 452 1563 445 C1566 452 1569 456 1567 462 C1565 465 1561 465 1560 462 Z" />
-
-          {/* 바깥 불꽃 — 혀 세 가닥이 서로 다른 박자로 흔들린다 */}
-          <path className="mvf-tongue mvf-t-left" fill="url(#mvf-outer-g)"
-            d="M1510 524 C1502 506 1512 492 1518 480 C1522 472 1522 466 1524 458 C1532 470 1540 484 1544 498 C1547 510 1545 518 1542 524 Z" />
-          <path className="mvf-tongue mvf-t-right" fill="url(#mvf-outer-g)"
-            d="M1554 526 C1550 512 1556 498 1562 488 C1567 480 1570 474 1572 466 C1580 478 1590 492 1590 508 C1590 516 1587 522 1584 526 Z" />
-          <path className="mvf-tongue mvf-t-main" fill="url(#mvf-outer-g)"
-            d="M1522 525 C1512 502 1524 482 1534 466 C1541 455 1547 444 1550 430 C1556 446 1565 458 1571 472 C1580 492 1582 510 1574 525 Z" />
-
-          {/* 가운데 노란 불꽃 */}
-          <path className="mvf-tongue mvf-t-mid" fill="url(#mvf-mid-g)"
-            d="M1530 525 C1523 508 1531 492 1538 480 C1543 471 1547 463 1549 452 C1554 465 1560 474 1564 486 C1570 502 1570 514 1565 525 Z" />
-
-          {/* 속불 */}
-          <path className="mvf-tongue mvf-t-core" fill="url(#mvf-core-g)"
-            d="M1537 525 C1533 514 1538 503 1542 495 C1545 489 1547 484 1548 477 C1552 486 1556 493 1558 502 C1561 512 1560 519 1557 525 Z" />
-
-          {/* 불티 */}
-          <circle className="mvf-spark mvf-spark-1" cx="1540" cy="470" r="3.4" />
-          <circle className="mvf-spark mvf-spark-2" cx="1556" cy="462" r="2.8" />
-          <circle className="mvf-spark mvf-spark-3" cx="1548" cy="476" r="3.8" />
-          <circle className="mvf-spark mvf-spark-4" cx="1564" cy="480" r="3" />
-          <circle className="mvf-spark mvf-spark-5" cx="1532" cy="484" r="2.6" />
+          <g filter="url(#mvf-lick)" opacity="0.82">
+            <g ref={flameRef} className="mvf-flame">
+              <path className="mvf-flame-body" fill="url(#mvf-outer-g)"
+                d="M1540 436 C1552 461 1571 484 1569 506 C1568 520 1557 529 1540 529 C1523 529 1512 520 1511 506 C1509 484 1528 461 1540 436 Z" />
+              <path className="mvf-flame-body mvf-flame-mid" fill="url(#mvf-mid-g)"
+                d="M1540 462 C1549 480 1561 494 1560 509 C1559 520 1551 528 1540 528 C1529 528 1521 520 1520 509 C1519 494 1531 480 1540 462 Z" />
+              <path className="mvf-flame-body mvf-flame-core" fill="url(#mvf-core-g)"
+                d="M1540 486 C1545 497 1551 505 1550 514 C1550 522 1546 527 1540 527 C1534 527 1530 522 1530 514 C1529 505 1535 497 1540 486 Z" />
+            </g>
+          </g>
         </svg>
       </div>
     </div>
