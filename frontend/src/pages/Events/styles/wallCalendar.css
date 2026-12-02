@@ -135,9 +135,23 @@
 .wcal-note-title::placeholder { color: var(--wcal-mine); opacity: 0.45; }
 .wcal-note-title:focus { border-bottom-color: var(--wcal-mine); }
 .wcal-note-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; font-size: 15px; font-weight: 700; }
-.wcal-note-time { display: inline-flex; align-items: center; gap: 8px; }
-.wcal-note-time input { height: 40px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--wpc-ink) 22%, transparent); border-radius: 10px; background: var(--wpc-paper); font: inherit; font-size: 16px; color: var(--wpc-ink); }
-.dark .wcal-note-time input { color-scheme: dark; }
+/* 시각 고르기 — 기본 시간 입력 대신 그 자리에 펼치는 칸(오전·오후 / 시 / 분). 고른 시각은 초록 펜 손글씨로 */
+.wcal .wcal-time-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 999px; border: 1.5px dashed color-mix(in srgb, var(--wcal-mine) 55%, transparent); font-size: 15px; font-weight: 800; white-space: nowrap; color: var(--wcal-mine); transition: background-color 0.15s; }
+.wcal .wcal-time-btn.is-set { border-style: solid; background: var(--wpc-paper); font-size: 26px; font-weight: 400; line-height: 1; }
+.wcal .wcal-time-btn[aria-expanded='true'] { background: color-mix(in srgb, var(--wcal-mine) 12%, var(--wpc-paper)); }
+.wcal-time { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--wpc-paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wpc-ink) 14%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .wcal-time { animation: wcal-page 0.18s ease-out; }
+}
+.wcal-time-half { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--wpc-ink) 7%, transparent); }
+.wcal-time-half button { flex: 1; height: 40px; border-radius: 999px; font-size: 15.5px; font-weight: 800; opacity: 0.7; transition: background-color 0.15s, opacity 0.15s; }
+.wcal .wcal-time-half button[aria-pressed='true'] { opacity: 1; color: var(--wpc-paper); background: var(--wcal-mine); }
+.wcal-time-cap { margin: 12px 2px 6px; font-size: 13.5px; font-weight: 800; color: var(--wpc-muted); }
+.wcal-time-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.wcal-time-grid button { height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--wpc-ink) 6%, transparent); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; transition: background-color 0.15s; }
+.wcal-time-grid button:not(:disabled):hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); }
+.wcal .wcal-time-grid button[aria-pressed='true'] { color: var(--wpc-paper); background: var(--wcal-mine); }
+.wcal-time-grid button:disabled { opacity: 0.4; cursor: default; }
 .wcal-note-hint { font-weight: 500; opacity: 0.75; }
 .wcal .wcal-note-clear { min-height: 40px; padding: 0 4px; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .wcal-note-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }

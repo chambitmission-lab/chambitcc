@@ -1,6 +1,66 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { PersonalEvent } from '../../../api/personalEvent'
 import { useDeletePersonalEvent, useSavePersonalEvent } from '../../../hooks/usePersonalEvents'
+import { formatClock } from '../hooks/useMySchedule'
+
+/**
+ * 시각 고르기 — 브라우저 기본 시간 입력(회색 목록 상자) 대신 그 자리에 펼치는 칸.
+ * 오전·오후 → 시 → 분 순서로 큰 칸을 누른다. 굴리는 바퀴가 아니라 한눈에 보이는 칸이라 어르신도 헛누르지 않는다.
+ * 값은 'HH:MM'(24시간), 비어 있으면 '하루 중'
+ */
+const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+const pad = (n: number) => String(n).padStart(2, '0')
+
+const TimeChips = ({ value, onChange, onPicked }: { value: string; onChange: (v: string) => void; onPicked: () => void }) => {
+  const [h24, minute] = value ? value.split(':').map(Number) : [null, null]
+  // 시를 고르기 전에 오전·오후부터 누를 수 있게 따로 기억한다 (처음엔 오후 — 모임은 대개 저녁이다)
+  const [pm, setPm] = useState(h24 != null ? h24 >= 12 : true)
+  const hour12 = h24 == null ? null : h24 % 12 === 0 ? 12 : h24 % 12
+  const compose = (isPm: boolean, h12: number, m: number) => `${pad((h12 % 12) + (isPm ? 12 : 0))}:${pad(m)}`
+
+  const pickHalf = (isPm: boolean) => {
+    setPm(isPm)
+    if (hour12 != null) onChange(compose(isPm, hour12, minute ?? 0))
+  }
+  return (
+    <div className="wcal-time">
+      <div className="wcal-time-half" role="group" aria-label="오전 오후">
+        {[false, true].map((isPm) => (
+          <button key={String(isPm)} type="button" aria-pressed={pm === isPm} onClick={() => pickHalf(isPm)}>
+            {isPm ? '오후' : '오전'}
+          </button>
+        ))}
+      </div>
+      <p className="wcal-time-cap">시</p>
+      <div className="wcal-time-grid" role="group" aria-label="시">
+        {HOURS.map((h) => (
+          <button key={h} type="button" aria-pressed={hour12 === h} onClick={() => onChange(compose(pm, h, minute ?? 0))}>
+            {h}
+          </button>
+        ))}
+      </div>
+      <p className="wcal-time-cap">분</p>
+      <div className="wcal-time-grid" role="group" aria-label="분">
+        {MINUTES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            disabled={hour12 == null}
+            aria-pressed={hour12 != null && minute === m}
+            onClick={() => {
+              if (hour12 == null) return
+              onChange(compose(pm, hour12, m))
+              onPicked()
+            }}
+          >
+            {pad(m)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /**
  * 일력 칸에서 바로 적는 내 일정 한 줄 — 달력에 펜으로 적듯 이름 한 줄 + 시각(선택).
@@ -20,6 +80,7 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
   const [title, setTitle] = useState(initial?.title ?? '')
   const [time, setTime] = useState(initial?.start_time ?? '')
   const [confirming, setConfirming] = useState(false)
+  const [picking, setPicking] = useState(false)
   const save = useSavePersonalEvent(onClose)
   const remove = useDeletePersonalEvent(onClose)
   const busy = save.isPending || remove.isPending
@@ -56,16 +117,32 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
         className="wpc-hand wcal-note-title"
       />
       <div className="wcal-note-row">
-        <label className="wcal-note-time">
-          시각
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-        </label>
+        <span>시각</span>
+        <button
+          type="button"
+          aria-expanded={picking}
+          onClick={() => setPicking((v) => !v)}
+          className={`wcal-time-btn ${time ? 'wpc-hand is-set' : ''}`}
+        >
+          {time ? (
+            formatClock(time)
+          ) : (
+            <>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              시각 정하기
+            </>
+          )}
+        </button>
         {time ? (
-          <button type="button" onClick={() => setTime('')} className="wcal-note-clear">시각 지우기</button>
+          <button type="button" onClick={() => { setTime(''); setPicking(false) }} className="wcal-note-clear">시각 지우기</button>
         ) : (
           <span className="wcal-note-hint">비워 두면 하루 중</span>
         )}
       </div>
+      {picking && <TimeChips value={time} onChange={setTime} onPicked={() => setPicking(false)} />}
       <div className="wcal-note-actions">
         {initial && (
           <button type="button" onClick={handleDelete} disabled={busy} className="wcal-note-del">
