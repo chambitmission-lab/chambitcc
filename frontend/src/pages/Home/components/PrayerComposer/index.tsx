@@ -13,6 +13,14 @@ import { ClosetIcon, DiceIcon, EyeIcon, GlobeIcon, LockIcon } from './composerIc
 import { GroupGlyph } from '../../../Groups/GroupIcons'
 import { VerseSlashPanel } from './VerseSlashPanel'
 import { findSlashMatch, useVerseSlash } from './verseSlash'
+import {
+  PASTOR_AUDIENCE,
+  PRIVATE_AUDIENCE,
+  PUBLIC_AUDIENCE,
+  audienceGroupId,
+  groupAudience,
+  isSecretAudience,
+} from './prayerAudience'
 import '../ThanksThread/thanks.css'
 import './visibility-glass.css'
 import { SheetGrabber } from '../../../../components/common/SheetGrabber'
@@ -143,9 +151,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
     title,
     content,
     isAnonymous,
-    isPrivate,
-    sharedWithPastor,
-    selectedGroupId,
+    audience,
     emotion,
     error,
     recommendedVerses,
@@ -163,9 +169,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
     setTitle,
     setContent,
     setIsAnonymous,
-    setIsPrivate,
-    setSharedWithPastor,
-    setSelectedGroupId,
+    setAudience,
     setEmotion,
     handleSubmit,
     handleVersesModalClose,
@@ -173,6 +177,15 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
 
   const { data: groupsData } = useMyGroups()
   const groups = groupsData?.data.items || []
+
+  // 공개 범위에서 화면이 묻는 것들 — 판정은 여기 한 곳에서만 한다
+  const sharedWithPastor = audience.kind === 'pastor'
+  // 정말 나만 보는 기도 — '목사님과 함께'는 비밀이면서도 읽는 사람(목사님)이 있다
+  const onlyMe = audience.kind === 'private'
+  // 성도에게는 없는 글(나만 보기·목사님과 함께)
+  const secret = isSecretAudience(audience)
+  const selectedGroupId = audienceGroupId(audience)
+  const chooseWithPastor = () => setAudience(PASTOR_AUDIENCE)
 
   const [showTitle, setShowTitle] = useState(false)
   const [seeds, setSeeds] = useState(() => pickSeeds(SEEDS[ko ? 'ko' : 'en']))
@@ -320,7 +333,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
     if (titleVoice.isListening) titleVoice.stopListening()
     setBurst(makeBurst(meta?.emoji ?? '🙏'))
     showToast(
-      isPrivate
+      secret
         ? t('privatePrayerSaved')
         : ko ? '기도제목을 나눴어요 🙏' : 'Your prayer is shared 🙏',
       'success',
@@ -355,8 +368,6 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
 
   const anonymousName = t('anonymousDisplayName')
   const previewName = isAnonymous ? anonymousName : displayName
-  // 정말 나만 보는 기도 — '목사님과 함께'는 isPrivate 이면서도 읽는 사람(목사님)이 있다
-  const onlyMe = isPrivate && !sharedWithPastor
 
   return (
     <>
@@ -522,9 +533,9 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                   </div>
                   <div className="pv-glass mt-1.5 lg:mt-3 flex flex-wrap items-center gap-1.5 lg:gap-2.5 lg:[&>button]:px-5 lg:[&>button]:py-3 lg:[&>button]:text-[16px] lg:[&>button]:gap-2 lg:[&_svg]:w-[19px] lg:[&_svg]:h-[19px]">
                     {[
-                      { key: 'public', Icon: GlobeIcon, label: t('prayerVisibilityPublic'), active: !isPrivate && selectedGroupId === null, onClick: () => { setIsPrivate(false); setSelectedGroupId(null) } },
-                      { key: 'private', Icon: LockIcon, label: t('prayerVisibilityPrivate'), active: onlyMe, onClick: () => setIsPrivate(true), tooltip: t('privateChipTooltip') },
-                      { key: 'pastor', Icon: PastorIcon, label: t('prayerVisibilityPastor'), active: sharedWithPastor, onClick: setSharedWithPastor, tooltip: t('pastorChipTooltip'), lockBadge: true },
+                      { key: 'public', Icon: GlobeIcon, label: t('prayerVisibilityPublic'), active: audience.kind === 'public', onClick: () => setAudience(PUBLIC_AUDIENCE) },
+                      { key: 'private', Icon: LockIcon, label: t('prayerVisibilityPrivate'), active: onlyMe, onClick: () => setAudience(PRIVATE_AUDIENCE), tooltip: t('privateChipTooltip') },
+                      { key: 'pastor', Icon: PastorIcon, label: t('prayerVisibilityPastor'), active: sharedWithPastor, onClick: chooseWithPastor, tooltip: t('pastorChipTooltip'), lockBadge: true },
                     ].map((opt) => (
                       <button
                         key={opt.key}
@@ -564,7 +575,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                         <button
                           key={group.id}
                           type="button"
-                          onClick={() => setSelectedGroupId(active ? null : group.id)}
+                          onClick={() => setAudience(active ? PUBLIC_AUDIENCE : groupAudience(group.id))}
                           aria-pressed={active}
                           className={`pv-chip inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all active:scale-95 ${
                             active ? '' : 'text-ink-muted hover:text-brand'
@@ -593,15 +604,15 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                   </div>
 
                   <p
-                    key={sharedWithPastor ? (isAnonymous ? 'pastor-anon' : 'pastor-real') : isPrivate ? 'private' : selectedGroupId ? 'group' : isAnonymous ? 'anon' : 'real'}
+                    key={sharedWithPastor ? (isAnonymous ? 'pastor-anon' : 'pastor-real') : onlyMe ? 'private' : selectedGroupId ? 'group' : isAnonymous ? 'anon' : 'real'}
                     className="thanks-swap mt-1.5 lg:mt-3 text-[11px] lg:text-[14.5px] leading-snug"
-                    style={{ color: isPrivate ? 'var(--brand)' : 'var(--text-muted)' }}
+                    style={{ color: secret ? 'var(--brand)' : 'var(--text-muted)' }}
                   >
                     {sharedWithPastor
                       ? isAnonymous
                         ? t('pastorPrayerNoticeAnonymous')
                         : t('pastorPrayerNoticeRealName')
-                      : isPrivate
+                      : onlyMe
                       ? t('privatePrayerNotice')
                       : selectedGroupId
                         ? ko
@@ -613,10 +624,10 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                   </p>
 
                   {/* 비밀 기도 안내 — 공개로 두고 있을 때만. 은밀한 기도제목이 있는 성도가 '목사님과 함께'를 바로 찾도록 */}
-                  {!isPrivate && (
+                  {!secret && (
                     <button
                       type="button"
-                      onClick={setSharedWithPastor}
+                      onClick={chooseWithPastor}
                       className="mt-2 lg:mt-3.5 w-full flex items-start gap-2 lg:gap-3 rounded-xl px-3 py-2 lg:px-4 lg:py-3 text-left transition-colors hover:bg-[var(--brand-soft)]"
                       style={{ background: 'color-mix(in srgb, var(--brand) 6%, var(--surface-inset))' }}
                     >
@@ -966,7 +977,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                   ? isCreating || celebrating
                     ? t('pastorPrayerSubmitting')
                     : t('pastorPrayerSubmit')
-                  : isPrivate
+                  : onlyMe
                   ? isCreating || celebrating
                     ? t('privatePrayerSubmitting')
                     : t('privatePrayerSubmit')

@@ -8,6 +8,16 @@ import { safeStorage } from '../../../../utils/safeStorage'
 import type { Prayer, PrayerEmotion, PrayerFilterType, RecommendedVerses, SortType } from '../../../../types/prayer'
 import { tokenStore } from '../../../../utils/tokenStore'
 import { prayerToastFeedback } from '../../../../components/prayer/prayerFeedback'
+import {
+  audiencePayload,
+  changeAudience,
+  initialVisibility,
+  restoreVisibility,
+  visibilityToDraft,
+  type DraftVisibility,
+  type PrayerAudience,
+  type PrayerVisibility,
+} from './prayerAudience'
 
 interface UsePrayerComposerProps {
   onClose: () => void
@@ -23,14 +33,10 @@ interface UsePrayerComposerProps {
  * 쓰다 만 기도 — 뒤로가기·앱 전환·실수로 닫아도 사라지지 않게 기기에 잠시 둔다.
  * 등록이 끝나면 지운다. 다시 열면 "이어 쓸까요?" 칩으로 묻고, 바로 새로 쓰기 시작하면 덮어쓴다.
  */
-export interface PrayerDraft {
+export interface PrayerDraft extends DraftVisibility {
   title: string
   content: string
   emotion: PrayerEmotion | null
-  isAnonymous: boolean
-  isPrivate: boolean
-  sharedWithPastor: boolean
-  groupId: number | null
   savedAt: number
 }
 const DRAFT_KEY = 'prayer:composer:draft'
@@ -63,38 +69,16 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
   const { createPrayer, isCreating } = useCreatePrayer(sort, groupId, filter, isAnswered, prayerToastFeedback)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState(initialContent ?? '')
-  const [isAnonymous, setIsAnonymous] = useState(true)
-  const [selectedGroupId, setSelectedGroupIdRaw] = useState<number | null>(groupId || null)  // ✅ 초기값 설정
-  // 나만 보기(비밀기도) — 그룹과 배타적. 하나를 고르면 다른 쪽은 풀린다
-  const [isPrivate, setIsPrivateRaw] = useState(false)
-  // 목사님과 함께 — 나만 보기의 한 종류(성도에게는 없는 글)라 isPrivate 도 함께 켜진다.
-  // 목사님이 누구의 기도인지 알아야 돌볼 수 있으므로 고르는 순간 실명이 기본이고(익명 전환 가능),
-  // 빠져나올 땐 익명 기본값으로 되돌린다 — 실명이 켜진 채 전체 공개로 넘어가는 사고 방지
-  const [sharedWithPastor, setSharedWithPastorRaw] = useState(false)
-  const leavePastor = useCallback(() => {
-    setSharedWithPastorRaw((was) => {
-      if (was) setIsAnonymous(true)
-      return false
-    })
+  // 공개 범위(전체 공개·기도방·나만 보기·목사님과 함께 중 하나) + 익명 여부.
+  // 범위를 바꿀 때 익명 기본값이 따라 움직이는 규칙은 prayerAudience.changeAudience 에 있다
+  const [visibility, setVisibility] = useState<PrayerVisibility>(() => initialVisibility(groupId))
+  const { audience, isAnonymous } = visibility
+  const setAudience = useCallback((next: PrayerAudience) => {
+    setVisibility((prev) => changeAudience(prev, next))
   }, [])
-  const setIsPrivate = useCallback((next: boolean) => {
-    leavePastor()
-    setIsPrivateRaw(next)
-    if (next) setSelectedGroupIdRaw(null)
-  }, [leavePastor])
-  const setSharedWithPastor = useCallback(() => {
-    setSharedWithPastorRaw(true)
-    setIsPrivateRaw(true)
-    setSelectedGroupIdRaw(null)
-    setIsAnonymous(false)
+  const setIsAnonymous = useCallback((next: boolean) => {
+    setVisibility((prev) => ({ ...prev, isAnonymous: next }))
   }, [])
-  const setSelectedGroupId = useCallback((next: number | null) => {
-    setSelectedGroupIdRaw(next)
-    if (next !== null) {
-      leavePastor()
-      setIsPrivateRaw(false)
-    }
-  }, [leavePastor])
   const [emotion, setEmotion] = useState<PrayerEmotion | null>(null)
   const [error, setError] = useState('')
   const [recommendedVerses, setRecommendedVerses] = useState<RecommendedVerses | null>(null)
@@ -116,12 +100,8 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
     setTitle(d.title)
     setContent(d.content)
     setEmotion(d.emotion)
-    // 공개 범위는 불변식을 지키는 setter 대신 저장된 조합을 그대로 되살린다(저장 시점에 이미 정합)
-    setSharedWithPastorRaw(d.sharedWithPastor)
-    setIsPrivateRaw(d.isPrivate)
-    setIsAnonymous(d.isAnonymous)
-    // 기도방 탭에서 연 시트는 그 방이 우선 — 홈에서 연 경우에만 초안의 방을 되살린다
-    if (!groupId) setSelectedGroupIdRaw(d.isPrivate ? null : d.groupId)
+    // 공개 범위·익명 여부는 저장된 그대로 — 기도방 탭에서 연 시트는 그 방이 우선(restoreVisibility)
+    setVisibility((prev) => restoreVisibility(prev, d, !!groupId))
     setPendingDraft(null)
   }, [pendingDraft, groupId])
   const discardDraft = useCallback(() => {
@@ -137,13 +117,12 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
         return
       }
       const draft: PrayerDraft = {
-        title, content, emotion, isAnonymous, isPrivate, sharedWithPastor,
-        groupId: selectedGroupId, savedAt: Date.now(),
+        title, content, emotion, ...visibilityToDraft(visibility), savedAt: Date.now(),
       }
       safeStorage.setJson(DRAFT_KEY, draft)
     }, DRAFT_SAVE_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [title, content, emotion, isAnonymous, isPrivate, sharedWithPastor, selectedGroupId, pendingDraft])
+  }, [title, content, emotion, visibility, pendingDraft])
 
   // 브라우저 뒤로가기 → 모달만 닫기
   useModalBackButton(onClose)
@@ -191,9 +170,7 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
         content: content.trim(),
         display_name: displayName,
         is_fully_anonymous: isAnonymous,
-        group_id: isPrivate ? undefined : selectedGroupId || undefined,
-        is_private: isPrivate || undefined,
-        shared_with_pastor: sharedWithPastor || undefined,
+        ...audiencePayload(audience),
         emotion: emotion || undefined,
       })
 
@@ -233,26 +210,14 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
   // 고치기 시작하면 지난 제출의 에러는 지운다 — 고친 뒤에도 빨간 상자가 남아 있으면 "아직도 틀렸나" 싶다
   const handleTitleChange = useCallback((newTitle: string) => {
     setError('')
-    setTitle(prev => {
-      if (prev === newTitle) {
-        console.log('usePrayerComposer: Ignoring duplicate title update:', newTitle)
-        return prev
-      }
-      return newTitle
-    })
+    setTitle(newTitle)
   }, [])
 
   const handleContentChange = useCallback((newContent: string) => {
     setError('')
     // 초안을 두고 새로 쓰기 시작하면 칩은 내리고(디바운스 저장이 새 글로 덮는다)
     setPendingDraft(null)
-    setContent(prev => {
-      if (prev === newContent) {
-        console.log('usePrayerComposer: Ignoring duplicate content update:', newContent)
-        return prev
-      }
-      return newContent
-    })
+    setContent(newContent)
   }, [])
 
   // "N자만 더" — 등록 버튼이 1자부터 켜지면서 누르면 10자 에러가 뜨는 어긋남을 막는다
@@ -264,9 +229,7 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
     title,
     content,
     isAnonymous,
-    isPrivate,
-    sharedWithPastor,
-    selectedGroupId,
+    audience,
     emotion,
     error,
     recommendedVerses,
@@ -286,9 +249,7 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
     setTitle: handleTitleChange,
     setContent: handleContentChange,
     setIsAnonymous,
-    setIsPrivate,
-    setSharedWithPastor,
-    setSelectedGroupId,
+    setAudience,
     setEmotion,
     handleSubmit,
     handleVersesModalClose,
