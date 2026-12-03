@@ -368,6 +368,14 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
 
   const anonymousName = t('anonymousDisplayName')
   const previewName = isAnonymous ? anonymousName : displayName
+  // PC에선 미리보기를 글을 쓰기 시작한 뒤에만 보여 준다 — 빈 화면에서 눈 둘 곳을 작성 칸 하나로
+  const hasDraftText = Boolean(content.trim() || title.trim())
+
+  // PC에선 열리자마자 작성 칸에 커서를 둔다(모바일은 키보드가 화면을 가리므로 그대로)
+  useEffect(() => {
+    if (!window.matchMedia('(min-width: 1024px)').matches) return
+    textareaRef.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <>
@@ -415,23 +423,34 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
           </div>
 
           <form onSubmit={handleSubmit} className="lg:flex-1 lg:flex lg:flex-col">
-            {/* PC에선 좌(미리보기·설정) / 우(작성) 2단으로 펼친다. 우측 작성 칸은 높이를 끝까지 채운다 */}
-            <div className="lg:flex-1 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10 lg:px-10 lg:pt-1 lg:items-stretch">
-              <div className="lg:min-w-0">
-                {/* 미리보기 — 지금 쓰는 게 피드에 어떻게 보일지 실시간으로 */}
-                <div className="px-5 lg:px-0">
+            {/* PC에선 좌(작성) / 우(설정 → 미리보기) 2단으로 펼친다. 쓰는 칸이 먼저 보이도록 DOM 순서와 달리 order로 좌우를 바꾼다.
+                좌측 작성 칸은 높이를 끝까지 채운다. 모바일은 미리보기 → 설정 → 작성 순서 그대로 */}
+            <div className="lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10 lg:px-10 lg:pt-1 lg:items-stretch">
+              <div className="lg:min-w-0 lg:order-2 lg:flex lg:flex-col">
+                {/* 미리보기 — 지금 쓰는 게 피드에 어떻게 보일지 실시간으로.
+                    PC에선 설정 아래(맨 끝)에 두고, 글을 쓰기 시작해야 나타난다 — 입력 칸으로 헷갈리지 않게 떠 있는 카드로 */}
+                <div className={`px-5 lg:px-0 lg:order-last lg:mt-auto lg:pt-7 ${hasDraftText ? 'lg:animate-[thanks-swap-in_0.26s_ease-out]' : 'lg:hidden'}`}>
+                  <div className="hidden lg:flex items-center gap-3 mb-3">
+                    <span className="text-[14px] font-bold text-ink-muted">
+                      {ko ? '이렇게 올라가요' : 'How it will look'}
+                    </span>
+                    <span className="flex-1 h-px bg-[var(--card-border)]" />
+                  </div>
                   <div
-                    className="relative overflow-hidden rounded-2xl border p-4 lg:p-6 transition-colors duration-300"
+                    className="relative overflow-hidden rounded-2xl border p-4 lg:p-5 transition-colors duration-300 bg-[var(--pc-preview-bg)] lg:bg-[var(--pc-preview-bg-lg)] lg:shadow-[0_10px_28px_-14px_rgba(25,23,34,0.35)]"
                     style={{
                       borderColor: meta
                         ? `color-mix(in srgb, ${accent} 32%, transparent)`
                         : 'var(--card-border)',
-                      background: meta
+                      '--pc-preview-bg': meta
                         ? `color-mix(in srgb, ${accent} 8%, var(--surface-inset))`
                         : 'var(--surface-inset)',
-                    }}
+                      '--pc-preview-bg-lg': meta
+                        ? `color-mix(in srgb, ${accent} 8%, var(--surface-container))`
+                        : 'var(--surface-container)',
+                    } as CSSProperties}
                   >
-                    <span className="absolute right-3 top-3 lg:right-5 lg:top-4 text-[9.5px] lg:text-[13px] font-bold tracking-[0.1em] text-ink-muted">
+                    <span className="lg:hidden absolute right-3 top-3 text-[9.5px] font-bold tracking-[0.1em] text-ink-muted">
                       {ko ? '미리보기' : 'PREVIEW'}
                     </span>
 
@@ -526,9 +545,11 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                       </div>
                     </div>
                   </div>
+                </div>
 
+                <div className="px-5 lg:px-0">
                   {/* 공개 범위 — 전체 공개 / 나만 보기 / 목사님과 함께 / 소그룹. 하나만 고른다 */}
-                  <div className="mt-3 lg:mt-7 flex items-center justify-between">
+                  <div className="mt-3 lg:mt-0 flex items-center justify-between">
                     <span className="text-[11.5px] lg:text-[17px] font-bold text-ink-strong">{t('prayerVisibilityLabel')}</span>
                   </div>
                   <div className="pv-glass mt-1.5 lg:mt-3 flex flex-wrap items-center gap-1.5 lg:gap-2.5 lg:[&>button]:px-5 lg:[&>button]:py-3 lg:[&>button]:text-[16px] lg:[&>button]:gap-2 lg:[&_svg]:w-[19px] lg:[&_svg]:h-[19px]">
@@ -712,7 +733,7 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                 </div>
               </div>
 
-              <div className="lg:min-w-0 lg:flex lg:flex-col">
+              <div className="lg:min-w-0 lg:order-1 lg:flex lg:flex-col">
                 {/* 기도 내용 — PC에선 남는 높이를 전부 채운다 */}
                 <div className="px-5 lg:px-0 pt-4 lg:pt-0 lg:flex-1 lg:flex lg:flex-col">
                   {/* 쓰다 만 기도 — 이어 쓸지 묻는다. 새로 쓰기 시작하면 조용히 내려간다 */}
