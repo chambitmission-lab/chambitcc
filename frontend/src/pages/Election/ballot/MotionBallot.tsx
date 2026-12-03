@@ -23,7 +23,7 @@ export const MotionChoice = ({
   >
     {candidate.name}
     {selected ? (
-      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-[13px] lg:text-[15px] font-bold">
+      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-[15px] lg:text-[15px] font-bold">
         <CheckIcon size={14} /> 선택함
       </span>
     ) : null}
@@ -37,7 +37,7 @@ export const MotionVerdict = ({ election }: { election: ElectionDetailData }) =>
   const passed = last.result.tallies.some((t) => t.elected)
   return (
     <section className={`${cardCls} p-5 text-center lg:p-8`}>
-      <p className="text-[13px] font-bold text-ink-muted lg:text-[16px]">투표 결과</p>
+      <p className="text-[15px] font-bold text-ink-muted lg:text-[16px]">투표 결과</p>
       <p
         className={`mt-1 text-[40px] lg:text-[56px] font-extrabold tracking-[-0.03em] ${
           passed ? 'text-brand' : 'text-rose-600 dark:text-rose-300'
@@ -45,7 +45,7 @@ export const MotionVerdict = ({ election }: { election: ElectionDetailData }) =>
       >
         {passed ? '가결' : '부결'}
       </p>
-      <p className="mt-1 text-[12.5px] text-ink-muted lg:text-[16px] break-keep">
+      <p className="mt-1 text-[15px] text-ink-muted lg:text-[16px] break-keep">
         찬성이 {thresholdText(last.rules)}
         {passed ? '을 넘었어요' : '에 못 미쳤어요'}
       </p>

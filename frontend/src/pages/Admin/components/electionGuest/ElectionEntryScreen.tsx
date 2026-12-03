@@ -4,7 +4,8 @@
 // (서버가 바로 앞 번호까지 받아 줘서, 바뀌는 순간 찍은 분도 들어온다). QR 을 못 쓰는 분은 화면의
 // 주소에 들어가 큰 숫자 4자리를 넣는다. 집에서 퍼진 사진은 길어야 6분 안에 못 쓰게 된다.
 //
-// 오른쪽 위 손잡이: 스크린 ↔ 안내 데스크, 입장 열기·닫기, 전체 화면, 닫기. 회중이 보는 화면이라 작게 둔다.
+// 위 손잡이: 왼쪽에 '입장 마감', 오른쪽에 스크린 ↔ 안내 데스크·전체 화면·'화면 닫기'. 회중이 보는 화면이라 작게 둔다.
+// '입장 마감'과 '화면 닫기'는 이름도 자리도 떼어 놓는다 — 예전엔 '입장 닫기'·'닫기'가 나란히 있어 잘못 누르기 쉬웠다.
 // 어르신이 멀리서 읽는 화면이다 — 글씨는 화면 높이(vh)에 맞춰 크게.
 import { useMemo, useState } from 'react'
 import { renderSVG } from 'uqr'
@@ -33,20 +34,21 @@ const ElectionEntryScreen = ({ assemblyId, title, onClose }: Props) => {
   const { data, dataUpdatedAt } = useEntryScreen(assemblyId)
   const left = useCountdown(data?.seconds_left, dataUpdatedAt)
   const toggle = useSetEntryOpen(assemblyId, {
-    onSuccess: (_r, open) => showToast(open ? '현장 입장을 열었어요' : '현장 입장을 닫았어요', 'success'),
+    onSuccess: (_r, open) => showToast(open ? '현장 입장을 열었어요' : '현장 입장을 마감했어요', 'success'),
     onError: (e) => showToast(e.message, 'error'),
   })
 
   const code = data?.entry_open ? data.code : null
   const url = guestVoteUrl(assemblyId, code)
   const svg = useMemo(() => (code ? renderSVG(url, { ecc: 'M', border: 1 }) : ''), [url, code])
-  const manualUrl = `${window.location.host}/#/vote`
+  // 손으로 칠 주소 — '#/' 없이 쳐도 index.html 의 경로→해시 스크립트가 /#/vote 로 바꿔 준다
+  const manualUrl = `${window.location.host}/vote`
 
   const closeEntry = async () => {
     const ok = await confirmDialog({
-      title: '현장 입장을 닫을까요?',
+      title: '현장 입장을 마감할까요?',
       message: '새로 들어오는 분은 막히고, 이미 들어온 휴대폰은 그대로 투표할 수 있어요.',
-      confirmText: '입장 닫기',
+      confirmText: '입장 마감',
     })
     if (ok) toggle.mutate(false)
   }
@@ -59,7 +61,13 @@ const ElectionEntryScreen = ({ assemblyId, title, onClose }: Props) => {
   return (
     <div className="fixed inset-0 z-[130] flex flex-col bg-[#f4f7fb] dark:bg-[#0f1116] text-ink-strong">
       <div className="shrink-0 flex flex-wrap items-center gap-2 px-5 py-3">
-        <p className="min-w-0 flex-1 text-[15px] font-bold text-ink-muted truncate">{title}</p>
+        <p className="min-w-0 text-[15px] font-bold text-ink-muted truncate">{title}</p>
+        {data?.entry_open ? (
+          <button type="button" onClick={() => void closeEntry()} disabled={toggle.isPending} className={toolBtn}>
+            입장 마감
+          </button>
+        ) : null}
+        <span className="flex-1" aria-hidden />
         <div className="flex p-1 rounded-xl bg-white/70 dark:bg-white/[0.05] border border-gray-200/70 dark:border-white/[0.08]">
           {(
             [
@@ -78,16 +86,11 @@ const ElectionEntryScreen = ({ assemblyId, title, onClose }: Props) => {
             </button>
           ))}
         </div>
-        {data?.entry_open ? (
-          <button type="button" onClick={() => void closeEntry()} disabled={toggle.isPending} className={toolBtn}>
-            입장 닫기
-          </button>
-        ) : null}
         <button type="button" onClick={fullscreen} className={`${toolBtn} hidden sm:block`}>
           전체 화면
         </button>
-        <button type="button" onClick={onClose} className={toolBtn} aria-label="닫기">
-          닫기
+        <button type="button" onClick={onClose} className={toolBtn} aria-label="화면 닫기">
+          화면 닫기
         </button>
       </div>
 

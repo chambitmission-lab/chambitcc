@@ -44,11 +44,11 @@ export const StartPanel = ({
         ) : null}
       </div>
       <div>
-        <p className="text-[12px] font-bold text-ink-muted mb-1.5">마감</p>
+        <p className="text-[14.5px] font-bold text-ink-muted mb-1.5">마감</p>
         <ClosesPicker value={closes} onChange={setCloses} />
       </div>
       {practice ? (
-        <p className="text-[11.5px] text-ink-muted break-keep">
+        <p className="text-[14px] text-ink-muted break-keep">
           연습 투표는 선거인 화면에 &lsquo;연습&rsquo; 띠가 붙고, 끝나면 &lsquo;연습 정리&rsquo;로 표를 모두 지워요.
         </p>
       ) : null}
@@ -56,7 +56,7 @@ export const StartPanel = ({
         type="button"
         onClick={() => onStart({ practice, notify, closes_at: toIso(closes) }, together && togetherTitles.length > 0)}
         disabled={pending || !election.candidates.length}
-        className="w-full py-3 rounded-xl bg-brand text-white text-[14.5px] font-bold disabled:opacity-50"
+        className="w-full h-14 rounded-xl bg-brand text-white text-[17px] font-bold disabled:opacity-50"
       >
         {practice ? '연습 투표' : '1차 투표'}
         {together && togetherTitles.length ? ` ${togetherTitles.length + 1}개 함께 시작` : ' 시작'}

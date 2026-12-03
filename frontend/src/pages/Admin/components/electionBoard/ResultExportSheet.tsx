@@ -29,8 +29,8 @@ const Row = ({ item }: { item: Item }) => (
     onClick={item.onPick}
     className="w-full rounded-xl border border-gray-200 dark:border-white/[0.1] px-3.5 py-3 text-left transition-colors hover:border-brand"
   >
-    <span className="block text-[15px] font-bold text-ink-strong">{item.label}</span>
-    <span className="block mt-0.5 text-[12.5px] text-ink-muted break-keep">{item.hint}</span>
+    <span className="block text-[17px] font-bold text-ink-strong">{item.label}</span>
+    <span className="block mt-0.5 text-[15px] text-ink-muted break-keep">{item.hint}</span>
   </button>
 )
 
@@ -63,7 +63,7 @@ export const ResultExportSheet = ({ electionTitle, canThis, onPrintThis, onCsvTh
         <h3 className="text-[18px] font-extrabold text-ink-strong tracking-[-0.02em]">결과 받기</h3>
         {mine.length ? (
           <div className="space-y-2">
-            <p className="text-[12.5px] font-bold text-ink-muted break-keep">이 선거 — {electionTitle}</p>
+            <p className="text-[15px] font-bold text-ink-muted break-keep">이 선거 — {electionTitle}</p>
             {mine.map((item) => (
               <Row key={item.key} item={item} />
             ))}
@@ -71,7 +71,7 @@ export const ResultExportSheet = ({ electionTitle, canThis, onPrintThis, onCsvTh
         ) : null}
         {all.length ? (
           <div className="space-y-2">
-            <p className="text-[12.5px] font-bold text-ink-muted break-keep">{groupTitle} 전체</p>
+            <p className="text-[15px] font-bold text-ink-muted break-keep">{groupTitle} 전체</p>
             {all.map((item) => (
               <Row key={item.key} item={item} />
             ))}
@@ -80,7 +80,7 @@ export const ResultExportSheet = ({ electionTitle, canThis, onPrintThis, onCsvTh
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.1] text-[14px] font-semibold text-ink"
+          className="w-full py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.1] text-[16px] font-semibold text-ink"
         >
           닫기
         </button>

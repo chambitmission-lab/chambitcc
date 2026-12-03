@@ -125,7 +125,7 @@ export const ElectionBallotView = ({
         ) : undefined
       }
     >
-      <div className={`px-4 pt-5 space-y-4 lg:px-6 lg:pt-6 lg:space-y-5 ${canVote ? 'pb-28 lg:pb-8' : 'lg:pb-4'}`}>
+      <div className={`px-4 pt-5 space-y-4 lg:px-6 lg:pt-6 lg:space-y-5 ${canVote ? 'pb-32 lg:pb-8' : 'lg:pb-4'}`}>
         {round?.is_practice ? <PracticeBanner large /> : null}
 
         {assembly ? (
@@ -135,16 +135,16 @@ export const ElectionBallotView = ({
         {top}
 
         <section className={`${cardCls} p-4 lg:p-6`}>
-          <p className="text-[11px] font-bold tracking-[0.1em] text-brand uppercase lg:text-[14px]">{phaseLabel(election)}</p>
-          <h2 className="mt-1 text-[19px] font-extrabold tracking-[-0.02em] text-ink-strong leading-snug break-keep lg:mt-1.5 lg:text-[28px]">
+          <p className="text-[13px] font-bold tracking-[0.1em] text-brand uppercase lg:text-[14px]">{phaseLabel(election)}</p>
+          <h2 className="mt-1 text-[22px] font-extrabold tracking-[-0.02em] text-ink-strong leading-snug break-keep lg:mt-1.5 lg:text-[28px]">
             {election.title}
           </h2>
           {election.description ? (
-            <p className="mt-2 text-[13.5px] text-ink leading-relaxed whitespace-pre-line break-keep lg:mt-3 lg:text-[17px] lg:leading-[1.75]">
+            <p className="mt-2 text-[16px] text-ink leading-relaxed whitespace-pre-line break-keep lg:mt-3 lg:text-[17px] lg:leading-[1.75]">
               {election.description}
             </p>
           ) : null}
-          <p className="mt-3 text-[12.5px] text-ink-muted leading-relaxed lg:mt-4 lg:text-[16px]">
+          <p className="mt-3 text-[15px] text-ink-muted leading-relaxed lg:mt-4 lg:text-[16px]">
             {motionVote ? (
               <>
                 찬반 투표 · 찬성이 <b className="text-ink-strong">{thresholdText(election.rules)}</b>이면 가결
@@ -156,7 +156,7 @@ export const ElectionBallotView = ({
             )}
           </p>
           {election.notice ? (
-            <p className="mt-3 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-white/[0.04] text-[12.5px] text-ink-muted leading-relaxed whitespace-pre-line break-keep lg:mt-4 lg:px-4 lg:py-3.5 lg:text-[15.5px]">
+            <p className="mt-3 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-white/[0.04] text-[15px] text-ink-muted leading-relaxed whitespace-pre-line break-keep lg:mt-4 lg:px-4 lg:py-3.5 lg:text-[15.5px]">
               {election.notice}
             </p>
           ) : null}
@@ -168,14 +168,16 @@ export const ElectionBallotView = ({
           canVote ? (
             <section>
               <div className="px-0.5 mb-3 lg:mb-5">
-                <h2 className="text-[15px] font-extrabold text-ink-strong tracking-[-0.02em] lg:text-[24px]">
+                <h2 className="text-[19px] font-extrabold text-ink-strong tracking-[-0.02em] leading-snug break-keep lg:text-[24px]">
                   {motionVote ? '찬성·반대 중 하나를 골라주세요' : `${openRound.round_no}차 투표 — ${max}명까지 골라주세요`}
                 </h2>
                 {openRound.closes_at ? (
-                  <ClosesAtNote closesAt={openRound.closes_at} className="mt-1 text-[12.5px] text-ink-muted lg:hidden" />
+                  <ClosesAtNote closesAt={openRound.closes_at} className="mt-1 text-[15px] text-ink-muted lg:hidden" />
                 ) : null}
-                <p className="hidden lg:block mt-1.5 text-[16px] text-ink-muted break-keep">
-                  후보 사진을 누르면 골라지고, 다시 누르면 빠져요. 다 고르면 오른쪽 <b className="text-ink-strong">투표하기</b>를 누르세요.
+                <p className="mt-1.5 text-[15px] text-ink-muted leading-relaxed break-keep lg:text-[16px]">
+                  {motionVote ? '누르면 골라지고, 다시 누르면 빠져요.' : '후보 사진을 누르면 골라지고, 다시 누르면 빠져요.'} 다 고르면{' '}
+                  <span className="lg:hidden">아래</span>
+                  <span className="hidden lg:inline">오른쪽</span> <b className="text-ink-strong">투표하기</b>를 누르세요.
                 </p>
               </div>
               {motionVote ? (
@@ -193,6 +195,9 @@ export const ElectionBallotView = ({
                       selected={selected.includes(c.id)}
                       disabled={max > 1 && selected.length >= max && !selected.includes(c.id)}
                       onToggle={() => toggle(c.id)}
+                      onBlocked={() =>
+                        showToast(`${max}명을 다 골랐어요. 바꾸려면 고른 분을 먼저 눌러 빼 주세요`, 'info')
+                      }
                     />
                   ))}
                 </div>
@@ -202,9 +207,9 @@ export const ElectionBallotView = ({
                   type="button"
                   onClick={abstain}
                   disabled={votePending}
-                  className="lg:hidden mt-3 w-full py-3 rounded-2xl border border-gray-200 dark:border-white/[0.12] text-[14px] font-bold text-ink-muted disabled:opacity-40"
+                  className="lg:hidden mt-4 w-full h-14 rounded-2xl border border-gray-200 dark:border-white/[0.12] text-[16px] font-bold text-ink-muted disabled:opacity-40"
                 >
-                  아무도 고르지 않고 기권하기
+                  {motionVote ? '고르지 않고 기권하기' : '아무도 고르지 않고 기권하기'}
                 </button>
               ) : null}
             </section>
@@ -215,8 +220,8 @@ export const ElectionBallotView = ({
                   <span className="mx-auto mb-2.5 flex w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300 items-center justify-center lg:w-16 lg:h-16 lg:mb-4">
                     <CheckIcon size={isLg ? 30 : 22} />
                   </span>
-                  <p className="text-[15.5px] font-bold text-ink-strong lg:text-[22px]">{openRound.round_no}차 투표를 마쳤어요</p>
-                  <p className="mt-1 text-[12.5px] text-ink-muted leading-relaxed break-keep lg:mt-2 lg:text-[16px]">
+                  <p className="text-[19px] font-bold text-ink-strong lg:text-[22px]">{openRound.round_no}차 투표를 마쳤어요</p>
+                  <p className="mt-1 text-[15px] text-ink-muted leading-relaxed break-keep lg:mt-2 lg:text-[16px]">
                     누구를 골랐는지는 어디에도 남지 않아요. 결과는 투표가 마감되면 알려드릴게요.
                   </p>
                 </section>
@@ -224,15 +229,25 @@ export const ElectionBallotView = ({
               {election.has_voted && assembly ? (
                 <AssemblyNext progress={assembly} onOpen={onOpenElection} />
               ) : null}
+              {/* 다 마친 분이 갈 곳 — 작은 뒤로 화살표를 찾게 두지 않는다 */}
+              {election.has_voted && !assembly?.next ? (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="w-full h-14 rounded-2xl bg-gray-100 dark:bg-white/[0.08] text-[17px] font-bold text-ink-strong lg:h-16 lg:text-[19px]"
+                >
+                  투표 목록으로 돌아가기
+                </button>
+              ) : null}
               <RoundResultCard round={openRound} candidates={election.candidates} />
             </>
           )
         ) : election.status === 'active' ? (
           <section className={`${cardCls} p-5 text-center lg:p-8`}>
-            <p className="text-[15px] font-bold text-ink-strong lg:text-[22px]">
+            <p className="text-[17px] font-bold text-ink-strong lg:text-[22px]">
               {round ? `${round.round_no + 1}차 투표를 준비하고 있어요` : '곧 투표가 시작돼요'}
             </p>
-            <p className="mt-1 text-[12.5px] text-ink-muted lg:mt-2 lg:text-[16px]">시작되면 이 화면이 바로 바뀌어요.</p>
+            <p className="mt-1 text-[15px] text-ink-muted lg:mt-2 lg:text-[16px]">시작되면 이 화면이 바로 바뀌어요.</p>
           </section>
         ) : null}
 
@@ -248,12 +263,12 @@ export const ElectionBallotView = ({
         <div className="fixed bottom-0 inset-x-0 z-30 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm border-t border-border-light dark:border-border-dark lg:hidden">
           {/* PC 는 오른쪽 BallotRail 이 같은 역할을 한다 */}
           <div className="max-w-md mx-auto flex items-center gap-3">
-            <p className="shrink-0 text-[13px] font-semibold text-ink-muted tabular-nums">
+            <p className="shrink-0 text-[16px] font-semibold text-ink-muted tabular-nums">
               {motionVote ? (
-                picked[0] ? <b className="text-[17px] text-ink-strong">{picked[0].name}</b> : '고르지 않음'
+                picked[0] ? <b className="text-[22px] text-ink-strong">{picked[0].name}</b> : '고르지 않음'
               ) : (
                 <>
-                  <b className="text-[17px] text-brand">{selected.length}</b> / {max}명
+                  <b className="text-[24px] text-brand">{selected.length}</b> / {max}명
                 </>
               )}
             </p>
@@ -261,7 +276,7 @@ export const ElectionBallotView = ({
               type="button"
               onClick={submit}
               disabled={!selected.length || votePending}
-              className="flex-1 py-3 rounded-2xl bg-brand text-white text-[15px] font-bold disabled:opacity-40 transition-opacity"
+              className="flex-1 h-14 rounded-2xl bg-brand text-white text-[19px] font-extrabold disabled:opacity-40 transition-opacity"
             >
               {votePending ? '제출하는 중…' : '투표하기'}
             </button>

@@ -85,7 +85,7 @@ export const ClosesPicker = ({ value, onChange }: { value: string; onChange: (v:
         </div>
       ) : null}
 
-      <p className="mt-2 text-[12.5px] font-semibold tabular-nums break-keep">
+      <p className="mt-2 text-[15px] font-semibold tabular-nums break-keep">
         {!iso ? (
           <span className="text-ink-muted">마감 시각을 정하지 않아요 — 현황판에서 직접 마감을 눌러요</span>
         ) : left ? (
@@ -101,8 +101,8 @@ export const ClosesPicker = ({ value, onChange }: { value: string; onChange: (v:
 }
 
 export const Toggle = ({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: string }) => (
-  <label className="flex items-center gap-2.5 text-[13px] font-semibold text-ink cursor-pointer">
-    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-[18px] h-[18px] accent-[var(--brand)]" />
+  <label className="flex items-center gap-3 py-1 break-keep text-[15.5px] font-semibold text-ink cursor-pointer">
+    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="shrink-0 w-[22px] h-[22px] accent-[var(--brand)]" />
     {children}
   </label>
 )

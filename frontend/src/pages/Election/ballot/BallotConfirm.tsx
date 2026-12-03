@@ -40,12 +40,12 @@ export const BallotConfirm = ({
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-md lg:max-w-[560px] max-h-[calc(90dvh/var(--az,1))] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] sm:pb-5 lg:p-8 shadow-2xl animate-pop-in"
       >
-        <h3 id="ballot-confirm-title" className="text-[19px] lg:text-[26px] font-extrabold text-ink-strong tracking-[-0.02em]">
+        <h3 id="ballot-confirm-title" className="text-[22px] lg:text-[26px] font-extrabold text-ink-strong tracking-[-0.02em]">
           {abstain ? '기권할까요?' : '이대로 투표할까요?'}
         </h3>
-        <p className="mt-1.5 text-[13.5px] lg:text-[16px] text-ink-muted leading-relaxed break-keep">
+        <p className="mt-1.5 text-[16px] lg:text-[16px] text-ink-muted leading-relaxed break-keep">
           {abstain
-            ? '아무 후보도 고르지 않은 기권 표로 들어가요. 투표에 참여한 것으로 세어져요. '
+            ? `${motionVote ? '찬성도 반대도' : '아무 후보도'} 고르지 않은 기권 표로 들어가요. 투표에 참여한 것으로 세어져요. `
             : picked.length < max
               ? `${max}명까지 고를 수 있는데 ${picked.length}명만 골랐어요. `
               : ''}
@@ -60,7 +60,7 @@ export const BallotConfirm = ({
             ) : (
               <li key={c.id} className="flex items-center gap-3 lg:gap-4 rounded-2xl bg-[var(--brand-soft)] p-2.5 lg:p-3">
                 <CandidateAvatar candidate={c} size={52} showNumber={false} />
-                <p className="text-[17px] lg:text-[22px] font-bold text-ink-strong">
+                <p className="text-[19px] lg:text-[22px] font-bold text-ink-strong">
                   <span className="text-brand tabular-nums">{c.number}번</span> {c.name}
                 </p>
               </li>
@@ -71,7 +71,7 @@ export const BallotConfirm = ({
           <button
             type="button"
             onClick={onCancel}
-            className="h-12 lg:h-16 rounded-2xl bg-gray-100 dark:bg-white/[0.08] text-ink-strong text-[15px] lg:text-[19px] font-bold"
+            className="h-14 lg:h-16 rounded-2xl bg-gray-100 dark:bg-white/[0.08] text-ink-strong text-[17px] lg:text-[19px] font-bold"
           >
             다시 고를게요
           </button>
@@ -79,7 +79,7 @@ export const BallotConfirm = ({
             type="button"
             onClick={onConfirm}
             disabled={pending}
-            className="h-12 lg:h-16 rounded-2xl bg-brand text-white text-[15px] lg:text-[19px] font-bold disabled:opacity-50"
+            className="h-14 lg:h-16 rounded-2xl bg-brand text-white text-[17px] lg:text-[19px] font-bold disabled:opacity-50"
           >
             {pending ? '제출하는 중…' : abstain ? '기권하기' : '투표하기'}
           </button>

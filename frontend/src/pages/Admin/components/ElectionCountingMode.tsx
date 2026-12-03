@@ -89,7 +89,7 @@ const ElectionCountingMode = ({ election, round, pending, onAdd, onDelete, onClo
 
   useEffect(() => {
     if (!flash) return
-    const t = window.setTimeout(() => setFlash(null), 1600)
+    const t = window.setTimeout(() => setFlash(null), 3000)
     return () => window.clearTimeout(t)
   }, [flash])
 
@@ -215,7 +215,12 @@ const ElectionCountingMode = ({ election, round, pending, onAdd, onDelete, onClo
             </button>
           </div>
 
-          <p className={`mt-4 h-6 text-[14px] font-bold ${flash ? 'text-emerald-600 dark:text-emerald-300' : 'text-transparent'}`} aria-live="polite">
+          <p
+            className={`mt-4 min-h-[52px] flex items-center rounded-2xl px-4 text-[18px] font-extrabold break-keep ${
+              flash ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-transparent'
+            }`}
+            aria-live="polite"
+          >
             {flash ?? '·'}
           </p>
           {left <= 0 ? (

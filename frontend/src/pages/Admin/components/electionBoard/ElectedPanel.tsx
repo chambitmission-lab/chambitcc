@@ -13,7 +13,7 @@ export const ElectedPanel = ({ election }: { election: ElectionAdminDetail }) =>
     const passed = elected.length > 0
     return (
       <section className={panelCls}>
-        <p className="text-[12.5px] font-bold text-ink-muted">투표 결과</p>
+        <p className="text-[15px] font-bold text-ink-muted">투표 결과</p>
         <p className={`mt-0.5 text-[28px] font-extrabold ${passed ? 'text-brand' : 'text-rose-600 dark:text-rose-300'}`}>
           {passed ? '가결' : '부결'}
         </p>
@@ -23,7 +23,7 @@ export const ElectedPanel = ({ election }: { election: ElectionAdminDetail }) =>
   if (!elected.length) return null
   return (
     <section className={panelCls}>
-      <h3 className="text-[13.5px] font-extrabold text-ink-strong mb-2.5">
+      <h3 className="text-[17px] font-extrabold text-ink-strong mb-2.5">
         당선 <span className="text-brand tabular-nums">{elected.length}</span>
         <span className="text-ink-muted font-semibold"> / {election.seats}명</span>
       </h3>
@@ -31,8 +31,8 @@ export const ElectedPanel = ({ election }: { election: ElectionAdminDetail }) =>
         {elected.map((c) => (
           <div key={c.id} className="flex items-center gap-2.5">
             <CandidateAvatar candidate={c} size={36} />
-            <span className="min-w-0 flex-1 text-[13.5px] font-bold text-ink-strong truncate">{c.name}</span>
-            <span className="shrink-0 text-[11.5px] font-semibold text-ink-muted">{c.elected_round_no}차</span>
+            <span className="min-w-0 flex-1 text-[17px] font-bold text-ink-strong truncate">{c.name}</span>
+            <span className="shrink-0 text-[14px] font-semibold text-ink-muted">{c.elected_round_no}차</span>
           </div>
         ))}
       </div>

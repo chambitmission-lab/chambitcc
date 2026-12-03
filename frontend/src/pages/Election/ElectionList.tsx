@@ -8,7 +8,7 @@ import { CenterNote, ChevronRight, DoneChip, SectionTitle, Spinner, SurveyShell 
 import { STATUS_META, assemblyProgress, cardCls, isMotion, phaseLabel, thresholdText } from './electionShared'
 import { BallotIcon, TurnoutBar } from './electionUi'
 
-const chipCls = 'inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full border leading-[1.5]'
+const chipCls = 'inline-flex items-center gap-1 text-[12.5px] font-bold px-2.5 py-0.5 rounded-full border leading-[1.5]'
 
 const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen: () => void }) => (
   <button
@@ -33,8 +33,8 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
             <span className={`${chipCls} border-[var(--brand-soft-strong)] text-brand`}>선거관리위원</span>
           ) : null}
         </div>
-        <h3 className="text-[15.5px] font-bold text-ink-strong leading-snug lg:text-[21px]">{election.title}</h3>
-        <p className="mt-1 text-[12px] text-ink-muted lg:mt-1.5 lg:text-[15.5px]">
+        <h3 className="text-[18px] font-bold text-ink-strong leading-snug break-keep lg:text-[21px]">{election.title}</h3>
+        <p className="mt-1 text-[14.5px] text-ink-muted break-keep lg:mt-1.5 lg:text-[15.5px]">
           {isMotion(election.rules)
             ? `찬반 투표 · 찬성 ${thresholdText(election.rules)}이면 가결`
             : `${election.seats}명 선출 · 후보 ${election.candidate_count}명 · ${thresholdText(election.rules)}`}
@@ -44,13 +44,21 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
         <ChevronRight />
       </span>
     </div>
+    {/* 끝난 선거는 열어 보지 않아도 결과가 보이게 — 공개 범위 밖이면 서버가 당선 수를 주지 않는다 */}
+    {election.status === 'finished' && !isMotion(election.rules) && election.elected_count != null ? (
+      <p className="mt-3 text-[15px] font-bold text-ink-strong tabular-nums lg:mt-4 lg:text-[17px]">
+        당선 <span className="text-brand">{election.elected_count}</span>
+        <span className="text-ink-muted font-semibold"> / {election.seats}명</span>
+        <span className="ml-2 text-[14px] font-semibold text-ink-muted lg:text-[15px]">· 눌러서 결과 보기</span>
+      </p>
+    ) : null}
     {election.current_round_no ? (
       <div className="mt-3 lg:mt-4">
         <TurnoutBar voted={election.voted_count} total={election.voters_total} large />
       </div>
     ) : null}
     {election.can_vote ? (
-      <p className="mt-3 py-2 rounded-xl bg-brand text-white text-center text-[13.5px] font-bold lg:mt-4 lg:py-3.5 lg:rounded-2xl lg:text-[18px]">
+      <p className="mt-3 py-3 rounded-xl bg-brand text-white text-center text-[17px] font-bold lg:mt-4 lg:py-3.5 lg:rounded-2xl lg:text-[18px]">
         지금 투표하기
       </p>
     ) : null}
@@ -108,8 +116,8 @@ const ElectionList = () => {
                       <div key={key} className="rounded-3xl border border-[var(--brand-soft-strong)] bg-[var(--brand-soft)] p-3 space-y-3 lg:p-4">
                         <div className="flex items-center justify-between gap-3 px-1 pt-1">
                           <div className="min-w-0">
-                            <p className="text-[15px] font-extrabold text-ink-strong break-keep lg:text-[20px]">{group.title}</p>
-                            <p className="mt-0.5 text-[12.5px] font-bold text-brand tabular-nums lg:text-[15.5px]">
+                            <p className="text-[17px] font-extrabold text-ink-strong break-keep lg:text-[20px]">{group.title}</p>
+                            <p className="mt-0.5 text-[14.5px] font-bold text-brand tabular-nums lg:text-[15.5px]">
                               {group.left.length
                                 ? `투표 ${items.length}개 중 ${items.length - group.left.length}개 마침`
                                 : `투표 ${items.length}개 모두 마침`}
@@ -119,7 +127,7 @@ const ElectionList = () => {
                             <button
                               type="button"
                               onClick={() => open(group.left[0].id)}
-                              className="shrink-0 px-4 py-2.5 rounded-xl bg-brand text-white text-[13.5px] font-bold lg:px-5 lg:py-3 lg:text-[17px]"
+                              className="shrink-0 px-4 py-2.5 rounded-xl bg-brand text-white text-[16px] font-bold lg:px-5 lg:py-3 lg:text-[17px]"
                             >
                               {group.left.length === items.length ? '투표 시작하기' : '이어서 투표하기'}
                             </button>

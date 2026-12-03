@@ -22,8 +22,8 @@ export const AnnouncePanel = ({
   }
   return (
     <section className={panelCls}>
-      <h3 className="text-[13.5px] font-extrabold text-ink-strong">결과 발표 알림</h3>
-      <p className="mt-1 text-[11.5px] text-ink-muted break-keep">당선자 이름을 푸시와 알림함으로 보내요.</p>
+      <h3 className="text-[17px] font-extrabold text-ink-strong">결과 발표 알림</h3>
+      <p className="mt-1 text-[14px] text-ink-muted break-keep">당선자 이름을 푸시와 알림함으로 보내요.</p>
       <div className="mt-3 flex gap-1.5">
         <button type="button" onClick={() => void ask('roster')} disabled={pending} className={`flex-1 ${ghostBtn}`}>
           선거인에게

@@ -64,7 +64,7 @@ export const GuestDeskPanel = ({ assemblyId, large = false }: { assemblyId: numb
 
   const t = large
     ? { title: 'text-[20px]', body: 'text-[16px]', name: 'text-[19px]', btn: 'h-12 px-4 text-[15px]', input: 'h-14 text-[19px]' }
-    : { title: 'text-[13.5px]', body: 'text-[11.5px]', name: 'text-[14px]', btn: 'h-9 px-3 text-[12.5px]', input: 'h-10 text-[13.5px]' }
+    : { title: 'text-[17px]', body: 'text-[14px]', name: 'text-[16.5px]', btn: 'h-11 px-3.5 text-[15px]', input: 'h-12 text-[16px]' }
 
   return (
     <section className="rounded-2xl p-4 bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.07]">

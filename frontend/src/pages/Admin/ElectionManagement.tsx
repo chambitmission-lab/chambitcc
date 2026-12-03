@@ -11,6 +11,7 @@ import { getElectionAdmin } from '../../api/election'
 import { useAdminElections, useDeleteElection } from '../../hooks/useElections'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { can } from '../../utils/access'
+import { guestVoteUrl } from '../../utils/inviteLink'
 import { confirmDialog, promptDialog } from '../../utils/confirmDialog'
 import { showToast, toastFeedback } from '../../utils/toast'
 import type { ElectionAdminDetail, ElectionSummary } from '../../types/election'
@@ -36,7 +37,7 @@ const liveWash = {
 const gaugeFill = 'linear-gradient(90deg, var(--brand-dim), var(--brand) 55%, #5fc6f0 100%)'
 
 const ghostBtn =
-  'px-3 py-2 rounded-xl border border-gray-200 dark:border-white/[0.1] text-[13px] font-semibold text-ink-muted hover:border-brand hover:text-brand transition-colors disabled:opacity-50'
+  'px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.1] text-[15px] font-semibold text-ink-muted hover:border-brand hover:text-brand transition-colors disabled:opacity-50'
 
 /** 카드 위 1px 빛줄 — 솔리드 면이 바탕에 잠기지 않게 */
 const Sheen = () => (
@@ -59,8 +60,8 @@ const BrandBadge = ({ size = 40 }: { size?: number }) => (
 /** 인셋 통계 한 칸 — 숫자가 주인공, 라벨은 작게 */
 const Stat = ({ label, value, accent }: { label: string; value: ReactNode; accent?: boolean }) => (
   <div className="flex-1 min-w-0 rounded-xl bg-[var(--surface-inset)] px-2 py-2 text-center">
-    <p className="text-[10.5px] font-bold text-ink-muted tracking-wide">{label}</p>
-    <p className={`mt-0.5 text-[15px] font-extrabold tabular-nums truncate ${accent ? 'text-brand' : 'text-ink-strong'}`}>
+    <p className="text-[12.5px] font-bold text-ink-muted tracking-wide">{label}</p>
+    <p className={`mt-0.5 text-[17px] font-extrabold tabular-nums truncate ${accent ? 'text-brand' : 'text-ink-strong'}`}>
       {value}
     </p>
   </div>
@@ -71,8 +72,8 @@ const RoundBlock = ({ election }: { election: ElectionSummary }) => {
   if (!election.current_round_no) {
     return (
       <div className="mt-3.5 rounded-2xl bg-[var(--surface-inset)] px-3.5 py-3">
-        <p className="text-[13px] font-bold text-ink-strong">아직 투표를 시작하지 않았어요</p>
-        <p className="mt-0.5 text-[12px] text-ink-muted break-keep">현황판을 열면 1차 투표를 시작할 수 있어요</p>
+        <p className="text-[15px] font-bold text-ink-strong">아직 투표를 시작하지 않았어요</p>
+        <p className="mt-0.5 text-[14px] text-ink-muted break-keep">현황판을 열면 1차 투표를 시작할 수 있어요</p>
       </div>
     )
   }
@@ -82,15 +83,15 @@ const RoundBlock = ({ election }: { election: ElectionSummary }) => {
   return (
     <div className="mt-3.5 rounded-2xl bg-[var(--surface-inset)] px-3.5 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[11.5px] font-bold text-ink-muted">{election.current_round_no}차 투표율</p>
-        <p className="text-[11.5px] font-bold text-brand">
+        <p className="text-[13.5px] font-bold text-ink-muted">{election.current_round_no}차 투표율</p>
+        <p className="text-[13.5px] font-bold text-brand">
           {waiting === 0 ? '모두 투표했어요!' : live ? `${waiting}명 남았어요` : `미투표 ${waiting}명`}
         </p>
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
         <p className="text-[30px] font-extrabold text-ink-strong tabular-nums leading-none">
           {election.voted_count}
-          <span className="text-[14px] font-bold text-ink-muted"> / {election.voters_total}명</span>
+          <span className="text-[16px] font-bold text-ink-muted"> / {election.voters_total}명</span>
         </p>
         <p className="text-[26px] font-extrabold text-brand tabular-nums leading-none">{percent}%</p>
       </div>
@@ -213,10 +214,20 @@ const ElectionManagement = () => {
   }
 
   const copyLink = async (e: ElectionSummary) => {
-    const url = `${window.location.origin}${window.location.pathname}#/elections/${e.id}`
+    let url = `${window.location.origin}${window.location.pathname}#/elections/${e.id}`
+    let done = '투표 링크를 복사했어요. 선거인에게만 열려요'
+    // 명단 투표(공동의회 엑셀 명단)는 선거인이 앱 회원이 아니라 회원용 주소가 쓸모없다 — 입장 주소(/vote)를 준다.
+    // 목록에는 명단 인원이 없어 공동의회 소속일 때만 상세를 한 번 받아 본다(실패하면 회원용 주소 그대로).
+    if (e.assembly_id) {
+      const detail = await getElectionAdmin(e.id).catch(() => null)
+      if (detail?.guest_count) {
+        url = guestVoteUrl(e.assembly_id)
+        done = '명단 투표 입장 주소를 복사했어요. 현장 번호는 스크린에서 확인해요'
+      }
+    }
     try {
       await navigator.clipboard.writeText(url)
-      showToast('투표 링크를 복사했어요. 선거인에게만 열려요', 'success')
+      showToast(done, 'success')
     } catch {
       showToast(url, 'info')
     }
@@ -227,7 +238,7 @@ const ElectionManagement = () => {
     <button
       type="button"
       onClick={() => setChooserOpen(true)}
-      className={`inline-flex items-center justify-center gap-1 rounded-full bg-brand text-[var(--on-brand)] text-[13.5px] font-bold px-4 py-2.5 transition-[filter] hover:brightness-105 ${extra}`}
+      className={`inline-flex items-center justify-center gap-1 rounded-full bg-brand text-[var(--on-brand)] text-[15.5px] font-bold px-4 py-2.5 transition-[filter] hover:brightness-105 ${extra}`}
       style={{ boxShadow: '0 10px 22px -12px var(--brand-glow)' }}
     >
       <span className="text-[16px] leading-none">+</span> 새 선거
@@ -314,12 +325,12 @@ const ElectionManagement = () => {
           <div className="flex items-start gap-3.5">
             <BrandBadge size={44} />
             <div className="min-w-0 flex-1">
-              <p className="text-brand text-[10.5px] font-bold tracking-[0.12em] uppercase">ADMIN</p>
+              <p className="text-brand text-[12.5px] font-bold ">관리자</p>
               <h1 className="text-ink-strong text-[24px] font-extrabold tracking-[-0.02em] leading-tight">선거 관리</h1>
             </div>
             {newButton('hidden sm:inline-flex shrink-0')}
           </div>
-          <p className="mt-2.5 text-[13px] text-ink-muted leading-relaxed break-keep">
+          <p className="mt-2.5 text-[15px] text-ink-muted leading-relaxed break-keep">
             후보와 선거인 명부를 정하고, 현황판에서 투표를 시작·마감하세요. 투표는 무기명으로 저장돼요
           </p>
           <div className="mt-3.5 flex gap-2">
@@ -333,8 +344,8 @@ const ElectionManagement = () => {
             onClick={() => setAssemblyOpen('list')}
             className="mt-2.5 w-full rounded-xl border border-gray-200 dark:border-white/[0.1] px-3.5 py-2.5 text-left transition-colors hover:border-brand"
           >
-            <span className="block text-[13.5px] font-bold text-ink-strong">공동의회 명부 →</span>
-            <span className="block mt-0.5 text-[12px] text-ink-muted break-keep">
+            <span className="block text-[15.5px] font-bold text-ink-strong">공동의회 명부 →</span>
+            <span className="block mt-0.5 text-[14px] text-ink-muted break-keep">
               이미 만든 공동의회의 명부·선관위원을 고쳐요
             </span>
           </button>
@@ -350,8 +361,8 @@ const ElectionManagement = () => {
             <span className="mx-auto mb-3 flex w-12 h-12 rounded-2xl bg-[var(--brand-soft)] text-brand items-center justify-center">
               <BallotIcon size={24} />
             </span>
-            <p className="text-[14px] font-semibold text-ink-strong">등록된 선거가 없습니다</p>
-            <p className="mt-1 text-[13px] text-ink-muted">후보 사진과 선거인 명부만 있으면 바로 시작할 수 있어요</p>
+            <p className="text-[16px] font-semibold text-ink-strong">등록된 선거가 없습니다</p>
+            <p className="mt-1 text-[15px] text-ink-muted">후보 사진과 선거인 명부만 있으면 바로 시작할 수 있어요</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -372,26 +383,26 @@ const ElectionManagement = () => {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${STATUS_META[e.status].badge}`}
+                          className={`text-[12.5px] font-bold px-2 py-0.5 rounded-full border ${STATUS_META[e.status].badge}`}
                         >
                           {phaseLabel(e)}
                         </span>
                         {live ? (
-                          <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold tracking-[0.1em] text-emerald-600 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 text-[12.5px] font-extrabold text-emerald-600 dark:text-emerald-300">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            LIVE
+                            투표 중
                           </span>
                         ) : null}
                         {e.assembly_title ? (
-                          <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-inset)] text-ink-muted">
+                          <span className="text-[12.5px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-inset)] text-ink-muted">
                             {e.assembly_title}
                           </span>
                         ) : null}
                       </div>
-                      <h3 className="mt-1 text-[16.5px] font-extrabold text-ink-strong leading-snug break-keep">
+                      <h3 className="mt-1 text-[18px] font-extrabold text-ink-strong leading-snug break-keep">
                         {e.title}
                       </h3>
-                      <p className="mt-0.5 text-[12px] text-ink-muted break-keep">
+                      <p className="mt-0.5 text-[14px] text-ink-muted break-keep">
                         {e.seats}명 선출 · 당선 기준 {thresholdText(e.rules)}
                       </p>
                     </div>
@@ -406,7 +417,7 @@ const ElectionManagement = () => {
                       value={
                         <>
                           {e.elected_count ?? 0}
-                          <span className="text-[11px] font-bold text-ink-muted"> / {e.seats}</span>
+                          <span className="text-[13px] font-bold text-ink-muted"> / {e.seats}</span>
                         </>
                       }
                     />
@@ -419,7 +430,7 @@ const ElectionManagement = () => {
                     <button
                       type="button"
                       onClick={() => setBoardId(e.id)}
-                      className="flex-1 py-2.5 rounded-xl bg-brand text-[var(--on-brand)] text-[13.5px] font-bold transition-[filter] hover:brightness-105"
+                      className="flex-1 py-3 rounded-xl bg-brand text-[var(--on-brand)] text-[16px] font-bold transition-[filter] hover:brightness-105"
                       style={{ boxShadow: '0 10px 22px -14px var(--brand-glow)' }}
                     >
                       {boardLabel}
@@ -435,12 +446,15 @@ const ElectionManagement = () => {
                     <button type="button" onClick={() => void copyLink(e)} className={ghostBtn}>
                       링크
                     </button>
+                  </div>
+                  {/* 삭제는 늘 쓰는 손잡이에서 멀리 — 잘못 누르지 않게 줄을 따로 둔다 */}
+                  <div className="mt-3 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] text-right">
                     <button
                       type="button"
                       onClick={() => void confirmDelete(e)}
-                      className="px-3 py-2 rounded-xl border border-gray-200 dark:border-white/[0.1] text-[13px] font-semibold text-ink-muted hover:border-red-400 hover:text-red-500 transition-colors"
+                      className="px-2 py-1.5 text-[14px] font-semibold text-ink-muted hover:text-red-500 transition-colors"
                     >
-                      삭제
+                      이 선거 삭제
                     </button>
                   </div>
                 </div>

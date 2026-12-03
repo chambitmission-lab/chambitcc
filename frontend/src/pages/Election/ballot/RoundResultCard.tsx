@@ -6,11 +6,11 @@ import { ResultBreakdown, TallyBars, TurnoutBar } from '../electionUi'
 export const RoundResultCard = ({ round, candidates }: { round: ElectionRound; candidates: ElectionCandidate[] }) => (
   <section className={`${cardCls} p-4 lg:p-6`}>
     <div className="flex items-baseline justify-between gap-2 mb-3 lg:mb-5">
-      <h3 className="text-[14.5px] font-extrabold text-ink-strong lg:text-[20px]">
+      <h3 className="text-[17px] font-extrabold text-ink-strong lg:text-[20px]">
         {round.is_practice ? '연습 ' : ''}
         {round.round_no}차 {round.status === 'closed' ? '결과' : '현황'}
       </h3>
-      <span className="text-[11.5px] text-ink-muted tabular-nums lg:text-[14.5px]">
+      <span className="text-[13.5px] text-ink-muted tabular-nums lg:text-[14.5px]">
         투표 {round.voted_count} / {round.voters_total}명 · {thresholdText(round.rules)}
       </span>
     </div>

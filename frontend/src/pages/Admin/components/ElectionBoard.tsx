@@ -11,7 +11,7 @@
 //
 // 공동의회 소속 선거는 위에 같은 공동의회 선거들의 탭이 붙는다 — 눌러서 현황판을 오가고, 1차 투표를 함께 시작하거나
 // 열려 있는 투표를 함께 마감하고, 투표용지를 한 번에 교부한다. 회차·표·득표 가림은 그대로 선거별이다.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { downloadAssemblyCsv, downloadElectionCsv, getElectionAdmin, getElectionAudit } from '../../../api/election'
 import {
   useAssemblyAction,
@@ -115,6 +115,8 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
   const [showExport, setShowExport] = useState(false)
   const [counting, setCounting] = useState(false)
   const [viewRoundNo, setViewRoundNo] = useState<number | null>(null)
+  // 휴대폰에서는 진행 도구가 득표 아래로 내려간다 — '투표 시작'으로 바로 데려다 줄 자리
+  const toolsRef = useRef<HTMLElement>(null)
 
   const lastRound = election?.rounds.length ? election.rounds[election.rounds.length - 1] : null
   const isOpen = lastRound?.status === 'open'
@@ -323,9 +325,14 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center" onClick={onClose}>
         {error ? (
-          <p className="px-5 py-4 rounded-2xl bg-white dark:bg-card-dark text-[14px] font-semibold text-ink-strong">
-            {error instanceof Error ? error.message : '현황판을 열 수 없어요'}
-          </p>
+          <div className="mx-5 px-6 py-5 rounded-2xl bg-white dark:bg-card-dark text-center" onClick={(e) => e.stopPropagation()}>
+            <p className="text-[17px] font-semibold text-ink-strong break-keep">
+              {error instanceof Error ? error.message : '현황판을 열 수 없어요'}
+            </p>
+            <button type="button" onClick={onClose} className="mt-4 h-12 px-8 rounded-xl bg-brand text-white text-[16px] font-bold">
+              닫기
+            </button>
+          </div>
         ) : (
           <div className="w-9 h-9 border-2 border-white/30 border-t-white rounded-full animate-spin" />
         )}
@@ -361,22 +368,22 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
       <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2.5 px-5 py-3.5 bg-background-light dark:bg-background-dark border-b border-border-light dark:border-border-dark">
         <div className="min-w-0 flex-1 basis-0">
           <div className="flex items-center gap-1.5">
-            <span className={`shrink-0 whitespace-nowrap text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${STATUS_META[election.status].badge}`}>
+            <span className={`shrink-0 whitespace-nowrap text-[13px] font-bold px-2 py-0.5 rounded-full border ${STATUS_META[election.status].badge}`}>
               {phaseLabel(election)}
             </span>
             {inPractice ? (
-              <span className="shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full border border-dashed border-amber-400 text-amber-700 dark:text-amber-300">
+              <span className="shrink-0 text-[13px] font-bold px-2 py-0.5 rounded-full border border-dashed border-amber-400 text-amber-700 dark:text-amber-300">
                 연습
               </span>
             ) : null}
             {isOpen ? (
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-emerald-600 dark:text-emerald-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 실시간
               </span>
             ) : null}
           </div>
-          <h2 className="mt-0.5 text-[18px] font-extrabold text-ink-strong tracking-[-0.02em] truncate">
+          <h2 className="mt-0.5 text-[20px] font-extrabold text-ink-strong tracking-[-0.02em] truncate">
             {election.title}
           </h2>
         </div>
@@ -386,7 +393,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
           </button>
           {isOpen ? (
             <button type="button" onClick={() => void toggleReveal()} aria-pressed={revealed} className={chipBtn(revealed)}>
-              {revealed ? '득표 보는 중' : '진행 중 득표 가림'}
+              {revealed ? '득표 보는 중 · 가리기' : '득표 가려 둠 · 보기'}
             </button>
           ) : null}
           <button type="button" onClick={togglePresenting} className={chipBtn(false)}>
@@ -403,7 +410,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
 
       {siblings.length ? (
         <div className="shrink-0 flex items-center gap-2 px-5 py-2.5 bg-background-light dark:bg-background-dark border-b border-border-light dark:border-border-dark overflow-x-auto">
-          <span className="shrink-0 text-[12px] font-bold text-ink-muted">{group?.title}</span>
+          <span className="shrink-0 text-[14.5px] font-bold text-ink-muted">{group?.title}</span>
           {siblings.map((e) => {
             const current = e.id === electionId
             return (
@@ -419,8 +426,8 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
                     : 'border-gray-200 dark:border-white/[0.1] hover:border-brand'
                 }`}
               >
-                <span className="block text-[13.5px] font-bold text-ink-strong whitespace-nowrap">{e.title}</span>
-                <span className={`block text-[11.5px] font-semibold tabular-nums whitespace-nowrap ${e.current_round_status === 'open' ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-muted'}`}>
+                <span className="block text-[17px] font-bold text-ink-strong whitespace-nowrap">{e.title}</span>
+                <span className={`block text-[14px] font-semibold tabular-nums whitespace-nowrap ${e.current_round_status === 'open' ? 'text-emerald-600 dark:text-emerald-300' : 'text-ink-muted'}`}>
                   {tabState(e)}
                 </span>
               </button>
@@ -431,7 +438,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
               type="button"
               onClick={() => void closeTogether()}
               disabled={busy}
-              className="shrink-0 ml-auto px-3.5 py-2 rounded-xl bg-ink-strong text-white dark:bg-white dark:text-[#16161d] text-[13px] font-bold whitespace-nowrap disabled:opacity-50"
+              className="shrink-0 ml-auto px-3.5 py-2 rounded-xl bg-ink-strong text-white dark:bg-white dark:text-[#16161d] text-[15.5px] font-bold whitespace-nowrap disabled:opacity-50"
             >
               열린 투표 {openTogether.length}개 함께 마감
             </button>
@@ -439,7 +446,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
         </div>
       ) : null}
 
-      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_440px]">
         {/* ── 보여 주는 화면 ── */}
         <div className="px-5 py-5 lg:overflow-y-auto space-y-4">
           {inPractice ? <PracticeBanner /> : null}
@@ -457,10 +464,17 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
           {!round ? (
             <div className={`${panelCls} py-14 text-center`}>
               <p className="text-[16px] font-bold text-ink-strong">아직 투표를 시작하지 않았어요</p>
-              <p className="mt-1.5 text-[13px] text-ink-muted">
+              <p className="mt-1.5 text-[15.5px] text-ink-muted">
                 후보 {election.candidate_count}명 · 선거인 {election.voter_count + election.offline_voter_count}명 · {thresholdText(election.rules)}
                 {quorumText(election.rules) ? ` · 성원 ${quorumText(election.rules)}` : ''}
               </p>
+              <button
+                type="button"
+                onClick={() => toolsRef.current?.scrollIntoView({ block: 'start' })}
+                className="lg:hidden mt-5 h-14 px-8 rounded-2xl bg-brand text-white text-[17px] font-bold"
+              >
+                아래에서 투표 시작하기
+              </button>
             </div>
           ) : (
             <>
@@ -468,7 +482,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
               <div className={panelCls}>
                 <div className="flex items-end justify-between gap-4">
                   <div>
-                    <p className="text-[12.5px] font-bold text-ink-muted">
+                    <p className="text-[15px] font-bold text-ink-muted">
                       {round.round_no}차 투표율 · {round.seats_open}명 선출 · {round.max_select}명까지 선택
                     </p>
                     <p className="mt-1 text-[40px] font-extrabold text-ink-strong tabular-nums leading-none">
@@ -481,7 +495,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
                 <div className="mt-4 h-2.5 rounded-full bg-gray-100 dark:bg-white/[0.08] overflow-hidden">
                   <div className="h-full rounded-full bg-brand transition-[width] duration-700 ease-out" style={{ width: `${turnout}%` }} />
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-muted">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[15px] text-ink-muted">
                   {round.status === 'open' && round.closes_at ? <ClosesAtNote closesAt={round.closes_at} /> : null}
                   {round.result?.quorum_required ? (
                     <span
@@ -507,16 +521,16 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
               {/* 득표 */}
               <div className={panelCls}>
                 <div className="flex items-baseline justify-between gap-2 mb-4">
-                  <h3 className="text-[15px] font-extrabold text-ink-strong">
+                  <h3 className="text-[17px] font-extrabold text-ink-strong">
                     {round.status === 'closed' ? '개표 결과' : '실시간 득표'}
                   </h3>
-                  <span className="text-[12px] text-ink-muted">당선 기준 · {thresholdText(round.rules)}</span>
+                  <span className="text-[14.5px] text-ink-muted">당선 기준 · {thresholdText(round.rules)}</span>
                 </div>
                 {tallyHidden ? (
                   <div className="py-8 text-center">
-                    <p className="text-[14px] font-semibold text-ink-strong">투표가 끝나면 결과를 보여 드려요</p>
-                    <p className="mt-1 text-[12px] text-ink-muted break-keep">
-                      무기명을 지키려고 진행 중에는 득표를 가려 둬요. 꼭 봐야 하면 위의 &lsquo;진행 중 득표 가림&rsquo;을 누르세요.
+                    <p className="text-[16px] font-semibold text-ink-strong">투표가 끝나면 결과를 보여 드려요</p>
+                    <p className="mt-1 text-[14.5px] text-ink-muted break-keep">
+                      무기명을 지키려고 진행 중에는 득표를 가려 둬요. 꼭 봐야 하면 위의 &lsquo;득표 가려 둠 · 보기&rsquo;를 누르세요.
                     </p>
                   </div>
                 ) : round.result ? (
@@ -526,9 +540,10 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
                       candidates={election.candidates}
                       basis={round.rules.threshold_basis}
                       motionVote={isMotion(round.rules)}
+                      large
                     />
                     <div className="mt-4">
-                      <ResultBreakdown result={round.result} />
+                      <ResultBreakdown result={round.result} large />
                     </div>
                   </>
                 ) : null}
@@ -539,8 +554,8 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
 
         {/* ── 진행 도구 ── */}
         <aside className="px-5 pb-10 lg:py-5 lg:pl-0 lg:overflow-y-auto space-y-3">
-          <section className={panelCls}>
-            <h3 className="text-[13.5px] font-extrabold text-ink-strong mb-3">진행</h3>
+          <section ref={toolsRef} className={panelCls}>
+            <h3 className="text-[17px] font-extrabold text-ink-strong mb-3">진행</h3>
             <div className="space-y-2">
               {!lastRound ? (
                 <StartPanel
@@ -550,7 +565,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
                   onStart={(data, withOthers) => void openRound(data, data.practice ? '연습 투표' : '1차 투표', withOthers)}
                 />
               ) : isOpen ? (
-                <button type="button" onClick={() => void closeRound()} disabled={action.isPending} className="w-full py-3 rounded-xl bg-ink-strong text-white dark:bg-white dark:text-[#16161d] text-[14.5px] font-bold disabled:opacity-50">
+                <button type="button" onClick={() => void closeRound()} disabled={action.isPending} className="hidden lg:block w-full h-14 rounded-xl bg-ink-strong text-white dark:bg-white dark:text-[#16161d] text-[17px] font-bold disabled:opacity-50">
                   {lastRound.is_practice ? '연습 ' : ''}{lastRound.round_no}차 투표 마감
                 </button>
               ) : null}
@@ -653,6 +668,21 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
           <AuditPanel electionId={election.id} />
         </aside>
       </div>
+
+      {/* 휴대폰 — 지금 할 일(마감)을 득표 아래까지 내려가 찾지 않게 바닥에 붙인다. PC 는 오른쪽 '진행' 칸 */}
+      {isOpen && lastRound ? (
+        <div className="shrink-0 lg:hidden px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] bg-background-light dark:bg-background-dark border-t border-border-light dark:border-border-dark">
+          <button
+            type="button"
+            onClick={() => void closeRound()}
+            disabled={busy}
+            className="w-full h-14 rounded-2xl bg-ink-strong text-white dark:bg-white dark:text-[#16161d] text-[18px] font-extrabold disabled:opacity-50"
+          >
+            {lastRound.is_practice ? '연습 ' : ''}
+            {lastRound.round_no}차 투표 마감
+          </button>
+        </div>
+      ) : null}
 
       {showExport ? (
         <ResultExportSheet

@@ -47,13 +47,13 @@ export const TurnoutBar = ({ voted, total, large = false }: { voted: number; tot
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className={`text-[12px] font-semibold text-ink-muted ${large ? 'lg:text-[15px]' : ''}`}>투표율</span>
-        <span className={`text-[12.5px] font-bold text-ink-strong tabular-nums ${large ? 'lg:text-[17px]' : ''}`}>
+        <span className={`font-semibold text-ink-muted ${large ? 'text-[14px] lg:text-[15px]' : 'text-[12px]'}`}>투표율</span>
+        <span className={`font-bold text-ink-strong tabular-nums ${large ? 'text-[15px] lg:text-[17px]' : 'text-[12.5px]'}`}>
           {voted}
           <span className="text-ink-muted font-semibold"> / {total}명 · {percent}%</span>
         </span>
       </div>
-      <div className={`mt-1.5 h-1.5 rounded-full bg-gray-100 dark:bg-white/[0.08] overflow-hidden ${large ? 'lg:mt-2.5 lg:h-3' : ''}`}>
+      <div className={`mt-1.5 h-1.5 rounded-full bg-gray-100 dark:bg-white/[0.08] overflow-hidden ${large ? 'h-2 lg:mt-2.5 lg:h-3' : ''}`}>
         <div
           className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out"
           style={{ width: `${percent}%` }}
@@ -89,7 +89,10 @@ export const TallyBars = ({
 }) => {
   const isLg = useMediaQuery('(min-width: 1024px)')
   const big = large && isLg
-  const avatar = big ? 52 : 40
+  // large 인데 좁은 화면(휴대폰 투표 화면) — 촘촘한 현황판 크기와 PC 큰 크기 사이
+  const mid = large && !isLg
+  const sz = (b: string, m: string, sm: string) => (big ? b : mid ? m : sm)
+  const avatar = big ? 52 : mid ? 46 : 40
   const byId = new Map(candidates.map((c) => [c.id, c]))
   const base = Math.max(result.base, 1)
   const hasBase = result.base > 0
@@ -97,7 +100,7 @@ export const TallyBars = ({
   // 기준이 막대 끝(=모든 표)이면 선은 트랙 끝 눈금일 뿐이라 그리지 않는다 — "꽉 차면 통과"로 충분
   const linePercent = rawLine !== null && rawLine < 97 ? rawLine : null
   const moving = basis === 'ballots' && !result.is_final
-  const tagCls = `ml-1.5 align-middle font-bold ${big ? 'text-[14px]' : 'text-[11px]'}`
+  const tagCls = `ml-1.5 align-middle font-bold ${sz('text-[14px]', 'text-[13px]', 'text-[11px]')}`
 
   return (
     <div className={big ? 'space-y-5' : 'space-y-3'}>
@@ -112,12 +115,12 @@ export const TallyBars = ({
             <span className={`shrink-0 w-1 rounded-full bg-amber-500 ${big ? 'h-7' : 'h-5'}`} aria-hidden />
           ) : null}
           <div className="min-w-0 flex-1">
-            <p className={`font-bold text-ink-strong ${big ? 'text-[17px]' : 'text-[13.5px]'}`}>
+            <p className={`font-bold text-ink-strong ${sz('text-[17px]', 'text-[15.5px]', 'text-[13.5px]')}`}>
               {motionVote ? '찬성이 ' : ''}
               <span className="text-amber-700 dark:text-amber-300 tabular-nums">{result.required}표</span>{' '}
               {motionVote ? '이상이면 가결' : '이상 받으면 당선 기준 통과'}
             </p>
-            <p className={`mt-0.5 text-ink-muted tabular-nums ${big ? 'text-[14px]' : 'text-[11.5px]'}`}>
+            <p className={`mt-0.5 text-ink-muted tabular-nums break-keep ${sz('text-[14px]', 'text-[13.5px]', 'text-[11.5px]')}`}>
               {basis === 'voters'
                 ? `재적 선거인 ${result.base}명 기준`
                 : result.base !== result.ballots
@@ -147,7 +150,7 @@ export const TallyBars = ({
             <CandidateAvatar candidate={cand} size={avatar} />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <span className={`font-bold text-ink-strong truncate ${big ? 'text-[19px]' : 'text-[14px]'}`}>
+                <span className={`font-bold text-ink-strong truncate ${sz('text-[19px]', 'text-[16.5px]', 'text-[14px]')}`}>
                   {cand.name}
                   {row.elected ? (
                     <span className={`${tagCls} text-brand`}>{motionVote ? (result.is_final ? '가결' : '가결선 넘음') : result.is_final ? '당선' : '기준 통과'}</span>
@@ -159,9 +162,9 @@ export const TallyBars = ({
                     <span className={`${tagCls} font-semibold text-ink-muted tabular-nums`}>{short}표 더 필요</span>
                   ) : null}
                 </span>
-                <span className={`shrink-0 font-extrabold text-ink-strong tabular-nums ${big ? 'text-[22px]' : 'text-[15px]'}`}>
+                <span className={`shrink-0 font-extrabold text-ink-strong tabular-nums ${sz('text-[22px]', 'text-[18px]', 'text-[15px]')}`}>
                   {row.votes}
-                  <span className={`font-semibold text-ink-muted ${big ? 'text-[14px]' : 'text-[11px]'}`}>표</span>
+                  <span className={`font-semibold text-ink-muted ${sz('text-[14px]', 'text-[13px]', 'text-[11px]')}`}>표</span>
                 </span>
               </div>
               <div className={`relative rounded-full bg-gray-100 dark:bg-white/[0.08] ${big ? 'mt-2 h-3' : 'mt-1.5 h-2'}`}>
@@ -182,7 +185,7 @@ export const TallyBars = ({
         )
       })}
       {!hasBase ? (
-        <p className={`text-ink-muted ${big ? 'text-[15px]' : 'text-[11.5px]'}`}>
+        <p className={`text-ink-muted ${sz('text-[15px]', 'text-[14px]', 'text-[11.5px]')}`}>
           아직 표가 없어요 — 첫 표가 들어오면 몇 표면 통과인지 알려드려요
         </p>
       ) : null}
@@ -197,7 +200,7 @@ export const TallyBars = ({
 export const ResultBreakdown = ({ result, large = false }: { result: ElectionRoundResult; large?: boolean }) => {
   if (result.app_ballots == null) return null
   const chip = `inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-white/[0.06] px-2.5 py-1 font-semibold text-ink tabular-nums ${
-    large ? 'lg:text-[14px] lg:px-3' : ''
+    large ? 'text-[13.5px] lg:text-[14px] lg:px-3' : ''
   }`
   const quorum = result.quorum_required ?? 0
   return (
@@ -242,8 +245,8 @@ export const PracticeBanner = ({ large = false }: { large?: boolean }) => (
       large ? 'lg:px-5 lg:py-4' : ''
     }`}
   >
-    <p className={`text-[14px] font-extrabold ${large ? 'lg:text-[18px]' : ''}`}>연습 투표예요</p>
-    <p className={`mt-0.5 text-[12.5px] leading-relaxed break-keep ${large ? 'lg:text-[15px]' : ''}`}>
+    <p className={`font-extrabold ${large ? 'text-[16.5px] lg:text-[18px]' : 'text-[14px]'}`}>연습 투표예요</p>
+    <p className={`mt-0.5 leading-relaxed break-keep ${large ? 'text-[14.5px] lg:text-[15px]' : 'text-[12.5px]'}`}>
       실제 선거가 아니에요. 투표 방법을 익히는 시간이고, 연습이 끝나면 표는 모두 지워져요.
     </p>
   </div>

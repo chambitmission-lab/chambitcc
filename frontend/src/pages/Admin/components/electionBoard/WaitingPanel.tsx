@@ -36,15 +36,15 @@ export const WaitingPanel = ({
     <section className={panelCls}>
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={() => setOpen((v) => !v)} className="min-w-0 flex-1 text-left">
-          <h3 className="text-[13.5px] font-extrabold text-ink-strong">
+          <h3 className="text-[17px] font-extrabold text-ink-strong">
             아직 투표 안 한 선거인 <span className="text-brand tabular-nums">{waiting.length}</span>명
           </h3>
         </button>
-        <button type="button" onClick={() => setOpen((v) => !v)} className="shrink-0 text-[12px] font-semibold text-ink-muted">
+        <button type="button" onClick={() => setOpen((v) => !v)} className="shrink-0 text-[14.5px] font-semibold text-ink-muted">
           {open ? '접기' : '이름 보기'}
         </button>
       </div>
-      <p className="mt-1 text-[11.5px] text-ink-muted break-keep">
+      <p className="mt-1 text-[14px] text-ink-muted break-keep">
         투표 여부만 알 수 있어요. 누구를 골랐는지는 어디에도 남지 않아요.
       </p>
       {waiting.length ? (
@@ -56,13 +56,13 @@ export const WaitingPanel = ({
         waiting.length ? (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {waiting.map((v) => (
-              <span key={v.user_id} className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-white/[0.06] text-[12.5px] font-semibold text-ink">
+              <span key={v.user_id} className="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-white/[0.06] text-[15px] font-semibold text-ink">
                 {v.name}
               </span>
             ))}
           </div>
         ) : (
-          <p className="mt-2.5 text-[13px] font-semibold text-emerald-600 dark:text-emerald-300">앱 선거인 모두 투표했어요</p>
+          <p className="mt-2.5 text-[15.5px] font-semibold text-emerald-600 dark:text-emerald-300">앱 선거인 모두 투표했어요</p>
         )
       ) : null}
     </section>

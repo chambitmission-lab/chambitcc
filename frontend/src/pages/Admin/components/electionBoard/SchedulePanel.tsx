@@ -22,12 +22,12 @@ export const SchedulePanel = ({
   return (
     <section className={panelCls}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[13.5px] font-extrabold text-ink-strong">자동 마감</h3>
-        <button type="button" onClick={() => setEditing((v) => !v)} className="text-[12px] font-semibold text-ink-muted hover:text-brand">
+        <h3 className="text-[17px] font-extrabold text-ink-strong">자동 마감</h3>
+        <button type="button" onClick={() => setEditing((v) => !v)} className="text-[14.5px] font-semibold text-ink-muted hover:text-brand">
           {editing ? '닫기' : '바꾸기'}
         </button>
       </div>
-      <p className="mt-1 text-[13px] text-ink">
+      <p className="mt-1 text-[15.5px] text-ink">
         {round.closes_at ? <ClosesAtNote closesAt={round.closes_at} /> : '정해 두지 않았어요 — 직접 마감을 눌러야 해요'}
       </p>
       {editing ? (
@@ -40,7 +40,7 @@ export const SchedulePanel = ({
               onChange(toIso(value))
               setEditing(false)
             }}
-            className="w-full py-2.5 rounded-xl bg-[var(--brand-soft)] text-brand text-[13.5px] font-bold disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl bg-[var(--brand-soft)] text-brand text-[17px] font-bold disabled:opacity-50"
           >
             {value ? '이 시각에 자동 마감' : '자동 마감 풀기'}
           </button>

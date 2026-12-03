@@ -18,8 +18,8 @@ export const AssemblySteps = ({ progress, currentId, onOpen }: StepsProps) => {
   return (
     <section className={`${cardCls} p-4 lg:p-6`} aria-label={`${progress.title} 투표 진행`}>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[13px] font-bold text-ink-strong break-keep lg:text-[18px]">{progress.title}</p>
-        <p className="shrink-0 text-[12.5px] font-bold text-brand tabular-nums lg:text-[16px]">
+        <p className="text-[15px] font-bold text-ink-strong break-keep lg:text-[18px]">{progress.title}</p>
+        <p className="shrink-0 text-[15px] font-bold text-brand tabular-nums lg:text-[16px]">
           {done === total ? `투표 ${total}개 모두 마침` : `투표 ${total}개 중 ${done}개 마침`}
         </p>
       </div>
@@ -40,10 +40,10 @@ export const AssemblySteps = ({ progress, currentId, onOpen }: StepsProps) => {
                     : 'border-gray-200 dark:border-white/[0.1] hover:border-brand'
                 }`}
               >
-                <span className="block text-[11px] font-bold text-ink-muted tabular-nums lg:text-[13.5px]">
+                <span className="block text-[13px] font-bold text-ink-muted tabular-nums lg:text-[13.5px]">
                   {i + 1}번째 · <span className={e.has_voted ? 'text-emerald-600 dark:text-emerald-300' : 'text-brand'}>{e.has_voted ? '✓ ' : ''}{state}</span>
                 </span>
-                <span className="mt-0.5 block text-[13.5px] font-bold text-ink-strong leading-snug break-keep lg:text-[17px]">
+                <span className="mt-0.5 block text-[16px] font-bold text-ink-strong leading-snug break-keep lg:text-[17px]">
                   {e.title}
                 </span>
               </button>
@@ -63,15 +63,15 @@ export const AssemblyNext = ({ progress, onOpen }: { progress: AssemblyProgress;
       onClick={() => onOpen(progress.next!.id)}
       className="w-full rounded-2xl bg-brand text-white px-5 py-4 text-left transition-[filter] hover:brightness-105 lg:px-7 lg:py-5"
     >
-      <span className="block text-[12.5px] font-bold opacity-85 lg:text-[15px]">
+      <span className="block text-[15px] font-bold opacity-85 lg:text-[15px]">
         아직 투표가 {progress.left.length}개 남았어요
       </span>
-      <span className="mt-0.5 block text-[17px] font-extrabold break-keep lg:text-[23px]">
+      <span className="mt-0.5 block text-[19px] font-extrabold break-keep lg:text-[23px]">
         다음 투표 — {progress.next.title} →
       </span>
     </button>
   ) : (
-    <p className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-5 py-4 text-center text-[14.5px] font-bold text-emerald-700 dark:text-emerald-300 break-keep lg:py-5 lg:text-[19px]">
+    <p className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 px-5 py-4 text-center text-[17px] font-bold text-emerald-700 dark:text-emerald-300 break-keep lg:py-5 lg:text-[19px]">
       {progress.title} 투표 {progress.ballots.length}개를 모두 마쳤어요
     </p>
   )

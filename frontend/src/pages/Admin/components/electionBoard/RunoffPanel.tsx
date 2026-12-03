@@ -48,10 +48,10 @@ export const RunoffPanel = ({
 
   return (
     <section className={`${panelCls} ring-1 ring-[var(--brand-soft-strong)]`}>
-      <h3 className="text-[13.5px] font-extrabold text-ink-strong">
+      <h3 className="text-[17px] font-extrabold text-ink-strong">
         {nextNo}차 투표 — 남은 자리 <span className="text-brand tabular-nums">{election.seats_left}</span>명
       </h3>
-      <p className="mt-1 text-[11.5px] text-ink-muted break-keep">
+      <p className="mt-1 text-[14px] text-ink-muted break-keep">
         지난 회차 득표순으로 투표용지에 올라가요. 규칙이 고른 후보가 미리 선택돼 있고, 눌러서 넣고 뺄 수 있어요. 선거인 명부는 그대로 이어져요.
       </p>
       <div className="mt-3 space-y-1.5">
@@ -68,14 +68,14 @@ export const RunoffPanel = ({
               }`}
             >
               <CandidateAvatar candidate={c} size={34} />
-              <span className="min-w-0 flex-1 text-[13.5px] font-bold text-ink-strong truncate">{c.name}</span>
-              {votes != null ? <span className="shrink-0 text-[12px] font-semibold text-ink-muted tabular-nums">지난 회차 {votes}표</span> : null}
+              <span className="min-w-0 flex-1 text-[17px] font-bold text-ink-strong truncate">{c.name}</span>
+              {votes != null ? <span className="shrink-0 text-[14.5px] font-semibold text-ink-muted tabular-nums">지난 회차 {votes}표</span> : null}
             </button>
           )
         })}
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[12.5px] font-semibold text-ink">한 표에 고를 인원</p>
+        <p className="text-[15px] font-semibold text-ink">한 표에 고를 인원</p>
         <Stepper value={effectiveMax} min={1} max={Math.max(picked.size, 1)} onChange={setMaxSelect} suffix="명" />
       </div>
       <div className="mt-3 space-y-2">
@@ -90,7 +90,7 @@ export const RunoffPanel = ({
         onClick={() =>
           onOpen({ candidate_ids: [...picked], max_select: effectiveMax, notify, closes_at: toIso(closes), practice })
         }
-        className="mt-3 w-full py-3 rounded-xl bg-brand text-white text-[14.5px] font-bold disabled:opacity-50"
+        className="mt-3 w-full h-14 rounded-xl bg-brand text-white text-[17px] font-bold disabled:opacity-50"
       >
         후보 {picked.size}명으로 {nextNo}차 투표 시작
       </button>
