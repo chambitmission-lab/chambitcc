@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Event } from '../../../types/event'
-import type { PersonalEvent } from '../../../api/personalEvent'
+import { MAX_PERSONAL_PER_DAY, type PersonalEvent } from '../../../api/personalEvent'
 import PersonalNoteEditor from './PersonalNoteEditor'
 import { KO_WEEKDAYS, calendarDateKey, kstNow } from '../../../utils/date'
 import { buildEventDateMap, formatEventStartTime } from '../utils/dateGrouping'
@@ -186,14 +186,24 @@ const WallCalendar = ({
   const shownMine = shownKey && showMine ? (mine?.byDate.get(shownKey) ?? []) : []
   // 적는 중인 내 일정 — 어느 날에(key), 무엇을 고치는지(item 없으면 새로 적기). 다른 날을 펼치면 저절로 닫힌다
   const [note, setNote] = useState<{ key: string; item?: PersonalEvent } | null>(null)
+  // 다른 날을 펼치거나 '교회' 층으로 바꾸면 적던 칸을 아예 접는다 — 남겨 두면 그 날로 돌아왔을 때
+  // 내용이 비워진 편집 칸이 저절로 다시 펼쳐진다
+  if (note && (note.key !== shownKey || !showMine)) setNote(null)
   const noteOpen = !!note && note.key === shownKey && showMine
+  const memoCount = shownMine.filter((m) => m.kind === 'memo').length
   // 편집 칸을 닫을 때(지우기·고치기·취소) 일력 한 장의 높이를 그대로 붙잡아 둔다 — 칸이 접히며 종이가 줄면
   // 그 아래 엽서들이 한꺼번에 딸려 올라와 화면 전체가 번쩍 다시 그려지는 것처럼 보인다.
   // 다른 날을 펼치면 이 장이 새로 만들어져(key) 붙잡은 높이도 저절로 풀린다
   const dayPageRef = useRef<HTMLDivElement>(null)
   const closeNote = () => {
     const el = dayPageRef.current
-    if (el) el.style.minHeight = `${el.offsetHeight}px`
+    if (el) {
+      // 시각 고르기 칸까지 펼친 채 닫으면 그 큰 높이가 통째로 남아 일력 아래가 휑하게 빈다 —
+      // 그 칸 몫은 빼고 붙잡는다(시각을 고르면 어차피 접히던 높이다)
+      const picker = el.querySelector<HTMLElement>('.wcal-time')
+      const pickerSpace = picker ? picker.offsetHeight + parseFloat(getComputedStyle(picker).marginTop) : 0
+      el.style.minHeight = `${el.offsetHeight - pickerSpace}px`
+    }
     setNote(null)
   }
   const shownHoliday = shownKey ? holidays?.get(shownKey) : undefined
@@ -382,6 +392,13 @@ const WallCalendar = ({
               </div>
             )}
 
+            {showMine && mine?.memoError && (
+              <p className="wcal-memo-err" role="status">
+                적어 둔 일정을 불러오지 못했어요.
+                <button type="button" onClick={mine.retryMemo}>다시 받기</button>
+              </p>
+            )}
+
             {/* 내 일정 직접 적기 — 그 자리에 펼친다 */}
             {showMine &&
               (noteOpen ? (
@@ -391,6 +408,8 @@ const WallCalendar = ({
                   initial={note?.item}
                   onClose={closeNote}
                 />
+              ) : memoCount >= MAX_PERSONAL_PER_DAY ? (
+                <p className="wcal-full">하루에 {MAX_PERSONAL_PER_DAY}줄까지 적을 수 있어요. 이 날은 다 찼어요.</p>
               ) : (
                 <button type="button" onClick={() => setNote({ key: shownKey })} className="wcal-add">
                   <Stroke d="M12 5v14 M5 12h14" size={18} width={2.4} />

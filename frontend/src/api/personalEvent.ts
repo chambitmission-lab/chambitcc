@@ -10,6 +10,9 @@ export interface PersonalEvent {
   start_time: string | null
 }
 
+/** 하루에 적을 수 있는 줄 수 — 서버(personal_event_service.MAX_PER_DAY)와 같은 값 */
+export const MAX_PERSONAL_PER_DAY = 10
+
 export interface PersonalEventInput {
   title: string
   event_date: string

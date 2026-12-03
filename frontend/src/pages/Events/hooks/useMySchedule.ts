@@ -48,6 +48,9 @@ export interface MySchedule {
   byDate: Map<string, MyItem[]>
   /** 내 표시(참석·좌석)가 붙은 교회 일정 id */
   marked: Set<number>
+  /** 직접 적어 둔 일정을 받지 못했다 — 지워진 것으로 오해하지 않게 일력에 알린다 */
+  memoError: boolean
+  retryMemo: () => void
 }
 
 export const MY_KIND_LABEL: Record<MyKind, string> = {
@@ -99,12 +102,13 @@ export const useMySchedule = (events: Event[], startDate: string, endDate: strin
   })
   const { data: capsules } = useMyCapsules(enabled)
   const { data: today } = useTodayReadings(enabled)
-  const { data: personal } = usePersonalEvents(startDate, endDate, enabled)
+  const { data: personal, isError: memoError, refetch: refetchMemo } = usePersonalEvents(startDate, endDate, enabled)
 
   return useMemo(() => {
     const byDate = new Map<string, MyItem[]>()
     const marked = new Set<number>()
-    if (!enabled) return { enabled, byDate, marked }
+    const retryMemo = () => void refetchMemo()
+    if (!enabled) return { enabled, byDate, marked, memoError: false, retryMemo }
 
     const add = (key: string, item: MyItem) => {
       const list = byDate.get(key)
@@ -209,6 +213,6 @@ export const useMySchedule = (events: Event[], startDate: string, endDate: strin
     for (const list of byDate.values()) {
       list.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
     }
-    return { enabled, byDate, marked }
-  }, [enabled, events, groupEvents, seatEvents, capsules, today, personal])
+    return { enabled, byDate, marked, memoError, retryMemo }
+  }, [enabled, events, groupEvents, seatEvents, capsules, today, personal, memoError, refetchMemo])
 }

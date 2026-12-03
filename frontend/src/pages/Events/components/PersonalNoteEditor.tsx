@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { PersonalEvent } from '../../../api/personalEvent'
 import { useDeletePersonalEvent, useSavePersonalEvent } from '../../../hooks/usePersonalEvents'
+import { KO_WEEKDAYS, calendarDateKey } from '../../../utils/date'
 import { formatClock } from '../hooks/useMySchedule'
 
 /**
@@ -11,6 +12,19 @@ import { formatClock } from '../hooks/useMySchedule'
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
 const pad = (n: number) => String(n).padStart(2, '0')
+
+const parseDay = (key: string): Date => {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const shiftDay = (key: string, n: number): string => {
+  const d = parseDay(key)
+  return calendarDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n))
+}
+const dayLabel = (key: string): string => {
+  const d = parseDay(key)
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getDay() === 0 ? '주일' : `${KO_WEEKDAYS[d.getDay()]}요일`}`
+}
 
 const TimeChips = ({ value, onChange, onPicked }: { value: string; onChange: (v: string) => void; onPicked: () => void }) => {
   const [h24, minute] = value ? value.split(':').map(Number) : [null, null]
@@ -70,7 +84,8 @@ const TimeChips = ({ value, onChange, onPicked }: { value: string; onChange: (v:
 
 /**
  * 일력 칸에서 바로 적는 내 일정 한 줄 — 달력에 펜으로 적듯 이름 한 줄 + 시각(선택).
- * 시트를 띄우지 않고 그 자리에 펼친다. 고칠 때는 지우기도 여기서(한 번 더 눌러 확인).
+ * 시트를 띄우지 않고 그 자리에 펼친다. 고칠 때는 지우기도 여기서(한 번 더 눌러 확인),
+ * 다른 날로 옮기기도 여기서(전날·다음 날 화살표).
  */
 interface PersonalNoteEditorProps {
   /** 적어 둘 날 'YYYY-MM-DD' */
@@ -85,6 +100,8 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
   const inputRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [time, setTime] = useState(initial?.start_time ?? '')
+  // 고칠 때만 날짜를 옮길 수 있다 — 새로 적을 땐 펼친 날이 곧 적을 날
+  const [day, setDay] = useState(dateKey)
   const [confirming, setConfirming] = useState(false)
   const [picking, setPicking] = useState(false)
   const save = useSavePersonalEvent(onClose)
@@ -104,7 +121,19 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed || busy) return
-    save.mutate({ id: initial?.id, data: { title: trimmed, event_date: dateKey, start_time: time || null } })
+    save.mutate({
+      id: initial?.id,
+      data: { title: trimmed, event_date: day, start_time: time || null },
+      doneMessage: day !== dateKey ? `${dayLabel(day)}로 옮겼어요` : undefined,
+    })
+  }
+  // Esc — 펼친 것부터 한 겹씩 접는다(시각 칸 → 지우기 확인 → 편집 칸)
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.nativeEvent.isComposing) return
+    e.stopPropagation()
+    if (picking) setPicking(false)
+    else if (confirming) setConfirming(false)
+    else if (!busy) onClose()
   }
   const handleDelete = () => {
     if (!initial || busy) return
@@ -112,7 +141,7 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
   }
 
   return (
-    <form className="wcal-note" onSubmit={submit}>
+    <form className="wcal-note" onSubmit={submit} onKeyDown={handleKeyDown}>
       <label htmlFor={titleId} className="sr-only">일정 이름</label>
       <input
         id={titleId}
@@ -157,6 +186,23 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
         )}
       </div>
       {picking && <TimeChips value={time} onChange={setTime} onPicked={() => setPicking(false)} />}
+      {initial && (
+        <div className="wcal-note-row">
+          <span>날짜</span>
+          <span className="wcal-note-day">
+            <button type="button" onClick={() => setDay((k) => shiftDay(k, -1))} aria-label="하루 앞으로 옮기기">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+            </button>
+            <b className={day !== dateKey ? 'is-moved' : ''} aria-live="polite">{dayLabel(day)}</b>
+            <button type="button" onClick={() => setDay((k) => shiftDay(k, 1))} aria-label="하루 뒤로 옮기기">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+          </span>
+          {day !== dateKey && (
+            <button type="button" onClick={() => setDay(dateKey)} className="wcal-note-clear">원래 날로</button>
+          )}
+        </div>
+      )}
       {/* 지우기 확인은 같은 줄을 통째로 바꿔서 — 버튼 글자만 길어지면 좁은 화면에서 옆 버튼이 밀린다 */}
       {confirming ? (
         <div className="wcal-note-actions">
@@ -171,7 +217,7 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
           )}
           <button type="button" onClick={onClose} className="wcal-note-cancel">취소</button>
           <button type="submit" disabled={!title.trim() || busy} className="wcal-note-save">
-            {initial ? '고치기' : '적어 두기'}
+            {save.isPending ? (initial ? '고치는 중…' : '적는 중…') : initial ? '고치기' : '적어 두기'}
           </button>
         </div>
       )}

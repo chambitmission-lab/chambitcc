@@ -1,5 +1,5 @@
 // 내 일정(/events 달력에 직접 적은 한 줄) — 조회와 적기·고치기·지우기
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createPersonalEvent,
   deletePersonalEvent,
@@ -19,8 +19,9 @@ export const usePersonalEvents = (startDate: string, endDate: string, enabled = 
     queryFn: () => getPersonalEvents(startDate, endDate),
     enabled,
     staleTime: 1000 * 60 * 5,
-    // 백엔드가 아직 이 기능을 모르면(404) 달력의 나머지는 그대로 두고 조용히 비워 둔다
-    retry: false,
+    // 달을 넘기면 조회 기간(키)이 바뀐다 — 새로 받는 동안 직전 기간의 메모를 그대로 둔다.
+    // 인접 달은 기간이 한 달씩 겹쳐서, 넘긴 달의 손글씨가 비었다가 뒤늦게 적히지 않는다
+    placeholderData: keepPreviousData,
   })
 
 type Snapshot = [readonly unknown[], PersonalEvent[] | undefined][]
@@ -38,9 +39,9 @@ const byWhen = (a: PersonalEvent, b: PersonalEvent): number =>
  */
 export const useSavePersonalEvent = (onDone?: () => void) => {
   const qc = useQueryClient()
-  return useMutation<PersonalEvent, Error, { id?: number; data: PersonalEventInput }>({
+  return useMutation<PersonalEvent, Error, { id?: number; data: PersonalEventInput; doneMessage?: string }>({
     mutationFn: ({ id, data }) => (id ? updatePersonalEvent(id, data) : createPersonalEvent(data)),
-    onSuccess: (saved) => {
+    onSuccess: (saved, { doneMessage }) => {
       for (const query of qc.getQueryCache().findAll({ queryKey: personalEventKeys.all })) {
         const [, start, end] = query.queryKey as [string, string?, string?]
         if (!start || !end) continue
@@ -52,6 +53,8 @@ export const useSavePersonalEvent = (onDone?: () => void) => {
         })
       }
       onDone?.()
+      // 다른 날로 옮기면 펼친 날에서 줄이 사라진다 — 어디로 갔는지 알려 준다
+      if (doneMessage) showToast(doneMessage)
       void qc.invalidateQueries({ queryKey: personalEventKeys.all })
     },
     onError: (err) => showToast(err.message, 'error'),
