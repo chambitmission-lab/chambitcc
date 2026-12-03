@@ -117,7 +117,8 @@
 /* 일력: 내 일정 카드 */
 .wcal-rows + .wcal-mine { margin-top: 10px; }
 .wcal-mine { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 12px 14px; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--wcal-mine) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wcal-mine) 24%, transparent); transition: background-color 0.15s; }
-.wcal-mine:hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); }
+/* 터치 화면에선 hover 가 마지막에 누른 자리에 남아, 줄이 바뀐 뒤 엉뚱한 칸이 물든다 — 마우스에서만 */
+@media (hover: hover) { .wcal-mine:hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); } }
 .wcal-mine-ico { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; color: var(--wpc-paper); background: var(--wcal-mine); }
 .wcal-mine-kind { display: block; font-size: 13.5px; font-weight: 800; color: var(--wcal-mine); }
 .wcal-mine b { display: block; font-size: 17px; font-weight: 800; line-height: 1.35; word-break: keep-all; text-wrap: balance; }
@@ -128,7 +129,7 @@
 /* ── 내 일정 직접 적기 — 일력 칸에서 한 줄 (적어 둔 것은 카드로, 누르면 그 자리에서 고친다) ── */
 .wcal-mine-edit { font-size: 13.5px; font-weight: 800; white-space: nowrap; }
 .wcal .wcal-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--wcal-mine) 55%, transparent); font-size: 16px; font-weight: 800; color: var(--wcal-mine); transition: background-color 0.15s; }
-.wcal .wcal-add:hover { background: color-mix(in srgb, var(--wcal-mine) 9%, transparent); }
+@media (hover: hover) { .wcal .wcal-add:hover { background: color-mix(in srgb, var(--wcal-mine) 9%, transparent); } }
 
 .wcal-note { margin-top: 10px; padding: 12px 14px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wcal-mine) 8%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--wcal-mine) 45%, transparent); }
 .wcal-note-title { display: block; width: 100%; padding: 4px 2px 6px; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--wcal-mine) 45%, transparent); border-radius: 0; background: transparent; font-size: 28px; line-height: 1.2; color: var(--wcal-mine); outline: none; }
@@ -168,8 +169,4 @@
 .wcal .wcal-note-save { color: var(--wpc-paper); background: var(--wcal-mine); }
 .wcal-note-ask { margin-right: auto; padding-left: 4px; font-size: 16px; font-weight: 800; white-space: nowrap; color: var(--wpc-sun); }
 .wcal .wcal-note-delgo { color: var(--wpc-paper); background: var(--wpc-sun); }
-/* 줄이 지워진 자리에 뜨는 '일정이 없는 날' — 툭 나타나지 않고 제자리에서 은은히 */
-@media (prefers-reduced-motion: no-preference) {
-  .wcal-empty, .wcal .wcal-add { animation: wcal-page 0.22s ease-out; }
-}
 .wcal-note-actions button:disabled { opacity: 0.45; cursor: default; }

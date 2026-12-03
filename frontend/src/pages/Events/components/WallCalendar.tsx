@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Event } from '../../../types/event'
 import type { PersonalEvent } from '../../../api/personalEvent'
@@ -187,6 +187,15 @@ const WallCalendar = ({
   // 적는 중인 내 일정 — 어느 날에(key), 무엇을 고치는지(item 없으면 새로 적기). 다른 날을 펼치면 저절로 닫힌다
   const [note, setNote] = useState<{ key: string; item?: PersonalEvent } | null>(null)
   const noteOpen = !!note && note.key === shownKey && showMine
+  // 편집 칸을 닫을 때(지우기·고치기·취소) 일력 한 장의 높이를 그대로 붙잡아 둔다 — 칸이 접히며 종이가 줄면
+  // 그 아래 엽서들이 한꺼번에 딸려 올라와 화면 전체가 번쩍 다시 그려지는 것처럼 보인다.
+  // 다른 날을 펼치면 이 장이 새로 만들어져(key) 붙잡은 높이도 저절로 풀린다
+  const dayPageRef = useRef<HTMLDivElement>(null)
+  const closeNote = () => {
+    const el = dayPageRef.current
+    if (el) el.style.minHeight = `${el.offsetHeight}px`
+    setNote(null)
+  }
   const shownHoliday = shownKey ? holidays?.get(shownKey) : undefined
   const shownRed = !!shown && (shown.getDay() === 0 || !!shownHoliday)
 
@@ -301,7 +310,7 @@ const WallCalendar = ({
       {/* 일력 한 장 — 고른 날(없으면 오늘) */}
       {shown && shownKey ? (
         <section className="wcal-day" aria-live="polite">
-          <div key={shownKey} className="wcal-day-page">
+          <div key={shownKey} ref={dayPageRef} className="wcal-day-page">
             <div className="wcal-day-top">
               <span className={`wcal-day-num wpc-serif ${shownRed ? 'is-red' : ''}`}>{shown.getDate()}</span>
               <p className={`wcal-day-wd ${shownRed ? 'is-red' : ''}`}>
@@ -380,7 +389,7 @@ const WallCalendar = ({
                   key={note?.item?.id ?? 'new'}
                   dateKey={shownKey}
                   initial={note?.item}
-                  onClose={() => setNote(null)}
+                  onClose={closeNote}
                 />
               ) : (
                 <button type="button" onClick={() => setNote({ key: shownKey })} className="wcal-add">
