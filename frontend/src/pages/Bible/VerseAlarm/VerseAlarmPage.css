@@ -24,8 +24,11 @@
 /* 버튼 */
 @import './styles/buttons.css';
 
-/* 편집 바텀시트 — 시계판 피커 · 요일 · 이름 · 액션 */
+/* 편집 바텀시트 — 요일 · 이름 · 액션 */
 @import './styles/sheet.css';
+
+/* 편집 바텀시트 시간 고르기 — 큰 글자 한 줄 · 자주 고르는 때 · 세 바퀴 */
+@import './styles/wheel.css';
 
 /* PC(lg+) 2단 레이아웃 */
 @import './styles/desktop.css';

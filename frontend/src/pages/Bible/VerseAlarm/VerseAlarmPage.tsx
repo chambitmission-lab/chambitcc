@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTickingNow } from '../../../hooks/useTickingNow'
 import {
@@ -18,10 +18,9 @@ import './VerseAlarmPage.css'
 import { confirmDialog } from '../../../utils/confirmDialog'
 import { useThemeArt } from '../../../hooks/useThemeArt'
 import { alarmArtPair } from '../../../utils/themeAssets'
+import TimeWheel, { type AmPm } from './TimeWheel'
 
 const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
-
-type AmPm = 'am' | 'pm'
 
 interface EditorState {
   id: number | null
@@ -63,6 +62,13 @@ const formatTime = (hhmm: string): { period: string; time: string } => {
     time: `${hour12}:${String(minute).padStart(2, '0')}`,
   }
 }
+
+/* 요일 한 번에 고르기 — key 는 days_of_week 문자열(월=0…일=6) */
+const DAY_PRESETS = [
+  { key: '1111111', label: '매일' },
+  { key: '1111100', label: '평일' },
+  { key: '0000011', label: '주말' },
+]
 
 const formatDays = (days: string): string => {
   if (days === '1111111') return '매일'
@@ -193,100 +199,6 @@ const AlarmDial = ({ alarms }: { alarms: VerseAlarm[] }) => {
   )
 }
 
-/* ── 바텀시트 시계판 피커 — 시계 숫자를 탭/드래그해서 선택 ── */
-interface ClockDialProps {
-  mode: 'hour' | 'minute'
-  hour12: number
-  minute: number
-  onPick: (value: number) => void
-  onRelease: () => void
-}
-
-const ClockDial = ({ mode, hour12, minute, onPick, onRelease }: ClockDialProps) => {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const draggingRef = useRef(false)
-
-  const valueFromPointer = (e: React.PointerEvent): number | null => {
-    const el = svgRef.current
-    if (!el) return null
-    const rect = el.getBoundingClientRect()
-    const x = e.clientX - (rect.left + rect.width / 2)
-    const y = e.clientY - (rect.top + rect.height / 2)
-    let deg = (Math.atan2(y, x) * 180) / Math.PI + 90
-    if (deg < 0) deg += 360
-    if (mode === 'hour') {
-      const h = Math.round(deg / 30) % 12
-      return h === 0 ? 12 : h
-    }
-    return Math.round(deg / 6) % 60
-  }
-
-  const handleDown = (e: React.PointerEvent) => {
-    e.preventDefault()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    draggingRef.current = true
-    const v = valueFromPointer(e)
-    if (v !== null) onPick(v)
-  }
-  const handleMove = (e: React.PointerEvent) => {
-    if (!draggingRef.current) return
-    const v = valueFromPointer(e)
-    if (v !== null) onPick(v)
-  }
-  const handleUp = () => {
-    if (!draggingRef.current) return
-    draggingRef.current = false
-    onRelease()
-  }
-
-  const selected = mode === 'hour' ? hour12 : minute
-  const frac = mode === 'hour' ? (hour12 % 12) / 12 : minute / 60
-  const handPos = dialPoint(frac, 72)
-  const labels =
-    mode === 'hour'
-      ? Array.from({ length: 12 }, (_, i) => i + 1)
-      : Array.from({ length: 12 }, (_, i) => i * 5)
-  /* 5분 단위가 아닌 분은 라벨 사이에 있으므로 작은 점으로 표시 */
-  const onLabel = mode === 'hour' || minute % 5 === 0
-
-  return (
-    <svg
-      ref={svgRef}
-      className="va-clock"
-      viewBox="0 0 200 200"
-      role="slider"
-      aria-label={mode === 'hour' ? '시 선택' : '분 선택'}
-      aria-valuenow={selected}
-      onPointerDown={handleDown}
-      onPointerMove={handleMove}
-      onPointerUp={handleUp}
-      onPointerCancel={handleUp}
-    >
-      <circle cx={100} cy={100} r={98} className="va-clock-face" />
-      <line x1={100} y1={100} x2={handPos.x} y2={handPos.y} className="va-clock-hand" />
-      <circle cx={100} cy={100} r={3} className="va-clock-pivot" />
-      <circle cx={handPos.x} cy={handPos.y} r={15} className="va-clock-sel" />
-      {!onLabel && (
-        <circle cx={handPos.x} cy={handPos.y} r={2.5} className="va-clock-sel-dot" />
-      )}
-      {labels.map((v) => {
-        const p = dialPoint(mode === 'hour' ? (v % 12) / 12 : v / 60, 72)
-        const isSelected = onLabel && v === selected
-        return (
-          <text
-            key={v}
-            x={p.x}
-            y={p.y}
-            className={`va-clock-num${isSelected ? ' is-selected' : ''}`}
-          >
-            {mode === 'hour' ? v : String(v).padStart(2, '0')}
-          </text>
-        )
-      })}
-    </svg>
-  )
-}
-
 /* iOS Safari(미설치)에서는 웹 푸시 API 자체가 없다 — 홈 화면 추가 안내가 필요 */
 const onIOS = isIOS()
 const isStandalone = isStandalonePWA()
@@ -310,7 +222,6 @@ const VerseAlarmPage = () => {
   } = usePushNotification()
 
   const [editor, setEditor] = useState<EditorState | null>(null)
-  const [pickerMode, setPickerMode] = useState<'hour' | 'minute'>('hour')
   const [saving, setSaving] = useState(false)
 
   // 히어로 배경 삽화는 CSS 배경이라 카드가 렌더된 뒤에야 요청이 나간다(themeAssets.ts).
@@ -328,12 +239,10 @@ const VerseAlarmPage = () => {
       showToast('알람은 최대 5개까지 등록할 수 있어요', 'info')
       return
     }
-    setPickerMode('hour')
     setEditor({ ...DEFAULT_EDITOR, days: [...DEFAULT_EDITOR.days] })
   }
 
   const openEdit = (alarm: VerseAlarm) => {
-    setPickerMode('hour')
     setEditor({
       id: alarm.id,
       ...fromHHMM(alarm.time_hhmm),
@@ -341,6 +250,8 @@ const VerseAlarmPage = () => {
       label: alarm.label ?? '',
     })
   }
+
+  const daysKey = editor ? editor.days.map((d) => (d ? '1' : '0')).join('') : ''
 
   const handleSave = async () => {
     if (!editor) return
@@ -604,81 +515,66 @@ const VerseAlarmPage = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="va-sheet-handle" aria-hidden />
-            <h2 className="va-sheet-title">
-              {editor.id === null ? '알람 추가' : '알람 수정'}
-            </h2>
+            <div className="va-sheet-head">
+              <h2 className="va-sheet-title">
+                {editor.id === null ? '알람 추가' : '알람 수정'}
+              </h2>
+              <button
+                type="button"
+                className="va-sheet-close"
+                onClick={() => setEditor(null)}
+                aria-label="닫기"
+              >
+                <CloseIcon />
+              </button>
+            </div>
 
-            <div className="va-clock-head">
-              <div className="va-clock-digits">
-                <button
-                  type="button"
-                  className={pickerMode === 'hour' ? 'is-active' : ''}
-                  onClick={() => setPickerMode('hour')}
-                >
-                  {editor.hour12}
-                </button>
-                <span className="va-time-colon">:</span>
-                <button
-                  type="button"
-                  className={pickerMode === 'minute' ? 'is-active' : ''}
-                  onClick={() => setPickerMode('minute')}
-                >
-                  {String(editor.minute).padStart(2, '0')}
-                </button>
+            <TimeWheel
+              value={{ ampm: editor.ampm, hour12: editor.hour12, minute: editor.minute }}
+              onChange={(patch) => setEditor((prev) => (prev ? { ...prev, ...patch } : prev))}
+            />
+
+            {/* 반복 요일 — 도장판. 빈 칸은 점선 동그라미(찍을 자리), 고른 요일은 참빛 인장(common.css .seal-marker)이 꾹 찍힌다 */}
+            <div className="va-repeat">
+              <div className="va-repeat-head">
+                <span className="va-repeat-title">
+                  반복
+                  <em>{editor.days.some(Boolean) ? formatDays(daysKey) : '요일을 골라 주세요'}</em>
+                </span>
+                <div className="va-day-presets" role="group" aria-label="요일 한 번에 고르기">
+                  {DAY_PRESETS.map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      className={daysKey === preset.key ? 'is-active' : ''}
+                      aria-pressed={daysKey === preset.key}
+                      onClick={() =>
+                        setEditor({ ...editor, days: [...preset.key].map((c) => c === '1') })
+                      }
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="va-ampm" role="radiogroup" aria-label="오전/오후">
-                {(['am', 'pm'] as AmPm[]).map((p) => (
+              <div className="va-days-row">
+                {DAY_LABELS.map((label, i) => (
                   <button
-                    key={p}
+                    key={label}
                     type="button"
-                    role="radio"
-                    aria-checked={editor.ampm === p}
-                    className={`va-ampm-btn${editor.ampm === p ? ' is-active' : ''}`}
-                    onClick={() => setEditor({ ...editor, ampm: p })}
+                    className={`va-day-chip${editor.days[i] ? ' is-active seal-marker' : ''}${i === 6 ? ' is-sunday' : ''}`}
+                    aria-pressed={editor.days[i]}
+                    aria-label={`${label}요일`}
+                    onClick={() => {
+                      const days = [...editor.days]
+                      days[i] = !days[i]
+                      setEditor({ ...editor, days })
+                    }}
                   >
-                    {p === 'am' ? '오전' : '오후'}
+                    {label}
                   </button>
                 ))}
               </div>
-            </div>
-
-            <ClockDial
-              mode={pickerMode}
-              hour12={editor.hour12}
-              minute={editor.minute}
-              onPick={(v) =>
-                setEditor(
-                  pickerMode === 'hour'
-                    ? { ...editor, hour12: v }
-                    : { ...editor, minute: v }
-                )
-              }
-              onRelease={() => {
-                if (pickerMode === 'hour') setPickerMode('minute')
-              }}
-            />
-
-            <div className="va-days-row">
-              {DAY_LABELS.map((label, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`va-day-chip${editor.days[i] ? ' is-active' : ''}${i >= 5 ? ' is-weekend' : ''}`}
-                  aria-pressed={editor.days[i]}
-                  onClick={() => {
-                    const days = [...editor.days]
-                    days[i] = !days[i]
-                    setEditor({ ...editor, days })
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="va-day-presets">
-              <button type="button" onClick={() => setEditor({ ...editor, days: [true, true, true, true, true, true, true] })}>매일</button>
-              <button type="button" onClick={() => setEditor({ ...editor, days: [true, true, true, true, true, false, false] })}>평일</button>
-              <button type="button" onClick={() => setEditor({ ...editor, days: [false, false, false, false, false, true, true] })}>주말</button>
             </div>
 
             <input
@@ -690,30 +586,38 @@ const VerseAlarmPage = () => {
               onChange={(e) => setEditor({ ...editor, label: e.target.value })}
             />
 
+            {/* 액션 — 취소는 머리줄 ✕ 로 올리고, 아래는 "무엇이 저장되는지" 읽히는 인장 버튼 하나(+수정 때 삭제) */}
             <div className="va-sheet-actions">
               {editor.id !== null && (
                 <button
                   type="button"
                   className="va-delete-btn"
                   onClick={() => handleDelete(editor.id as number)}
+                  aria-label="알람 삭제"
                 >
-                  삭제
+                  <TrashIcon />
                 </button>
               )}
               <button
                 type="button"
-                className="va-cancel-btn"
-                onClick={() => setEditor(null)}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                className="va-primary-btn"
+                className="va-save-btn seal-marker"
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? '저장 중…' : '저장'}
+                {saving ? (
+                  '저장 중…'
+                ) : (
+                  <>
+                    <BellIcon size={20} />
+                    <span>
+                      <strong>
+                        {editor.ampm === 'am' ? '오전' : '오후'} {editor.hour12}:
+                        {String(editor.minute).padStart(2, '0')}
+                      </strong>
+                      에 말씀 받기
+                    </span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -726,10 +630,10 @@ const VerseAlarmPage = () => {
 }
 
 /** 종 — 이모지 대신 직접 그린 선화. /mission·/news 아이콘과 같은 24 그리드·currentColor 문법. */
-const BellIcon = () => (
+const BellIcon = ({ size = 30 }: { size?: number }) => (
   <svg
-    width="30"
-    height="30"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -740,6 +644,18 @@ const BellIcon = () => (
   >
     <path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6c0 3.3-.7 5.2-1.6 6.4-.4.5 0 1.2.6 1.2h13.2c.6 0 1-.7.6-1.2-.9-1.2-1.6-3.1-1.6-6.4A5.6 5.6 0 0 0 12 3.2z" />
     <path d="M10.2 19.2a1.9 1.9 0 0 0 3.6 0" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+)
+
+const TrashIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4.5 7h15M9.5 7V5.200c0-.7.5-1.2 1.2-1.200h2.600c.7 0 1.2.5 1.2 1.200V7M6.5 7l.8 11.300c.1.9.8 1.7 1.8 1.700h5.800c1 0 1.7-.8 1.8-1.700L17.5 7M10.2 11v5M13.8 11v5" />
   </svg>
 )
 

@@ -34,174 +34,157 @@
   margin: 0 auto 14px;
 }
 
+.va-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
 .va-sheet-title {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-strong);
+}
+
+.va-sheet-close {
+  width: 36px;
+  height: 36px;
+  margin-right: -6px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-container-high);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.va-sheet-close:hover {
+  color: var(--text-strong);
+}
+
+/* 반복 요일 */
+.va-repeat {
   margin-bottom: 16px;
 }
 
-/* 시간 선택 — 시계판 피커 */
-.va-clock-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.va-clock-digits {
+.va-repeat-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.va-clock-digits button {
-  min-width: 72px;
-  border: none;
-  background: var(--surface-container-high);
-  color: var(--text-strong);
-  border-radius: 14px;
-  padding: 8px 14px;
-  font-size: 2.2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.va-clock-digits button.is-active {
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.va-time-colon {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: var(--text-strong);
-}
-
-.va-ampm {
-  display: flex;
-  gap: 6px;
-}
-
-.va-ampm-btn {
-  border: 1px solid var(--card-border);
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: 999px;
-  padding: 7px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.va-ampm-btn.is-active {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-
-.va-clock {
-  display: block;
-  width: min(64vw, 224px);
-  margin: 0 auto 18px;
-  touch-action: none;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.va-clock-face {
-  fill: var(--surface-container-high);
-}
-
-.va-clock-hand {
-  stroke: var(--brand);
-  stroke-width: 2;
-}
-
-.va-clock-pivot {
-  fill: var(--brand);
-}
-
-.va-clock-sel {
-  fill: var(--brand);
-}
-
-.va-clock-sel-dot {
-  fill: var(--on-brand);
-}
-
-.va-clock-num {
-  fill: var(--text-body);
-  font-size: 13px;
-  font-weight: 600;
-  text-anchor: middle;
-  dominant-baseline: central;
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.va-clock-num.is-selected {
-  fill: var(--on-brand);
-  font-weight: 700;
-}
-
-/* 요일 선택 */
-.va-days-row {
-  display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   margin-bottom: 10px;
 }
 
-.va-day-chip {
-  flex: 1;
-  aspect-ratio: 1;
-  max-width: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--card-border);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+.va-repeat-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.va-repeat-title em {
+  font-style: normal;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.12s ease;
+  color: var(--brand);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.va-day-chip.is-weekend {
-  color: #e06a5e;
-}
-
-.va-day-chip.is-active {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-
+/* 한 번에 고르기 — 글자 버튼. 지금 상태와 같으면 옅게 채운다 */
 .va-day-presets {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  flex: none;
+  gap: 2px;
 }
 
 .va-day-presets button {
   border: none;
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: transparent;
+  color: var(--text-muted);
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
+  padding: 6px 11px;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .va-day-presets button:hover {
-  background: var(--brand-soft-strong);
+  color: var(--text-strong);
+}
+
+.va-day-presets button.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* 요일 도장판 — 빈 칸은 점선 동그라미(찍을 자리), 고른 요일은 참빛 인장(.seal-marker)이 찍힌다.
+   인장의 색·링·후광은 common.css 가 정한다. 여기선 자리와 찍히는 움직임만 */
+.va-days-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 4px;
+}
+
+.va-day-chip {
+  position: relative;
+  width: 100%;
+  max-width: 46px;
+  aspect-ratio: 1;
+  border: 1.5px dashed color-mix(in srgb, var(--text-muted) 38%, transparent);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+/* ★ 바탕은 빈 칸에만 지정한다 — 여기서 .va-day-chip 전체에 background 를 주면
+   나중에 불리는 이 파일이 common.css 의 .seal-marker 바탕(파란 인장 면)을 덮어 흰 동그라미가 된다 */
+.va-day-chip:not(.is-active) {
+  background: transparent;
+}
+
+.va-day-chip:not(.is-active):hover {
+  border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  color: var(--brand);
+}
+
+.va-day-chip:active {
+  transform: scale(0.92);
+}
+
+.va-day-chip.is-sunday:not(.is-active) {
+  color: color-mix(in srgb, #e5484d 72%, var(--text-muted));
+}
+
+/* 찍힌 도장 — 테두리는 인장 링과 겹치지 않게 비운다 */
+.va-day-chip.is-active {
+  border-color: transparent;
+  color: var(--on-brand);
+  font-weight: 700;
+  animation: va-stamp 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes va-stamp {
+  0% { transform: scale(1.28) rotate(-8deg); opacity: 0.4; }
+  60% { transform: scale(0.94) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .va-day-chip.is-active {
+    animation: none;
+  }
 }
 
 /* 이름 입력 */
@@ -229,33 +212,61 @@
 .va-sheet-actions {
   display: flex;
   gap: 10px;
-  justify-content: flex-end;
+  align-items: stretch;
 }
 
-.va-sheet-actions .va-primary-btn {
+/* 저장 — 참빛 인장 버튼. 바탕·링·후광은 common.css .seal-marker 가 정한다
+   (★ 여기서 background 를 주면 인장 면이 덮인다 — 요일 도장과 같은 함정) */
+.va-save-btn {
+  --seal-radius: 16px;
+  position: relative;
   flex: 1;
-}
-
-.va-cancel-btn {
-  border: 1px solid var(--card-border);
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: 12px;
-  padding: 12px 20px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.va-delete-btn {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: none;
-  background: transparent;
-  color: #e5484d;
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 0.95rem;
+  border-radius: 16px;
+  padding: 0 18px;
+  color: var(--on-brand);
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  margin-right: auto;
+  transition: transform 0.1s ease, filter 0.15s ease;
 }
 
+.va-save-btn strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.va-save-btn:hover {
+  filter: brightness(1.06);
+}
+
+.va-save-btn:active {
+  transform: scale(0.98);
+}
+
+.va-save-btn:disabled {
+  opacity: 0.6;
+}
+
+/* 삭제 — 글자 대신 옅은 붉은 틴트의 아이콘 버튼 */
+.va-delete-btn {
+  flex: none;
+  width: 54px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 16px;
+  background: color-mix(in srgb, #e5484d 12%, transparent);
+  color: #e5484d;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.va-delete-btn:hover {
+  background: color-mix(in srgb, #e5484d 20%, transparent);
+}

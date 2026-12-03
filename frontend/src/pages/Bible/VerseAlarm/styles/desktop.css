@@ -169,8 +169,13 @@
     display: none;
   }
 
-  .va-clock {
-    width: 236px;
+  /* 자주 고르는 때 — 모달 폭에선 밀지 않고 두 줄로 감는다 */
+  .va-moments {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0 0 16px;
+    padding: 0;
+    overflow: visible;
   }
 }
 
