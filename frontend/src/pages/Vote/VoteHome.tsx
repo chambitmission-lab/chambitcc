@@ -272,22 +272,29 @@ const WaitingRoom = ({ onRevoked }: { onRevoked: () => void }) => {
 
 const VoteHome = () => {
   const qc = useQueryClient()
-  const [hasPass, setHasPass] = useState(() => !!votePass.get())
+  const [params] = useSearchParams()
+  // 이 휴대폰이 가진 입장권의 공동의회 (없으면 null)
+  const [passAssemblyId, setPassAssemblyId] = useState(() => votePass.get()?.assembly_id ?? null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 지난 공동의회의 입장권이 남은 휴대폰으로 새 공동의회 QR 을 찍었다 — 예전 대기 화면에 가두지 않고
+  // 입장을 다시 받는다. 예전 입장권은 지우지 않는다(새 입장이 성공하면 그때 덮어쓴다) — 잘못 찍은
+  // QR 때문에 진행 중인 투표의 입장권을 잃지 않게.
+  const qrAssemblyId = Number(params.get('a')) || null
+  const otherAssembly = passAssemblyId != null && qrAssemblyId != null && passAssemblyId !== qrAssemblyId
   const onRevoked = useCallback(() => {
     dropGuestPass(qc)
     setNotice('입장이 풀렸어요. 이 휴대폰으로 다시 입장해 주세요.')
-    setHasPass(false)
+    setPassAssemblyId(null)
   }, [qc])
 
-  if (!hasPass) {
+  if (passAssemblyId == null || otherAssembly) {
     return (
       <EntryForm
         notice={notice}
         onEntered={() => {
           resetGuestCache(qc)
           setNotice(null)
-          setHasPass(true)
+          setPassAssemblyId(votePass.get()?.assembly_id ?? null)
         }}
       />
     )
