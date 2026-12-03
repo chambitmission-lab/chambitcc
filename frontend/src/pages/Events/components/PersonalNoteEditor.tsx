@@ -19,12 +19,18 @@ const TimeChips = ({ value, onChange, onPicked }: { value: string; onChange: (v:
   const hour12 = h24 == null ? null : h24 % 12 === 0 ? 12 : h24 % 12
   const compose = (isPm: boolean, h12: number, m: number) => `${pad((h12 % 12) + (isPm ? 12 : 0))}:${pad(m)}`
 
+  // 펼친 칸이 화면 아래로 잘리면 보이는 데까지만 살짝 올린다(움직이는 스크롤 없이)
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    boxRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+
   const pickHalf = (isPm: boolean) => {
     setPm(isPm)
     if (hour12 != null) onChange(compose(isPm, hour12, minute ?? 0))
   }
   return (
-    <div className="wcal-time">
+    <div ref={boxRef} className="wcal-time">
       <div className="wcal-time-half" role="group" aria-label="오전 오후">
         {[false, true].map((isPm) => (
           <button key={String(isPm)} type="button" aria-pressed={pm === isPm} onClick={() => pickHalf(isPm)}>
@@ -121,7 +127,11 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
         <button
           type="button"
           aria-expanded={picking}
-          onClick={() => setPicking((v) => !v)}
+          onClick={() => {
+            // 휴대폰: 제목 칸에 커서가 남아 있으면 자판이 시각 칸을 가린다 — 자판부터 내린다
+            inputRef.current?.blur()
+            setPicking((v) => !v)
+          }}
           className={`wcal-time-btn ${time ? 'wpc-hand is-set' : ''}`}
         >
           {time ? (

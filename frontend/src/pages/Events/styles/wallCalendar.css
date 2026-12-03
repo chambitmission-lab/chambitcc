@@ -152,6 +152,13 @@
 .wcal-time-grid button:not(:disabled):hover { background: color-mix(in srgb, var(--wcal-mine) 16%, transparent); }
 .wcal .wcal-time-grid button[aria-pressed='true'] { color: var(--wpc-paper); background: var(--wcal-mine); }
 .wcal-time-grid button:disabled { opacity: 0.4; cursor: default; }
+/* 휴대폰 — 여섯 칸이면 한 칸이 36px 로 좁아 옆 칸을 누르기 쉽다. 네 칸씩 크게(손가락 한 마디 폭) */
+@container (max-width: 390px) {
+  .wcal-time-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .wcal-time-grid button { height: 48px; font-size: 18px; }
+  .wcal-time-half button { height: 44px; font-size: 16px; }
+  .wcal .wcal-time-btn { min-height: 44px; }
+}
 .wcal-note-hint { font-weight: 500; opacity: 0.75; }
 .wcal .wcal-note-clear { min-height: 40px; padding: 0 4px; font-size: 14.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .wcal-note-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
