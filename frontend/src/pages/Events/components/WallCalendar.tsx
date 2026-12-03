@@ -357,7 +357,7 @@ const WallCalendar = ({
             })}
 
             {shownEvents.length === 0 && shownMine.length === 0 && !noteOpen && (
-              <div>
+              <div className="wcal-empty">
                 <p className="wcal-none">{layer === 'mine' && hasMine ? '내 일정이 없는 날이에요.' : '일정이 없는 날이에요.'}</p>
                 {nextAfter && (
                   <button type="button" onClick={() => open(nextAfter.event.id)} className="wcal-next">

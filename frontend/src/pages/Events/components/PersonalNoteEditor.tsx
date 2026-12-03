@@ -91,8 +91,13 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
   const remove = useDeletePersonalEvent(onClose)
   const busy = save.isPending || remove.isPending
 
+  // 새로 적을 땐 바로 쓸 수 있게 커서를 둔다. 휴대폰에서 고칠 땐 두지 않는다 —
+  // 지우려고 들어온 사람에게 자판이 올라왔다 내려가며 화면이 두 번 밀린다(제목을 고치려면 제목을 누르면 된다)
   useEffect(() => {
-    inputRef.current?.focus()
+    const touch = window.matchMedia('(pointer: coarse)').matches
+    if (!initial || !touch) inputRef.current?.focus()
+    // 처음 펼칠 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const submit = (e: FormEvent) => {
@@ -103,8 +108,7 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
   }
   const handleDelete = () => {
     if (!initial || busy) return
-    if (!confirming) setConfirming(true)
-    else remove.mutate(initial.id)
+    remove.mutate(initial.id)
   }
 
   return (
@@ -153,17 +157,24 @@ const PersonalNoteEditor = ({ dateKey, initial, onClose }: PersonalNoteEditorPro
         )}
       </div>
       {picking && <TimeChips value={time} onChange={setTime} onPicked={() => setPicking(false)} />}
-      <div className="wcal-note-actions">
-        {initial && (
-          <button type="button" onClick={handleDelete} disabled={busy} className="wcal-note-del">
-            {confirming ? '정말 지울까요?' : '지우기'}
+      {/* 지우기 확인은 같은 줄을 통째로 바꿔서 — 버튼 글자만 길어지면 좁은 화면에서 옆 버튼이 밀린다 */}
+      {confirming ? (
+        <div className="wcal-note-actions">
+          <span className="wcal-note-ask">지울까요?</span>
+          <button type="button" onClick={() => setConfirming(false)} className="wcal-note-cancel">아니요</button>
+          <button type="button" onClick={handleDelete} disabled={busy} className="wcal-note-delgo">지우기</button>
+        </div>
+      ) : (
+        <div className="wcal-note-actions">
+          {initial && (
+            <button type="button" onClick={() => setConfirming(true)} disabled={busy} className="wcal-note-del">지우기</button>
+          )}
+          <button type="button" onClick={onClose} className="wcal-note-cancel">취소</button>
+          <button type="submit" disabled={!title.trim() || busy} className="wcal-note-save">
+            {initial ? '고치기' : '적어 두기'}
           </button>
-        )}
-        <button type="button" onClick={onClose} className="wcal-note-cancel">취소</button>
-        <button type="submit" disabled={!title.trim() || busy} className="wcal-note-save">
-          {initial ? '고치기' : '적어 두기'}
-        </button>
-      </div>
+        </div>
+      )}
     </form>
   )
 }

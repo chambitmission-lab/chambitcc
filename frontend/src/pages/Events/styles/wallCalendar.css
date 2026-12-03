@@ -166,4 +166,10 @@
 .wcal .wcal-note-del { margin-right: auto; padding: 0 10px; color: var(--wpc-sun); }
 .wcal-note-cancel { background: color-mix(in srgb, var(--wpc-ink) 8%, transparent); }
 .wcal .wcal-note-save { color: var(--wpc-paper); background: var(--wcal-mine); }
+.wcal-note-ask { margin-right: auto; padding-left: 4px; font-size: 16px; font-weight: 800; white-space: nowrap; color: var(--wpc-sun); }
+.wcal .wcal-note-delgo { color: var(--wpc-paper); background: var(--wpc-sun); }
+/* 줄이 지워진 자리에 뜨는 '일정이 없는 날' — 툭 나타나지 않고 제자리에서 은은히 */
+@media (prefers-reduced-motion: no-preference) {
+  .wcal-empty, .wcal .wcal-add { animation: wcal-page 0.22s ease-out; }
+}
 .wcal-note-actions button:disabled { opacity: 0.45; cursor: default; }
