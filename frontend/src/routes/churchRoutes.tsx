@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { Route } from 'react-router-dom'
-import { eventDetailLoader, menuRouteLoaders } from '../utils/routePreload'
+import { eventDetailLoader, floorsClassicLoader, menuRouteLoaders } from '../utils/routePreload'
 
 // 교회 소개·예배·소식·행사·참여(설문·좌석·선거)
 // 햄버거 메뉴 페이지는 routePreload 의 로더를 공유해 프리로드 청크를 재사용한다
@@ -10,6 +10,7 @@ const Greeting = lazy(menuRouteLoaders['/greeting'])
 const Vision = lazy(menuRouteLoaders['/vision'])
 const Visit = lazy(menuRouteLoaders['/visit'])
 const Floors = lazy(menuRouteLoaders['/floors'])
+const FloorsClassic = lazy(floorsClassicLoader)
 const Organization = lazy(menuRouteLoaders['/organization'])
 const People = lazy(menuRouteLoaders['/people'])
 const History = lazy(menuRouteLoaders['/history'])
@@ -42,6 +43,8 @@ export const churchRoutes = (
     <Route path="/vision" element={<Vision />} />
     <Route path="/visit" element={<Visit />} />
     <Route path="/floors" element={<Floors />} />
+    {/* 층별 안내 예전 화면 — 새 화면 시범 운영 중 비교용(FloorsCompare), 의견 수렴 뒤 정리 */}
+    <Route path="/floors/classic" element={<FloorsClassic />} />
     <Route path="/organization" element={<Organization />} />
     <Route path="/people" element={<People />} />
     <Route path="/history" element={<History />} />

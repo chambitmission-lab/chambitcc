@@ -1,72 +1,244 @@
-/* /floors 교회 층별 안내 — 시안 /#/dev/floor-guide C3 '걸어서 둘러보기' */
+/* /floors 교회 층별 안내 — '빛의 엘리베이터'(2026-12-03 시안 2차 A 채택)
+   색은 전부 --ev-* 토큰 — 라이트(흰 판·은빛 문·참빛 블루) / 다크(숯빛·차분한 샴페인 문·금빛)는
+   theme.css 의 '.fl-ev' / '[data-theme="dark"] .fl-ev' 에서 고른다(컴포넌트 CSS 테마 분기 금지). */
 
-.fl-page { color: var(--text-body); word-break: keep-all; }
+.fl-page { word-break: keep-all; }
 
-.fl-card {
-  background: var(--surface-container);
+.fl-ev {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 26px 16px 24px;
+  border-radius: 28px;
+  background: var(--ev-bg);
+  color: var(--ev-ink);
+  box-shadow: var(--ev-shadow);
+}
+
+/* 모바일 순서: 머리 → 문 → 조작반 → 이 층 한 줄 → 장면 → 화장실·주차 */
+.fl-hd { order: 1; padding: 0 4px 2px; }
+.fl-unit { order: 2; }
+.fl-side { display: contents; }
+.fl-plate { order: 3; }
+.fl-here { order: 4; }
+.fl-steps { order: 5; }
+.fl-info { order: 6; }
+
+.fl-kicker { font-size: 14px; font-weight: 800; color: var(--ev-gold); }
+.fl-title { margin-top: 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; color: var(--ev-ink); }
+.fl-lead { margin-top: 6px; font-size: 15.5px; line-height: 1.55; color: var(--ev-sub); }
+
+/* ── 층 표시 + 문 ───────────────── */
+.fl-unit {
+  background: var(--ev-card);
+  border: 1px solid var(--ev-line);
   border-radius: 24px;
-  padding: 24px 18px 22px;
-  box-shadow: 0 18px 40px -24px rgba(20, 30, 60, 0.25);
+  padding: 14px;
 }
-@media (min-width: 768px) { .fl-card { padding: 40px 44px 32px; } }
+.fl-ind { display: flex; align-items: center; gap: 14px; padding: 2px 6px 12px; }
+.fl-big { display: flex; align-items: baseline; gap: 2px; min-width: 78px; }
+.fl-big b {
+  font-size: 40px; font-weight: 300; line-height: 1; letter-spacing: -0.04em;
+  color: var(--ev-gold); text-shadow: 0 0 18px var(--ev-glow); font-variant-numeric: tabular-nums;
+}
+.fl-big i { font-style: normal; font-size: 16px; font-weight: 600; color: var(--ev-gold); opacity: 0.8; }
+.fl-arrow { width: 14px; align-self: center; font-size: 12px; color: var(--ev-gold); opacity: 0; }
+.fl-arrow.is-go { opacity: 1; animation: fl-blink 0.6s steps(2) infinite; }
+@keyframes fl-blink { 50% { opacity: 0.2; } }
+.fl-lane { position: relative; flex: 1; display: flex; justify-content: space-between; align-items: center; }
+.fl-lane::before { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px; background: var(--ev-line); }
+.fl-lane span {
+  position: relative; padding: 2px 5px; border-radius: 6px;
+  font-size: 12.5px; font-weight: 700; color: var(--ev-sub); background: var(--ev-card);
+}
+.fl-lane span.is-on { color: var(--ev-bg); background: var(--ev-gold); box-shadow: 0 0 14px var(--ev-glow); }
 
-.fl-kicker { font-size: 15px; font-weight: 700; color: var(--brand); }
-.fl-title { margin-top: 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-strong); }
-@media (min-width: 768px) { .fl-title { font-size: 32px; } }
-.fl-lead { margin-top: 8px; font-size: 16px; line-height: 1.6; }
+.fl-frame { padding: 5px; border-radius: 18px; background: linear-gradient(180deg, var(--ev-line), transparent); }
+.fl-car {
+  position: relative; overflow: hidden; border-radius: 14px; aspect-ratio: 4 / 3.3;
+  background: #000; cursor: pointer; user-select: none;
+}
+.fl-car > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  background: #000 center / cover no-repeat;
+}
+.fl-car::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, rgba(5, 10, 25, 0.84));
+}
+.fl-count {
+  position: absolute; right: 12px; top: 12px; z-index: 2; padding: 4px 9px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 800; color: #fff; background: rgba(0, 0, 0, 0.45);
+}
+.fl-cap { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 2; color: #fff; }
+.fl-cap b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.fl-cap span { display: block; margin-top: 4px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
+.fl-cap em { font-style: normal; font-weight: 800; color: var(--ev-cap-em); }
+.fl-nav {
+  position: absolute; top: 50%; z-index: 3; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%;
+  display: none; place-items: center; color: #fff; background: rgba(255, 255, 255, 0.16);
+}
+.fl-nav:hover { background: rgba(255, 255, 255, 0.3); }
+.fl-nav.is-prev { left: 14px; }
+.fl-nav.is-next { right: 14px; }
 
-/* 층 버튼 — 엘리베이터 버튼처럼 한 줄 */
-.fl-floors { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
-.fl-floors button {
-  min-width: 54px; padding: 11px 12px; border-radius: 12px;
-  font-size: 17px; font-weight: 800; color: var(--brand); background: var(--brand-soft);
+/* 문 — 샴페인 금빛 헤어라인 */
+.fl-door {
+  position: absolute; top: 0; bottom: 0; z-index: 4; width: 50.3%;
+  background: var(--ev-door);
+  transition: transform 0.42s cubic-bezier(0.65, 0, 0.3, 1);
 }
-.fl-floors button.is-on { background: var(--brand); color: #fff; }
+.fl-door.is-l { left: 0; transform: translateX(-101%); }
+.fl-door.is-r { right: 0; transform: translateX(101%); }
+.fl-car.is-shut .fl-door { transform: none; }
 
-.fl-where {
-  margin-top: 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-  scroll-margin-top: 80px;
+/* 닫힌 문 틈으로 새는 빛.
+   열려 있을 땐 꺼져 있고(빠르게 사라짐), 닫힐 땐 문이 다 맞닿은 뒤(0.42s)에야
+   가운데부터 위아래로 번진다 — 닫히는 도중 빛이 먼저 새어 나오지 않게. */
+.fl-seam {
+  position: absolute; left: 50%; top: 6%; bottom: 6%; z-index: 5; width: 2px; margin-left: -1px;
+  background: var(--ev-seam);
+  box-shadow: 0 0 18px 4px var(--ev-seam-glow);
+  opacity: 0; transform: scaleY(0.15);
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out;
 }
-.fl-where b { font-size: 22px; font-weight: 800; color: var(--brand); }
-.fl-where span { font-size: 18px; font-weight: 600; color: var(--text-strong); }
+.fl-car.is-shut .fl-seam {
+  opacity: 1; transform: scaleY(1);
+  transition: opacity 0.22s ease-out 0.4s, transform 0.38s cubic-bezier(0.2, 0.7, 0.3, 1) 0.4s;
+}
+.fl-mark {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.fl-mark span { transform: translateY(64px); font-size: 13px; font-weight: 800; letter-spacing: 0.5em; color: var(--ev-mark); }
+.fl-car.is-shut .fl-mark { opacity: 1; transition-delay: 0.3s; }
 
-/* 걸음 — 사진 + 번호 + 이끄는 말 + 한 줄 */
-.fl-steps { margin-top: 16px; display: grid; gap: 24px; }
-@media (min-width: 768px) {
-  .fl-steps { grid-template-columns: 1fr 1fr; gap: 30px 24px; }
-  .fl-steps.is-single { grid-template-columns: minmax(0, 640px); }
+.fl-dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 2px; }
+.fl-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--ev-line); transition: width 0.2s, background 0.2s; }
+.fl-dots i.is-on { width: 18px; background: var(--ev-gold); }
+.fl-msg {
+  margin-top: 8px; padding: 10px 6px 2px; min-height: 40px; border-top: 1px dashed var(--ev-line);
+  display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--ev-sub);
 }
-.fl-steps li { display: grid; gap: 12px; align-content: start; }
-.fl-steps img {
-  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px;
-  height: auto; background: var(--surface-inset) center / cover no-repeat; filter: var(--media-dim);
-}
-.fl-step-lead { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: var(--brand); }
-.fl-step-lead span {
-  flex: none; width: 28px; height: 28px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--brand); color: #fff; font-size: 15px;
-}
-.fl-step-text { margin-top: 6px; font-size: 19px; font-weight: 700; line-height: 1.5; color: var(--text-strong); }
+.fl-msg i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ev-gold); box-shadow: 0 0 8px var(--ev-glow); }
+.fl-msg span { transition: opacity 0.4s; }
 
-.fl-restroom {
-  margin-top: 22px; padding: 12px 16px; border-radius: 12px;
-  background: var(--surface-inset); font-size: 16px; font-weight: 600; color: var(--text-strong);
+/* ── 조작반 ───────────────── */
+.fl-plate {
+  padding: 18px 14px 16px; border-radius: 24px; border: 1px solid var(--ev-line);
+  background: var(--ev-plate);
+}
+.fl-plate-t { display: flex; justify-content: space-between; align-items: center; padding: 0 6px 12px; font-size: 14px; font-weight: 800; color: var(--ev-sub); }
+.fl-plate-t b { color: var(--ev-gold); }
+.fl-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; }
+.fl-b { display: grid; justify-items: center; gap: 6px; color: var(--ev-ink); }
+.fl-b .c {
+  position: relative; width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 21px; font-weight: 700; color: var(--ev-btn-ink);
+  background: var(--ev-btn); border: 1.5px solid var(--ev-btn-line);
+  box-shadow: var(--ev-btn-shadow); transition: background 0.18s, color 0.18s, box-shadow 0.18s, border-color 0.18s;
+}
+.fl-b .c::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1.5px solid transparent; transition: border-color 0.2s; }
+.fl-b:hover .c { border-color: var(--ev-gold); }
+.fl-b.is-lit .c { color: var(--ev-bg); background: var(--ev-gold); border-color: var(--ev-gold); box-shadow: 0 0 22px var(--ev-glow); }
+.fl-b.is-lit .c::after { border-color: var(--ev-glow); }
+.fl-b.is-none .c { opacity: 0.38; border-style: dashed; }
+.fl-b small { font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; color: var(--ev-sub); }
+.fl-b.is-lit small { color: var(--ev-gold); }
+.fl-b .p, .fl-b .br, .fl-key { display: none; }
+
+.fl-here {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px;
+  font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--ev-ink);
+  background: var(--ev-card); border: 1px solid var(--ev-line);
+}
+.fl-here i {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-size: 12px; font-weight: 900; color: var(--ev-bg); background: var(--ev-gold);
 }
 
-/* 한 층 위로 / 아래로 */
-.fl-move { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.fl-move button {
-  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px;
-  border-radius: 14px; background: var(--brand-soft); color: var(--brand); font-size: 16px; font-weight: 700;
+/* ── 장면 썸네일 ───────────────── */
+.fl-steps h2 { padding: 4px 4px 10px; font-size: 15px; font-weight: 800; color: var(--ev-sub); }
+.fl-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 3px; scrollbar-width: none; }
+.fl-thumbs::-webkit-scrollbar { display: none; }
+.fl-thumbs button { flex: none; width: 136px; text-align: left; }
+.fl-thumbs img {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; opacity: 0.6;
+  background: #000 center / cover no-repeat; transition: opacity 0.2s, box-shadow 0.2s;
 }
-.fl-move button b { font-weight: 900; }
+.fl-thumbs button.is-on img { opacity: 1; box-shadow: 0 0 0 2.5px var(--ev-gold); }
+.fl-thumbs span { display: block; margin-top: 6px; font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--ev-sub); }
+.fl-thumbs button.is-on span { color: var(--ev-ink); }
+.fl-thumbs span i { font-style: normal; font-weight: 900; color: var(--ev-gold); margin-right: 4px; }
 
-.fl-extras {
-  margin-top: 22px; padding-top: 18px; display: grid; gap: 10px;
-  border-top: 1px solid var(--surface-inset);
+/* ── 화장실 · 주차 ───────────────── */
+.fl-info { display: grid; gap: 8px; padding: 4px 4px 0; }
+.fl-info p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; line-height: 1.5; color: var(--ev-sub); }
+.fl-info b { min-width: 46px; font-weight: 800; color: var(--ev-ink); }
+.fl-visit { margin-left: auto; font-weight: 800; color: var(--ev-gold); }
+
+/* ── 4층 안내 ───────────────── */
+.fl-toast {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60;
+  width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 16px;
+  font-size: 15px; font-weight: 600; line-height: 1.55; color: #3b2f17; background: #fbf6ea;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  opacity: 0; visibility: hidden; transform: translate(-50%, 10px); transition: opacity 0.3s, transform 0.3s, visibility 0.3s;
 }
-@media (min-width: 768px) { .fl-extras { grid-template-columns: 1fr 1fr; } }
-.fl-extras p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 16px; }
-.fl-extras b { color: var(--brand); font-weight: 800; }
-.fl-extras span { color: var(--text-body); }
-.fl-visit { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.fl-toast.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+/* ── PC: 큰 문 + 오른쪽 세로 조작반 ───────────────── */
+@media (min-width: 1024px) {
+  .fl-ev {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas: 'hd hd' 'unit side' 'steps side';
+    gap: 18px 24px; padding: 36px; border-radius: 30px;
+  }
+  .fl-hd { grid-area: hd; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 0 0 4px; }
+  .fl-title { font-size: 34px; }
+  .fl-lead { max-width: 360px; text-align: right; font-size: 16px; }
+  .fl-unit { grid-area: unit; padding: 18px; }
+  .fl-steps { grid-area: steps; }
+  .fl-side { grid-area: side; display: grid; gap: 16px; align-content: start; }
+
+  .fl-ind { padding: 4px 10px 16px; }
+  .fl-big b { font-size: 52px; }
+  .fl-lane span { padding: 3px 8px; font-size: 14px; }
+  .fl-car { aspect-ratio: 16 / 9.4; }
+  .fl-cap { left: 28px; right: 28px; bottom: 24px; }
+  .fl-cap b { font-size: 34px; }
+  .fl-cap span { font-size: 19px; }
+  .fl-nav { display: grid; }
+  .fl-dots { display: none; }
+  .fl-msg { font-size: 14.5px; }
+
+  .fl-steps h2 { padding-top: 0; }
+  .fl-thumbs { gap: 12px; overflow: visible; }
+  .fl-thumbs button { flex: 1 1 0; width: auto; min-width: 0; max-width: 190px; }
+  .fl-thumbs span { font-size: 14px; }
+
+  .fl-plate { padding: 20px 16px 18px; }
+  .fl-btns { grid-template-columns: 1fr; gap: 6px; }
+  .fl-b {
+    grid-template-columns: 58px 1fr auto; justify-items: start; align-items: center; gap: 14px;
+    padding: 5px 8px; border-radius: 16px; text-align: left; transition: background 0.2s;
+  }
+  .fl-b:hover { background: rgba(127, 140, 170, 0.08); }
+  .fl-b .c { width: 54px; height: 54px; font-size: 19px; }
+  .fl-b .m { display: none; }
+  .fl-b .p { display: block; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--ev-sub); }
+  .fl-b .p b { display: block; font-size: 15.5px; font-weight: 800; color: var(--ev-ink); }
+  .fl-b.is-lit .p b { color: var(--ev-gold); }
+  .fl-b .br { display: block; font-size: 15px; letter-spacing: 0.1em; color: var(--ev-sub); opacity: 0.6; }
+  .fl-key { display: block; padding: 10px 8px 0; text-align: center; font-size: 12.5px; color: var(--ev-sub); }
+  .fl-key kbd { margin: 0 2px; padding: 1px 6px; border: 1px solid var(--ev-line); border-radius: 6px; font-family: inherit; font-weight: 800; color: var(--ev-ink); }
+
+  .fl-info { padding: 18px; border-radius: 20px; background: var(--ev-card); border: 1px solid var(--ev-line); }
+  .fl-toast { bottom: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-door, .fl-seam, .fl-mark, .fl-msg span, .fl-toast { transition: none !important; }
+  .fl-arrow.is-go { animation: none; }
+}

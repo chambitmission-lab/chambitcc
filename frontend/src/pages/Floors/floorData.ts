@@ -51,6 +51,8 @@ export type Floor = {
   key: string
   short: string
   label: T
+  /** 엘리베이터 버튼 아래 짧은 이름 */
+  tag: T
   rooms: T
   restroom?: boolean
   steps: FloorStep[]
@@ -68,6 +70,7 @@ export const FLOORS: Floor[] = [
     key: '6',
     short: '6F',
     label: { ko: '6층', en: '6th floor' },
+    tag: { ko: '식당', en: 'Dining' },
     rooms: { ko: '식당 · 새가족 교제실', en: 'Dining hall · Newcomer fellowship room' },
     restroom: true,
     steps: [
@@ -79,6 +82,7 @@ export const FLOORS: Floor[] = [
     key: '5',
     short: '5F',
     label: { ko: '5층', en: '5th floor' },
+    tag: { ko: '예배실 위쪽', en: 'Upper seats' },
     rooms: { ko: '예배실 입구 · 방송실', en: 'Upper sanctuary entrance · Media room' },
     steps: [
       s(f5Door, ['5층 예배실 입구', 'Upper sanctuary entrance'], ['5층에 내리면', 'On the 5th floor'], ['예배실 위쪽 자리로 들어가는 입구예요.', 'This door leads to the upper seats of the sanctuary.']),
@@ -88,6 +92,7 @@ export const FLOORS: Floor[] = [
     key: '3',
     short: '3F',
     label: { ko: '3층', en: '3rd floor' },
+    tag: { ko: '예배실', en: 'Sanctuary' },
     rooms: { ko: '예배실 · 로비 · 새가족실', en: 'Sanctuary · Lobby · Newcomer room' },
     steps: [
       s(f3Lobby, ['3층 로비', '3rd-floor lobby'], ['3층에 내리면', 'On the 3rd floor'], ['예배실 앞 로비가 맞아 줘요.', 'The lobby in front of the sanctuary welcomes you.']),
@@ -99,6 +104,7 @@ export const FLOORS: Floor[] = [
     key: '2',
     short: '2F',
     label: { ko: '2층', en: '2nd floor' },
+    tag: { ko: '청년·교역자', en: 'Youth · Pastors' },
     rooms: { ko: '찬양대실 · 교역자실 · 당회실 · 소예배실 · 청년부실', en: 'Choir · Pastors’ office · Session room · Chapel · Young adults' },
     restroom: true,
     steps: [
@@ -113,6 +119,7 @@ export const FLOORS: Floor[] = [
     key: '1',
     short: '1F',
     label: { ko: '1층', en: '1st floor' },
+    tag: { ko: '입구·카페', en: 'Entrance · Café' },
     rooms: { ko: '출입구 · 토브 카페 · 사무실 · 영유아부실 · 유치부실', en: 'Entrance · Tov Café · Office · Infants · Kindergarten' },
     // 화장실은 걸음 6에 사진으로 있어 따로 안내하지 않는다
     steps: [
@@ -128,6 +135,7 @@ export const FLOORS: Floor[] = [
     key: 'b1',
     short: 'B1',
     label: { ko: '지하 1층', en: 'Basement 1' },
+    tag: { ko: '오르겔 홀', en: 'Orgel Hall' },
     rooms: { ko: '오르겔 홀', en: 'Orgel Hall' },
     restroom: true,
     steps: [
@@ -141,6 +149,7 @@ export const FLOORS: Floor[] = [
     key: 'b2',
     short: 'B2',
     label: { ko: '지하 2층', en: 'Basement 2' },
+    tag: { ko: '주차장', en: 'Parking' },
     rooms: { ko: '주차장', en: 'Parking' },
     steps: [
       s(b2Gate, ['주차장 출입구', 'Parking entrance'], ['차로 오셨다면', 'If you drive'], ['"주차" 표지판이 있는 출입구로 내려오세요.', 'come down through the entrance marked “Parking”.']),

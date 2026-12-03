@@ -1,0 +1,72 @@
+/* /floors 교회 층별 안내 — 시안 /#/dev/floor-guide C3 '걸어서 둘러보기' */
+
+.flc-page { color: var(--text-body); word-break: keep-all; }
+
+.flc-card {
+  background: var(--surface-container);
+  border-radius: 24px;
+  padding: 24px 18px 22px;
+  box-shadow: 0 18px 40px -24px rgba(20, 30, 60, 0.25);
+}
+@media (min-width: 768px) { .flc-card { padding: 40px 44px 32px; } }
+
+.flc-kicker { font-size: 15px; font-weight: 700; color: var(--brand); }
+.flc-title { margin-top: 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-strong); }
+@media (min-width: 768px) { .flc-title { font-size: 32px; } }
+.flc-lead { margin-top: 8px; font-size: 16px; line-height: 1.6; }
+
+/* 층 버튼 — 엘리베이터 버튼처럼 한 줄 */
+.flc-floors { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.flc-floors button {
+  min-width: 54px; padding: 11px 12px; border-radius: 12px;
+  font-size: 17px; font-weight: 800; color: var(--brand); background: var(--brand-soft);
+}
+.flc-floors button.is-on { background: var(--brand); color: #fff; }
+
+.flc-where {
+  margin-top: 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  scroll-margin-top: 80px;
+}
+.flc-where b { font-size: 22px; font-weight: 800; color: var(--brand); }
+.flc-where span { font-size: 18px; font-weight: 600; color: var(--text-strong); }
+
+/* 걸음 — 사진 + 번호 + 이끄는 말 + 한 줄 */
+.flc-steps { margin-top: 16px; display: grid; gap: 24px; }
+@media (min-width: 768px) {
+  .flc-steps { grid-template-columns: 1fr 1fr; gap: 30px 24px; }
+  .flc-steps.is-single { grid-template-columns: minmax(0, 640px); }
+}
+.flc-steps li { display: grid; gap: 12px; align-content: start; }
+.flc-steps img {
+  width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px;
+  height: auto; background: var(--surface-inset) center / cover no-repeat; filter: var(--media-dim);
+}
+.flc-step-lead { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: var(--brand); }
+.flc-step-lead span {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--brand); color: #fff; font-size: 15px;
+}
+.flc-step-text { margin-top: 6px; font-size: 19px; font-weight: 700; line-height: 1.5; color: var(--text-strong); }
+
+.flc-restroom {
+  margin-top: 22px; padding: 12px 16px; border-radius: 12px;
+  background: var(--surface-inset); font-size: 16px; font-weight: 600; color: var(--text-strong);
+}
+
+/* 한 층 위로 / 아래로 */
+.flc-move { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.flc-move button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px;
+  border-radius: 14px; background: var(--brand-soft); color: var(--brand); font-size: 16px; font-weight: 700;
+}
+.flc-move button b { font-weight: 900; }
+
+.flc-extras {
+  margin-top: 22px; padding-top: 18px; display: grid; gap: 10px;
+  border-top: 1px solid var(--surface-inset);
+}
+@media (min-width: 768px) { .flc-extras { grid-template-columns: 1fr 1fr; } }
+.flc-extras p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 16px; }
+.flc-extras b { color: var(--brand); font-weight: 800; }
+.flc-extras span { color: var(--text-body); }
+.flc-visit { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

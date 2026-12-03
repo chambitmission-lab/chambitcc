@@ -32,6 +32,8 @@ export const prayerTopicsLoader: RouteLoader = () => import('../pages/Prayer/Wee
 export const meditationLoader: RouteLoader = () => import('../pages/Bible/Meditation/MeditationPage')
 export const verseAlarmLoader: RouteLoader = () => import('../pages/Bible/VerseAlarm/VerseAlarmPage')
 export const genealogyLoader: RouteLoader = () => import('../pages/Bible/Genealogy/Genealogy')
+// 층별 안내 예전 화면 — 새 화면 시범 운영 띠로만 들어온다(메뉴 스윕엔 넣지 않는다)
+export const floorsClassicLoader: RouteLoader = () => import('../pages/Floors/classic/FloorsClassic')
 // 약속과 성취 지도 — 읽기 화면 약속 시트의 꼬리 링크로만 들어온다 (메뉴 스윕엔 넣지 않는다)
 export const promiseMapLoader: RouteLoader = () => import('../pages/Bible/Messiah/PromiseMap')
 // 예수님의 비유 도감 — /bible 허브 타일·카드로 들어온다
@@ -292,6 +294,7 @@ const deepLinkRouteLoaders: { key: string; match: RegExp; load: RouteLoader }[] 
   // 프로필 스토리 카드 목적지 — 메뉴 테이블에 없어 청크 프리로드 대상이 아니었다
   { key: 'weekly-story', match: /^\/weekly-story$/, load: () => import('../pages/WeeklyStory/WeeklyStory') },
   // 발자취 시범 화면 — 기존 /history 상단 배너로만 들어오므로 메뉴 프리로드에 넣지 않는다
+  { key: 'floors/classic', match: /^\/floors\/classic$/, load: floorsClassicLoader },
   { key: 'survey/detail', match: /^\/survey\/[^/]+$/, load: () => import('../pages/Survey/SurveyDetail') },
   { key: 'seats/detail', match: /^\/seats\/[^/]+$/, load: () => import('../pages/Seats/SeatEventDetail') },
   // 일정 상세 — 표에 없어 청크 프리로드가 무효였다. 라우터가 전환을 startTransition 으로 돌려
