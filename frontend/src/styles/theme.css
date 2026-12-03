@@ -326,7 +326,7 @@
 
 /* ── 재사용 컴포넌트 클래스 ─────────────────────────────── */
 
-/* /greeting 히어로 배경 선택 — 라이트는 계절 낮 사진, 다크는 겨울 밤 은하수 고정.
+/* /greeting 히어로 배경 선택 — 라이트는 계절 낮 삽화, 다크는 계절 밤 삽화(--gr-hero-image-night, .gr-page 인라인).
    계절 사진 변수(--gr-hero-image-day)는 카드 인라인 스타일에만 있으므로
    반드시 카드 요소 위에서 치환해야 한다 — 루트 토큰 블록에서 var()로 참조하면
    루트 기준으로 즉시 치환되어 항상 fallback(none)으로 떨어진다
@@ -336,7 +336,7 @@
 }
 
 [data-theme="dark"] .gr-hero-card {
-  --gr-hero-image: url('../assets/hero/greeting-winter-night.webp');
+  --gr-hero-image: var(--gr-hero-image-night, none);
 }
 
 /* 글래스 카드 — 상단 고정 카드(말씀·묵상·읽기)용. 피드에는 쓰지 않는다. */

@@ -29,7 +29,7 @@ import {
   UsersIcon,
 } from './icons'
 import { getNaturalSeason } from '../../utils/naturalSeason'
-import { GREETING_HERO_DAY_BY_SEASON } from '../../utils/themeAssets'
+import { GREETING_HERO_DAY_BY_SEASON, GREETING_HERO_NIGHT_BY_SEASON } from '../../utils/themeAssets'
 import './styles/index.css'
 import { ensureFontFamily } from '../../utils/deferredFonts'
 import { CUT_PORTRAIT_SIZE, cutPortraitFor, warmPortraitFromCache } from './cutPortraits'
@@ -42,9 +42,9 @@ warmPortraitFromCache()
 // 손글씨 서체는 이 화면이 쓸 때만 받는다 (src/utils/deferredFonts.ts)
 ensureFontFamily('nanumPen')
 
-/* 히어로 배경 — 라이트 테마용 계절 낮 사진(홈 히어로와 같은 자산).
- * 다크 테마는 계절 무관 겨울 밤 은하수 고정이라 theme.css 가 직접 url 을 갖는다.
- * CSS 변수로만 참조되므로 라이트에서 실제 다운로드는 현재 계절 1장뿐이다.
+/* 히어로 배경 — 참빛교회 사계절 삽화. 라이트는 계절 낮(--gr-hero-image-day),
+ * 다크는 같은 계절 밤(--gr-hero-image-night, .gr-page 인라인 → night.css ::before).
+ * CSS 변수로만 참조되므로 실제 다운로드는 현재 계절·현재 테마 1장뿐이다.
  * 파일 매핑은 themeAssets.ts(테마 토글 선요청과 같은 출처). */
 const HERO_DAY_BY_SEASON = GREETING_HERO_DAY_BY_SEASON
 
@@ -102,14 +102,17 @@ const Greeting = () => {
     params.get('portrait') !== 'off' ? cutPortraitFor(current?.name_ko) : ''
   const heroSeason = getNaturalSeason(new Date())
   const heroDayImage = HERO_DAY_BY_SEASON[heroSeason]
-  // 겨울 = 참빛교회 눈 풍경 삽화: 교회가 오른쪽에 있어 좁은 화면에서도 건물이 잘리지 않게 오른쪽 기준
-  const heroPos = heroSeason === 'winter' ? '88% 30%' : undefined
+  const heroNightImage = GREETING_HERO_NIGHT_BY_SEASON[heroSeason]
+  // 사계절 모두 참빛교회 삽화: 교회가 오른쪽에 있어 좁은 화면에서도 건물이 잘리지 않게 오른쪽 기준
+  const heroPos = '88% 30%'
 
   return (
     <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen page-stage">
       {/* lg+: 본문(읽기 폭 유지) + 우측 위젯 레일 2단 — /about 과 같은 규격 */}
       <div className="lg:max-w-[1240px] lg:mx-auto lg:flex lg:items-start lg:gap-6 lg:px-5 lg:pt-3 lg:pb-12">
-        <div className="gr-page max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:overflow-clip lg:min-h-0">
+        <div
+          style={{ '--gr-hero-image-night': `url(${heroNightImage})` } as CSSProperties}
+          className="gr-page max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:overflow-clip lg:min-h-0">
           {/* Hero — 실사 하늘 카드 한 장 (라이트=계절의 낮·겨울은 참빛교회 눈 풍경, 다크=참빛교회 눈 내리는 밤 고정).
               장식은 사진뿐, 주인공은 문장이다 (인물 사진은 아래 편지의 몫). */}
           <header className="gr-hero">

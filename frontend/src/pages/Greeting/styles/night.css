@@ -27,8 +27,8 @@
   background:
     linear-gradient(180deg, rgba(19, 19, 19, 0) 60%, #131313 100%),
     linear-gradient(103deg, rgba(11, 18, 38, 0.62) 0%, rgba(11, 18, 38, 0.28) 45%, rgba(11, 18, 38, 0.04) 100%),
-    /* 참빛교회 눈 내리는 밤 삽화 — 교회가 오른쪽에 있어 오른쪽 기준으로 잡아 건물이 잘리지 않게 */
-    url('../../../assets/hero/greeting-winter-night.webp') 88% 30% / cover no-repeat;
+    /* 참빛교회 계절 밤 삽화(.gr-page 인라인 변수) — 교회가 오른쪽에 있어 오른쪽 기준으로 잡아 건물이 잘리지 않게 */
+    var(--gr-hero-image-night, none) 88% 30% / cover no-repeat;
 }
 
 .dark .gr-page > .gr-hero,
