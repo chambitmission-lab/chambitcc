@@ -184,7 +184,7 @@ export interface BulletinImportJob {
   bulletin_id: number | null
   readers: string[]
   force: boolean
-  result: { news?: BulletinNewsImportResult; digital?: BulletinDigitalImportResult; column?: { column_id: number } }
+  result: { news?: BulletinNewsImportResult; digital?: BulletinDigitalImportResult; column?: { column_id: number; fixed?: number } }
   error: string | null
 }
 
