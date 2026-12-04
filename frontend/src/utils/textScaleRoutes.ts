@@ -56,6 +56,7 @@ const ZOOM_ROUTES = [
   '/history',
   '/organization',
   '/people',
+  '/serve', // 사역과 섬김 — 좌표·vh·sticky 없는 글 화면
   '/online',
   '/tv',
   '/participate',
