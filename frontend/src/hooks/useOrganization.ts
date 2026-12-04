@@ -4,17 +4,20 @@ import {
   deleteOrgUnit,
   getAdminOrgTree,
   getOrgTree,
+  getServe,
   moveOrgUnit,
   reorderOrgUnits,
   seedOrg,
   updateOrgUnit,
 } from '../api/organization'
 import type { OrgUnitUpdate } from '../types/organization'
+import { tokenStore } from '../utils/tokenStore'
 
 export const organizationKeys = {
   all: ['organization'] as const,
   tree: () => [...organizationKeys.all, 'tree'] as const,
   adminTree: () => [...organizationKeys.all, 'admin'] as const,
+  serve: (signedIn: boolean) => [...organizationKeys.all, 'serve', signedIn] as const,
 }
 
 export const useOrgTree = () =>
@@ -23,6 +26,16 @@ export const useOrgTree = () =>
     queryFn: getOrgTree,
     staleTime: 1000 * 60 * 10,
   })
+
+/** 사역과 섬김 — 로그인 여부로 응답(팀원 명단)이 달라 키를 나눈다 */
+export const useServe = () => {
+  const signedIn = !!tokenStore.getAccess()
+  return useQuery({
+    queryKey: organizationKeys.serve(signedIn),
+    queryFn: getServe,
+    staleTime: 1000 * 60 * 10,
+  })
+}
 
 export const useAdminOrgTree = () =>
   useQuery({

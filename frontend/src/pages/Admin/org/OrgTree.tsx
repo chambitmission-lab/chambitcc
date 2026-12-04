@@ -5,6 +5,7 @@
 import { useEffect, useRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { useDragSort } from '../../../hooks/useDragSort'
 import { UNIT_TYPE_LABEL, type OrgUnit } from '../../../types/organization'
+import { staffSummary } from '../components/organizationDeskUtils'
 
 interface RowActions {
   onAddChild: (parent: OrgUnit) => void
@@ -120,6 +121,9 @@ const UnitRow = ({
             )}
           </span>
           {unit.note && <span className={`block text-[13px] text-gray-500 dark:text-white/50 truncate mt-0.5 ${depth > 0 ? 'pl-[18px]' : ''}`}>{unit.note}</span>}
+          {unit.staff?.length > 0 && (
+            <span className={`block text-[13px] text-gray-600 dark:text-white/60 truncate mt-0.5 ${depth > 0 ? 'pl-[18px]' : ''}`}>{staffSummary(unit.staff)}</span>
+          )}
         </span>
 
         {/* PC 는 줄에 올렸을 때 또렷하게, 터치 기기는 늘 보인다 */}

@@ -16,17 +16,19 @@ import {
   useSeedOrg,
   useUpdateOrgUnit,
 } from '../../hooks/useOrganization'
-import { UNIT_TYPE_LABEL, type OrgTree, type OrgUnit, type OrgUnitType } from '../../types/organization'
+import { UNIT_TYPE_LABEL, type OrgArea, type OrgTree, type OrgUnit, type OrgUnitType } from '../../types/organization'
 import { can } from '../../utils/access'
 import { countAll } from './org/orgCount'
 import { UnitComposer, type FormState } from './org/UnitComposer'
 import OrganizationDesk from './components/OrganizationDesk'
 import { buildParentOptions, patchUnit, shiftOrder, subtreeIds } from './components/organizationDeskUtils'
 
-const EMPTY_FORM: FormState = { name: '', unit_type: 'department', parent_id: null, is_active: true, note: '' }
+const EMPTY_FORM: FormState = { name: '', unit_type: 'department', parent_id: null, is_active: true, note: '', staff: [] }
+
+const AREA_ROOT_LABEL: Record<OrgArea, string> = { org: '위원회', mission: '선교회', parish: '교구' }
 
 type Composer =
-  | { mode: 'create'; initial: FormState; parentLabel: string }
+  | { mode: 'create'; initial: FormState; parentLabel: string; area: OrgArea }
   | { mode: 'edit'; unit: OrgUnit; initial: FormState; parentLabel: string }
   | null
 
@@ -51,20 +53,28 @@ const OrganizationManagement = () => {
     }
   }, [navigate])
 
-  const parentOptions = useMemo(() => buildParentOptions([...(data?.governance ?? []), ...(data?.committees ?? [])]), [data])
+  const parentOptions = useMemo(
+    () => buildParentOptions([...(data?.governance ?? []), ...(data?.committees ?? []), ...(data?.mission ?? []), ...(data?.parishes ?? [])]),
+    [data],
+  )
 
-  const openCreate = (parent: OrgUnit | null, unitType: OrgUnitType) =>
+  const openCreate = (parent: OrgUnit | null, unitType: OrgUnitType, area: OrgArea = 'org') =>
     setComposer({
       mode: 'create',
+      area: parent?.area ?? area,
       initial: { ...EMPTY_FORM, unit_type: unitType, parent_id: parent?.id ?? null },
-      parentLabel: parent ? `${parent.name} 아래에 ${UNIT_TYPE_LABEL[unitType]} 추가` : `최상위에 ${UNIT_TYPE_LABEL[unitType]} 추가`,
+      parentLabel: parent
+        ? `${parent.name} 아래에 ${UNIT_TYPE_LABEL[unitType]} 추가`
+        : area === 'org'
+          ? `최상위에 ${UNIT_TYPE_LABEL[unitType]} 추가`
+          : `사역과 섬김 · ${AREA_ROOT_LABEL[area]} 추가`,
     })
 
   const openEdit = (unit: OrgUnit) =>
     setComposer({
       mode: 'edit',
       unit,
-      initial: { name: unit.name, unit_type: unit.unit_type, parent_id: unit.parent_id, is_active: unit.is_active, note: unit.note ?? '' },
+      initial: { name: unit.name, unit_type: unit.unit_type, parent_id: unit.parent_id, is_active: unit.is_active, note: unit.note ?? '', staff: unit.staff ?? [] },
       parentLabel: `${UNIT_TYPE_LABEL[unit.unit_type]} · ${unit.name}`,
     })
 
@@ -73,13 +83,16 @@ const OrganizationManagement = () => {
       showToast('조직 이름을 입력하세요', 'error')
       return
     }
-    const payload = { name: form.name.trim(), unit_type: form.unit_type, parent_id: form.parent_id, is_active: form.is_active, note: form.note.trim() || null }
+    const staff = form.staff
+      .map((e) => ({ ...e, role: e.role.trim(), names: (e.names ?? '').trim() }))
+      .filter((e) => e.role || e.names)
+    const payload = { name: form.name.trim(), unit_type: form.unit_type, parent_id: form.parent_id, is_active: form.is_active, note: form.note.trim() || null, staff }
     try {
       if (composer?.mode === 'edit') {
         await updateUnit.mutateAsync({ id: composer.unit.id, data: payload })
         showToast('고쳤어요', 'success')
       } else {
-        await createUnit.mutateAsync(payload)
+        await createUnit.mutateAsync({ ...payload, area: composer?.mode === 'create' ? composer.area : 'org' })
         showToast('추가했어요', 'success')
       }
       setComposer(null)
@@ -134,10 +147,12 @@ const OrganizationManagement = () => {
         ...prev,
         governance: patchUnit(prev.governance, unit.id, { is_active: next }),
         committees: patchUnit(prev.committees, unit.id, { is_active: next }),
+        mission: patchUnit(prev.mission ?? [], unit.id, { is_active: next }),
+        parishes: patchUnit(prev.parishes ?? [], unit.id, { is_active: next }),
       })
     try {
       await updateUnit.mutateAsync({ id: unit.id, data: { is_active: next } })
-      showToast(next ? '성도 조직도에 다시 보여요' : '숨겼어요 — 성도 조직도에서 안 보여요', 'success')
+      showToast(next ? '성도 화면에 다시 보여요' : '숨겼어요 — 성도 화면에서 안 보여요', 'success')
     } catch (e) {
       if (prev) qc.setQueryData(key, prev)
       showToast(errMsg(e, '바꾸지 못했어요'), 'error')
@@ -175,6 +190,7 @@ const OrganizationManagement = () => {
         keyboardPaused={composer != null}
         onCreate={openCreate}
         onAddChild={(parent) => openCreate(parent, parent.unit_type === 'governance' ? 'governance' : 'department')}
+        onViewServe={() => navigate('/serve')}
         onEdit={openEdit}
         onMove={handleMove}
         onDelete={(u) => void handleDelete(u)}

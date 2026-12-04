@@ -27,7 +27,7 @@ export const NAV_TOP_GROUPS: NavTopGroup[] = [
   {
     id: 'together',
     labelKey: 'navTopTogether',
-    items: navEntries(['/events', '/seats', '/mission', '/culture', '/survey', '/news?tab=new-family']),
+    items: navEntries(['/events', '/seats', '/serve', '/mission', '/culture', '/survey', '/news?tab=new-family']),
   },
 ]
 

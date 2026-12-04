@@ -35,7 +35,7 @@ const MENU_SECTIONS: NavSection[] = [
     ]),
   },
   { titleKey: 'navGroupContent', items: navEntries(['/sermon', '/bible', '/ministry']) },
-  { titleKey: 'navGroupCommunity', items: navEntries(['/today', '/companion', '/groups', '/classes', '/mission', '/survey', '/news']) },
+  { titleKey: 'navGroupCommunity', items: navEntries(['/today', '/companion', '/groups', '/classes', '/serve', '/mission', '/survey', '/news']) },
 ]
 
 // 게임·이벤트성 메뉴 — 구조는 같게 두고 아이콘 색으로만 톤을 분리한다
@@ -55,7 +55,7 @@ const FEATURED_MAX = 6
 const DESKTOP_SECTIONS: NavSection[] = [
   { titleKey: 'navTopChurch', items: navEntries(['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history']) },
   { titleKey: 'navTopWord', items: navEntries(['/worship', '/bible', '/sermon', '/ministry', '/education']) },
-  { titleKey: 'navTopTogether', items: navEntries(['/news', '/events', '/seats', '/culture', '/mission', '/survey']) },
+  { titleKey: 'navTopTogether', items: navEntries(['/news', '/events', '/seats', '/culture', '/serve', '/mission', '/survey']) },
   { titleKey: 'navGroupMyFaith', items: navEntries(['/today', '/companion', '/groups', '/classes', '/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession']) },
 ]
 

@@ -91,6 +91,7 @@ export const menuRouteLoaders: Record<string, RouteLoader> = {
   '/floors': () => import('../pages/Floors/Floors'),
   '/organization': () => import('../pages/Organization/Organization'),
   '/people': () => import('../pages/People/People'),
+  '/serve': () => import('../pages/Serve/Serve'),
   // 발자취 기록(백엔드 JSON)을 먼저 채우고 연다 — 화면 모듈이 로드 시점에 기록을 가공한다
   '/history': withChurchHistory(() => import('../pages/History/History')),
   '/worship': () => import('../pages/Worship/Worship'),

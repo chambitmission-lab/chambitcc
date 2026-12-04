@@ -7,11 +7,11 @@
 //   모바일   목록 → 상세 한 화면(뒤로가기로 닫힘)
 // ★ 계절 사진 배경은 폐기된 연출 — 다시 넣지 않는다. 데이터·서버 호출은 OrganizationManagement 가 쥔다.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { OrgTree, OrgUnit, OrgUnitType } from '../../../types/organization'
+import type { OrgArea, OrgTree, OrgUnit, OrgUnitType } from '../../../types/organization'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { useDragSort } from '../../../hooks/useDragSort'
 import { DragHandle, SortableRows, type RowActions } from '../org/OrgTree'
-import { countBelow, countHidden, deepMatch, type OrgSel } from './organizationDeskUtils'
+import { countBelow, countHidden, deepMatch, staffSummary, type OrgSel } from './organizationDeskUtils'
 import { I, TextBtn } from './deskBits'
 import { DESK_IC } from './deskIcons'
 import { DESK_PAGE_CLS, DESK_FRAME_CLS, useDeskHotkeys, stepIndex, isDesktop } from './deskUtils'
@@ -53,9 +53,18 @@ const TREE_TIP = '왼쪽 점 손잡이를 끌거나 화살표로 같은 묶음 �
 // ── 상세 ─────────────────────────────────────────────────
 
 export interface OrganizationDeskActions extends RowActions {
-  onCreate: (parent: OrgUnit | null, type: OrgUnitType) => void
+  /** area 는 최상위에 만들 때만 — 사역과 섬김의 선교회·교구 */
+  onCreate: (parent: OrgUnit | null, type: OrgUnitType, area?: OrgArea) => void
   onToggleActive: (unit: OrgUnit) => void
   onViewPublic: () => void
+  /** 사역과 섬김(/serve) 성도 화면 */
+  onViewServe?: () => void
+}
+
+const AREA_LABEL: Record<OrgArea, { kind: string; screen: string }> = {
+  org: { kind: '위원회', screen: '성도 조직도와 사역과 섬김' },
+  mission: { kind: '사역과 섬김 · 선교회', screen: '사역과 섬김' },
+  parish: { kind: '사역과 섬김 · 교구', screen: '사역과 섬김' },
 }
 
 const TopBar = ({ onClose, children }: { onClose?: () => void; children: ReactNode }) => (
@@ -117,17 +126,20 @@ const GovernanceDetail = ({ units, onClose, ...a }: OrganizationDeskActions & { 
 }
 
 const CommitteeDetail = ({ c, onClose, ...a }: OrganizationDeskActions & { c: OrgUnit; onClose?: () => void }) => {
+  const area: OrgArea = c.area ?? 'org'
+  const label = AREA_LABEL[area]
+  const viewPublic = area === 'org' ? a.onViewPublic : (a.onViewServe ?? a.onViewPublic)
   const bureaus = countBelow(c, (u) => u.unit_type === 'bureau')
   const depts = countBelow(c, (u) => u.unit_type === 'department')
   const hidden = countBelow(c, (u) => !u.is_active)
   return (
     <div className="flex flex-col h-full min-h-0">
       <TopBar onClose={onClose}>
-        <Switch on={c.is_active} onChange={() => a.onToggleActive(c)} label="성도 조직도에 보이기" />
+        <Switch on={c.is_active} onChange={() => a.onToggleActive(c)} label="성도 화면에 보이기" />
         <span className={`text-[14px] font-bold whitespace-nowrap ${c.is_active ? 'text-ink-strong' : 'text-gray-500 dark:text-white/55'}`}>{c.is_active ? '보이는 중' : '숨김'}</span>
         <div className="flex-1" />
         <span className="hidden xl:contents">
-          <TextBtn icon={IC.ext} label="성도 화면" onClick={a.onViewPublic} />
+          <TextBtn icon={IC.ext} label="성도 화면" onClick={viewPublic} />
         </span>
         <span className="hidden sm:contents">
           <TextBtn icon={IC.trash} label="삭제" danger onClick={() => a.onDelete(c)} />
@@ -144,17 +156,41 @@ const CommitteeDetail = ({ c, onClose, ...a }: OrganizationDeskActions & { c: Or
       <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="px-4 lg:px-6 pt-6 pb-10 max-w-[760px] space-y-5">
           <header>
-            <p className="text-[13px] font-bold text-gray-500 dark:text-white/55">위원회</p>
+            <p className="text-[13px] font-bold text-gray-500 dark:text-white/55">{label.kind}</p>
             <h2 className={`mt-0.5 text-[23px] font-extrabold tracking-[-0.02em] leading-tight break-keep ${c.is_active ? 'text-ink-strong' : 'text-gray-500 dark:text-white/55'}`}>{c.name}</h2>
             {c.note && <p className="mt-1.5 text-[15px] leading-[1.7] text-gray-600 dark:text-white/65 break-keep">{c.note}</p>}
           </header>
 
           <Band cells={[['국', bureaus, '개'], ['부서', depts, '개'], ['숨김', hidden, '개', hidden > 0]]} />
 
+          <section className="rounded-2xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-bold text-gray-500 dark:text-white/55">섬기는 사람</h3>
+              <button type="button" onClick={() => a.onEdit(c)} className="h-8 px-2.5 rounded-lg text-[13.5px] font-semibold text-brand hover:bg-[var(--brand-soft)] transition">
+                {c.staff?.length ? '고치기' : '+ 적기'}
+              </button>
+            </div>
+            {c.staff?.length ? (
+              <dl className="mt-1.5 space-y-1">
+                {c.staff.map((e, i) => (
+                  <div key={i} className="flex gap-2.5 text-[14.5px] leading-snug">
+                    <dt className="shrink-0 min-w-[5em] font-bold text-gray-600 dark:text-white/60">{e.role || '—'}</dt>
+                    <dd className="min-w-0 text-ink-strong break-keep">
+                      {e.members_only ? staffSummary([e]) + ' (로그인한 성도만)' : e.names}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-1 text-[13.5px] text-gray-500 dark:text-white/55 break-keep">아직 없어요. {label.screen} 화면에 담당자와 부장 이름이 보여요.</p>
+            )}
+            <p className="mt-2 text-[12.5px] text-gray-500 dark:text-white/50 break-keep">부서마다 섬기는 사람은 아래 줄의 연필(수정)에서 적어요.</p>
+          </section>
+
           {!c.is_active && (
             <div className="rounded-2xl bg-amber-50 dark:bg-amber-400/10 px-4 py-3.5 flex items-start gap-3">
               <p className="flex-1 text-[14px] leading-[1.6] font-medium text-amber-900 dark:text-amber-100 break-keep">
-                숨겨 둔 위원회라 성도 조직도에 안 보여요. 아래 국·부서도 함께 가려져요.
+                숨겨 둔 {area === 'org' ? '위원회' : '묶음'}라 {label.screen} 화면에 안 보여요. 아래 국·부서도 함께 가려져요.
               </p>
               <button
                 type="button"
@@ -186,7 +222,7 @@ const CommitteeDetail = ({ c, onClose, ...a }: OrganizationDeskActions & { c: Or
 
           <div className="sm:hidden">
             <button type="button" onClick={() => a.onDelete(c)} className="w-full h-11 rounded-xl text-[14px] font-semibold text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/10">
-              위원회 삭제
+              {area === 'org' ? '위원회' : '묶음'} 삭제
             </button>
           </div>
         </div>
@@ -217,7 +253,7 @@ const CommitteeRow = ({ c, active, onClick, hint, handle }: { c: OrgUnit; active
             {!c.is_active && <span className="inline-flex items-center shrink-0 h-[20px] px-1.5 rounded-md text-[11.5px] font-bold bg-gray-200/80 dark:bg-white/10 text-gray-600 dark:text-white/65">숨김</span>}
           </span>
           <span className="block mt-0.5 truncate text-[13px] text-gray-500 dark:text-white/55">
-            {hint ? <>‘<b className="font-semibold text-brand">{hint}</b>’ 포함</> : bureaus > 0 ? `국 ${bureaus} · 부서 ${depts}` : depts > 0 ? `부서 ${depts}` : '아직 부서 없음'}
+            {hint ? <>‘<b className="font-semibold text-brand">{hint}</b>’ 포함</> : bureaus > 0 ? `국 ${bureaus} · 부서 ${depts}` : depts > 0 ? `부서 ${depts}` : c.staff?.length ? staffSummary(c.staff) : '아직 부서 없음'}
           </span>
         </span>
         <span className="shrink-0 text-right">
@@ -251,6 +287,15 @@ const OrganizationDesk = ({ tree, loading, seeding, onSeed, onBack, onReorderCom
 
   const governance = useMemo(() => tree?.governance ?? [], [tree])
   const committees = useMemo(() => tree?.committees ?? [], [tree])
+  // 사역과 섬김 전용 묶음 — 조직도엔 안 그려지지만 같은 표라 여기서 함께 고친다
+  const serveGroups = useMemo(
+    () =>
+      [
+        { area: 'mission' as const, title: '사역과 섬김 · 선교회', add: '선교회', units: tree?.mission ?? [] },
+        { area: 'parish' as const, title: '사역과 섬김 · 교구', add: '교구', units: tree?.parishes ?? [] },
+      ],
+    [tree],
+  )
   const empty = !loading && !!tree && governance.length === 0 && committees.length === 0
 
   // 실패 시 되돌리기 — 훅 결과를 콜백 안에서 바로 부르지 않고 ref 로 건넨다
@@ -262,7 +307,14 @@ const OrganizationDesk = ({ tree, loading, seeding, onSeed, onBack, onReorderCom
   useEffect(() => {
     resetRef.current = sort.resetOrder
   })
-  const byId = useMemo(() => new Map(committees.map((c) => [c.id, c])), [committees])
+  const byId = useMemo(
+    () => new Map([...committees, ...serveGroups.flatMap((g) => g.units)].map((c) => [c.id, c])),
+    [committees, serveGroups],
+  )
+  const serveVisible = useMemo(
+    () => serveGroups.map((g) => ({ ...g, rows: g.units.map((c) => ({ c, m: deepMatch(c, q) })).filter((x) => x.m) })),
+    [serveGroups, q],
+  )
 
   const searching = q.trim().length > 0
   const visible = useMemo(
@@ -276,7 +328,10 @@ const OrganizationDesk = ({ tree, loading, seeding, onSeed, onBack, onReorderCom
   )
   const govVisible = !searching || governance.some((g) => deepMatch(g, q))
 
-  const order = useMemo<OrgSel[]>(() => [...(govVisible ? (['gov'] as OrgSel[]) : []), ...visible.map((x) => x.c.id)], [govVisible, visible])
+  const order = useMemo<OrgSel[]>(
+    () => [...(govVisible ? (['gov'] as OrgSel[]) : []), ...visible.map((x) => x.c.id), ...serveVisible.flatMap((g) => g.rows.map((x) => x.c.id))],
+    [govVisible, visible, serveVisible],
+  )
   const activeSel: OrgSel | null = order.includes(sel) ? sel : (order[0] ?? null)
   const selCommittee = typeof activeSel === 'number' ? (byId.get(activeSel) ?? null) : null
 
@@ -439,6 +494,35 @@ const OrganizationDesk = ({ tree, loading, seeding, onSeed, onBack, onReorderCom
                     />
                   </div>
                 ))}
+
+                {serveVisible.map((g) =>
+                  searching && g.rows.length === 0 ? null : (
+                    <div key={g.area}>
+                      <div className="flex items-center justify-between gap-2 px-3 pt-5 pb-1">
+                        <p className="text-[13px] font-extrabold text-gray-400 dark:text-white/40">
+                          {g.title} · {g.rows.length}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => actions.onCreate(null, 'committee', g.area)}
+                          className="h-8 px-2.5 rounded-lg text-[13px] font-semibold text-brand hover:bg-[var(--brand-soft)] transition"
+                        >
+                          + {g.add}
+                        </button>
+                      </div>
+                      {g.rows.map(({ c, m }) => (
+                        <CommitteeRow
+                          key={c.id}
+                          c={c}
+                          active={activeSel === c.id}
+                          onClick={() => select(c.id)}
+                          hint={m && !m.self ? m.child : null}
+                          handle={<span className="w-6 shrink-0" />}
+                        />
+                      ))}
+                    </div>
+                  ),
+                )}
 
                 {!searching && (
                   <div className="mt-6 px-3 text-center">

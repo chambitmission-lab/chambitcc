@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
-import { type OrgUnitType } from '../../../types/organization'
+import { type OrgUnitType, type StaffEntry } from '../../../types/organization'
 
 const TYPE_OPTIONS: { value: OrgUnitType; label: string; desc: string }[] = [
   { value: 'governance', label: '의결기구', desc: '공동의회 · 당회 · 제직회' },
@@ -17,6 +17,79 @@ interface FormState {
   parent_id: number | null
   is_active: boolean
   note: string
+  staff: StaffEntry[]
+}
+
+// 자주 쓰는 직함 — 눌러서 채운다(직접 적어도 된다)
+const ROLE_CHIPS = ['담당 교역자', '담당 장로', '지도 장로', '위원장', '부장', '팀장', '총무', '회계', '서기', '회장', '부회장', '담당', '팀원']
+
+/** 섬기는 사람 — 사역과 섬김(/serve)에 보인다. '팀원 명단'으로 표시한 줄은 로그인한 성도에게만 이름이 보인다 */
+const StaffEditor = ({ staff, onChange }: { staff: StaffEntry[]; onChange: (next: StaffEntry[]) => void }) => {
+  const patch = (i: number, p: Partial<StaffEntry>) => onChange(staff.map((e, j) => (j === i ? { ...e, ...p } : e)))
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d
+    if (j < 0 || j >= staff.length) return
+    const next = [...staff]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    onChange(next)
+  }
+  return (
+    <div className="space-y-2.5">
+      {staff.map((e, i) => (
+        <div key={i} className="rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] p-3 space-y-2">
+          <div className="flex items-center gap-2">
+            <input
+              value={e.role}
+              onChange={(ev) => patch(i, { role: ev.target.value })}
+              placeholder="직함 (예: 부장) — 비우면 이름만"
+              maxLength={40}
+              list="org-staff-roles"
+              className="flex-1 min-w-0 px-3 py-2 text-[14px] font-semibold rounded-lg border border-gray-200 dark:border-white/[0.08] bg-transparent text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand"
+            />
+            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="위로" className="w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-30">↑</button>
+            <button type="button" onClick={() => move(i, 1)} disabled={i === staff.length - 1} aria-label="아래로" className="w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-30">↓</button>
+            <button type="button" onClick={() => onChange(staff.filter((_, j) => j !== i))} aria-label="이 줄 지우기" className="w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">✕</button>
+          </div>
+          <textarea
+            value={e.names ?? ''}
+            onChange={(ev) => patch(i, { names: ev.target.value })}
+            placeholder={e.members_only ? '이름을 띄어 쓰기로 (예: 김윤희 김규훈 문지영)' : '이름 (예: 김철진 / 윤영관 장로)'}
+            maxLength={1000}
+            rows={e.members_only ? 3 : 1}
+            className="w-full px-3 py-2 text-[14px] rounded-lg border border-gray-200 dark:border-white/[0.08] bg-transparent text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand resize-y"
+          />
+          <label className="flex items-center gap-2 text-[13px] text-gray-600 dark:text-white/65 cursor-pointer">
+            <input type="checkbox" checked={e.members_only} onChange={(ev) => patch(i, { members_only: ev.target.checked })} className="accent-[var(--brand)]" />
+            팀원 명단 — 로그인한 성도에게만 이름 보이기
+          </label>
+        </div>
+      ))}
+      <datalist id="org-staff-roles">
+        {ROLE_CHIPS.map((r) => (
+          <option key={r} value={r} />
+        ))}
+      </datalist>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => onChange([...staff, { role: '', names: '', members_only: false }])}
+          className="h-8 px-3 rounded-lg text-[13px] font-semibold text-brand bg-[var(--brand-soft)] hover:bg-[var(--brand-soft-strong)]"
+        >
+          + 한 줄 추가
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange([...staff, { role: '팀원', names: '', members_only: true }])}
+          className="h-8 px-3 rounded-lg text-[13px] font-semibold text-gray-600 dark:text-white/65 border border-gray-200 dark:border-white/[0.08] hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+        >
+          + 팀원 명단
+        </button>
+      </div>
+      <p className="text-[11.5px] text-gray-400 dark:text-white/35 leading-snug">
+        사역과 섬김 화면에 보여요. 이름 뒤 A·B 같은 동명이인 표시는 그대로 적어도 성도 화면에선 떼고 보여 줘요.
+      </p>
+    </div>
+  )
 }
 
 const UnitComposer = ({
@@ -153,6 +226,16 @@ const UnitComposer = ({
               className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
+
+          {/* 섬기는 사람 */}
+          {form.unit_type !== 'governance' && (
+            <div>
+              <label className="text-[11px] font-semibold text-gray-400 dark:text-white/40 uppercase tracking-wider mb-1.5 block">
+                섬기는 사람 (선택)
+              </label>
+              <StaffEditor staff={form.staff} onChange={(staff) => setForm(f => ({ ...f, staff }))} />
+            </div>
+          )}
 
           {/* 공개 여부 */}
           <label className="flex items-center gap-2.5 cursor-pointer">

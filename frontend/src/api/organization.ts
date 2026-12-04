@@ -1,12 +1,17 @@
 // 교회 조직도 API
 import { API_V1 } from '../config/api'
-import type { OrgTree, OrgUnit, OrgUnitCreate, OrgUnitUpdate } from '../types/organization'
+import type { OrgTree, OrgUnit, OrgUnitCreate, OrgUnitUpdate, ServeData } from '../types/organization'
 import { request, requestRaw } from './utils/request'
 
 const BASE = `${API_V1}/church-org`
 
 export const getOrgTree = async (): Promise<OrgTree> => {
   return request<OrgTree>(BASE, { errorMessage: '조직도를 불러오지 못했습니다' })
+}
+
+/** 사역과 섬김 — 로그인했으면 토큰이 붙어 팀원 명단까지 온다 */
+export const getServe = async (): Promise<ServeData> => {
+  return request<ServeData>(`${BASE}/serve`, { errorMessage: '사역과 섬김을 불러오지 못했습니다' })
 }
 
 // ── Admin ────────────────────────────────────────────────────────────

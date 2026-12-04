@@ -42,6 +42,7 @@ export const NAV_CATALOG: NavEntry[] = [
   // 함께
   { path: '/events', labelKey: 'events', descKey: 'navDescEvents', icon: 'events', group: 'together' },
   { path: '/seats', labelKey: 'seats', descKey: 'navDescSeats', icon: 'seats', group: 'together' },
+  { path: '/serve', labelKey: 'serve', descKey: 'navDescServe', icon: 'serve', group: 'together' },
   { path: '/mission', labelKey: 'mission', descKey: 'navDescMission', icon: 'missionStatus', group: 'together' },
   { path: '/culture', labelKey: 'culture', descKey: 'navDescCulture', icon: 'culture', group: 'together' },
   { path: '/survey', labelKey: 'survey', descKey: 'navDescSurvey', icon: 'survey', group: 'together' },

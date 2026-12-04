@@ -1,5 +1,5 @@
 // 조직도 관리 데스크 규칙 — 실제 화면과 dev 미리보기가 같이 쓴다
-import type { OrgUnit } from '../../../types/organization'
+import type { OrgUnit, StaffEntry } from '../../../types/organization'
 
 /** 왼쪽 목록에서 고른 것 — 의결기구 묶음 전체 또는 위원회 하나 */
 export type OrgSel = 'gov' | number
@@ -82,3 +82,17 @@ export const findUnit = (roots: OrgUnit[], id: number): OrgUnit | null => {
 /** 낙관적 수정 — 트리 안의 한 조직만 바꾼 새 트리 */
 export const patchUnit = (units: OrgUnit[], id: number, patch: Partial<OrgUnit>): OrgUnit[] =>
   units.map((u) => (u.id === id ? { ...u, ...patch } : { ...u, children: patchUnit(u.children, id, patch) }))
+
+/** 섬기는 사람 한 줄 요약 — '부장 김철진 · 팀장 이광상 · 팀원 15명' (관리 목록·트리 행) */
+export const staffSummary = (staff: StaffEntry[]): string =>
+  staff
+    .map((e) => {
+      const names = (e.names ?? '').trim()
+      if (e.members_only) {
+        const n = names ? names.split(/[\s·,]+/).filter(Boolean).length : 0
+        return `${e.role || '팀원'} ${n}명`
+      }
+      return [e.role, names].filter(Boolean).join(' ')
+    })
+    .filter(Boolean)
+    .join(' · ')

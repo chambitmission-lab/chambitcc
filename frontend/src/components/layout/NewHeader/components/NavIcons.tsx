@@ -232,6 +232,15 @@ const IconOrgChart = (p: IconProps) => (
   </Svg>
 )
 
+/* 사역과 섬김 — 두 손이 받쳐 든 마음 (섬기는 사람들=사진 카드, 조직도=상자) */
+const IconServe = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 12.2c-1.9-1.5-3.6-2.9-3.6-4.7A2 2 0 0 1 12 6.4a2 2 0 0 1 3.6 1.1c0 1.8-1.7 3.2-3.6 4.7Z" />
+    <path d="M2.5 14.5 6 13l4.2 2.6h3.3a1.4 1.4 0 0 1 0 2.8H10" />
+    <path d="M13.8 18.4h1.7l4.6-2.6a1.4 1.4 0 0 1 1.4 2.4L15.6 21H8.5l-6-1.7" />
+  </Svg>
+)
+
 /* 섬기는 사람들 — 사진 카드 위의 한 사람 (조직도는 상자, 소그룹은 두 사람) */
 const IconPeopleCard = (p: IconProps) => (
   <Svg {...p}>
@@ -293,6 +302,7 @@ export const NAV_ICONS = {
   visit: IconPin,
   floors: IconFloors,
   organization: IconOrgChart,
+  serve: IconServe,
   people: IconPeopleCard,
   history: IconTrail,
   worship: IconWorship,

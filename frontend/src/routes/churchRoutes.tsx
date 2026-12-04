@@ -13,6 +13,7 @@ const Floors = lazy(menuRouteLoaders['/floors'])
 const FloorsClassic = lazy(floorsClassicLoader)
 const Organization = lazy(menuRouteLoaders['/organization'])
 const People = lazy(menuRouteLoaders['/people'])
+const Serve = lazy(menuRouteLoaders['/serve'])
 const History = lazy(menuRouteLoaders['/history'])
 const TV = lazy(() => import('../pages/TV/TV'))
 const Education = lazy(menuRouteLoaders['/education'])
@@ -47,6 +48,7 @@ export const churchRoutes = (
     <Route path="/floors/classic" element={<FloorsClassic />} />
     <Route path="/organization" element={<Organization />} />
     <Route path="/people" element={<People />} />
+    <Route path="/serve" element={<Serve />} />
     <Route path="/history" element={<History />} />
     {/* 발자취 새 화면 시범 운영 — 성도 의견 수렴 중, 기존 화면은 그대로 유지 */}
     <Route path="/tv" element={<TV />} />

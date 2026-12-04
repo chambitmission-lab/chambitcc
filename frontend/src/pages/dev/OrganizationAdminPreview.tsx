@@ -12,7 +12,7 @@ import { showToast } from '../../utils/toast'
 let seq = 0
 const u = (name: string, unit_type: OrgUnitType, children: OrgUnit[] = [], p: Partial<OrgUnit> = {}): OrgUnit => {
   const id = ++seq
-  return { id, parent_id: null, name, unit_type, sort_order: id, is_active: true, note: null, ...p, children: children.map((c) => ({ ...c, parent_id: id })) }
+  return { id, parent_id: null, name, unit_type, sort_order: id, is_active: true, note: null, area: 'org', staff: [], ...p, children: children.map((c) => ({ ...c, parent_id: id })) }
 }
 const d = (name: string, p: Partial<OrgUnit> = {}) => u(name, 'department', [], p)
 
@@ -25,6 +25,16 @@ const SEED: OrgTree = {
     u('교육위원회', 'committee', [d('유치부'), d('유년부'), d('초등부'), d('중고등부'), d('청년부', { is_active: false })]),
     u('선교위원회', 'committee', [d('국내선교부'), d('해외선교부')]),
     u('봉사위원회', 'committee', [], { is_active: false }),
+  ],
+  mission: [
+    u('참빛선교회', 'committee', [
+      d('해외선교부', { area: 'mission', staff: [{ role: '부장', names: '김철진', members_only: false }, { role: '팀장', names: '이광상', members_only: false }, { role: '팀원', names: '김윤희A 김규훈 문지영', members_only: true }] }),
+      d('국내선교부', { area: 'mission' }),
+    ], { area: 'mission', staff: [{ role: '이사장', names: '안동철 담임목사', members_only: false }] }),
+  ],
+  parishes: [
+    u('1교구', 'committee', [], { area: 'parish', staff: [{ role: '담당', names: '남성민 목사 · 김은정 전도사', members_only: false }, { role: '지구 장로', names: '정상호 · 안도열', members_only: false }] }),
+    u('2교구', 'committee', [], { area: 'parish' }),
   ],
   committee_count: 4,
   department_count: 13,
@@ -41,7 +51,8 @@ const reorderIn = (units: OrgUnit[], parentId: number | null, ids: number[]): Or
 const OrganizationAdminPreview = () => {
   const navigate = useNavigate()
   const [tree, setTree] = useState(SEED)
-  const apply = (fn: (l: OrgUnit[]) => OrgUnit[]) => setTree((t) => ({ ...t, governance: fn(t.governance), committees: fn(t.committees) }))
+  const apply = (fn: (l: OrgUnit[]) => OrgUnit[]) =>
+    setTree((t) => ({ ...t, governance: fn(t.governance), committees: fn(t.committees), mission: fn(t.mission), parishes: fn(t.parishes) }))
   const saveOrder = (parentId: number | null, ids: number[]) => apply((l) => reorderIn(l, parentId, ids))
 
   return (
