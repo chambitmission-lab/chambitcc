@@ -462,7 +462,13 @@ const IDLE_PRELOAD_ROUTES = [
 // 나머지 공개 페이지는 메뉴를 여는 순간(preloadMenuRoutes) 받는다.
 const GUEST_IDLE_ROUTES = ['/about', '/worship', '/sermon', '/visit', '/bible']
 
+// 명단 투표(/vote)로 들어온 휴대폰은 투표만 하고 나간다 — 수백 대가 LTE 로 같은 순간 들어오는데
+// 다른 화면의 청크·삽화·데이터(성경 책 목록·설교 목록)를 미리 받으면 기지국 대역과 백엔드를 투표와 다툰다.
+// HashRouter 라 경로는 hash 에 있다.
+const onVoteRoute = (): boolean => /^#\/vote(\/|\?|$)/.test(window.location.hash)
+
 const preloadLikelyRoutes = async (): Promise<void> => {
+  if (onVoteRoute()) return
   const budget = preloadBudget()
   if (budget === 'none') return
 
