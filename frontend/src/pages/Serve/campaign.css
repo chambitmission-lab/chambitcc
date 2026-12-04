@@ -63,6 +63,7 @@
   --rcp-ink3: #6b7684;
   --rcp-line: #e5e8eb;
   --rcp-cite: #d0491f;
+  --rcp-seam: #fff;
   position: relative;
   overflow: hidden;
   border-radius: 26px;
@@ -88,6 +89,7 @@
   --rcp-ink3: rgba(255, 255, 255, 0.55);
   --rcp-line: rgba(255, 255, 255, 0.1);
   --rcp-cite: #ff9f80;
+  --rcp-seam: #1a1c22;
   background:
     radial-gradient(42% 70% at 100% 0%, rgba(232, 88, 47, 0.13), transparent 70%),
     radial-gradient(40% 60% at 62% 100%, rgba(79, 174, 60, 0.07), transparent 70%),
@@ -97,6 +99,8 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 .rc-poster-re {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
   gap: 0.02em;
@@ -105,24 +109,107 @@
   font-weight: 900;
   letter-spacing: -0.06em;
 }
-.rc-poster-re > span:not(.rc-colon) {
-  color: var(--rc);
-  animation: rc-drop 0.8s var(--rc-ease) both;
+/* ★RE: 퍼즐 — 잃어버린 조각이 날아와 제자리에 끼워진다(CampaignTab PuzzleRE).
+   R 조각 → E 조각 차례로 '딱', 끼워진 자리엔 가는 이음선(회복의 흔적)이 남는다. 누르면 다시. */
+.rc-re-svg {
+  display: block;
+  height: 0.84em;
+  overflow: visible;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.rc-poster-re > span:not(.rc-colon),
+/* ★글자 크기는 <text> 에만 — svg 자체에 주면 높이(0.84em)·폭(em)이 100px 기준으로 줄어 RE: 가 작아진다.
+   SVG 안의 px 는 viewBox 좌표라 100px = 글자 크기 100 */
+.rc-re-svg text {
+  font-family: inherit;
+  font-size: 100px;
+  font-weight: 900;
+  letter-spacing: 0; /* .rc-poster-re 의 -0.06em 이 상속되면 R 폭을 좁게 재 E 가 R 을 덮는다 */
+}
+.rc-measure {
+  visibility: hidden;
+}
+.rc-l {
+  --face: var(--rc);
+}
+.dark .rc-l {
+  --face: color-mix(in srgb, var(--rc) 88%, #fff);
+}
+.rc-l-body {
+  fill: var(--face);
+}
+.rc-poster-re .rc-re-svg,
 .rc-colon i {
-  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--rc) 28%, transparent));
+  filter: drop-shadow(0 10px 18px rgba(40, 60, 120, 0.14));
 }
-.dark .rc-poster-re > span:not(.rc-colon) {
-  color: color-mix(in srgb, var(--rc) 88%, #fff);
+.dark .rc-poster-re .rc-re-svg,
+.dark .rc-colon i {
   filter: none;
 }
 .dark .rc-colon i {
   background: color-mix(in srgb, var(--rc) 88%, #fff);
-  filter: none;
 }
-.rc-poster-re > span:nth-child(2) {
+/* 글자는 위에서 떨어져 내려앉고 */
+.rc-l--r > .rc-l-body,
+.rc-l--e > .rc-l-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-drop-svg 0.8s var(--rc-ease) both;
+}
+.rc-l--e > .rc-l-body {
   animation-delay: 0.08s;
+}
+@keyframes rc-drop-svg {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) rotate(-6deg);
+  }
+}
+/* 조각은 떨어져 나가 있다가(글자와 함께 나타나) 날아와 끼워진다 */
+.rc-piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-piece-r 0.75s var(--rc-ease) 1s both;
+}
+.rc-piece > g {
+  animation: rc-fade 0.5s ease 0.25s both;
+}
+.rc-l--e .rc-piece {
+  animation-name: rc-piece-e;
+  animation-delay: 1.45s;
+}
+@keyframes rc-piece-r {
+  from {
+    transform: translate(-20px, 30px) rotate(-16deg);
+  }
+}
+@keyframes rc-piece-e {
+  from {
+    transform: translate(30px, -18px) rotate(14deg);
+  }
+}
+@keyframes rc-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* 이음선 — 판 바탕색으로 가늘게 */
+.rc-seam {
+  fill: none;
+  stroke: var(--rcp-seam, #fff);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke; /* 글자가 커져도 머리카락 굵기 */
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: rc-seam 0.5s ease 1.7s forwards;
+}
+.rc-l--e .rc-seam {
+  animation-delay: 2.15s;
+}
+@keyframes rc-seam {
+  to {
+    opacity: 0.7;
+  }
 }
 .rc-colon {
   display: inline-flex;
@@ -318,6 +405,14 @@
   font-size: 0.5em;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+.rc-stat-src {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rc-ink3);
 }
 .rc-stats span {
   font-size: 15px;
@@ -929,6 +1024,9 @@
   .rc *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .rc-seam {
+    opacity: 0.7;
   }
   .rc-swap-a {
     display: none;

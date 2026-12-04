@@ -7,11 +7,10 @@
 //   ⑤ 네 가지 회복 — "영상에서 → 현장으로" 처럼 앞말을 긋고 뒷말로 건너가는 큰 글씨 + 지금 함께할 곳
 // 내용은 원문 그대로(숫자·문구 임의 추가 금지). 원문 네 색(주황·파랑·초록·노랑)이 갈래 표시다.
 // 동작 줄이기가 켜져 있으면 처음부터 맞춰진 상태로 보인다(campaign.css).
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { SignatureLine } from '../../components/common/SignatureLine'
 import { ArrowRight, Church, GraduationCap, Handshake, Plant, type Icon } from '../../components/icons/phosphor'
-import { useCountUp } from '../../hooks/useCountUp'
 import './campaign.css'
 
 const LETTER: string[] = [
@@ -127,12 +126,95 @@ const useSeen = <T extends Element>(threshold = 0.35) => {
 
 const tint = (color: string) => ({ '--rc': color }) as CSSProperties
 
-/* ① 포스터 */
+/* ① 포스터 — RE: 퍼즐: 잃어버린 조각이 날아와 제자리에 끼워진다.
+   글자 = SVG <text>. 조각 = 글자 ∩ 조각 모양(clipPath), 홈 = 글자 − 조각 모양(mask), 이음선 = 조각 테두리 ∩ 글자.
+   조각 모양이 글리프 밖으로 나가도 글자 잉크 부분만 보이므로 글꼴 치수가 조금 달라도 무너지지 않는다.
+   좌표: 글자 크기 100, 기준선 y=80. E 의 x 는 R 의 실제 폭을 재서 놓는다. */
+const PIECE_R = 'M-6 44 H10.5 A5 5 0 1 1 20.5 44 H27 V90 H-6 Z' // R 기둥 아래 — 위로 작은 혹, 오른쪽 끝은 기둥 바로 밖(다리 안 건드림)
+const PIECE_E = 'M27 28 H70 V60 H27 V49 A5 5 0 1 1 27 39 Z' // E 가운데 팔 — 기둥 속으로 작은 혹
+
+const LetterPiece = ({ ch, x, color, piece, uid, cls }: { ch: string; x: number; color: string; piece: string; uid: string; cls: string }) => {
+  const text = (
+    <text x={0} y={80}>
+      {ch}
+    </text>
+  )
+  return (
+    <g transform={`translate(${x} 0)`} className={`rc-l ${cls}`} style={tint(color)}>
+      <defs>
+        <mask id={`${uid}-m`} maskUnits="userSpaceOnUse" x={-20} y={-20} width={160} height={140}>
+          <rect x={-20} y={-20} width={160} height={140} fill="#fff" />
+          <path d={piece} fill="#000" />
+        </mask>
+        <clipPath id={`${uid}-p`}>
+          <path d={piece} />
+        </clipPath>
+        <clipPath id={`${uid}-t`}>{text}</clipPath>
+      </defs>
+      {/* 홈 난 글자 */}
+      <g mask={`url(#${uid}-m)`} className="rc-l-body">
+        {text}
+      </g>
+      {/* 이음선 — 끼워진 뒤 글자 안에만 가늘게 남는다 */}
+      <g clipPath={`url(#${uid}-t)`}>
+        <path d={piece} className="rc-seam" />
+      </g>
+      {/* 떨어져 나간 조각 */}
+      <g className="rc-piece">
+        <g clipPath={`url(#${uid}-p)`} className="rc-l-body">
+          {text}
+        </g>
+      </g>
+    </g>
+  )
+}
+
+const PuzzleRE = () => {
+  const uid = useId().replace(/:/g, '')
+  const measureRef = useRef<SVGTextElement>(null)
+  const [rw, setRw] = useState(70)
+  const [ew, setEw] = useState(60)
+  const [run, setRun] = useState(0)
+  useLayoutEffect(() => {
+    const el = measureRef.current
+    if (!el) return
+    const measure = () => {
+      const spans = el.querySelectorAll('tspan')
+      const a = (spans[0] as SVGTextContentElement | undefined)?.getComputedTextLength?.()
+      const b = (spans[1] as SVGTextContentElement | undefined)?.getComputedTextLength?.()
+      if (a) setRw(a)
+      if (b) setEw(b)
+    }
+    measure()
+    // 웹폰트가 늦게 오면 폭이 바뀐다
+    document.fonts?.ready.then(measure).catch(() => {})
+  }, [])
+  const gap = -1 // 두 글자가 살짝 붙는 결(R 폭은 자간 0 으로 잰 실제 폭)
+  const ex = rw + gap
+  const w = Math.ceil(ex + ew + 2)
+  return (
+    <svg
+      key={run}
+      className="rc-re-svg"
+      viewBox={`-4 0 ${w + 4} 84`}
+      style={{ width: `${((w + 4) / 84) * 0.84}em` }}
+      onClick={() => setRun((n) => n + 1)}
+      aria-hidden
+    >
+      <text ref={measureRef} x={0} y={80} className="rc-measure">
+        <tspan>R</tspan>
+        <tspan>E</tspan>
+      </text>
+      <LetterPiece ch="R" x={0} color={PILLARS[0].color} piece={PIECE_R} uid={`${uid}r`} cls="rc-l--r" />
+      <LetterPiece ch="E" x={ex} color={PILLARS[1].color} piece={PIECE_E} uid={`${uid}e`} cls="rc-l--e" />
+    </svg>
+  )
+}
+
 const Poster = () => (
   <section className="rc-poster" aria-labelledby="rc-title">
     <div className="rc-poster-re" aria-hidden>
-      <span style={tint(PILLARS[0].color)}>R</span>
-      <span style={tint(PILLARS[1].color)}>E</span>
+      <PuzzleRE />
       <span className="rc-colon">
         <i style={tint(PILLARS[2].color)} />
         <i style={tint(PILLARS[3].color)} />
@@ -167,7 +249,6 @@ const Poster = () => (
 /* ② 무너진 자리 → 제자리 */
 const Fallen = () => {
   const [ref, seen] = useSeen<HTMLElement>(0.45)
-  const churches = useCountUp(10000, { active: seen, durationMs: 1400 })
   return (
     <section ref={ref} className={`rc-fallen${seen ? ' is-in' : ''}`} aria-labelledby="rc-fallen-h">
       <p className="rc-kicker">지난 2년 이상의 시간 동안</p>
@@ -179,11 +260,14 @@ const Fallen = () => {
 
       <div className="rc-stats">
         <div>
+          {/* 편지가 '혹자는 …라고 합니다'로 옮긴 말 — 통계처럼 세우지 않고 인용으로 밝힌다(카운트업 없음) */}
           <b>
-            {churches.toLocaleString('ko-KR')}
-            <small>여</small>
+            1만<small>여 교회</small>
           </b>
-          <span>60,000여 한국교회 중 문을 닫거나 사명을 감당하지 못하게 되었다는 교회</span>
+          <span>
+            “혹자는 60,000여 한국교회 중 10,000여 교회가 문을 닫거나 교회로서의 사명을 감당하지 못하게 되었다고 합니다.”
+            <em className="rc-stat-src">편지 중</em>
+          </span>
         </div>
         <div>
           <b>
