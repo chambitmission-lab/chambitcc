@@ -7,8 +7,10 @@
 //   1. 받은 동행 초대가 있으면 → /companion
 //   2. 오늘 짝이 나를 위해 기도했고, 그 동행을 오늘 아직 안 열었으면 → /companion/:id
 //   그 밖엔 숨는다. 상시 입구는 전체 메뉴·⌘K(navCatalog '/companion').
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMyCompanions } from '../../../hooks/useCompanion'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMyCompanions, warmCompanion } from '../../../hooks/useCompanion'
 import { useHomeBundlePending } from '../../../hooks/useHomeSummary'
 import { isAuthenticated } from '../../../utils/auth'
 import { isCheerSeenToday } from '../../Companion/cheerSeen'
@@ -27,10 +29,16 @@ const CompanionHeroButton = () => {
   const authed = isAuthenticated()
   const bundlePending = useHomeBundlePending()
   const { data } = useMyCompanions(authed && !bundlePending)
+  const qc = useQueryClient()
+  const invite = data?.incoming[0]
+  const prayed = data?.active.find((c) => c.cheer?.by_partner_today && !isCheerSeenToday(c.id))
+  // 버튼이 그 동행 상세로 갈 때 — 뜨는 순간 청크와 데이터를 데워 누르면 바로 열리게
+  const warmId = authed && !invite ? prayed?.id : undefined
+  useEffect(() => {
+    if (warmId) warmCompanion(qc, warmId)
+  }, [warmId, qc])
   if (!authed || !data) return null
 
-  const invite = data.incoming[0]
-  const prayed = data.active.find((c) => c.cheer?.by_partner_today && !isCheerSeenToday(c.id))
   const target = invite
     ? {
         to: '/companion',

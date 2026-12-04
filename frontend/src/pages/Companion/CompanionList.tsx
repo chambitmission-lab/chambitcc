@@ -1,8 +1,9 @@
 // 동행 (/companion) — 짝과 한 주 목표를 합산으로 함께 채운다
 // 함께 걷는 중 / 받은 초대 / 보낸 초대 / 쉬어간 동행 + 초대 시트
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAcceptCompanion, useLeaveCompanion, useMyCompanions } from '../../hooks/useCompanion'
+import { useQueryClient } from '@tanstack/react-query'
+import { useAcceptCompanion, useLeaveCompanion, useMyCompanions, warmCompanion } from '../../hooks/useCompanion'
 import type { CompanionSummary } from '../../types/companion'
 import { useThemeArt } from '../../hooks/useThemeArt'
 import { COMPANION_HERO } from '../../utils/themeAssets'
@@ -32,6 +33,14 @@ const CompanionList = () => {
   const accept = useAcceptCompanion()
   const leave = useLeaveCompanion()
   const heroArtReady = useThemeArt(COMPANION_HERO)
+
+  // 함께 걷는 짝(최대 3명)의 상세를 미리 데운다 — 카드를 누르면 기다림 없이 열리게
+  const qc = useQueryClient()
+  const activeIds = (data?.active ?? []).map((c) => c.id).join(',')
+  useEffect(() => {
+    if (!activeIds) return
+    activeIds.split(',').forEach((id) => warmCompanion(qc, Number(id)))
+  }, [activeIds, qc])
 
   const openInvite = () => {
     if (!authed) {

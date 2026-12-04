@@ -10,20 +10,21 @@ import './companion.css'
 const W = 340
 const X0 = 18
 const X1 = 290
-const MID = 50
-const AMP = 15
-// 길 끝 촛불 크기(viewBox 단위) — 예전 등불(높이 약 23)보다 살짝 크게
-const CANDLE_H = 32
-const CANDLE_W = (CANDLE_H * 14) / 26
 
-// 도장 한 변(viewBox 단위)
-const STAMP = 14
+// 길의 치수(viewBox 단위) — 가로(340)는 같고, 'lg' 는 도장·촛불을 키운 만큼 세로를 더 쓴다.
+// PC 동행 상세처럼 길 칸이 넓지 않은데 도장이 작아(약 16px) 이름 글자가 안 읽히던 자리에 쓴다.
+const GEOMETRY = {
+  // mid: 길 가운데 높이, amp: 물결 높이, stamp: 도장 한 변, side: 길에서 양옆으로 비켜 찍는 거리
+  md: { h: 100, mid: 50, amp: 15, stamp: 14, side: 7, char: 9.6, candle: 32 },
+  lg: { h: 126, mid: 63, amp: 18, stamp: 20, side: 12, char: 13.8, candle: 44 },
+} as const
 // 칸마다 살짝 다른 기울기(도) — 고정값이라 같은 칸은 늘 같은 각도로 찍힌다
 const TILTS = [-6, 4, -2, 7, -5, 2, 6, -3, 5, -7, 1, -4, 3, -1]
 
-const pathY = (x: number) => MID + AMP * Math.sin(((x - X0) / (X1 - X0)) * Math.PI * 2)
-const pathSlope = (x: number) =>
-  AMP * Math.cos(((x - X0) / (X1 - X0)) * Math.PI * 2) * ((Math.PI * 2) / (X1 - X0))
+const wave = (mid: number, amp: number) => ({
+  y: (x: number) => mid + amp * Math.sin(((x - X0) / (X1 - X0)) * Math.PI * 2),
+  slope: (x: number) => amp * Math.cos(((x - X0) / (X1 - X0)) * Math.PI * 2) * ((Math.PI * 2) / (X1 - X0)),
+})
 
 /** 도장 칸 수 — 목표가 작으면 목표만큼, 크면 14칸으로 줄여 그린다 */
 const stepCount = (goal: number) => Math.max(4, Math.min(14, goal))
@@ -49,9 +50,15 @@ interface FootprintPathProps {
   myName: string
   partnerName: string
   className?: string
+  /** 'lg' = 도장·촛불을 크게(PC 동행 상세) */
+  size?: keyof typeof GEOMETRY
 }
 
-const FootprintPath = ({ week, myName, partnerName, className }: FootprintPathProps) => {
+const FootprintPath = ({ week, myName, partnerName, className, size = 'md' }: FootprintPathProps) => {
+  const { h: H, mid: MID, amp: AMP, stamp: STAMP, side: SIDE, char: CHAR, candle: CANDLE_H } = GEOMETRY[size]
+  const CANDLE_W = (CANDLE_H * 14) / 26
+  const RX = (STAMP * 3) / 14
+  const { y: pathY, slope: pathSlope } = wave(MID, AMP)
   const steps = stepCount(week.goal_amount)
   const owners = stepOwners(week)
   const [meChar, youChar] = stampChars(myName, partnerName)
@@ -68,7 +75,7 @@ const FootprintPath = ({ week, myName, partnerName, className }: FootprintPathPr
   return (
     <div className={className}>
     <svg
-      viewBox={`0 0 ${W} 100`}
+      viewBox={`0 0 ${W} ${H}`}
       className={`cp-path${week.achieved ? ' is-lit' : ''}`}
       role="img"
       aria-label={`이번 주 ${steps}걸음 중 ${owners.length}걸음${week.achieved ? ', 촛불이 켜졌어요' : ''}`}
@@ -77,8 +84,8 @@ const FootprintPath = ({ week, myName, partnerName, className }: FootprintPathPr
         {/* 음각 — 도장 면에서 이름 글자를 빼낸다. 도장 g 의 좌표계(가운데 0,0) 그대로 쓴다 */}
         {(['me', 'you'] as const).map((o) => (
           <mask key={o} id={maskId(o)} maskUnits="userSpaceOnUse" x={-STAMP} y={-STAMP} width={STAMP * 2} height={STAMP * 2}>
-            <rect x={-STAMP / 2} y={-STAMP / 2} width={STAMP} height={STAMP} rx="3" fill="#fff" />
-            <text className="cp-stamp-char" x="0" y="0.5" fill="#000">
+            <rect x={-STAMP / 2} y={-STAMP / 2} width={STAMP} height={STAMP} rx={RX} fill="#fff" />
+            <text className="cp-stamp-char" x="0" y={STAMP / 28} fill="#000" style={{ fontSize: CHAR }}>
               {o === 'me' ? meChar : youChar}
             </text>
           </mask>
@@ -96,7 +103,7 @@ const FootprintPath = ({ week, myName, partnerName, className }: FootprintPathPr
           const x = X0 + ((X1 - X0) * (i + 0.5)) / steps
           const angle = Math.atan2(pathSlope(x), 1)
           // 나 한 번, 너 한 번 — 길 양옆으로 번갈아
-          const side = i % 2 === 0 ? -7 : 7
+          const side = i % 2 === 0 ? -SIDE : SIDE
           const fx = x - Math.sin(angle) * side
           const fy = pathY(x) + Math.cos(angle) * side
           const owner = owners[i]
@@ -110,11 +117,11 @@ const FootprintPath = ({ week, myName, partnerName, className }: FootprintPathPr
                   y={-STAMP / 2}
                   width={STAMP}
                   height={STAMP}
-                  rx="3"
+                  rx={RX}
                   mask={`url(#${maskId(owner)})`}
                 />
               ) : (
-                <rect className="cp-stamp is-empty" x={-STAMP / 2} y={-STAMP / 2} width={STAMP} height={STAMP} rx="3" />
+                <rect className="cp-stamp is-empty" x={-STAMP / 2} y={-STAMP / 2} width={STAMP} height={STAMP} rx={RX} />
               )}
             </g>
           )

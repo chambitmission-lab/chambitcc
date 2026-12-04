@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { preloadRoute } from '../utils/routePreload'
 import {
   acceptCompanion,
   cheerCompanion,
@@ -35,6 +36,17 @@ export const useCompanion = (id: number, enabled = true) =>
     staleTime: 1000 * 30,
     refetchOnMount: true,
   })
+
+/** 동행 상세를 열기 전에 청크와 데이터를 같이 데운다 — 짝 카드·홈 발자국 버튼이 뜨는 순간 부른다.
+ *  캐시가 30초 안이면 요청 없이 끝난다(진입 시 훅이 그 응답을 그대로 쓴다). */
+export const warmCompanion = (qc: QueryClient, id: number): void => {
+  void preloadRoute(`/companion/${id}`)
+  void qc.prefetchQuery({
+    queryKey: companionKeys.detail(id),
+    queryFn: () => getCompanion(id),
+    staleTime: 1000 * 30,
+  })
+}
 
 export const useInviteCompanion = () => {
   const qc = useQueryClient()

@@ -152,7 +152,8 @@ const CompanionDetail = () => {
       <button
         type="button"
         onClick={handleLeave}
-        className="py-2 text-[12px] font-semibold text-gray-400 dark:text-white/40 underline underline-offset-4"
+        // 레일 공통 .rail-lift 가 직계 자식을 전부 흰 카드(면+그림자)로 띄운다 — 글자 링크라 면·그림자를 끈다
+        className="py-2 text-[12px] font-semibold text-gray-400 dark:text-white/40 underline underline-offset-4 !bg-transparent !shadow-none"
       >
         잠시 쉬어가기
       </button>
@@ -231,7 +232,7 @@ const CompanionDetail = () => {
           {spec.cta}
         </button>
         </div>
-        <FootprintPath week={week} myName={myName} partnerName={c.partner.name} className="hidden lg:block" />
+        <FootprintPath week={week} myName={myName} partnerName={c.partner.name} className="hidden lg:block" size="lg" />
       </section>
 
       {/* lg: 서로를 위한 기도(좌) · 지나온 주(우) 2열, 마일스톤은 그 아래 한 줄 */}

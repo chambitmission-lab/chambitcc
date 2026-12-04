@@ -4,6 +4,7 @@ import {
   classAlbumLoader,
   classAttendanceLoader,
   classReportLoader,
+  companionDetailLoader,
   groupDetailLoader,
   menuRouteLoaders,
   prayerRestLoader,
@@ -43,7 +44,7 @@ const WeeklyStory = lazy(() => import('../pages/WeeklyStory/WeeklyStory'))
 const Growth = lazy(() => import('../pages/Growth/Growth'))
 const TodayChurch = lazy(menuRouteLoaders['/today'])
 const CompanionList = lazy(menuRouteLoaders['/companion'])
-const CompanionDetail = lazy(() => import('../pages/Companion/CompanionDetail'))
+const CompanionDetail = lazy(companionDetailLoader)
 const HandwritingContest = lazy(menuRouteLoaders['/handwriting'])
 const HandwritingContestWrite = lazy(() => import('../pages/HandwritingContest/ContestWrite'))
 const HandwritingContestCard = lazy(() => import('../pages/HandwritingContest/ContestCard'))
