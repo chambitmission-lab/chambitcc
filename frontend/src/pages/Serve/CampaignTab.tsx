@@ -1,9 +1,18 @@
 // 사역과 섬김 · 제자리(RE:) 캠페인 탭 — 2022년 회복 캠페인 (옛 홈페이지 '제자RE 캠페인 사역')
-// 담임목사 편지 + 네 가지 회복(예배·교육·교제·훈련). 원문 네 색(주황·파랑·초록·노랑)을 회복 갈래의 표시로 살렸다.
-// 내용이 고정된 글이라 서버 없이 여기 둔다. 발자취 2022-06-03 순간과 같은 캠페인이다.
+// 2026-12-04 전면 개편: 담임목사 편지를 캠페인 페이지처럼 다섯 장면으로 읽힌다.
+//   ① 포스터 — 네 색 'RE:' 키 비주얼, '제자리' 의 '리'가 'RE:' 로 바뀐다
+//   ② 무너진 자리 — 비뚤게 쓰러진 네 자리(예배·교육·교제·훈련)가 화면에 들어오면 제자리로 맞춰진다
+//   ③ 외침 — 편지의 한가운데 "안 된다고 하지 마십시오"
+//   ④ 답장(Re:) — 편지 원문을 메일 답장 형식으로(편지가 'Re:' 이야기로 시작하므로)
+//   ⑤ 네 가지 회복 — "영상에서 → 현장으로" 처럼 앞말을 긋고 뒷말로 건너가는 큰 글씨 + 지금 함께할 곳
+// 내용은 원문 그대로(숫자·문구 임의 추가 금지). 원문 네 색(주황·파랑·초록·노랑)이 갈래 표시다.
+// 동작 줄이기가 켜져 있으면 처음부터 맞춰진 상태로 보인다(campaign.css).
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { SignatureLine } from '../../components/common/SignatureLine'
-import { ArrowRight, Church, GraduationCap, Handshake, Heart, Plant, type Icon } from '../../components/icons/phosphor'
+import { ArrowRight, Church, GraduationCap, Handshake, Plant, type Icon } from '../../components/icons/phosphor'
+import { useCountUp } from '../../hooks/useCountUp'
+import './campaign.css'
 
 const LETTER: string[] = [
   "이메일을 보낼 때면 보낸 글에 대한 답장란에 'Re:'가 있습니다. 아마도 응답이라는 'Reply'의 약자일 겁니다. 그런데 요즘 우리 사회에서 언제부터인가 'Re:'라는 말을 많이 사용하고 있습니다. 코로나19로 무너졌던 것을 다시금 회복해 보자는 의미로 생각됩니다.",
@@ -17,12 +26,16 @@ type Pillar = {
   tag: string
   pair: string
   en: string
-  slogan: string
+  /** 슬로건 "영상에서 현장으로!" 를 앞말·뒷말로 나눈 것 */
+  from: string
+  to: string
   lines: string[]
   note?: string
   icon: Icon
-  /** 원문 색 — 갈래 표시(띠·꼬리표)에만 쓴다 */
+  /** 원문 색 */
   color: string
+  /** 지금 이 자리에 함께할 수 있는 앱 화면 */
+  go: { to: string; label: string }
 }
 
 const PILLARS: Pillar[] = [
@@ -31,28 +44,33 @@ const PILLARS: Pillar[] = [
     tag: '예배',
     pair: '대그룹',
     en: 'Worship',
-    slogan: '영상에서 현장으로!',
+    from: '영상',
+    to: '현장',
     lines: ['코로나 전 예배의 자리를 회복합시다.', '서로서로 권면하고 돌아보아 빈자리를 채웁시다.', '6월부터 주일 1부 이른 예배를 회복합니다.'],
     icon: Church,
     color: '#e8582f',
+    go: { to: '/worship', label: '예배 시간 보기' },
   },
   {
     key: 'education',
     tag: '교육',
     pair: '다음세대',
     en: 'Education',
-    slogan: '오늘에서 내일로!',
+    from: '오늘',
+    to: '내일',
     lines: ['교육부서의 현장 예배를 회복합시다.', '부모(가정)와 교사(교회)가 함께합시다.', '내일(다음세대)을 꿈꾸며 헌신합시다.'],
     note: '가정에서 영상으로 예배드리는 자녀들을 교회학교 예배 현장으로 보내 주십시오.',
     icon: GraduationCap,
     color: '#2f9ee8',
+    go: { to: '/education', label: '교육부서 보기' },
   },
   {
     key: 'relationship',
     tag: '교제',
     pair: '소그룹',
     en: 'Relationship',
-    slogan: '격리에서 결합으로!',
+    from: '격리',
+    to: '결합',
     lines: [
       '교회의 각종 소그룹 모임(구역, 봉사부서, 기관 등)을 다시 시작합시다.',
       '소그룹에 소외된 지체가 없도록 권하여 함께 이끌어 주세요.',
@@ -60,13 +78,15 @@ const PILLARS: Pillar[] = [
     ],
     icon: Handshake,
     color: '#4fae3c',
+    go: { to: '/groups', label: '소그룹 보기' },
   },
   {
     key: 'discipleship',
     tag: '훈련',
     pair: '제자',
     en: 'Discipleship',
-    slogan: '정체에서 성장으로!',
+    from: '정체',
+    to: '성장',
     lines: [
       '제자 되고 제자 삼기 — 배우고 가르쳐야 합니다.',
       '신앙 성장을 위해 교회에서 제공하는 각종 훈련에 동참합시다.',
@@ -75,50 +95,179 @@ const PILLARS: Pillar[] = [
     note: '봉사부서에 사역자가 필요합니다. 자원하여 동참해 주시기 바랍니다.',
     icon: Plant,
     color: '#d39a0c',
+    go: { to: '/serve?tab=service', label: '봉사부서 보기' },
   },
 ]
 
-const cardCls =
-  'relative rounded-[22px] bg-white dark:bg-card-dark border border-gray-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+/** 화면에 한 번 들어오면 true — 장면 연출의 방아쇠. IntersectionObserver 가 없으면 바로 true */
+const useSeen = <T extends Element>(threshold = 0.35) => {
+  const ref = useRef<T>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seen) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setSeen(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true)
+          io.disconnect()
+        }
+      },
+      { threshold },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen, threshold])
+  return [ref, seen] as const
+}
 
-const CampaignTab = () => (
-  <div className="space-y-8">
-    {/* 표지 — 원문처럼 마음 하나와 네 색 띠 */}
-    <section className={`${cardCls} overflow-hidden`}>
-      <div className="relative px-5 pt-8 pb-7 lg:px-10 lg:pt-11 lg:pb-9 text-center bg-gradient-to-b from-rose-50 to-white dark:from-rose-500/[0.08] dark:to-transparent">
-        <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white dark:bg-white/10 text-rose-500 shadow-sm">
-          <Heart size={30} weight="fill" />
+const tint = (color: string) => ({ '--rc': color }) as CSSProperties
+
+/* ① 포스터 */
+const Poster = () => (
+  <section className="rc-poster" aria-labelledby="rc-title">
+    <div className="rc-poster-re" aria-hidden>
+      <span style={tint(PILLARS[0].color)}>R</span>
+      <span style={tint(PILLARS[1].color)}>E</span>
+      <span className="rc-colon">
+        <i style={tint(PILLARS[2].color)} />
+        <i style={tint(PILLARS[3].color)} />
+      </span>
+    </div>
+    <div className="rc-poster-body">
+      <p className="rc-eyebrow">2022 회복(Restoration) 캠페인</p>
+      <h2 id="rc-title" className="rc-title">
+        <span className="sr-only">참빛교회 제자리(RE:) 캠페인</span>
+        <span aria-hidden>
+          제자
+          <span className="rc-swap">
+            <span className="rc-swap-a">리</span>
+            <span className="rc-swap-b">RE:</span>
+          </span>
         </span>
-        <p className="mt-4 text-[15px] font-semibold text-gray-600 dark:text-white/65">2022년 회복(Restoration) 캠페인</p>
-        <h2 className="mt-1.5 text-[26px] lg:text-[34px] font-extrabold tracking-[-0.03em] text-ink-strong">
-          참빛교회 <span className="text-rose-600 dark:text-rose-400">제자리(RE:)</span> 캠페인
-        </h2>
-        <p className="mt-4 mx-auto max-w-[34em] text-[16.5px] lg:text-[18px] leading-[1.75] text-gray-700 dark:text-white/80 break-keep">
-          “만군의 하나님이여 우리를 회복하여 주시고 주의 얼굴의 광채를 비추사 우리가 구원을 얻게 하소서.”
-          <span className="block mt-1 text-[15px] font-bold text-rose-600 dark:text-rose-400">시편 80:7</span>
-        </p>
-      </div>
-      <div className="grid grid-cols-4 h-1.5" aria-hidden>
-        {PILLARS.map((p) => (
-          <span key={p.key} style={{ background: p.color }} />
-        ))}
-      </div>
-    </section>
-
-    {/* 담임목사 편지 */}
-    <section className={`${cardCls} px-5 py-6 lg:px-10 lg:py-8`}>
-      <h2 className="text-[21px] lg:text-[24px] font-extrabold tracking-[-0.02em] text-ink-strong">
-        제자리(RE:) 캠페인<span className="font-semibold text-gray-600 dark:text-white/65">을 시작하며</span>
       </h2>
-      <div className="mt-4 space-y-4">
-        {LETTER.map((para, i) => (
-          <p key={i} className="text-[16.5px] leading-[1.85] text-gray-800 dark:text-white/80 break-keep">
-            {para}
-          </p>
-        ))}
+      <p className="rc-sub">잃어버린 자리마다, 다시 제자리로.</p>
+      <blockquote className="rc-verse font-serif-kr">
+        “만군의 하나님이여 우리를 회복하여 주시고 주의 얼굴의 광채를 비추사 우리가 구원을 얻게 하소서.”
+        <cite>시편 80:7</cite>
+      </blockquote>
+    </div>
+    <div className="rc-bands" aria-hidden>
+      {PILLARS.map((p) => (
+        <span key={p.key} style={tint(p.color)} />
+      ))}
+    </div>
+  </section>
+)
+
+/* ② 무너진 자리 → 제자리 */
+const Fallen = () => {
+  const [ref, seen] = useSeen<HTMLElement>(0.45)
+  const churches = useCountUp(10000, { active: seen, durationMs: 1400 })
+  return (
+    <section ref={ref} className={`rc-fallen${seen ? ' is-in' : ''}`} aria-labelledby="rc-fallen-h">
+      <p className="rc-kicker">지난 2년 이상의 시간 동안</p>
+      <h3 id="rc-fallen-h" className="rc-h">
+        예배, 교제, 교육, 훈련이
+        <br />
+        무너졌습니다.
+      </h3>
+
+      <div className="rc-stats">
+        <div>
+          <b>
+            {churches.toLocaleString('ko-KR')}
+            <small>여</small>
+          </b>
+          <span>60,000여 한국교회 중 문을 닫거나 사명을 감당하지 못하게 되었다는 교회</span>
+        </div>
+        <div>
+          <b>
+            2<small>년 이상</small>
+          </b>
+          <span>코로나19와 교회 내부의 깊은 아픔으로 많은 것을 잃어버린 시간</span>
+        </div>
       </div>
+
+      <div className="rc-slots" role="list" aria-label="회복할 네 자리">
+        {PILLARS.map((p, i) => {
+          const PillarIcon = p.icon
+          return (
+            <div key={p.key} role="listitem" className={`rc-slot rc-slot--${i}`} style={tint(p.color)}>
+              <span className="rc-slot-ghost" aria-hidden />
+              <span className="rc-slot-tile">
+                <span className="rc-slot-ico">
+                  <PillarIcon size={20} weight="bold" />
+                </span>
+                <span className="rc-slot-txt">
+                  <b>{p.tag}</b>
+                  <small>
+                    {p.en} · {p.pair}
+                  </small>
+                </span>
+                <PillarIcon size={84} weight="duotone" className="rc-slot-mark" aria-hidden />
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="rc-after">
+        그동안 잃어버린 모든 것은
+        <br />
+        이제 <b>제자리</b>를 찾아야 합니다.
+      </p>
+    </section>
+  )
+}
+
+/* ③ 외침 */
+const Shout = () => {
+  const [ref, seen] = useSeen<HTMLElement>(0.5)
+  return (
+    <section ref={ref} className={`rc-shout${seen ? ' is-in' : ''}`}>
+      <p className="rc-shout-line">
+        <s>“안 된다”</s>고 하지 마십시오.
+      </p>
+      <p className="rc-shout-line">
+        <s>“아직은 멀었다”</s>는 말도 하지 마십시오.
+      </p>
+      <p className="rc-shout-go">
+        주님과 함께, 성도들과 함께
+        <br />
+        <strong>다시 해 봅시다.</strong>
+      </p>
+    </section>
+  )
+}
+
+/* ④ 답장 — 편지 원문 */
+const Reply = () => (
+  <section className="rc-mail" aria-labelledby="rc-mail-h">
+    <header className="rc-mail-h">
+      <h3 id="rc-mail-h">
+        <span className="rc-re">Re:</span> 제자리(RE:) 캠페인을 시작하며
+      </h3>
+      <dl>
+        <div>
+          <dt>보낸 사람</dt>
+          <dd>담임목사 안동철</dd>
+        </div>
+        <div>
+          <dt>받는 사람</dt>
+          <dd>참빛교회 성도 여러분</dd>
+        </div>
+      </dl>
+    </header>
+    <div className="rc-mail-body">
+      {LETTER.map((para, i) => (
+        <p key={i}>{para}</p>
+      ))}
       {/* 서명 — 인사말(/greeting)·교회 소개(/about)와 같은 사인 잉크 */}
-      <div className="mt-6 flex flex-col items-end text-[15.5px] font-semibold text-gray-700 dark:text-white/75">
+      <div className="rc-sign">
         <span>복있는 사람,</span>
         <span className="flex items-center">
           <SignatureLine
@@ -128,58 +277,96 @@ const CampaignTab = () => (
           />
         </span>
       </div>
-    </section>
+    </div>
+  </section>
+)
 
-    {/* 네 가지 회복 */}
-    <section>
-      <div className="px-1 mb-3">
-        <h2 className="text-[20px] lg:text-[22px] font-extrabold tracking-[-0.02em] text-ink-strong">네 가지 자리를 회복합니다</h2>
-        <p className="mt-1 text-[15px] leading-relaxed text-gray-600 dark:text-white/65 break-keep">예배 · 교육 · 교제 · 훈련 — 잃어버린 자리마다 다시 제자리를 찾습니다.</p>
-      </div>
-      <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
-        {PILLARS.map((p) => {
-          const PillarIcon = p.icon
-          return (
-            <article key={p.key} className={`${cardCls} overflow-hidden`}>
-              <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: p.color }} aria-hidden />
-              <div className="px-5 pt-6 pb-5 lg:px-6">
-                <div className="flex items-center gap-3">
-                  <span className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center text-white" style={{ background: p.color }}>
-                    <PillarIcon size={26} weight="fill" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-bold text-gray-600 dark:text-white/60">
-                      제자리(RE:) · <span style={{ color: p.color }}>{p.tag}</span> · {p.pair}
-                    </p>
-                    <p className="text-[13px] font-semibold tracking-[0.04em] text-gray-500 dark:text-white/50">{p.en}</p>
-                  </div>
-                </div>
-                <h3 className="mt-4 text-[22px] font-extrabold tracking-[-0.02em] text-ink-strong">{p.slogan}</h3>
-                <ul className="mt-3 space-y-2">
-                  {p.lines.map((line, i) => (
-                    <li key={i} className="flex gap-2.5 text-[16px] leading-[1.7] text-gray-800 dark:text-white/80 break-keep">
-                      <span className="shrink-0 mt-[0.7em] w-1.5 h-1.5 rounded-full" style={{ background: p.color }} aria-hidden />
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-                {p.note && (
-                  <p className="mt-3 rounded-xl bg-gray-50 dark:bg-white/[0.04] px-3.5 py-2.5 text-[15px] leading-relaxed text-gray-700 dark:text-white/70 break-keep">{p.note}</p>
-                )}
-              </div>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-
-    <p className="px-1 text-[15px] text-gray-600 dark:text-white/60 break-keep">
-      2022년 6월에 시작한 캠페인이에요. 이후 이야기는{' '}
-      <Link to="/history" className="inline-flex items-center gap-1 font-bold text-brand underline-offset-2 hover:underline">
-        발자취에서 보기
+/* ⑤ 네 가지 회복 */
+const PillarCard = ({ p, n }: { p: Pillar; n: number }) => {
+  const [ref, seen] = useSeen<HTMLElement>(0.4)
+  const PillarIcon = p.icon
+  return (
+    <article ref={ref} className={`rc-pillar${seen ? ' is-in' : ''}`} style={tint(p.color)}>
+      <header className="rc-pillar-top">
+        <span className="rc-pillar-no">0{n}</span>
+        <span className="rc-pillar-ico">
+          <PillarIcon size={22} weight="duotone" />
+        </span>
+        <span className="rc-pillar-tag">
+          {p.tag} <i>· {p.pair}</i>
+        </span>
+        <span className="rc-pillar-en">{p.en}</span>
+      </header>
+      <h4 className="rc-shift" aria-label={`${p.from}에서 ${p.to}으로`}>
+        <span className="rc-shift-from" aria-hidden>
+          {p.from}
+          <small>에서</small>
+        </span>
+        <span className="rc-shift-arrow" aria-hidden>
+          <ArrowRight size={26} weight="bold" />
+        </span>
+        <span className="rc-shift-to" aria-hidden>
+          {p.to}
+          <small>으로!</small>
+        </span>
+      </h4>
+      <ul className="rc-lines">
+        {p.lines.map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ul>
+      {p.note && (
+        <p className="rc-note">
+          <b>부탁드려요</b>
+          {p.note}
+        </p>
+      )}
+      <Link to={p.go.to} className="rc-go">
+        {p.go.label}
         <ArrowRight size={15} weight="bold" />
       </Link>
-    </p>
+    </article>
+  )
+}
+
+const CampaignTab = () => (
+  <div className="rc">
+    <Poster />
+    <Fallen />
+    <Shout />
+
+    <section aria-labelledby="rc-four-h">
+      <div className="rc-four-head">
+        <p className="rc-kicker">회복을 넘어 제2의 부흥으로</p>
+        <h3 id="rc-four-h" className="rc-h">
+          네 가지 자리를
+          <br className="lg:hidden" /> 회복합니다
+        </h3>
+      </div>
+      <div className="rc-pillars">
+        {PILLARS.map((p, i) => (
+          <PillarCard key={p.key} p={p} n={i + 1} />
+        ))}
+      </div>
+    </section>
+
+    <Reply />
+
+    <footer className="rc-end">
+      <p className="rc-end-line font-serif-kr">주님이 우리와 함께하실 것입니다.</p>
+      <div className="rc-bands rc-bands--end" aria-hidden>
+        {PILLARS.map((p) => (
+          <span key={p.key} style={tint(p.color)} />
+        ))}
+      </div>
+      <p className="rc-end-note">
+        2022년 6월에 시작한 캠페인이에요. 이후 이야기는{' '}
+        <Link to="/history" className="inline-flex items-center gap-1 font-bold text-brand underline-offset-2 hover:underline">
+          발자취에서 보기
+          <ArrowRight size={15} weight="bold" />
+        </Link>
+      </p>
+    </footer>
   </div>
 )
 
