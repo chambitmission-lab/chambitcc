@@ -132,28 +132,96 @@
 .dark .sv-seg {
   background: rgba(19, 19, 19, 0.88);
 }
+/* 트랙·선택 칸은 /news 세그먼트 글래스 문법(news-seg-glass.css): 반투명 유리 트랙 +
+   위 1px 빛줄 + 푸른 그림자, 선택 칸은 3단 그라데이션 유리구슬 + 빛무리 + 왼쪽 위 광택 */
+.sv-seg {
+  --svg-glass: rgba(255, 255, 255, 0.62);
+  --svg-edge: rgba(255, 255, 255, 0.9);
+  --svg-line: rgba(30, 60, 120, 0.07);
+  --svg-drop: 0 10px 30px -12px rgba(49, 90, 180, 0.22);
+}
+.dark .sv-seg {
+  --svg-glass: rgba(34, 37, 46, 0.58);
+  --svg-edge: rgba(255, 255, 255, 0.08);
+  --svg-line: rgba(255, 255, 255, 0.07);
+  --svg-drop: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
 .sv-seg > div {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 4px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--sv-ink3) 16%, transparent);
+  border-radius: 1.25rem;
+  background: var(--svg-glass);
+  box-shadow:
+    inset 0 1px 0 var(--svg-edge),
+    0 0 0 1px var(--svg-line),
+    var(--svg-drop);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
 .sv-seg button {
+  position: relative;
   height: 42px;
-  border-radius: 11px;
+  border-radius: 0.75rem;
   font-size: 15.5px;
   font-weight: 700;
   color: var(--sv-ink2);
-  transition: background-color 0.15s, color 0.15s;
+  transition: color 0.2s, background 0.25s, box-shadow 0.25s;
+}
+@media (hover: hover) {
+  .sv-seg button[aria-selected='false']:hover {
+    color: var(--brand);
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .dark .sv-seg button[aria-selected='false']:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
 }
 .sv-seg button[aria-selected='true'] {
-  background: var(--sv-card);
-  color: var(--sv-ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: #fff;
+  background:
+    radial-gradient(60% 120% at 22% 10%, rgba(255, 255, 255, 0.34), transparent 55%),
+    linear-gradient(150deg, color-mix(in srgb, #4593fc 70%, #fff) 0%, #4593fc 45%, #1f66e0 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -4px 10px -4px rgba(10, 40, 120, 0.3),
+    0 0 0 4px rgba(49, 130, 246, 0.1),
+    0 0 20px 2px rgba(49, 130, 246, 0.3),
+    0 4px 14px -4px rgba(49, 130, 246, 0.55);
 }
 .dark .sv-seg button[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -4px 10px -4px rgba(0, 0, 0, 0.35),
+    0 0 0 4px rgba(69, 147, 252, 0.09),
+    0 0 22px 3px rgba(69, 147, 252, 0.3),
+    0 4px 16px -4px rgba(49, 130, 246, 0.6);
+}
+/* 왼쪽 위 광택 한 점 */
+.sv-seg button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 12px;
+  width: 22px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .sv-seg button[aria-selected='true']::after {
+    top: 6px;
+    left: 16px;
+    width: 30px;
+    height: 11px;
+  }
 }
 @media (min-width: 1024px) {
   .sv-seg {
@@ -231,8 +299,10 @@
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 0 16px 2px;
+  /* 가로 스크롤 상자는 세로로 넘친 그림자(--sv-shadow, 아래로 ~26px)를 일자로 잘라 뒤에 판이 깔린 듯 보인다 —
+     위아래 여백으로 그림자가 다 번질 자리를 주고, 같은 만큼 음수 마진으로 배치는 그대로 둔다 */
+  margin: -14px -16px -24px;
+  padding: 14px 16px 26px;
 }
 .sv-jump::-webkit-scrollbar {
   display: none;
@@ -259,6 +329,7 @@
     margin: 0;
     padding: 0;
     flex-wrap: wrap;
+    overflow: visible; /* PC 는 줄바꿈이라 스크롤 불필요 — 그림자를 자르지 않게 */
   }
 }
 
