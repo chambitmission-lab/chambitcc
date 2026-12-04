@@ -904,87 +904,151 @@
   }
 }
 
-/* ── ⑤ 답장 — 편지 원문을 메일 답장 형식으로 ── */
-.rc-mail {
-  overflow: hidden;
+/* ── ⑤ 답장 — 편지지. 회색 메일 머리 대신 'Re:' 소인 한 줄, 본문은 명조·한 줄 34자 안팎,
+   PC 는 왼쪽에 문단 작은 제목 칸(11em) + 오른쪽 본문 칸, 폰은 제목이 문단 위. ── */
+.rc-letter {
+  --rc-paper: #fffdf8;
   border-radius: 24px;
-  background: var(--rc-card);
+  background: var(--rc-paper);
   box-shadow: var(--rc-shadow);
+  padding: 26px 20px 26px;
 }
-.dark .rc-mail {
+.dark .rc-letter {
+  --rc-paper: var(--rc-card);
   border: 1px solid var(--rc-line);
 }
-.rc-mail-h {
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--rc-line);
-  background: var(--rc-soft);
+.rc-letter-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--rc-line);
 }
-.rc-mail-h h3 {
+/* 우체국 소인 같은 'Re:' — 점선 이중 링, 살짝 기울임 */
+.rc-stamp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--brand) 70%, transparent);
+  box-shadow: inset 0 0 0 3px var(--rc-paper), inset 0 0 0 4px color-mix(in srgb, var(--brand) 45%, transparent);
+  color: var(--brand);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  transform: rotate(-10deg);
+}
+.rc-letter-h h3 {
   margin: 0;
   font-size: 20px;
-  line-height: 1.4;
+  line-height: 1.35;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--rc-ink);
 }
-.rc-re {
-  color: var(--brand);
-}
-.rc-mail-h dl {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 10px 0 0;
-}
-.rc-mail-h dl > div {
-  display: flex;
-  gap: 10px;
+.rc-letter-h p {
+  margin: 3px 0 0;
   font-size: 14.5px;
-}
-.rc-mail-h dt {
-  flex: none;
-  width: 4.5em;
+  font-weight: 600;
   color: var(--rc-ink3);
 }
-.rc-mail-h dd {
-  margin: 0;
-  font-weight: 700;
-  color: var(--rc-ink2);
-}
-.rc-mail-body {
+.rc-letter-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 22px 20px 22px;
+  gap: 26px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.rc-mail-body p {
+.rc-ltr-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-ltr-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 0;
-  font-size: 16.5px;
-  line-height: 1.9;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--rc-ink2);
+}
+.rc-ltr-label span {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.rc-ltr-text {
+  margin: 0;
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.95;
+  color: var(--rc-ink);
+}
+.rc-ltr-word {
+  font-weight: 800;
+  color: color-mix(in srgb, var(--rc) 88%, #000);
+}
+.dark .rc-ltr-word {
+  color: color-mix(in srgb, var(--rc) 80%, #fff);
+}
+.rc-ltr-strong {
+  font-weight: 800;
   color: var(--rc-ink);
 }
 .rc-sign {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  margin-top: 6px;
+  max-width: 34em;
   font-size: 15.5px;
   font-weight: 600;
   color: var(--rc-ink2);
 }
 @media (min-width: 1024px) {
-  .rc-mail-h {
-    padding: 26px 48px 22px;
+  .rc-letter {
+    padding: 44px 56px 44px;
   }
-  .rc-mail-h h3 {
-    font-size: 24px;
+  .rc-letter-h {
+    gap: 20px;
+    padding-bottom: 26px;
   }
-  .rc-mail-body {
-    padding: 34px 48px 36px;
-    max-width: 52em;
+  .rc-stamp {
+    width: 72px;
+    height: 72px;
+    font-size: 23px;
   }
-  .rc-mail-body p {
-    font-size: 18px;
+  .rc-letter-h h3 {
+    font-size: 26px;
+  }
+  .rc-letter-h p {
+    font-size: 16px;
+  }
+  .rc-letter-body {
+    gap: 34px;
+    margin-top: 36px;
+  }
+  .rc-ltr-row {
+    display: grid;
+    grid-template-columns: 11em minmax(0, 34em);
+    column-gap: 40px;
+    justify-content: center;
+  }
+  .rc-ltr-label {
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 6px;
+    font-size: 16px;
+  }
+  .rc-ltr-label span {
+    font-size: 13.5px;
+  }
+  .rc-ltr-text {
+    font-size: 19px;
   }
 }
 

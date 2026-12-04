@@ -7,7 +7,7 @@
 //   ⑤ 네 가지 회복 — "영상에서 → 현장으로" 처럼 앞말을 긋고 뒷말로 건너가는 큰 글씨 + 지금 함께할 곳
 // 내용은 원문 그대로(숫자·문구 임의 추가 금지). 원문 네 색(주황·파랑·초록·노랑)이 갈래 표시다.
 // 동작 줄이기가 켜져 있으면 처음부터 맞춰진 상태로 보인다(campaign.css).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SignatureLine } from '../../components/common/SignatureLine'
 import { ArrowRight, Church, GraduationCap, Handshake, Plant, type Icon } from '../../components/icons/phosphor'
@@ -328,40 +328,84 @@ const Shout = () => {
   )
 }
 
-/* ④ 답장 — 편지 원문 */
+/* ④ 답장 — 편지 원문을 편지지에. 문단마다 작은 제목(흐름 안내), 글은 한 글자도 바꾸지 않고
+   네 자리 낱말만 갈래 색, 다짐 문장만 굵게. */
+type Mark = { t: string; color?: string; strong?: boolean }
+const LETTER_LABELS = ['Re:의 뜻', '교회가 잃은 것', '우리 교회의 아픔', '다시, 제자리로']
+const LETTER_MARKS: Mark[][] = [
+  [],
+  [],
+  PILLARS.map((p) => ({ t: p.tag, color: p.color })),
+  [{ t: '그동안 잃어버린 모든 것은 이제 제자리를 찾아야 합니다.', strong: true }, { t: '다시 해 봅시다.', strong: true }],
+]
+
+/** 문단에서 표시할 말(첫 등장)을 찾아 칠한다. 원문 글자는 그대로 */
+const markText = (text: string, marks: Mark[]) => {
+  const hits = marks
+    .map((m) => ({ m, i: text.indexOf(m.t) }))
+    .filter((h) => h.i >= 0)
+    .sort((x, y) => x.i - y.i)
+  const out: ReactNode[] = []
+  let at = 0
+  hits.forEach(({ m, i }, k) => {
+    if (i < at) return
+    out.push(text.slice(at, i))
+    out.push(
+      m.strong ? (
+        <strong key={k} className="rc-ltr-strong">
+          {m.t}
+        </strong>
+      ) : (
+        <b key={k} className="rc-ltr-word" style={tint(m.color ?? 'currentColor')}>
+          {m.t}
+        </b>
+      ),
+    )
+    at = i + m.t.length
+  })
+  out.push(text.slice(at))
+  return out
+}
+
 const Reply = () => (
-  <section className="rc-mail" aria-labelledby="rc-mail-h">
-    <header className="rc-mail-h">
-      <h3 id="rc-mail-h">
-        <span className="rc-re">Re:</span> 제자리(RE:) 캠페인을 시작하며
-      </h3>
-      <dl>
-        <div>
-          <dt>보낸 사람</dt>
-          <dd>담임목사 안동철</dd>
-        </div>
-        <div>
-          <dt>받는 사람</dt>
-          <dd>참빛교회 성도 여러분</dd>
-        </div>
-      </dl>
-    </header>
-    <div className="rc-mail-body">
-      {LETTER.map((para, i) => (
-        <p key={i}>{para}</p>
-      ))}
-      {/* 서명 — 인사말(/greeting)·교회 소개(/about)와 같은 사인 잉크 */}
-      <div className="rc-sign">
-        <span>복있는 사람,</span>
-        <span className="flex items-center">
-          <SignatureLine
-            text="참빛교회 담임목사 안동철"
-            name="안동철"
-            className="inline-block w-[5.1em] h-[2.1em] ml-[0.3em] align-middle object-contain opacity-[0.92] select-none [filter:var(--ink-glyph-filter,none)]"
-          />
-        </span>
+  <section className="rc-letter" aria-labelledby="rc-letter-h">
+    <header className="rc-letter-h">
+      <span className="rc-stamp" aria-hidden>
+        Re:
+      </span>
+      <div className="min-w-0">
+        <h3 id="rc-letter-h">제자리(RE:) 캠페인을 시작하며</h3>
+        <p>
+          담임목사 안동철 <span aria-hidden>→</span>
+          <span className="sr-only">이</span> 참빛교회 성도 여러분께
+        </p>
       </div>
-    </div>
+    </header>
+    <ol className="rc-letter-body">
+      {LETTER.map((para, i) => (
+        <li key={i} className="rc-ltr-row">
+          <p className="rc-ltr-label">
+            <span>0{i + 1}</span>
+            {LETTER_LABELS[i]}
+          </p>
+          <p className="rc-ltr-text font-serif-kr">{markText(para, LETTER_MARKS[i])}</p>
+        </li>
+      ))}
+      <li className="rc-ltr-row">
+        <span aria-hidden />
+        {/* 서명 — 인사말(/greeting)·교회 소개(/about)와 같은 사인 잉크 */}
+        <div className="rc-sign">
+          <span>복있는 사람,</span>
+          <span className="flex items-center">
+            <SignatureLine
+              text="참빛교회 담임목사 안동철"
+              name="안동철"
+              className="inline-block w-[5.1em] h-[2.1em] ml-[0.3em] align-middle object-contain opacity-[0.92] select-none [filter:var(--ink-glyph-filter,none)]"
+            />
+          </span>
+        </div>
+      </li>
+    </ol>
   </section>
 )
 
