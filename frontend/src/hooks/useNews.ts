@@ -1,5 +1,5 @@
 // 교회소식 게시판 훅 (Single Responsibility: 소식 목록/상세 조회 캐시)
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { fetchNewsCategories, fetchNewsDetail, fetchNewsList } from '../api/news'
 import type { NewsDetail, NewsItem, NewsListResponse } from '../types/news'
 
@@ -13,10 +13,30 @@ export const newsKeys = {
   latestOne: ['church-news', 'latest-one'] as const,
 }
 
+const NEWS_LIST_STALE = 1000 * 60 * 2
+const NEWS_CATEGORIES_STALE = 1000 * 60 * 10
+const NEWS_PAGE_SIZE = 10
+
+/** /news 진입 선요청 — 소식 탭 첫 페이지와 분류를 화면 청크와 나란히 띄운다.
+ *  useNewsList·useNewsCategories 와 같은 키·같은 queryFn 이라 화면이 캐시를 그대로 이어받는다 */
+export const prefetchNewsBoard = (qc: QueryClient): void => {
+  void qc.prefetchInfiniteQuery({
+    queryKey: newsKeys.list(),
+    queryFn: ({ pageParam }) => fetchNewsList(pageParam, NEWS_PAGE_SIZE, {}),
+    initialPageParam: 1,
+    staleTime: NEWS_LIST_STALE,
+  })
+  void qc.prefetchQuery({
+    queryKey: newsKeys.categories,
+    queryFn: fetchNewsCategories,
+    staleTime: NEWS_CATEGORIES_STALE,
+  })
+}
+
 export const useNewsList = (
   options: { category?: string; search?: string; limit?: number } = {},
 ) => {
-  const { category, search, limit = 10 } = options
+  const { category, search, limit = NEWS_PAGE_SIZE } = options
 
   const query = useInfiniteQuery<NewsListResponse>({
     queryKey: newsKeys.list(category, search),
@@ -27,7 +47,7 @@ export const useNewsList = (
       return items.length === pageLimit ? page + 1 : undefined
     },
     initialPageParam: 1,
-    staleTime: 1000 * 60 * 2, // 2분 — 관리자 등록/수정/삭제는 useInvalidateNews로 즉시 무효화된다
+    staleTime: NEWS_LIST_STALE, // 2분 — 관리자 등록/수정/삭제는 useInvalidateNews로 즉시 무효화된다
     refetchOnMount: true,
   })
 
@@ -41,7 +61,7 @@ export const useNewsCategories = () =>
   useQuery({
     queryKey: newsKeys.categories,
     queryFn: fetchNewsCategories,
-    staleTime: 1000 * 60 * 10,
+    staleTime: NEWS_CATEGORIES_STALE,
   })
 
 /** 상세 — 열 때마다 조회수가 오르므로 캐시를 짧게 두고 재요청은 아끼지 않는다 */

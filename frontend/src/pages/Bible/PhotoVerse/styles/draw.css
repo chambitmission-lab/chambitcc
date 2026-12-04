@@ -1,0 +1,620 @@
+/* ── 말씀 뽑기 ────────────────────────────────────────────
+   등불 아래 남색 천을 깐 탁자. 카드 한 벌을 섞어 부채꼴로 펼치고, 뽑은 그 카드가
+   그 자리에서 날아와 뒤집히며 말씀이 나온다. 화면 효과가 아니라 '실물 카드'로 읽히는 것이 기준:
+   · 뒷면 — 남색 지류에 금박으로 누른 빛살과 십자가(참 빛), 마름모 격자 (VerseDrawSheet 의 CardBack)
+   · 앞면 — 아이보리 지류에 장면을 인화한 말씀 카드. 손끝을 따라 기울고 빛이 미끄러진다
+   · 펼친 카드는 장마다 조금씩 틀어져 있고(--jr · --jy), 종이 두께만큼 옆날이 보인다
+   라이트/다크 공통(탁자는 늘 어둡다). 시트를 열 때만 받는다(VerseDrawSheet 가 import).
+   ★ 각도(--pvd-step)·뽑힌 카드 배율(1.06)·섞는 시간은 VerseDrawSheet 의 상수와 짝이다. */
+.pv-draw {
+  --pvd-w: 70px;
+  --pvd-step: 8deg;
+  /* 뒤집히는 카드의 폭 — 낮은 화면에서는 버튼을 밀어내지 않게 높이에 맞춰 준다 */
+  --pvd-cw: min(264px, 68vw, calc((100vh - 290px) * 5 / 7));
+  --pvd-cw: min(264px, 68vw, calc((100dvh - 290px) * 5 / 7));
+  --pvd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  /* 위에서 내려오는 등불 한 점 + 가장자리로 어두워지는 남색 천 */
+  background:
+    radial-gradient(58% 44% at 50% 46%, rgba(255, 226, 170, 0.17), transparent 72%),
+    radial-gradient(120% 90% at 50% 42%, #1b2e60 0%, #0e1838 58%, #070c1e 100%);
+  animation: pv-draw-fade 0.3s ease;
+  overflow: hidden;
+}
+/* 천의 결 */
+.pv-draw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pvd-grain);
+  opacity: 0.42;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .pv-draw {
+    --pvd-w: 92px;
+  }
+}
+
+@keyframes pv-draw-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.pv-draw__close {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+.pv-draw__close:focus-visible,
+.pv-draw__back:focus-visible,
+.pv-draw__make:focus-visible {
+  outline: 2px solid #f3dc9a;
+  outline-offset: 3px;
+}
+
+.pv-draw__eyebrow {
+  position: relative;
+  margin: 0 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #e6c877;
+}
+.pv-draw__title {
+  position: relative;
+  margin: 8px 0 0 !important;
+  font-family: var(--font-serif-kr);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: #f6f1e4;
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* ── 카드 뒷면 그림 — 버튼(펼친 카드)과 뒤집히는 카드가 함께 쓴다 ── */
+.pv-draw__back-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 금박에 걸리는 빛 한 줄 */
+.pv-draw__back::after,
+.pv-draw__face--back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 240, 200, 0.2) 47%, transparent 60%);
+  pointer-events: none;
+}
+
+/* ── 펼친 카드 — 부채꼴 ──────────────────────────────── */
+.pv-draw__fan {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  /* 카드 높이 + 뽑혀 올라오는 만큼 */
+  height: calc(var(--pvd-w) * 1.4 + 112px);
+  margin-top: 22px;
+}
+
+.pv-draw__back {
+  --pose: rotate(calc(var(--i) * var(--pvd-step) + var(--jr))) translate(0, var(--jy));
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: var(--pvd-w);
+  height: calc(var(--pvd-w) * 1.4);
+  margin-left: calc(var(--pvd-w) / -2);
+  padding: 0;
+  border: none;
+  border-radius: calc(var(--pvd-w) * 0.09);
+  overflow: hidden;
+  background: #172e6e;
+  cursor: pointer;
+  /* 종이 두께(아래 옆날 두 줄) + 탁자에 떨어지는 그림자 */
+  box-shadow:
+    0 1px 0 #0c1a45,
+    0 2px 0 rgba(6, 12, 34, 0.9),
+    0 12px 18px -8px rgba(0, 0, 0, 0.75);
+  /* 카드 아래 먼 한 점을 축으로 돌려 호를 그린다 */
+  transform-origin: 50% 290%;
+  transform: var(--pose);
+  transition:
+    transform 0.34s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.3s ease,
+    box-shadow 0.3s ease;
+  animation: pv-draw-deal 1.45s cubic-bezier(0.4, 0, 0.3, 1) backwards;
+  animation-delay: calc(var(--n) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+.pv-draw__back:disabled {
+  cursor: default;
+}
+
+/* 한 벌로 쌓여 내려와 → 두 번 갈라 섞고 → 부채꼴로 펼친다.
+   모든 단계가 같은 함수 줄(rotate · translate)이라 사이가 매끄럽게 이어진다 */
+@keyframes pv-draw-deal {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) translate(0, -34px);
+  }
+  10% {
+    opacity: 1;
+    transform: rotate(0deg) translate(0, calc(var(--n) * -1.6px));
+  }
+  25% {
+    transform: rotate(calc(var(--side) * -3deg)) translate(calc(var(--side) * var(--pvd-w) * 0.58), calc(var(--n) * -1.6px));
+  }
+  39% {
+    transform: rotate(0deg) translate(0, calc(var(--n) * -1.6px));
+  }
+  53% {
+    transform: rotate(calc(var(--side) * 3deg)) translate(calc(var(--side) * var(--pvd-w) * -0.5), calc(var(--n) * -1.6px));
+  }
+  67% {
+    transform: rotate(0deg) translate(0, calc(var(--n) * -1.6px));
+  }
+}
+
+/* 다 펼쳐진 뒤에만 — 손이 닿은 카드가 제 방향으로 삐죽 올라온다 */
+@media (hover: hover) {
+  .pv-draw__fan--ready:not(.pv-draw__fan--picked) .pv-draw__back:hover {
+    transform: var(--pose) translate(0, -16px);
+    box-shadow:
+      0 1px 0 #0c1a45,
+      0 2px 0 rgba(6, 12, 34, 0.9),
+      0 20px 22px -10px rgba(0, 0, 0, 0.8);
+  }
+}
+.pv-draw__fan--ready:not(.pv-draw__fan--picked) .pv-draw__back:active {
+  transform: var(--pose) translate(0, -22px);
+}
+
+/* 한 장을 뽑으면 — 나머지는 한 벌로 모여 탁자 아래로 걷히고, 뽑은 장은 제 방향으로 쑥 올라온다 */
+.pv-draw__fan--picked .pv-draw__back {
+  opacity: 0;
+  transform: rotate(0deg) translate(0, 70%);
+  transition:
+    transform 0.5s cubic-bezier(0.5, 0, 0.6, 1),
+    opacity 0.4s ease 0.1s;
+}
+.pv-draw__fan--picked .pv-draw__back--picked {
+  opacity: 1;
+  transform: var(--pose) translate(0, -70px) scale(1.06);
+  transition: transform 0.5s cubic-bezier(0.2, 0.85, 0.25, 1.05), box-shadow 0.5s ease;
+  box-shadow:
+    0 1px 0 #0c1a45,
+    0 2px 0 rgba(6, 12, 34, 0.9),
+    0 30px 30px -14px rgba(0, 0, 0, 0.8),
+    0 0 36px 2px rgba(255, 226, 160, 0.3);
+}
+
+/* ── 뒤집히는 카드 ───────────────────────────────────── */
+.pv-draw__stage {
+  position: relative;
+  width: var(--pvd-cw);
+  aspect-ratio: 5 / 7;
+  margin-top: 22px;
+  perspective: 1100px;
+  /* 손가락으로 문질러 기울일 수 있게 — 화면이 따라 밀리지 않는다 */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  animation: pv-draw-rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.04) backwards;
+}
+@keyframes pv-draw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.5);
+  }
+}
+/* 뽑힌 카드가 있던 자리 · 기울기 · 크기에서 날아온다 (값은 VerseDrawSheet 가 붙는 순간 잰다) */
+.pv-draw__stage[data-fly] {
+  animation: pv-draw-fly 0.78s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+}
+@keyframes pv-draw-fly {
+  from {
+    transform: translate(var(--pvd-fx), var(--pvd-fy)) rotate(var(--pvd-fr)) scale(var(--pvd-fs));
+  }
+}
+/* 뒤집히는 순간 카드 뒤에서 번지는 빛 — 참 빛 */
+.pv-draw__stage::before {
+  content: '';
+  position: absolute;
+  inset: -36%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 178, 0.5), rgba(160, 195, 255, 0.16) 42%, transparent 64%);
+  opacity: 0;
+  animation: pv-draw-burst 1.7s ease-out 0.55s backwards;
+  pointer-events: none;
+}
+@keyframes pv-draw-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+/* 탁자에 떨어지는 그림자 — 카드는 기울어도 그림자는 제자리 */
+.pv-draw__stage::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -20px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+/* 손끝을 따라 기우는 층 */
+.pv-draw__tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--pvd-rx, 0deg)) rotateY(var(--pvd-ry, 0deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.pv-draw__tilt[data-tilting] {
+  transition: transform 0.1s linear;
+}
+
+/* 살짝 들렸다가 넘어간다 — 종이 한 장을 손으로 뒤집는 호흡 */
+.pv-draw__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg) scale(1);
+  animation: pv-draw-flip 0.95s cubic-bezier(0.4, 0.05, 0.25, 1) 0.2s backwards;
+}
+@keyframes pv-draw-flip {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  52% {
+    transform: rotateY(96deg) scale(1.09);
+  }
+}
+
+.pv-draw__face {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--pvd-cw) * 0.055);
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.pv-draw__face--back {
+  background: #172e6e;
+  box-shadow: 0 1px 0 #0c1a45;
+}
+
+/* 앞면 — 아이보리 지류. 테두리 여백이 종이, 그 안에 장면이 인화돼 있다 */
+.pv-draw__face--front {
+  transform: rotateY(180deg);
+  padding: calc(var(--pvd-cw) * 0.034);
+  background: linear-gradient(160deg, #fbf6ea, #efe6d2);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 1px 0 #cfc4a8;
+}
+.pv-draw__print {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--pvd-cw) * 0.03);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pvd-cw) * 0.05);
+  /* 아래 여백 = 계절 풍경 자리. 말씀은 예배당 십자가 위에서 끝나고, 출처는 나무와 예배당 사이 빈 하늘에 앉는다 */
+  padding: calc(var(--pvd-cw) * 0.085) calc(var(--pvd-cw) * 0.075) calc(var(--pvd-cw) * 0.29);
+  text-align: center;
+  /* 인화면이 종이보다 살짝 들어가 보이게 */
+  box-shadow: inset 0 0 0 1px rgba(40, 30, 10, 0.16);
+}
+/* 계절의 하늘과 글자색 — 풍경(언덕 · 예배당 · 나무)의 색은 DrawSeasonArt 의 SEASON_LOOK */
+.pv-draw__print--spring {
+  background: linear-gradient(180deg, #fdf3f5 0%, #fbe6ec 52%, #f7d3dd 100%);
+  color: #6b3540;
+}
+.pv-draw__print--summer {
+  background: linear-gradient(180deg, #e3f3fc 0%, #cdeaf5 52%, #c2e8da 100%);
+  color: #1f4257;
+}
+.pv-draw__print--autumn {
+  background: linear-gradient(180deg, #fdf4e2 0%, #f9e4c0 52%, #f2ca9a 100%);
+  color: #5a3418;
+}
+.pv-draw__print--winter {
+  background: linear-gradient(180deg, #1a2850 0%, #2c427a 50%, #5d7db6 100%);
+  color: #fff;
+}
+.pv-draw__season {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 카드 안에서 내리는 것 — 봄 꽃잎 · 가을 낙엽 · 겨울 눈은 내려와 언덕에 닿으며 스러지고, 여름 햇살 알갱이는 떠오른다.
+   크기 · 거리는 전부 카드 폭(--pvd-cw) 대비라 카드가 줄어도 같은 그림이다 */
+.pv-draw__fall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pv-draw__bit {
+  position: absolute;
+  top: 0;
+  width: calc(var(--pvd-cw) * var(--bz) * 1.5);
+  height: calc(var(--pvd-cw) * var(--bz) * 1.5);
+  opacity: 0;
+  animation: pv-draw-fall var(--bt) linear var(--bw) infinite;
+}
+@keyframes pv-draw-fall {
+  0% {
+    transform: translate(0, calc(var(--pvd-cw) * -0.06));
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--pvd-cw) * var(--bd)), calc(var(--pvd-cw) * 1.2));
+    opacity: 0;
+  }
+}
+.pv-draw__bit-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: pv-draw-sway 2.8s ease-in-out infinite alternate;
+}
+.pv-draw__bit-sway svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes pv-draw-sway {
+  from {
+    transform: translateX(-60%) rotate(-32deg);
+  }
+  to {
+    transform: translateX(60%) rotate(34deg);
+  }
+}
+/* 눈 — 뒤집히지 않는 솜뭉치 */
+.pv-draw__fall--winter .pv-draw__bit {
+  width: calc(var(--pvd-cw) * var(--bz));
+  height: calc(var(--pvd-cw) * var(--bz));
+}
+.pv-draw__fall--winter .pv-draw__bit-sway {
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #fff 0 45%, rgba(255, 255, 255, 0.7) 70%, transparent);
+}
+/* 햇살 알갱이 — 아래에서 천천히 떠오르며 깜빡인다 */
+.pv-draw__fall--summer .pv-draw__bit {
+  width: calc(var(--pvd-cw) * var(--bz) * 0.8);
+  height: calc(var(--pvd-cw) * var(--bz) * 0.8);
+  animation-name: pv-draw-float;
+}
+.pv-draw__fall--summer .pv-draw__bit-sway {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf0 0 30%, rgba(255, 244, 190, 0.55) 55%, transparent 72%);
+}
+@keyframes pv-draw-float {
+  0% {
+    transform: translate(0, calc(var(--pvd-cw) * 1.1));
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(calc(var(--pvd-cw) * var(--bd)), calc(var(--pvd-cw) * 0.25));
+    opacity: 0;
+  }
+}
+
+/* 인화면 안쪽으로 가는 괘선 한 줄 */
+.pv-draw__print::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--pvd-cw) * 0.03);
+  border-radius: calc(var(--pvd-cw) * 0.018);
+  border: 1px solid currentColor;
+  opacity: 0.24;
+  pointer-events: none;
+}
+/* 종이 결 + 손끝을 따라 미끄러지는 빛. 뒤집힌 직후에는 빛 한 줄이 한 번 스치고 지나간다 */
+.pv-draw__glare {
+  position: absolute;
+  inset: 0;
+  background: var(--pvd-grain);
+  background-size: 120px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.pv-draw__glare::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--pvd-gx, 50%) var(--pvd-gy, 30%),
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.25) 26%,
+    transparent 56%
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.pv-draw__tilt[data-tilting] .pv-draw__glare::before {
+  opacity: 1;
+}
+.pv-draw__glare::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 1) 50%, transparent);
+  transform: translateX(-130%) skewX(-14deg);
+  animation: pv-draw-sweep 1.1s ease-out 1.1s backwards;
+}
+@keyframes pv-draw-sweep {
+  from {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+  to {
+    transform: translateX(340%) skewX(-14deg);
+  }
+}
+
+.pv-draw__face-label,
+.pv-draw__verse,
+.pv-draw__ref {
+  position: relative;
+}
+.pv-draw__face-label {
+  font-size: calc(var(--pvd-cw) * 0.04);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+.pv-draw__verse {
+  margin: 0 !important;
+  /* 크기는 글자 수에 맞춰 컴포넌트가 카드 폭 대비 비율(--pvd-ts)로 넘긴다 */
+  font-size: calc(var(--pvd-cw) * var(--pvd-ts, 0.06));
+  font-family: var(--font-serif-kr);
+  font-weight: 600;
+  line-height: 1.62;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.pv-draw__ref {
+  font-size: calc(var(--pvd-cw) * 0.046);
+  font-weight: 700;
+  opacity: 0.9;
+}
+.pv-draw__ref::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 1px;
+  margin: 0 auto calc(var(--pvd-cw) * 0.036);
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* ── 아래 버튼 ───────────────────────────────────────── */
+.pv-draw__actions {
+  position: relative;
+  width: min(320px, 100%);
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: pv-draw-actions 0.45s ease 1.45s backwards;
+}
+@keyframes pv-draw-actions {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.pv-draw__make {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--brand, #3182f6);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.pv-draw__make:active {
+  transform: scale(0.98);
+}
+.pv-draw__note {
+  margin: 0 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+  text-align: center;
+}
+
+/* 이미 뽑은 말씀을 다시 볼 때 — 날아오지도 뒤집지도 않고 앞면부터 */
+.pv-draw__stage--still,
+.pv-draw__stage--still::before,
+.pv-draw__stage--still .pv-draw__flip,
+.pv-draw__stage--still .pv-draw__glare::after,
+.pv-draw__actions--still {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-draw,
+  .pv-draw__back,
+  .pv-draw__stage,
+  .pv-draw__stage[data-fly],
+  .pv-draw__stage::before,
+  .pv-draw__flip,
+  .pv-draw__glare::after,
+  .pv-draw__actions {
+    animation: none;
+  }
+  .pv-draw__fall {
+    display: none;
+  }
+  .pv-draw__back,
+  .pv-draw__fan--picked .pv-draw__back,
+  .pv-draw__tilt {
+    transition: opacity 0.2s ease;
+  }
+}

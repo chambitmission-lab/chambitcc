@@ -46,11 +46,15 @@ import { useCardExport } from './useCardExport'
 import { useDepthSubject } from './useDepthSubject'
 import { useRemixOffer } from './useRemixOffer'
 import { buildRemixLink } from './remix'
+import { drawPeriod, loadDrawn } from './verseDraw'
+import type { DrawnVerse } from './verseDraw'
 import KakaoIcon from '../../../components/icons/KakaoIcon'
 import './PhotoVerse.css'
 
 // 직접 쓰기 종이 — 손글씨 시트와 그 스타일은 쓸 때만 받는다
 const InkWriteSheet = lazy(() => import('./components/InkWriteSheet'))
+// 말씀 뽑기 — 카드 부채와 뒤집기 연출은 열 때만 받는다
+const VerseDrawSheet = lazy(() => import('./components/VerseDrawSheet'))
 
 // 미리보기는 화면용으로 캡 — 저장본·엽서 해상도는 useCardExport 가 정한다
 const PREVIEW_MAX_SIDE = 1280
@@ -145,6 +149,10 @@ const PhotoVerse = () => {
   const inkTouchedRef = useRef(!!routeInk)
   const [signedIn] = useState(() => isAuthenticated())
   const [pickerOpen, setPickerOpen] = useState(false)
+  // 말씀 뽑기 — 하루 한 장(연말연시엔 한 해 한 장). 이미 뽑았으면 그 말씀을 다시 보여준다
+  const [drawWhen] = useState(() => drawPeriod(Date.now()))
+  const [drawn, setDrawn] = useState<DrawnVerse | null>(() => loadDrawn(drawWhen))
+  const [drawOpen, setDrawOpen] = useState(false)
   // 폰트 로드 세대 — 구절이 바뀌어 새 서브셋 조각이 로드될 때마다 올라가 다시 그리게 한다
   const [fontsReady, setFontsReady] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
@@ -394,6 +402,17 @@ const PhotoVerse = () => {
     const n = (occasionVerseIdx + 1) % occasion.verses.length
     setOccasionVerseIdx(n)
     chooseVerse(occasion.verses[n])
+  }
+
+  // 뽑은 말씀으로 시작 — 말씀이 놓여 있던 그 배경 그대로. 룩은 지금 스타일(받은 스타일 포함)을 따른다
+  const startDrawn = (d: DrawnVerse) => {
+    setDrawOpen(false)
+    setOccasionId(null)
+    setGreeting('')
+    setResumeOffer(null)
+    chooseVerse(d.verse)
+    const bg = BACKGROUNDS.find((b) => b.id === d.bgId) ?? BACKGROUNDS[0]
+    void pickBackground(bg, undefined, true)
   }
 
   // 우리 교회 말씀으로 시작 — 말씀이 정해져 있으면(올해의 말씀) 곧바로, 설교면 본문에서 고르게 한다
@@ -680,6 +699,9 @@ const PhotoVerse = () => {
             remix={remixOffer ? { bg: remixBg } : null}
             onStartRemixBg={() => void startRemixBg()}
             onDismissRemix={dismissRemix}
+            drawPeriod={drawWhen}
+            drawn={drawn}
+            onOpenDraw={() => setDrawOpen(true)}
           />
         )}
 
@@ -1106,6 +1128,19 @@ const PhotoVerse = () => {
             }}
             onClose={() => setEditOpen(false)}
           />
+        )}
+
+        {drawOpen && (
+          <Suspense fallback={null}>
+            <VerseDrawSheet
+              t={t}
+              period={drawWhen}
+              drawn={drawn}
+              onDrawn={setDrawn}
+              onMake={startDrawn}
+              onClose={() => setDrawOpen(false)}
+            />
+          </Suspense>
         )}
 
         {writing && verse && (

@@ -10,21 +10,28 @@ import { getBulletinDetail } from '../../api/bulletin'
 import { useBulletins, bulletinKeys } from '../../hooks/useBulletins'
 import { showToast } from '../../utils/toast'
 import type { Bulletin } from '../../types/bulletin'
-import InstagramBulletinViewer from './components/InstagramBulletinViewer'
-import DigitalBulletin from './components/DigitalBulletin'
-import BulletinShelf from './components/BulletinShelf'
-import BulletinWeekly from './components/bulletinWeekly/BulletinWeekly'
+// 뷰어 바탕(BulletinOpening)이 뷰어 청크보다 먼저 뜨므로 스타일만 미리 받는다
+import './components/InstagramBulletinViewer.css'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import {
+  loadBulletinShelf,
+  loadBulletinViewer,
+  loadBulletinWeekly,
+  loadCouncil,
+  loadDigitalBulletin,
+  loadEventAlbum,
+  loadNewFamily,
+  loadNoticeArchive,
+  loadOffering,
+  warmAllNewsTabs,
+  warmNewsTab,
+} from './newsChunks'
 import { warmImage, warmPagesAround } from './components/bulletinWarm'
 import { useDigitalBulletin } from '../../hooks/useDigitalBulletin'
 import { can } from '../../utils/access'
 import NewsSection from './components/NewsSection'
 import './news-seg-glass.css'
 import './news-hero.css'
-import NoticeArchiveSection from './components/NoticeArchiveSection'
-import NewFamilySection from './components/NewFamilySection'
-import EventAlbumSection from './components/EventAlbumSection'
-import OfferingSection from './components/OfferingSection'
-import CouncilSection from './components/CouncilSection'
 import NewsPaperRail from './components/NewsPaperRail'
 import { isNewsChristmasSeason } from '../../utils/newsChristmas'
 import {
@@ -39,6 +46,18 @@ import {
   ScreenPageIcon,
   SignalIcon,
 } from './components/NewsIcons'
+
+// 기본 탭(소식)만 이 청크에 싣고 나머지 탭·주보 뷰어는 열 때 받는다(newsChunks.ts).
+// 첫 화면이 뜬 뒤 한가할 때와 탭에 손이 닿을 때 미리 받아 두어 탭 전환은 기다림이 없다
+const NoticeArchiveSection = lazy(loadNoticeArchive)
+const NewFamilySection = lazy(loadNewFamily)
+const EventAlbumSection = lazy(loadEventAlbum)
+const CouncilSection = lazy(loadCouncil)
+const OfferingSection = lazy(loadOffering)
+const BulletinShelf = lazy(loadBulletinShelf)
+const BulletinWeekly = lazy(loadBulletinWeekly)
+const DigitalBulletin = lazy(loadDigitalBulletin)
+const InstagramBulletinViewer = lazy(loadBulletinViewer)
 
 // 성탄 장식(대림절 ~ 12/31) — 그 기간에만 받는 지연 청크. 같은 파일이라 한 번만 받는다
 const xmasChunk = () => import('./christmas/NewsChristmas')
@@ -124,7 +143,10 @@ const News = () => {
   const [segEl, setSegEl] = useState<HTMLDivElement | null>(null)
 
   // 목록은 React Query 캐시 우선 — 재방문 시 캐시로 즉시 그리고 뒤에서 조용히 갱신
-  const { data: bulletins = [], isLoading: loading, error: listError } = useBulletins()
+  // 주보 목록을 쓰는 곳은 주보 탭과 PC 오른쪽 레일뿐 — 폰에서 다른 탭을 볼 땐 받지 않는다
+  // (목록 요청은 표지 그림·쪽 미리보기까지 줄줄이 불러 소식 목록과 대역폭을 다퉜다)
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const { data: bulletins = [], isLoading: loading, error: listError } = useBulletins(20, section === 'bulletin' || isDesktop)
   const qc = useQueryClient()
   const [selectedBulletin, setSelectedBulletin] = useState<Bulletin | null>(null)
   // 상세를 여는 중인 주보 id — 카드에 busy 표시 + 중복 탭 방지
@@ -156,10 +178,14 @@ const News = () => {
     try {
       // fetchQuery 는 staleTime 내 캐시가 있으면 네트워크 없이 즉시 반환 —
       // 한 번 본 주보는 재열람이 바로 열린다
-      const detail = await qc.fetchQuery({
-        queryKey: bulletinKeys.detail(bulletin.id),
-        queryFn: () => getBulletinDetail(bulletin.id),
-      })
+      // 뷰어 청크도 상세와 나란히 — 둘 다 온 뒤에 화면을 바꿔 빈 바탕이 끼지 않는다
+      const [detail] = await Promise.all([
+        qc.fetchQuery({
+          queryKey: bulletinKeys.detail(bulletin.id),
+          queryFn: () => getBulletinDetail(bulletin.id),
+        }),
+        loadBulletinViewer(),
+      ])
       setSelectedBulletin(detail)
       setStartPage(page)
       setViewMode('view')
@@ -200,6 +226,12 @@ const News = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLinkId])
 
+  // 나머지 탭 청크 — 첫 화면이 그려진 뒤 한가할 때 받아 둔다
+  useEffect(() => {
+    const timer = window.setTimeout(warmAllNewsTabs, 1500)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   if (viewMode === 'view' && selectedBulletin) {
     // 마무리 카드의 '지난 주 주보' — 최근 목록(20개)에 지난 주보 연도별 캐시까지 합쳐 날짜순으로 바로 다음 칸.
     // 연도별로 연 옛 주보도, 최근 목록 끝 주보도 그 앞 주를 찾는다
@@ -211,15 +243,17 @@ const News = () => {
     const idx = ordered.findIndex(b => b.id === selectedBulletin.id)
     const older = idx >= 0 ? ordered[idx + 1] : undefined
     return (
-      <InstagramBulletinViewer
-        key={selectedBulletin.id}
-        bulletin={selectedBulletin}
-        initialPage={startPage}
-        onClose={handleBack}
-        olderBulletin={older}
-        onOpenBulletin={b => handleBulletinClick(b)}
-        opening={openingId !== null}
-      />
+      <Suspense fallback={<BulletinOpening thumbnail={selectedBulletin.thumbnail_url} />}>
+        <InstagramBulletinViewer
+          key={selectedBulletin.id}
+          bulletin={selectedBulletin}
+          initialPage={startPage}
+          onClose={handleBack}
+          olderBulletin={older}
+          onOpenBulletin={b => handleBulletinClick(b)}
+          opening={openingId !== null}
+        />
+      </Suspense>
     )
   }
 
@@ -306,6 +340,9 @@ const News = () => {
                 key={s.key}
                 type="button"
                 onClick={() => handleSectionChange(s.key)}
+                onPointerEnter={() => warmNewsTab(s.key)}
+                onPointerDown={() => warmNewsTab(s.key)}
+                onFocus={() => warmNewsTab(s.key)}
                 aria-pressed={section === s.key}
                 className={[
                   // 탭이 7개라 한 칸이 320px 폭에서 ~43px, 390px 에서도 ~53px 밖에 안 된다. 가장 긴
@@ -326,6 +363,9 @@ const News = () => {
 
         {/* 교회소식 게시판 */}
         {section === 'news' && <NewsSection />}
+
+        {/* 아래 탭들은 지연 청크 — 대개 미리 받아 둬 자리 표시가 보일 일은 드물다 */}
+        <Suspense fallback={<SectionFallback />}>
 
         {/* 공지 아카이브 — 홈 배너에서 내려간 지난 공지 */}
         {section === 'notice' && <NoticeArchiveSection />}
@@ -389,6 +429,7 @@ const News = () => {
             />
           </div>
         )}
+        </Suspense>
       </div>
 
       {/* 우측 위젯 레일 — '참빛 주보 1면'(NewsPaperRail). 본문이 어느 섹션이든
@@ -405,13 +446,14 @@ const News = () => {
             <NewsXmasRailLedge />
           </Suspense>
         )}
-        <NewsPaperRail
+        {/* 폰에선 마운트하지 않는다 — 숨겨도 레일의 주보 요청·명조 글꼴이 살아나기 때문 */}
+        {isDesktop && <NewsPaperRail
           bulletins={bulletins}
           sections={SECTIONS.filter(sec => sec.key !== section).map(sec => ({ key: sec.key, label: t(sec.labelKey), Icon: sec.Icon }))}
           openingId={openingId}
           onSectionChange={handleSectionChange}
           onBulletinClick={handleBulletinClick}
-        />
+        />}
       </aside>
       </div>
     </div>
@@ -524,6 +566,13 @@ const DigitalBulletinTab = ({ onOpenPaper }: { onOpenPaper: (bulletinId: number 
     </>
   )
 }
+
+/** 탭 청크를 받는 동안의 자리 — 히어로 카드 한 장 크기 */
+const SectionFallback = () => (
+  <div className="px-4 pt-3 pb-8 lg:px-6 lg:pt-4" aria-busy="true">
+    <div className="h-[168px] lg:h-[212px] rounded-3xl bg-gray-200/70 dark:bg-white/[0.06] animate-pulse" />
+  </div>
+)
 
 // BulletinShelf 와 같은 뼈대 — 히어로(lg 가로 분할) + 커버플로우 세 장
 const SkeletonCards = () => (

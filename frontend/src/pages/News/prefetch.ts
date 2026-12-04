@@ -9,7 +9,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryClient } from '../../config/queryClient'
 import { getBulletinDetail } from '../../api/bulletin'
 import { bulletinKeys, prefetchBulletinList, prefetchBulletinYears } from '../../hooks/useBulletins'
+import { prefetchNewsBoard } from '../../hooks/useNews'
 import { warmPagesAround } from './components/bulletinWarm'
+import { loadBulletinViewer, loadBulletinWeekly, warmNewsTab } from './newsChunks'
 import type { Bulletin } from '../../types/bulletin'
 
 /** 공유 링크의 b 파라미터 — 없거나 숫자가 아니면 null */
@@ -25,12 +27,24 @@ export const prefetchBulletinDeepLink = async (id: number, qc: QueryClient = que
   warmPagesAround(qc.getQueryData<Bulletin>(bulletinKeys.detail(id))?.pages, 0)
 }
 
-/** /news 라우트 진입 — 주보 탭이면 목록을, 공유 링크면 그 주보 상세까지 */
+/** /news 라우트 진입 — 소식 탭이면 게시판 첫 페이지를, 주보 탭이면 목록을, 공유 링크면 그 주보 상세까지.
+ *  탭 청크(newsChunks.ts)도 여기서 화면 청크와 나란히 띄운다 */
 export const prefetchNewsRoute = (search: string, qc: QueryClient = queryClient): void => {
   const params = new URLSearchParams(search)
-  if (params.get('tab') !== 'bulletin') return
+  const tab = params.get('tab')
+  // 기본 탭 — 예전엔 청크 → 마운트 → 목록 요청이 직렬이었다
+  if (!tab || tab === 'news') {
+    prefetchNewsBoard(qc)
+    return
+  }
+  warmNewsTab(tab)
+  if (tab !== 'bulletin') return
+  if (params.get('view') === 'digital') void loadBulletinWeekly().catch(() => undefined)
   void prefetchBulletinList(qc)
   void prefetchBulletinYears(qc)
   const id = bulletinDeepLinkId(search)
-  if (id) void prefetchBulletinDeepLink(id, qc)
+  if (id) {
+    void loadBulletinViewer().catch(() => undefined)
+    void prefetchBulletinDeepLink(id, qc)
+  }
 }

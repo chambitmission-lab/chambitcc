@@ -34,12 +34,13 @@ const fetchBulletinList = async (qc: QueryClient, limit: number) => {
   return list
 }
 
-/** 공개 주보 목록 (최신순) */
-export const useBulletins = (limit = 20) => {
+/** 공개 주보 목록 (최신순) — enabled=false 면 캐시만 읽고 요청하지 않는다 */
+export const useBulletins = (limit = 20, enabled = true) => {
   const qc = useQueryClient()
   return useQuery({
     queryKey: bulletinKeys.list(),
     queryFn: () => fetchBulletinList(qc, limit),
+    enabled,
   })
 }
 

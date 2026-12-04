@@ -9,6 +9,7 @@ import type { CardOccasion } from '../occasions'
 import { passageLabel } from '../churchVerses'
 import type { SermonPassage } from '../churchVerses'
 import type { PhotoVerseDraft } from '../draft'
+import type { DrawPeriod, DrawnVerse } from '../verseDraw'
 import type { PhotoVerseTexts } from '../texts'
 
 interface IntroScreenProps {
@@ -35,6 +36,10 @@ interface IntroScreenProps {
   remix: { bg: VerseBackground | null } | null
   onStartRemixBg: () => void
   onDismissRemix: () => void
+  /** 말씀 뽑기 — 지금이 하루 한 장인지 새해 말씀인지, 이미 뽑았으면 그 말씀 */
+  drawPeriod: DrawPeriod
+  drawn: DrawnVerse | null
+  onOpenDraw: () => void
 }
 
 /** 사진 선택 전 인트로 — 사진 고르기·이어서 만들기·상황별·우리 교회 말씀·예시 카드·감성 배경 */
@@ -58,6 +63,9 @@ const IntroScreen = ({
   remix,
   onStartRemixBg,
   onDismissRemix,
+  drawPeriod,
+  drawn,
+  onOpenDraw,
 }: IntroScreenProps) => (
   <div className="pv-intro">
     {/* 인트로 그림 — 누르는 자리가 아니라서 버튼처럼 보이는 아이콘 타일 대신,
@@ -134,6 +142,38 @@ const IntroScreen = ({
         </button>
       </div>
     )}
+
+    {/* 말씀 뽑기 — 무엇을 만들지 정하지 못했을 때, 말씀이 먼저 온다. 하루 한 장(연말연시엔 새해 말씀) */}
+    <div className="pv-resume">
+      <button type="button" className="pv-resume__main" onClick={onOpenDraw}>
+        <span className="pv-resume__icon" aria-hidden="true">
+          {/* 엎어 놓은 카드 두 장 — 아이콘 서체에 없는 그림이라 선화로 */}
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3.5" y="6.5" width="10" height="14" rx="2" transform="rotate(-10 8.5 13.5)" />
+            <rect x="10.5" y="3.5" width="10" height="14" rx="2" transform="rotate(8 15.5 10.5)" fill="rgba(255,255,255,0.22)" />
+          </svg>
+        </span>
+        <span className="pv-resume__text">
+          <span className="pv-resume__title">
+            {drawn
+              ? drawPeriod.mode === 'year' && drawPeriod.year
+                ? t.drawDoneYearTitle(drawPeriod.year)
+                : t.drawDoneTitle
+              : drawPeriod.mode === 'year'
+                ? t.drawYearTitle
+                : t.drawTitle}
+          </span>
+          <span className="pv-resume__ref">
+            {drawn
+              ? drawn.verse.refLabel
+              : drawPeriod.mode === 'year' && drawPeriod.year
+                ? t.drawYearBody(drawPeriod.year)
+                : t.drawBody}
+          </span>
+        </span>
+        <span className="material-icons-round pv-resume__chevron">chevron_right</span>
+      </button>
+    </div>
 
     {/* 상황별 카드 — 카드를 만드는 이유는 대개 누군가에게 마음을 보내는 것이다 */}
     <div className="pv-intro__occasions">

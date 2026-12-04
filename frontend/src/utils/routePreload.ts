@@ -8,6 +8,7 @@ import { withMissionRoster } from '../api/missionRoster'
 import { warmLampMap } from '../pages/Mission/lampMapLoader'
 import { withRequestPriority } from '../api/utils/request'
 import { loadHome } from './homeChunk'
+import { isNewsChristmasSeason } from './newsChristmas'
 
 type RouteLoader = () => Promise<{ default: ComponentType }>
 
@@ -110,7 +111,11 @@ export const menuRouteLoaders: Record<string, RouteLoader> = {
     warmLampMap()
     return loadMission()
   },
-  '/news': () => import('../pages/News/News'),
+  // 성탄 기간엔 장식 청크를 화면 청크와 나란히 — 예전엔 화면이 뜬 뒤에야 받아 장식이 한 박자 늦게 얹혔다
+  '/news': () => {
+    if (isNewsChristmasSeason()) void import('../pages/News/christmas/NewsChristmas').catch(() => undefined)
+    return import('../pages/News/News')
+  },
   '/garden': () =>
     import('../pages/Garden/Garden').then((m) => ({ default: m.Garden })),
   '/bluemarble': () => import('../pages/Bluemarble/Bluemarble'),
