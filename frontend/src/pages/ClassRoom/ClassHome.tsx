@@ -3,7 +3,7 @@ import { Lock } from '../../components/icons/phosphor'
 // 한 주 = 한 호(VOL.). 스토리 링(안 본·할 일) → 호 머리말 → 표지(이번 주 암송 말씀 + 반 삽화)
 // → 이번 호 꼭지(공지·일정·사진·투표) → 지난 호 보관함
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { prefetchClassStars, useClassDetail, useClassPosts, useLeaveClass } from '../../hooks/useClassRoom'
 import { queryClient } from '../../config/queryClient'
 import { useThemeArt } from '../../hooks/useThemeArt'
@@ -19,6 +19,7 @@ import IssueCover from './components/IssueCover'
 import PastIssues from './components/PastIssues'
 import VersePracticeSheet from './components/VersePracticeSheet'
 import { Shell } from './classUi'
+import { classLastVisit } from './classLastVisit'
 import {
   awaitingMe,
   groupIssues,
@@ -198,6 +199,22 @@ const ClassHome = () => {
       window.setTimeout(() => el.classList.remove('cm-flash'), 1700)
     }, 80)
   }, [])
+
+  // 목록 카드의 "새 글 N" 기준 — 이 반을 연 시각을 남긴다
+  useEffect(() => {
+    if (id > 0) classLastVisit.mark(id)
+  }, [id])
+
+  // 목록에서 '투표하기'로 들어오면 그 꼭지로 데려간다(글이 그려진 뒤 한 번)
+  const location = useLocation()
+  const focusPostId = (location.state as { focusPost?: number } | null)?.focusPost
+  const [focusedOnce, setFocusedOnce] = useState(false)
+  useEffect(() => {
+    if (focusedOnce || !focusPostId || postsQuery.isLoading || !cls) return
+    const post = posts.find((p) => p.id === focusPostId)
+    setFocusedOnce(true)
+    if (post) jumpToPost(post)
+  }, [focusedOnce, focusPostId, postsQuery.isLoading, cls, posts, jumpToPost])
 
   // 바로가기 — 손이 닿으면 청크·첫 요청을 데우고, 누르면 받아둔 게 있을 때 즉시 간다
   const warmSub = useCallback((page: ClassSubPage) => warmClassSubPage(id, page), [id])

@@ -184,6 +184,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['seats-admin', () => import('../pages/dev/SeatAdminPreview')],
       ['culture-admin', () => import('../pages/dev/CultureAdminPreview')],
       ['organization-admin', () => import('../pages/dev/OrganizationAdminPreview')],
+      // /classes 목록 '내 반' 영역 개편 시안 — ?v=now|a|b|c
+      ['class-list', () => import('../pages/dev/ClassListRedesign')],
     ]
   : []
 

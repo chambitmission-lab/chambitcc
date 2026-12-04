@@ -23,6 +23,8 @@ export interface ClassSummary {
   member_count: number
   teacher_names: string[]
   is_teacher: boolean
+  /** 요청자(학부모)의 자녀 이름 — 목록 "다솔 · 공지" */
+  my_child_name?: string | null
   last_post_at?: string | null
   created_at: string
 }

@@ -1,6 +1,6 @@
 // 우리반 알림장 목록 (/classes)
 // 내가 속한 반 + 반 만들기(교사) + 초대 코드로 참여(학부모)
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   useAddClassMembers,
@@ -15,11 +15,13 @@ import { isAuthenticated } from '../../utils/auth'
 import { isRoutePreloaded, preloadRoute } from '../../utils/routePreload'
 import { showToast } from '../../utils/toast'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
-import { Avatar, DEPARTMENTS, DeptBadge, timeAgo } from './classUi'
-import { BellIcon, KeyIcon, PeopleIcon, SchoolIcon, type IconFn } from './ClassIcons'
+import { DEPARTMENTS, timeAgo } from './classUi'
+import { BellIcon, KeyIcon, SchoolIcon, type IconFn } from './ClassIcons'
+import ClassIssueCard, { type ClassCardState } from './components/ClassIssueCard'
 import { useThemeArt } from '../../hooks/useThemeArt'
 import { CLASS_HERO } from '../../utils/themeAssets'
 import './class-hero.css'
+import './class-list.css'
 import { SheetGrabber } from '../../components/common/SheetGrabber'
 
 const ClassList = () => {
@@ -37,10 +39,11 @@ const ClassList = () => {
   // 카드에 손이 닿는 순간 미리 받고, 그래도 못 받았으면 눌린 카드에 스피너를 띄운다
   // (NewHome·DesktopNavRail의 goLazy와 같은 문법).
   const goClass = useCallback(
-    async (classId: number) => {
+    async (classId: number, focusPost?: number) => {
       const path = `/classes/${classId}`
+      const state = focusPost ? { focusPost } : undefined
       if (isRoutePreloaded(path)) {
-        navigate(path)
+        navigate(path, { state })
         return
       }
       setPendingClassId(classId)
@@ -49,10 +52,26 @@ const ClassList = () => {
       } finally {
         setPendingClassId(null)
       }
-      navigate(path)
+      navigate(path, { state })
     },
     [navigate],
   )
+
+  // 반 카드가 저마다 알림장을 받아 펼침(답할 것 있음)/접힘을 정한다 — 머리말은 그 요약으로
+  const [cardStates, setCardStates] = useState<Record<number, ClassCardState>>({})
+  const onCardState = useCallback((classId: number, state: ClassCardState) => {
+    setCardStates((prev) => {
+      const cur = prev[classId]
+      if (cur && cur.ready === state.ready && cur.open === state.open) return prev
+      return { ...prev, [classId]: state }
+    })
+  }, [])
+  const cardsReady = useMemo(
+    () => !!classes && classes.every((c) => cardStates[c.id]?.ready),
+    [classes, cardStates],
+  )
+  const openCount = classes?.filter((c) => cardStates[c.id]?.open).length ?? 0
+  const goCard = useCallback((classId: number, focusPost?: number) => void goClass(classId, focusPost), [goClass])
 
   // 히어로 문구용 — 내 반이 있으면 소개 대신 현황을 띄운다
   const hasClasses = (classes?.length ?? 0) > 0
@@ -157,7 +176,9 @@ const ClassList = () => {
           </div>
         </section>
 
-        {/* 만들기 / 코드 참여 — lg에선 우측 레일의 같은 액션이 대신한다 */}
+        {/* 만들기 / 코드 참여 — 아직 반이 없을 때만 크게. 반이 있으면 목록 아래 한 줄(QuietActions).
+            lg에선 우측 레일의 같은 액션이 대신한다 */}
+        {!hasClasses && (
         <section className="px-4 mt-5 space-y-3 lg:hidden">
           <button
             type="button"
@@ -191,38 +212,69 @@ const ClassList = () => {
             </button>
           </div>
         </section>
+        )}
 
-        {/* 내 반 목록 */}
-        <section className="px-4 pt-8">
-          <h3 className="text-[15px] font-extrabold text-ink-strong tracking-[-0.02em] mb-4 px-0.5">
-            내 반
-          </h3>
+        {/* 내 반 목록 — 답할 것이 있는 반만 펼친 카드로 위에, 나머지는 얇은 띠로 아래에(2026-12-04 AB3).
+            카드 배치는 각 카드의 CSS order(1=펼침, 3=접힘)로, 머리말은 0·2 자리에 끼운다 */}
+        <section className="px-4 pt-7">
           {!authed ? (
-            <EmptyNote icon={KeyIcon} text="로그인하면 참여 중인 반이 보여요" />
+            <>
+              <ListHeading>내 반</ListHeading>
+              <EmptyNote icon={KeyIcon} text="로그인하면 참여 중인 반이 보여요" />
+            </>
           ) : isLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-24 rounded-2xl bg-gray-100/70 dark:bg-white/[0.04] animate-pulse" />
-              ))}
-            </div>
+            <ListSkeleton />
           ) : !classes || classes.length === 0 ? (
-            <EmptyNote
-              icon={SchoolIcon}
-              text="아직 참여 중인 반이 없어요. 선생님께 받은 초대 코드를 입력하거나, 반을 만들어보세요!"
-            />
+            <>
+              <ListHeading>내 반</ListHeading>
+              <EmptyNote
+                icon={SchoolIcon}
+                text="아직 참여 중인 반이 없어요. 선생님께 받은 초대 코드를 입력하거나, 반을 만들어보세요!"
+              />
+            </>
           ) : (
-            <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 lg:items-start">
-              {classes.map((cls) => (
-                <ClassCard
-                  key={cls.id}
-                  cls={cls}
-                  pending={pendingClassId === cls.id}
-                  onClick={() => void goClass(cls.id)}
-                />
-              ))}
-            </div>
+            <>
+              {/* 반마다 알림장을 받는 동안엔 자리만 — 다 받은 뒤 한 번에 펼침/접힘으로 나눈다 */}
+              {!cardsReady && <ListSkeleton />}
+              <div className={`${cardsReady ? 'grid' : 'hidden'} gap-3 lg:grid-cols-2 lg:items-start`}>
+                {openCount > 0 ? (
+                  <>
+                    <ListHeading order={0}>
+                      확인할 소식이 있는 반 <span className="text-brand">{openCount}</span>
+                    </ListHeading>
+                    {openCount < classes.length && (
+                      <ListHeading order={2} muted>
+                        다른 반
+                      </ListHeading>
+                    )}
+                  </>
+                ) : (
+                  <ListHeading order={0}>내 반</ListHeading>
+                )}
+                {classes.map((cls) => (
+                  <ClassIssueCard
+                    key={cls.id}
+                    cls={cls}
+                    pending={pendingClassId === cls.id}
+                    onOpen={goCard}
+                    onState={onCardState}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </section>
+
+        {/* 반이 이미 있으면 만들기·참여는 맨 아래 한 줄 — 누르면 그 자리에서 펼친다(lg는 우측 레일) */}
+        {hasClasses && (
+          <QuietActions
+            joinCode={joinCode}
+            setJoinCode={setJoinCode}
+            joining={joinClass.isPending}
+            onJoin={handleJoinByCode}
+            onCreate={() => setShowCreate(true)}
+          />
+        )}
       </div>
 
       {/* 우측 위젯 레일 (lg+) — 반 만들기·코드 참여를 항상 손 닿는 곳에,
@@ -324,57 +376,84 @@ const EmptyNote = ({ icon: Icon, text }: { icon: IconFn; text: string }) => (
   </div>
 )
 
-const ClassCard = ({
-  cls,
-  pending,
-  onClick,
+const ListHeading = ({
+  children,
+  order,
+  muted,
 }: {
-  cls: ClassSummary
-  pending: boolean
-  onClick: () => void
+  children: React.ReactNode
+  order?: number
+  muted?: boolean
 }) => (
-  <button
-    type="button"
-    onMouseEnter={() => void preloadRoute(`/classes/${cls.id}`)}
-    onTouchStart={() => void preloadRoute(`/classes/${cls.id}`)}
-    onClick={onClick}
-    aria-busy={pending}
-    className="w-full text-left p-4 rounded-2xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.07] shadow-sm dark:shadow-[0_6px_18px_rgba(0,0,0,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-[var(--brand-soft-strong)] active:scale-[0.985]"
+  <h3
+    style={order !== undefined ? { order } : undefined}
+    className={`lg:col-span-2 px-0.5 font-extrabold tracking-[-0.02em] ${
+      muted ? 'mt-4 text-[14px] text-gray-500 dark:text-white/55' : 'mb-1 text-[16px] text-ink-strong'
+    }`}
   >
-    <div className="flex items-start gap-3">
-      <span className="shrink-0 w-11 h-11 rounded-2xl bg-[var(--brand-soft)] flex items-center justify-center">
-        {pending ? (
-          <span className="w-5 h-5 rounded-full border-2 border-brand/30 border-t-brand animate-spin" />
-        ) : (
-          <Avatar name={cls.name} size={28} />
-        )}
-      </span>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <h4 className="flex-1 min-w-0 text-[15px] font-bold text-ink-strong truncate">
-            {cls.name}
-          </h4>
-          <DeptBadge department={cls.department} />
-          {cls.is_teacher && (
-            <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-600 dark:text-amber-300 text-[11px] font-bold leading-none">
-              교사
-            </span>
-          )}
-        </div>
-        <p className="text-[12px] text-gray-400 dark:text-white/45 mt-1">
-          <PeopleIcon width={12} height={12} className="inline-block align-[-1.5px] mr-0.5" />
-          {cls.member_count}명
-          {cls.teacher_names.length > 0 && ` · ${cls.teacher_names.join('·')} 선생님`}
-          {cls.last_post_at && (
-            <span className="ml-1.5 font-semibold text-brand">
-              최근 알림 {timeAgo(cls.last_post_at)}
-            </span>
-          )}
-        </p>
-      </div>
-    </div>
-  </button>
+    {children}
+  </h3>
 )
+
+const ListSkeleton = () => (
+  <div className="space-y-3">
+    <div className="h-5 w-32 rounded-md bg-gray-100/70 dark:bg-white/[0.04] animate-pulse" />
+    {Array.from({ length: 2 }).map((_, i) => (
+      <div key={i} className="h-28 rounded-[24px] bg-gray-100/70 dark:bg-white/[0.04] animate-pulse" />
+    ))}
+  </div>
+)
+
+/** 반이 있는 사람의 만들기·참여 — 목록 맨 아래 작은 한 줄. '초대 코드로 참여'를 누르면 그 자리에서 입력칸이 열린다 */
+const QuietActions = ({
+  joinCode,
+  setJoinCode,
+  joining,
+  onJoin,
+  onCreate,
+}: {
+  joinCode: string
+  setJoinCode: (v: string) => void
+  joining: boolean
+  onJoin: () => void
+  onCreate: () => void
+}) => {
+  const [codeOpen, setCodeOpen] = useState(false)
+  return (
+    <div className="mx-4 mt-8 pt-5 border-t border-gray-100 dark:border-white/[0.07] lg:hidden">
+      {codeOpen ? (
+        <div className="flex gap-2">
+          <input
+            autoFocus
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+            placeholder="초대 코드 (예: AB12CD34)"
+            maxLength={8}
+            className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-white dark:bg-card-dark border border-gray-200 dark:border-white/[0.08] text-[14px] font-semibold tracking-[0.08em] placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 dark:placeholder:text-white/35 focus:outline-none focus:border-brand"
+          />
+          <button
+            type="button"
+            onClick={onJoin}
+            disabled={joining || joinCode.trim().length < 4}
+            className="shrink-0 px-4 rounded-xl bg-brand text-white text-[14px] font-bold disabled:opacity-40"
+          >
+            참여
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center justify-center gap-3 text-[13.5px] font-bold text-gray-500 dark:text-white/55">
+          <button type="button" onClick={() => setCodeOpen(true)} className="py-1 hover:text-brand">
+            초대 코드로 참여
+          </button>
+          <span className="w-px h-3 bg-gray-300 dark:bg-white/20" aria-hidden />
+          <button type="button" onClick={onCreate} className="py-1 hover:text-brand">
+            + 우리 반 만들기 (선생님)
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 // ── 반 만들기 바텀시트 ──
 const CreateClassSheet = ({ onClose }: { onClose: () => void }) => {
