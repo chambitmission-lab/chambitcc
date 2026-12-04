@@ -6,7 +6,7 @@
 //   - 봉사 부서: 위원회 카드 — 담당자 줄 + 부서마다 섬기는 사람. 접지 않는다(어르신 눈높이: 한 번에 다 보이게).
 //   - 교구: 1·2·3교구 담당 교역자와 지구 장로·권사.
 // 이름 뒤 A·B·D(동명이인 구분 표시)는 화면에서만 뗀다 — 데이터와 관리자 화면엔 그대로 둔다.
-// 제자리(RE:) 캠페인(2022)은 탭으로 두지 않고 발자취 2022-06-03 순간으로 옮겼다.
+//   - 제자리 캠페인: 2022년 회복 캠페인 편지와 네 가지 회복(CampaignTab). 발자취 2022-06-03 순간과 같은 이야기.
 import { useMemo, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -22,6 +22,7 @@ import {
   HandHeart,
   HandWaving,
   HandsPraying,
+  Heart,
   LockSimple,
   Megaphone,
   MusicNotes,
@@ -31,6 +32,7 @@ import {
   type Icon,
 } from '../../components/icons/phosphor'
 import { useServe } from '../../hooks/useOrganization'
+import CampaignTab from './CampaignTab'
 import type { OrgUnit, StaffEntry } from '../../types/organization'
 
 // ── 표기 ──────────────────────────────────────────────────────────────
@@ -47,15 +49,17 @@ const splitPeople = (names: string): string[] =>
 
 // ── 탭 ────────────────────────────────────────────────────────────────
 
-type TabId = 'mission' | 'service' | 'parish'
+type TabId = 'mission' | 'service' | 'parish' | 'campaign'
 
-const TABS: { id: TabId; label: string; icon: Icon }[] = [
-  { id: 'mission', label: '참빛선교회', icon: GlobeHemisphereEast },
-  { id: 'service', label: '봉사 부서', icon: HandHeart },
-  { id: 'parish', label: '교구', icon: UsersThree },
+// short — 좁은 폰(네 칸)에서 줄바꿈 없이 들어가는 이름
+const TABS: { id: TabId; label: string; short: string; icon: Icon }[] = [
+  { id: 'mission', label: '참빛선교회', short: '선교회', icon: GlobeHemisphereEast },
+  { id: 'service', label: '봉사 부서', short: '봉사 부서', icon: HandHeart },
+  { id: 'parish', label: '교구', short: '교구', icon: UsersThree },
+  { id: 'campaign', label: '제자리 캠페인', short: '제자리', icon: Heart },
 ]
 
-const isTab = (v: string | null): v is TabId => v === 'mission' || v === 'service' || v === 'parish'
+const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v)
 
 // ── 공통 조각 ─────────────────────────────────────────────────────────
 
@@ -384,11 +388,12 @@ const Serve = () => {
   const tab: TabId = isTab(raw) ? raw : 'mission'
   const { data, isLoading, isError } = useServe()
 
-  const counts = useMemo(
+  const counts = useMemo<Record<TabId, number>>(
     () => ({
       mission: data?.mission[0]?.children.length ?? 0,
       service: data?.committees.length ?? 0,
       parish: data?.parishes.length ?? 0,
+      campaign: 0,
     }),
     [data],
   )
@@ -396,8 +401,10 @@ const Serve = () => {
   const select = (id: TabId) => setParams(id === 'mission' ? {} : { tab: id }, { replace: true })
 
   return (
-    <div className="min-h-screen text-gray-900 dark:text-gray-100 page-stage">
-      <div className="max-w-md mx-auto min-h-screen pb-24 lg:max-w-[1120px] lg:mt-3 lg:mb-12 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:min-h-0 lg:bg-background-light dark:lg:bg-background-dark">
+    <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen text-gray-900 dark:text-gray-100 page-stage">
+      {/* 섬기는 사람들·발자취와 같은 PC 틀 — 1240px(좌우 px-5) 안의 둥근 패널 */}
+      <div className="lg:max-w-[1240px] lg:mx-auto lg:px-5 lg:pt-3 lg:pb-12">
+      <div className="max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen pb-24 lg:max-w-none lg:mx-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:min-h-0">
         <header className="px-4 pt-6 pb-4 lg:px-8 lg:pt-9">
           <p className="text-[13px] font-bold tracking-[0.08em] text-brand">MINISTRY &amp; SERVICE</p>
           <h1 className="mt-2 text-[28px] lg:text-[34px] font-extrabold tracking-[-0.03em] text-ink-strong">사역과 섬김</h1>
@@ -410,8 +417,8 @@ const Serve = () => {
         </header>
 
         <div role="tablist" aria-label="사역과 섬김" className="px-4 lg:px-8">
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-gray-100 dark:bg-white/[0.06]">
-            {TABS.map(({ id, label, icon: TabIcon }) => {
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-gray-100 dark:bg-white/[0.06]">
+            {TABS.map(({ id, label, short, icon: TabIcon }) => {
               const on = id === tab
               return (
                 <button
@@ -420,12 +427,13 @@ const Serve = () => {
                   role="tab"
                   aria-selected={on}
                   onClick={() => select(id)}
-                  className={`h-12 lg:h-14 rounded-xl flex items-center justify-center gap-1.5 text-[15.5px] lg:text-[17px] font-bold transition-colors ${
+                  className={`h-12 lg:h-14 px-1 rounded-xl flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px] sm:text-[15.5px] lg:text-[17px] font-bold transition-colors ${
                     on ? 'bg-white dark:bg-card-dark text-brand shadow-sm' : 'text-gray-600 dark:text-white/65 hover:text-ink-strong'
                   }`}
                 >
                   <TabIcon size={20} weight={on ? 'fill' : 'regular'} className="hidden sm:block" />
-                  {label}
+                  <span className="sm:hidden">{short}</span>
+                  <span className="hidden sm:inline">{label}</span>
                   {!isLoading && counts[id] > 0 && (
                     <span className={`hidden lg:inline text-[14px] tabular-nums ${on ? 'text-brand/70' : 'text-gray-400 dark:text-white/40'}`}>{counts[id]}</span>
                   )}
@@ -436,7 +444,9 @@ const Serve = () => {
         </div>
 
         <main className="px-4 pt-6 lg:px-8 lg:pt-8 lg:pb-4">
-          {isLoading ? (
+          {tab === 'campaign' ? (
+            <CampaignTab />
+          ) : isLoading ? (
             <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-2 border-gray-200 dark:border-white/20 border-t-brand rounded-full animate-spin" />
             </div>
@@ -459,6 +469,7 @@ const Serve = () => {
             </p>
           )}
         </main>
+      </div>
       </div>
     </div>
   )

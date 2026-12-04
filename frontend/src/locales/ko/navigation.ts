@@ -36,7 +36,7 @@ export const navigation = {
   navDescHistory: '걸어온 길, 주요 순간들',
   navDescPeople: '교역자 · 선교사 · 장로 · 직원',
   navDescOrganization: '부서와 위원회 구조',
-  navDescServe: '참빛선교회 · 봉사 부서 · 교구',
+  navDescServe: '선교회 · 봉사 부서 · 교구 · 제자리 캠페인',
   navDescWorship: '주일 7:30 · 9:20 · 11:20 · 1:30',
   navDescSermon: '주일 1~4부 설교 다시보기',
   navDescMinistry: '담임목사의 주간 편지',
