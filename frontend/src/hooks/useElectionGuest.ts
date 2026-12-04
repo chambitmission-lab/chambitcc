@@ -17,6 +17,7 @@ export {
   useEntryScreen,
   useGuestPaper,
   useGuestRoster,
+  useResetAllGuestEntries,
   useResetGuestEntry,
   useSaveGuestRoster,
   useSetEntryOpen,

@@ -6,7 +6,12 @@
 //   - 투표용지 드리기: 휴대폰이 없거나 안 되는 분 — 지금 열린 투표 모두에 종이 용지를 기록한다.
 // 현황판 오른쪽 칸과 스크린 화면의 '안내 데스크' 탭이 같은 컴포넌트를 쓴다.
 import { useState } from 'react'
-import { useGuestPaper, useGuestRoster, useResetGuestEntry } from '../../../../hooks/useElectionGuest'
+import {
+  useGuestPaper,
+  useGuestRoster,
+  useResetAllGuestEntries,
+  useResetGuestEntry,
+} from '../../../../hooks/useElectionGuest'
 import type { ElectionGuest } from '../../../../types/election'
 import { confirmDialog } from '../../../../utils/confirmDialog'
 import { showToast } from '../../../../utils/toast'
@@ -27,6 +32,10 @@ export const GuestDeskPanel = ({ assemblyId, large = false }: { assemblyId: numb
   const [q, setQ] = useState('')
   const reset = useResetGuestEntry(assemblyId, {
     onSuccess: () => showToast('입장을 풀었어요. 새 휴대폰으로 다시 입장하시면 돼요', 'success'),
+    onError: (e) => showToast(e.message, 'error'),
+  })
+  const resetAll = useResetAllGuestEntries(assemblyId, {
+    onSuccess: () => showToast('입장을 모두 풀었어요. 이제 처음부터 다시 입장하시면 돼요', 'success'),
     onError: (e) => showToast(e.message, 'error'),
   })
   const paper = useGuestPaper(assemblyId, {
@@ -62,6 +71,15 @@ export const GuestDeskPanel = ({ assemblyId, large = false }: { assemblyId: numb
     if (ok) reset.mutate(g.id)
   }
 
+  const confirmResetAll = async () => {
+    const ok = await confirmDialog({
+      title: `입장한 ${roster?.entered ?? 0}명을 모두 풀까요?`,
+      message: '연습으로 들어온 기록을 비울 때 써요. 들어와 있던 휴대폰은 모두 처음부터 다시 입장해야 해요.',
+      confirmText: '모두 풀기',
+    })
+    if (ok) resetAll.mutate()
+  }
+
   const t = large
     ? { title: 'text-[20px]', body: 'text-[16px]', name: 'text-[19px]', btn: 'h-12 px-4 text-[15px]', input: 'h-14 text-[19px]' }
     : { title: 'text-[17px]', body: 'text-[14px]', name: 'text-[16.5px]', btn: 'h-11 px-3.5 text-[15px]', input: 'h-12 text-[16px]' }
@@ -84,6 +102,20 @@ export const GuestDeskPanel = ({ assemblyId, large = false }: { assemblyId: numb
       />
       {query && !matches.length ? (
         <p className={`mt-3 ${t.body} text-ink-muted`}>명단에 없어요. 이름을 다시 확인해 주세요.</p>
+      ) : null}
+      {/* 연습 뒤 정리용 — 투표가 열려 있을 땐 숨긴다(서버도 거절). 실수로 누르지 않게 작게, 검색 결과와 떨어뜨려 둔다 */}
+      {roster && roster.entered > 0 && !openCount && !query ? (
+        <div className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 ${t.body} text-ink-muted`}>
+          <span className="break-keep">연습으로 들어온 기록을 비우려면</span>
+          <button
+            type="button"
+            disabled={resetAll.isPending}
+            onClick={() => void confirmResetAll()}
+            className={`${t.btn} rounded-xl border border-gray-200 dark:border-white/[0.12] font-bold text-ink-strong hover:border-red-400 hover:text-red-500 disabled:opacity-50`}
+          >
+            입장 모두 풀기
+          </button>
+        </div>
       ) : null}
       <div className="mt-2 divide-y divide-gray-100 dark:divide-white/[0.06]">
         {matches.map((g) => {

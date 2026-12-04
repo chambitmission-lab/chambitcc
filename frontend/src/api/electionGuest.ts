@@ -136,7 +136,14 @@ export const resetGuestEntry = (assemblyId: number, guestId: number): Promise<Gu
     errorMessage: '입장을 풀지 못했어요',
   })
 
-export const issueGuestPaper = (assemblyId: number, guestId: number): Promise<BulkResult> =>
+export const resetAllGuestEntries = (assemblyId: number): Promise<GuestRoster> =>
+  request<GuestRoster>(`/elections/assemblies/${assemblyId}/guests/reset-all`, {
+    method: 'POST',
+    auth: 'required',
+    errorMessage: '입장을 풀지 못했어요',
+  })
+
+export const issueGuestPaper =(assemblyId: number, guestId: number): Promise<BulkResult> =>
   request<BulkResult>(`/elections/assemblies/${assemblyId}/guests/${guestId}/paper`, {
     method: 'POST',
     auth: 'required',

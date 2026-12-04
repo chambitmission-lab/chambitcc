@@ -5,6 +5,7 @@ import {
   getEntryScreen,
   getGuestRoster,
   issueGuestPaper,
+  resetAllGuestEntries,
   resetGuestEntry,
   saveGuestRoster,
   setEntryOpen,
@@ -53,7 +54,21 @@ export const useResetGuestEntry = (assemblyId: number, feedback?: MutationFeedba
   })
 }
 
-type PaperVars = { guestId: number; cancel?: boolean }
+/** 입장 모두 풀기 — 리허설 뒤 입장 기록 비우기. 스크린의 입장 인원도 바로 맞춘다 */
+export const useResetAllGuestEntries = (assemblyId: number, feedback?: MutationFeedback<GuestRoster, void>) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => resetAllGuestEntries(assemblyId),
+    onSuccess: (result) => {
+      qc.setQueryData(guestKeys.roster(assemblyId), result)
+      void qc.invalidateQueries({ queryKey: guestKeys.entry(assemblyId) })
+      feedback?.onSuccess?.(result, undefined)
+    },
+    onError: (error: Error) => feedback?.onError?.(error, undefined),
+  })
+}
+
+type PaperVars ={ guestId: number; cancel?: boolean }
 
 export const useGuestPaper = (assemblyId: number, feedback?: MutationFeedback<BulkResult, PaperVars>) => {
   const qc = useQueryClient()
