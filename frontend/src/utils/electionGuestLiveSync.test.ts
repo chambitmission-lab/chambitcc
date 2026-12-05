@@ -7,6 +7,7 @@ import {
   applyGuestUpdate,
   guestDetailKey,
   guestHomeKey,
+  patchHomeAfterVote,
 } from './electionGuestLiveSync'
 
 const summary = (id: number, over: Partial<ElectionSummary> = {}): ElectionSummary =>
@@ -131,5 +132,29 @@ describe('applyGuestUpdate — 읽을 수 없는 신호', () => {
     const before = home(qc)
     expect(applyGuestUpdate(qc, '{깨진')).toBe(GUEST_SPREAD_MS)
     expect(home(qc)).toBe(before)
+  })
+})
+
+describe('patchHomeAfterVote', () => {
+  const voted = { id: 2, status: 'active', current_round_no: 1, current_round_status: 'open', voted_count: 11, voters_total: 600, has_voted: true, can_vote: false } as ElectionDetail
+
+  it('투표 응답으로 그 선거 줄만 고친다', () => {
+    const qc = seed([summary(1), summary(2)])
+    expect(patchHomeAfterVote(qc, voted)).toBe(true)
+    const home = qc.getQueryData<GuestHome>(guestHomeKey())!
+    expect(home.elections[1]).toMatchObject({ has_voted: true, can_vote: false, voted_count: 11 })
+    expect(home.elections[0]).toMatchObject({ has_voted: false, can_vote: true, voted_count: 10 })
+  })
+
+  it('캐시가 없거나 목록에 없는 선거면 고치지 않는다', () => {
+    expect(patchHomeAfterVote(new QueryClient(), voted)).toBe(false)
+    expect(patchHomeAfterVote(seed([summary(1)]), voted)).toBe(false)
+  })
+
+  it('무효화된 캐시는 건드리지 않는다 — 다시 받게 둔다', async () => {
+    const qc = seed([summary(2)])
+    await qc.invalidateQueries({ queryKey: guestHomeKey() })
+    expect(patchHomeAfterVote(qc, voted)).toBe(false)
+    expect(qc.getQueryData<GuestHome>(guestHomeKey())!.elections[0].has_voted).toBe(false)
   })
 })

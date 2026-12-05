@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { castGuestVote, getGuestElection, getGuestHome } from '../../api/electionGuest'
 import { isApiError } from '../../api/utils/request'
 import type { ElectionDetail } from '../../types/election'
+import { patchHomeAfterVote } from '../../utils/electionGuestLiveSync'
 import { votePass } from '../../utils/votePass'
 import type { MutationFeedback } from '../mutationFeedback'
 import { guestKeys } from './keys'
@@ -51,7 +52,8 @@ export const useCastGuestVote = (feedback?: MutationFeedback<ElectionDetail, Gue
     mutationFn: ({ id, candidateIds, abstain }: GuestVoteVars) => castGuestVote(id, candidateIds, abstain),
     onSuccess: (result, variables) => {
       qc.setQueryData(guestKeys.detail(variables.id), result)
-      void qc.invalidateQueries({ queryKey: guestKeys.home() })
+      // 대기 화면은 응답으로 바로 고친다 — 고칠 수 없을 때만 다시 받는다
+      if (!patchHomeAfterVote(qc, result)) void qc.invalidateQueries({ queryKey: guestKeys.home() })
       feedback?.onSuccess?.(result, variables)
     },
     onError: (error: Error, variables) => {

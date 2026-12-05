@@ -11,6 +11,7 @@ import {
   setEntryOpen,
 } from '../../api/electionGuest'
 import type { BulkResult, GuestRoster, GuestRow } from '../../types/election'
+import { invalidateThrottled } from '../../utils/invalidateThrottled'
 import type { MutationFeedback } from '../mutationFeedback'
 import { electionKeys } from '../useElections'
 import { guestKeys } from './keys'
@@ -76,8 +77,16 @@ export const useGuestPaper = (assemblyId: number, feedback?: MutationFeedback<Bu
     mutationFn: ({ guestId, cancel }: PaperVars) =>
       cancel ? cancelGuestPaper(assemblyId, guestId) : issueGuestPaper(assemblyId, guestId),
     onSuccess: (result, vars) => {
+      // 줄 선 분들께 연달아 누른다 — 바뀌는 건 명단과, 용지를 드린(되돌린) 선거의 현황판·운영 기록,
+      // 탭 요약뿐이라 그것만 다시 받는다(선거 캐시 전체 무효화는 건당 요청 4~5개).
+      // 회원 쪽 한 번에 교부(useAssemblyAction 'issue')와 같은 방식.
       void qc.invalidateQueries({ queryKey: guestKeys.roster(assemblyId) })
-      void qc.invalidateQueries({ queryKey: electionKeys.all })
+      for (const { id } of result.done) {
+        invalidateThrottled(qc, electionKeys.adminDetail(id))
+        void qc.invalidateQueries({ queryKey: electionKeys.audit(id) })
+      }
+      void qc.invalidateQueries({ queryKey: electionKeys.assemblyBoard(assemblyId) })
+      invalidateThrottled(qc, electionKeys.adminList()) // PC 중계 화면의 '종이 표 n/m장'
       feedback?.onSuccess?.(result, vars)
     },
     onError: (error: Error, vars) => feedback?.onError?.(error, vars),

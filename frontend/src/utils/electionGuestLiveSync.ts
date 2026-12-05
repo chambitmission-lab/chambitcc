@@ -83,3 +83,35 @@ export const applyGuestUpdate = (qc: QueryClient, raw: string): number | null =>
   patchTurnout(qc, ev)
   return null
 }
+
+/**
+ * 내 투표가 끝났다 — 대기 화면의 그 선거 줄을 투표 응답(요약 필드가 다 들어 있다)으로 고친다.
+ * 예전엔 투표마다 /guest/home 을 다시 받았다(600명 × 선거 수만큼, 가장 몰리는 순간에).
+ * @returns 고쳤으면 true. 캐시가 없거나 그 줄이 없거나, 다시 받는 중(곧 옛 값이 덮어쓸 수 있다)이면
+ *          false — 부르는 쪽이 예전처럼 다시 받는다
+ */
+export const patchHomeAfterVote = (qc: QueryClient, result: ElectionDetail): boolean => {
+  const state = qc.getQueryState<GuestHome>(guestHomeKey())
+  if (!state?.data || state.isInvalidated || state.fetchStatus === 'fetching') return false
+  if (!state.data.elections.some((e) => e.id === result.id)) return false
+  qc.setQueryData<GuestHome>(guestHomeKey(), (old) =>
+    old && {
+      ...old,
+      elections: old.elections.map((e) =>
+        e.id !== result.id
+          ? e
+          : {
+              ...e,
+              status: result.status,
+              current_round_no: result.current_round_no,
+              current_round_status: result.current_round_status,
+              voted_count: result.voted_count,
+              voters_total: result.voters_total,
+              has_voted: result.has_voted,
+              can_vote: result.can_vote,
+            },
+      ),
+    },
+  )
+  return true
+}
