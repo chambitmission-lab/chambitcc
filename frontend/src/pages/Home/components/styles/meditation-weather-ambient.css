@@ -1,4 +1,4 @@
-/* ── 날씨 앰비언트 — 비(빗줄기)·눈(❄️)만. 계절 장식은 두지 않는다 ──
+/* ── 날씨 앰비언트 — 비(빗줄기, HeroRain.tsx)·눈(❄️)만. 계절 장식은 두지 않는다 ──
  * 히어로 사진과 같은 마스크를 공유해 카드 본문으로 넘어가기 전에 함께
  * 사라진다. 장식일 뿐이므로 포인터를 막지 않고, 모션 최소화 설정을 존중. */
 .meditation-hero-ambient {
@@ -50,46 +50,83 @@
   }
 }
 
-/* 빗줄기 — 이모지가 아니라 위가 투명한 얇은 사선 스트릭.
- * 사진 위에서 과하지 않게 1px 폭 + 낮은 불투명도로 흐른다. */
+/* ── 비 (HeroRain.tsx) ─────────────────────────────────────────────
+ * 판 전체를 skewX 로 기울이고 빗줄기는 그 안에서 곧게 떨어진다 — 선의 각도와
+ * 떨어지는 방향이 저절로 일치한다. 기울면 위아래에서 좌우로 밀리는 만큼
+ * 판을 좌우로 넉넉히 넓혀 가장자리가 비지 않게 한다. */
+.meditation-rain-layer {
+  position: absolute;
+  inset: 0 -64px;
+  transform: skewX(var(--rain-tilt, -9deg));
+}
+
+/* 빗줄기 한 가닥 = 히어로 높이만 한 투명 레인 + 맨 위에 그려진 스트릭.
+ * 레인을 자기 높이(100%)만큼 내리므로 히어로가 얼마나 자라든 끝까지 떨어진다.
+ * 시작은 스트릭 길이만큼 위(화면 밖)라 페이드 없이도 불쑥 나타나지 않는다. */
 .meditation-rain-drop {
   position: absolute;
-  top: -24px;
+  top: 0;
   width: 1px;
-  height: var(--drop-length, 15px);
-  border-radius: 1px;
-  opacity: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(214, 233, 255, 0.85) 100%
-  );
+  height: 100%;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(214, 233, 255, 0.9) 100%
+    )
+    top / 100% var(--drop-length, 15px) no-repeat;
   animation: meditation-rain-fall var(--fall-duration, 1.15s) linear infinite;
   animation-delay: var(--fall-delay, 0s);
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 @keyframes meditation-rain-fall {
-  0% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
+  from {
+    transform: translate3d(0, calc(-1 * var(--drop-length, 15px)), 0);
   }
-  12% {
-    opacity: var(--fall-opacity, 0.45);
+  to {
+    transform: translate3d(0, 100%, 0);
   }
-  88% {
-    opacity: var(--fall-opacity, 0.45);
-  }
-  100% {
-    /* 살짝 왼쪽으로 기울여 바람 맞은 비처럼 보이게 한다 */
-    transform: translate3d(-12px, 232px, 0);
-    opacity: 0;
-  }
+}
+
+/* 젖은 공기 — 위쪽 하늘에만 옅은 푸른 안개. 글자가 놓이는 아래쪽은 건드리지 않는다 */
+.meditation-rain-mist {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(150, 178, 210, calc(0.16 * var(--mist, 1))) 0%,
+    rgba(150, 178, 210, calc(0.07 * var(--mist, 1))) 45%,
+    rgba(150, 178, 210, 0) 75%
+  );
+}
+
+/* 번개 — 뇌우일 때만. 구름 뒤에서 번지는 정도로 옅게, 10초에 한 번 두 번 깜빡 */
+.meditation-rain-lightning {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    90% 70% at 30% 0%,
+    rgba(226, 238, 255, 0.9) 0%,
+    rgba(226, 238, 255, 0.35) 40%,
+    rgba(226, 238, 255, 0) 75%
+  );
+  animation: meditation-rain-lightning 10s linear infinite 2.5s;
+}
+
+@keyframes meditation-rain-lightning {
+  0%, 90% { opacity: 0; }
+  91% { opacity: 0.34; }
+  92.2% { opacity: 0.06; }
+  93.4% { opacity: 0.26; }
+  97%, 100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .meditation-ambient-particle,
-  .meditation-rain-drop {
+  .meditation-rain-drop,
+  .meditation-rain-lightning {
     display: none;
   }
 }

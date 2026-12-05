@@ -27,6 +27,7 @@ import { useTheme } from '../../../contexts/ThemeContext'
 import { currentTheme } from '../../../utils/themeAssets'
 import { VERSE_SCENE, VERSE_SCENE_WINTER } from '../../../utils/themeAssets'
 import VerseSceneFire from './VerseSceneFire'
+import HeroRain, { type RainIntensity } from './HeroRain'
 import heroSummerMorning from '../../../assets/hero/morning.webp'
 import heroSummerAfternoon from '../../../assets/hero/afternoon.webp'
 import heroSummerEvening from '../../../assets/hero/evening.webp'
@@ -164,33 +165,6 @@ const SNOW_PARTICLES = [
   { left: '61%', delay: '2s', duration: '17s', drift: '-20px', size: '10px', opacity: 0.45 },
   { left: '76%', delay: '6.5s', duration: '14s', drift: '16px', size: '13px', opacity: 0.5 },
   { left: '90%', delay: '11s', duration: '15s', drift: '-12px', size: '9px', opacity: 0.4 },
-] as const
-
-/* 비 앰비언트 — 눈·꽃잎과 달리 이모지가 아니라 얇은 빗줄기(CSS 선)로 떨어진다.
- * 사진 위에서 이모지 비는 장난스러워 보여 사선 스트릭으로 대신했다. */
-const RAIN_DROPS = [
-  { left: '6%', delay: '0s', duration: '1.1s', length: '16px', opacity: 0.5 },
-  { left: '14%', delay: '0.5s', duration: '1.35s', length: '12px', opacity: 0.38 },
-  { left: '23%', delay: '0.2s', duration: '1s', length: '18px', opacity: 0.46 },
-  { left: '31%', delay: '0.8s', duration: '1.25s', length: '14px', opacity: 0.34 },
-  { left: '39%', delay: '0.35s', duration: '1.15s', length: '17px', opacity: 0.5 },
-  { left: '48%', delay: '0.95s', duration: '1.05s', length: '13px', opacity: 0.4 },
-  { left: '56%', delay: '0.15s', duration: '1.3s', length: '15px', opacity: 0.44 },
-  { left: '64%', delay: '0.65s', duration: '1.1s', length: '18px', opacity: 0.36 },
-  { left: '72%', delay: '0.3s', duration: '1.2s', length: '13px', opacity: 0.48 },
-  { left: '81%', delay: '0.85s', duration: '1.05s', length: '16px', opacity: 0.38 },
-  { left: '89%', delay: '0.45s', duration: '1.3s', length: '14px', opacity: 0.44 },
-  { left: '96%', delay: '0.1s', duration: '1.15s', length: '17px', opacity: 0.34 },
-] as const
-
-/* 주일 비 힌트 — 지금 비가 안 와도 주일 예보가 젖어 있으면, 진짜 비보다
- * 훨씬 성기고 느리고 옅은 가랑비 몇 가닥으로 "예보를 풍경으로" 보여준다. */
-const HINT_RAIN_DROPS = [
-  { left: '12%', delay: '0s', duration: '2.4s', length: '11px', opacity: 0.2 },
-  { left: '32%', delay: '1.1s', duration: '2.8s', length: '9px', opacity: 0.15 },
-  { left: '55%', delay: '0.5s', duration: '2.2s', length: '12px', opacity: 0.22 },
-  { left: '74%', delay: '1.6s', duration: '2.6s', length: '10px', opacity: 0.16 },
-  { left: '91%', delay: '0.8s', duration: '2.4s', length: '11px', opacity: 0.18 },
 ] as const
 
 /* 주일 우산 속삭임 — 안내문이 아니라 챙겨주는 한마디로 읽히도록 며칠마다
@@ -425,7 +399,14 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
     </button>
   )
 
-  const condition = weather?.condition
+  /* dev 서버에선 홈 주소에 ?rain=1 (또는 ?rain=drizzle · ?rain=thunder)을 붙여 비 연출을 미리 본다 */
+  const rainDemoMatch = import.meta.env.DEV ? /rain=(\w+)/.exec(window.location.hash) : null
+  const rainDemo = rainDemoMatch !== null
+  const rainDemoKind =
+    rainDemoMatch && (rainDemoMatch[1] === 'drizzle' || rainDemoMatch[1] === 'thunder')
+      ? rainDemoMatch[1]
+      : 'rain'
+  const condition = rainDemo ? rainDemoKind : weather?.condition
   const isRaining =
     condition === 'rain' || condition === 'drizzle' || condition === 'thunder'
   const isSnowing = condition === 'snow'
@@ -440,10 +421,14 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   const showSundayRain = sundayPop !== null && sundayPop >= POP_VISIBLE_THRESHOLD
   /* 비 오는 창가(/prayer-rest) 입구 — 교회 좌표에 지금 비가 올 때만 헤드라인 아래 한 줄로.
    * 눈은 제외(창가 장면이 빗방울이라). dev 서버에선 홈 주소에 ?rain=1 을 붙여 미리 본다 */
-  const rainDemo = import.meta.env.DEV && window.location.hash.includes('rain=1')
   const showRainWindow = (weather && (condition === 'rain' || condition === 'drizzle' || condition === 'thunder')) || rainDemo
   /* 지금 이미 비·눈 연출이 흐르고 있으면 힌트 가랑비는 겹치지 않는다 */
   const showRainHint = showSundayRain && !isRaining && !isSnowing
+  const rainIntensity: RainIntensity | null = isRaining
+    ? (condition as RainIntensity)
+    : showRainHint
+      ? 'hint'
+      : null
   const todayDoy = dayOfYear(today)
   const ribbonSegments = getSeasonSegments(today.getFullYear()).map((seg) => {
     const startDoy = dayOfYear(seg.start)
@@ -517,43 +502,9 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           {/* 별똥별 점화 — 다크 교회 밤 사진일 때만: 꺼진 예배당에 별똥별이 떨어져 십자가·처마·간판에 불이 들어온다 */}
           {isChurchHero && theme === 'dark' && <HeroLights season={getNaturalSeason(today)} />}
           <div className="meditation-hero-overlay" aria-hidden />
-          {/* 비 앰비언트 — 비·가랑비·뇌우일 때 계절 연출 대신 빗줄기가 흐른다 */}
-          {isRaining && (
-            <div className="meditation-hero-ambient" aria-hidden>
-              {RAIN_DROPS.map((d, i) => (
-                <span
-                  key={i}
-                  className="meditation-rain-drop"
-                  style={{
-                    left: d.left,
-                    '--fall-delay': d.delay,
-                    '--fall-duration': d.duration,
-                    '--drop-length': d.length,
-                    '--fall-opacity': d.opacity,
-                  } as React.CSSProperties}
-                />
-              ))}
-            </div>
-          )}
-          {/* 주일 비 힌트 — 오늘은 맑아도 주일 예보가 젖어 있으면 아주 옅은
-           * 가랑비 몇 가닥을 미리 흘려보낸다 (속삭임 문구와 한 세트) */}
-          {showRainHint && (
-            <div className="meditation-hero-ambient" aria-hidden>
-              {HINT_RAIN_DROPS.map((d, i) => (
-                <span
-                  key={i}
-                  className="meditation-rain-drop"
-                  style={{
-                    left: d.left,
-                    '--fall-delay': d.delay,
-                    '--fall-duration': d.duration,
-                    '--drop-length': d.length,
-                    '--fall-opacity': d.opacity,
-                  } as React.CSSProperties}
-                />
-              ))}
-            </div>
-          )}
+          {/* 비 앰비언트 — 가랑비·비·뇌우를 세기별로. 지금은 맑아도 주일 예보가 젖어 있으면
+           * 아주 옅은 가랑비 몇 가닥(hint)을 미리 흘려보낸다 (속삭임 문구와 한 세트) */}
+          {rainIntensity && <HeroRain intensity={rainIntensity} />}
           {/* 눈 앰비언트 — 실황이 눈일 때만 ❄️가 은은히 내린다 */}
           {isSnowing && (
             <div className="meditation-hero-ambient" aria-hidden>
@@ -603,6 +554,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
             <span
               className={`meditation-weather-chip${weatherEnteredFromPlace ? ' is-arriving' : ''}`}
               data-wet={isRaining || isSnowing ? '' : undefined}
+              data-rain={isRaining ? '' : undefined}
               role="img"
               aria-label={[
                 `${t('homeWeatherAria')}${weatherLabel ? ` ${weatherLabel}` : ''}`,

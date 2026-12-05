@@ -164,3 +164,36 @@
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
+
+/* 비 오는 날 칩 유리에 맺혀 흐르는 물방울 하나 — 맺혔다가(머묾) 주르륵 미끄러져 사라진다.
+ * 글자를 가리지 않게 칩 오른쪽 끝 여백에서만 흐른다. 눈 오는 날(data-wet만)은 없다. */
+.meditation-weather-chip[data-rain]::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  width: 3px;
+  height: 4px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(190, 220, 255, 0.45) 55%,
+    rgba(190, 220, 255, 0.2) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: meditation-weather-bead 7s ease-in infinite 1.2s;
+}
+
+@keyframes meditation-weather-bead {
+  0% { opacity: 0; transform: translateY(0) scale(0.5); }
+  12% { opacity: 0.9; transform: translateY(0) scale(1); }
+  55% { opacity: 0.9; transform: translateY(2px) scale(1); }
+  82% { opacity: 0.7; transform: translateY(18px) scaleY(1.5); }
+  90%, 100% { opacity: 0; transform: translateY(21px) scaleY(1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meditation-weather-chip[data-rain]::before { display: none; }
+}
