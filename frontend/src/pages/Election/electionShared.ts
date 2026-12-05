@@ -49,6 +49,14 @@ export const thresholdText = (rules: ElectionRules): string => {
   return `${basis}의 ${ratio} ${rules.threshold_comparison === 'gt' ? '초과' : '이상'}`
 }
 
+/** 투표를 마친 분께 — 결과를 언제·어디서 보게 되는지. 공개 범위마다 다르다 */
+export const resultNote = (rules: ElectionRules): string =>
+  rules.result_visibility === 'live'
+    ? '지금까지의 현황은 아래에서 볼 수 있어요.'
+    : rules.result_visibility === 'admin_only'
+      ? '결과는 선거관리위원회가 따로 알려드려요.'
+      : '결과는 투표가 마감되면 알려드릴게요.'
+
 export const turnoutPercent = (voted: number, total: number): number =>
   total > 0 ? Math.min(100, Math.round((voted / total) * 100)) : 0
 

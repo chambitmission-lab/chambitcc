@@ -6,7 +6,7 @@
 //
 // 대기 화면은 공동의회의 투표들을 순서대로 카드로 보여 준다. 투표가 열리면 새로고침하지 않아도
 // 카드가 바뀐다(실시간 채널). 어르신이 보는 화면이라 상태는 한글 문장, 할 일은 큰 버튼 하나.
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { enterAsGuest } from '../../api/electionGuest'
@@ -34,11 +34,21 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
   const [error, setError] = useState<string | null>(notice ?? null)
   const [pending, setPending] = useState(false)
 
+  const nameRef = useRef<HTMLInputElement>(null)
+  const tailRef = useRef<HTMLInputElement>(null)
+  const codeRef = useRef<HTMLInputElement>(null)
+
   const ready = name.trim().length > 0 && tail.length === 4 && (!askCode || code.length === 4)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!ready || pending) return
+    if (pending) return
+    if (!ready) {
+      // 키보드의 '다음'·'이동'이나 아직 흐린 '입장하기'를 눌렀다 — 조용히 무시하지 않고 비어 있는 첫 칸으로 데려간다
+      const missing = !name.trim() ? nameRef : tail.length !== 4 ? tailRef : codeRef
+      missing.current?.focus()
+      return
+    }
     setPending(true)
     setError(null)
     try {
@@ -73,6 +83,7 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
         <label className="block mt-7">
           <span className="block mb-2 text-[16px] font-bold text-ink-strong">이름</span>
           <input
+            ref={nameRef}
             className={fieldCls}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -85,8 +96,14 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
           <span className="block mb-2 text-[16px] font-bold text-ink-strong">전화번호 뒷자리 4자리</span>
           <input
             className={`${fieldCls} tracking-[0.3em] tabular-nums`}
+            ref={tailRef}
             value={tail}
-            onChange={(e) => setTail(digitsOnly(e.target.value))}
+            onChange={(e) => {
+              const next = digitsOnly(e.target.value)
+              setTail(next)
+              // 4자리를 다 쳤으면 현장 번호 칸으로 — 칸을 다시 찾아 누르지 않게
+              if (next.length === 4 && tail.length < 4 && askCode && code.length < 4) codeRef.current?.focus()
+            }}
             placeholder="1234"
             inputMode="numeric"
             autoComplete="off"
@@ -98,6 +115,7 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
             <span className="block mb-2 text-[16px] font-bold text-ink-strong">현장 번호 4자리</span>
             <input
               className={`${fieldCls} tracking-[0.3em] tabular-nums`}
+              ref={codeRef}
               value={code}
               onChange={(e) => setCode(digitsOnly(e.target.value))}
               placeholder="0000"
@@ -119,8 +137,12 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
 
         <button
           type="submit"
-          disabled={!ready || pending}
-          className="mt-7 w-full h-16 rounded-2xl bg-brand text-white text-[21px] font-extrabold disabled:opacity-40 transition-opacity"
+          // 덜 채웠을 때도 막지 않는다 — 막힌 제출 버튼은 키보드 '다음'까지 죽인다(submit 이 빈 칸으로 보낸다)
+          disabled={pending}
+          aria-disabled={!ready || pending}
+          className={`mt-7 w-full h-16 rounded-2xl bg-brand text-white text-[21px] font-extrabold transition-opacity ${
+            !ready || pending ? 'opacity-40' : ''
+          }`}
         >
           {pending ? '확인하는 중…' : '입장하기'}
         </button>
@@ -133,11 +155,11 @@ const EntryForm = ({ onEntered, notice }: { onEntered: () => void; notice?: stri
   )
 }
 
-type CardState = 'vote' | 'done' | 'waiting' | 'closed' | 'finished'
+type CardState = 'vote' | 'done' | 'paper' | 'waiting' | 'closed' | 'finished'
 
 const cardState = (e: ElectionSummary): CardState => {
   if (e.status === 'finished') return 'finished'
-  if (e.current_round_status === 'open') return e.can_vote ? 'vote' : 'done'
+  if (e.current_round_status === 'open') return e.can_vote ? 'vote' : e.paper_issued ? 'paper' : 'done'
   if (e.current_round_no) return 'closed'
   return 'waiting'
 }
@@ -145,9 +167,21 @@ const cardState = (e: ElectionSummary): CardState => {
 const STATE_TEXT: Record<CardState, { label: string; hint: string }> = {
   vote: { label: '지금 투표하세요', hint: '아래 버튼을 눌러 투표해 주세요' },
   done: { label: '투표를 마쳤어요', hint: '결과는 마감 뒤에 알려 드려요' },
+  // 종이 투표용지를 받은 분 — 아직 기표 전일 수 있어 '마쳤어요'라고 하지 않는다
+  paper: { label: '종이 투표용지를 받으셨어요', hint: '받으신 용지에 표시해 투표함에 넣어 주세요' },
   waiting: { label: '투표 시작 전', hint: '시작되면 이 화면이 저절로 바뀌어요' },
   closed: { label: '마감됐어요', hint: '다음 차례를 준비하고 있어요' },
-  finished: { label: '선거가 끝났어요', hint: '눌러서 결과를 볼 수 있어요' },
+  finished: { label: '선거가 끝났어요', hint: '아래 버튼으로 결과를 볼 수 있어요' },
+}
+
+/** 결과를 언제 보게 되는지는 공개 범위마다 다르다 — 못 보는 결과를 약속하지 않는다 */
+const stateHint = (state: CardState, e: ElectionSummary): string => {
+  const visibility = e.rules.result_visibility
+  if (visibility === 'admin_only' && (state === 'done' || state === 'finished')) {
+    return '결과는 선거관리위원회가 따로 알려 드려요'
+  }
+  if (visibility === 'live' && state === 'done') return '지금까지의 현황을 볼 수 있어요'
+  return STATE_TEXT[state].hint
 }
 
 const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen: () => void }) => {
@@ -183,7 +217,7 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
         {active ? <span className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse" aria-hidden /> : null}
         {label}
       </p>
-      <p className="mt-1 text-[15px] text-ink-muted break-keep">{text.hint}</p>
+      <p className="mt-1 text-[15px] text-ink-muted break-keep">{stateHint(state, election)}</p>
       {active ? (
         <button
           type="button"
@@ -192,13 +226,15 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
         >
           투표하러 가기
         </button>
-      ) : state === 'finished' || state === 'closed' || state === 'done' ? (
+      ) : state === 'finished' || state === 'closed' || state === 'done' || state === 'paper' ? (
         <button
           type="button"
           onClick={onOpen}
           className="mt-4 w-full h-12 rounded-2xl bg-gray-100 dark:bg-white/[0.07] text-[16px] font-bold text-ink-strong"
         >
-          {state === 'done' ? '투표 현황 보기' : '결과 보기'}
+          {state === 'done' || state === 'paper' || election.rules.result_visibility === 'admin_only'
+            ? '투표 현황 보기'
+            : '결과 보기'}
         </button>
       ) : null}
     </section>

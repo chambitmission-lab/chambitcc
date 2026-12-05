@@ -26,7 +26,7 @@ export const AssemblySteps = ({ progress, currentId, onOpen }: StepsProps) => {
       <ol className="mt-3 grid gap-2 lg:mt-4 lg:gap-2.5" style={{ gridTemplateColumns: `repeat(${Math.min(total, 3)}, minmax(0, 1fr))` }}>
         {progress.ballots.map((e, i) => {
           const current = e.id === currentId
-          const state = e.has_voted ? '투표함' : current ? '보는 중' : '투표하기'
+          const state = e.paper_issued ? '종이 투표' : e.has_voted ? '투표함' : current ? '보는 중' : '투표하기'
           return (
             <li key={e.id}>
               <button
@@ -41,7 +41,7 @@ export const AssemblySteps = ({ progress, currentId, onOpen }: StepsProps) => {
                 }`}
               >
                 <span className="block text-[13px] font-bold text-ink-muted tabular-nums lg:text-[13.5px]">
-                  {i + 1}번째 · <span className={e.has_voted ? 'text-emerald-600 dark:text-emerald-300' : 'text-brand'}>{e.has_voted ? '✓ ' : ''}{state}</span>
+                  {i + 1}번째 · <span className={e.has_voted ? 'text-emerald-600 dark:text-emerald-300' : 'text-brand'}>{e.has_voted && !e.paper_issued ? '✓ ' : ''}{state}</span>
                 </span>
                 <span className="mt-0.5 block text-[16px] font-bold text-ink-strong leading-snug break-keep lg:text-[17px]">
                   {e.title}

@@ -104,7 +104,10 @@ export interface ElectionSummary {
   voted_count: number
   voters_total: number
   can_vote: boolean
+  /** 현재 회차에 참여했는지 — 종이 투표용지를 받은 것도 참이다(paper_issued 로 가른다) */
   has_voted: boolean
+  /** 진행 중 회차에 종이 투표용지를 받았다 — 앱 투표는 막혀 있고, 종이로 투표한다 */
+  paper_issued?: boolean
   /** 내가 이 선거의 선거관리위원(또는 관리자)인지 — 현황판을 열 수 있다 */
   is_manager?: boolean
   created_at?: string | null

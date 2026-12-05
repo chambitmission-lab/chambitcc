@@ -19,6 +19,7 @@ export const BallotRail = ({
   pending: boolean
   closesAt?: string | null
   onRemove: (id: number) => void
+  /** 아무도 안 골랐을 때도 불린다 — 부르는 쪽이 "먼저 골라 주세요"를 알린다 */
   onSubmit: () => void
   /** 기권을 받는 선거만 */
   onAbstain?: () => void
@@ -68,8 +69,11 @@ export const BallotRail = ({
       <button
         type="button"
         onClick={onSubmit}
-        disabled={!picked.length || pending}
-        className="mt-4 w-full h-14 rounded-2xl bg-brand text-white text-[19px] font-bold disabled:opacity-40 transition-opacity"
+        disabled={pending}
+        aria-disabled={!picked.length || pending}
+        className={`mt-4 w-full h-14 rounded-2xl bg-brand text-white text-[19px] font-bold transition-opacity ${
+          !picked.length || pending ? 'opacity-40' : ''
+        }`}
       >
         {pending ? '제출하는 중…' : '투표하기'}
       </button>

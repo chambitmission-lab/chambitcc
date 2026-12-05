@@ -10,7 +10,16 @@ import { BallotIcon, TurnoutBar } from './electionUi'
 
 const chipCls = 'inline-flex items-center gap-1 text-[12.5px] font-bold px-2.5 py-0.5 rounded-full border leading-[1.5]'
 
-const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen: () => void }) => (
+const ElectionCard = ({
+  election,
+  onOpen,
+  hideCta = false,
+}: {
+  election: ElectionSummary
+  onOpen: () => void
+  /** 공동의회 묶음 머리에 '투표 시작하기' 버튼이 있을 때 — 카드마다 파란 띠를 또 달지 않는다 */
+  hideCta?: boolean
+}) => (
   <button
     type="button"
     onClick={onOpen}
@@ -24,7 +33,11 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-          {election.has_voted && election.current_round_status === 'open' ? (
+          {election.paper_issued ? (
+            <span className={`${chipCls} border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200`}>
+              종이로 투표해 주세요
+            </span>
+          ) : election.has_voted && election.current_round_status === 'open' ? (
             <DoneChip />
           ) : (
             <span className={`${chipCls} ${STATUS_META[election.status].badge}`}>{phaseLabel(election)}</span>
@@ -57,7 +70,7 @@ const ElectionCard = ({ election, onOpen }: { election: ElectionSummary; onOpen:
         <TurnoutBar voted={election.voted_count} total={election.voters_total} large />
       </div>
     ) : null}
-    {election.can_vote ? (
+    {election.can_vote && !hideCta ? (
       <p className="mt-3 py-3 rounded-xl bg-brand text-white text-center text-[17px] font-bold lg:mt-4 lg:py-3.5 lg:rounded-2xl lg:text-[18px]">
         지금 투표하기
       </p>
@@ -134,7 +147,7 @@ const ElectionList = () => {
                           ) : null}
                         </div>
                         {items.map((e) => (
-                          <ElectionCard key={e.id} election={e} onOpen={() => open(e.id)} />
+                          <ElectionCard key={e.id} election={e} onOpen={() => open(e.id)} hideCta={group.left.length > 0} />
                         ))}
                       </div>
                     ) : (

@@ -21,7 +21,15 @@ import { showToast } from '../../utils/toast'
 import type { ElectionDetail as ElectionDetailData } from '../../types/election'
 import { CheckIcon } from '../Survey/surveyUi'
 import { AssemblyNext, AssemblySteps } from './AssemblySteps'
-import { cardCls, isMotion, phaseLabel, roundCandidates, thresholdText, type AssemblyProgress } from './electionShared'
+import {
+  cardCls,
+  isMotion,
+  phaseLabel,
+  resultNote,
+  roundCandidates,
+  thresholdText,
+  type AssemblyProgress,
+} from './electionShared'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { ClosesAtNote, PracticeBanner } from './electionUi'
 import { BallotConfirm } from './ballot/BallotConfirm'
@@ -102,12 +110,18 @@ export const ElectionBallotView = ({
   const motionVote = isMotion(election.rules)
 
   const canVote = election.can_vote && !!openRound
+  // 아무도 안 고르고 '투표하기'를 눌렀다 — 막힌 버튼처럼 조용히 무시하지 않고 할 일을 알린다
+  const trySubmit = () => {
+    if (selected.length) submit()
+    else showToast(motionVote ? '찬성·반대 중 하나를 먼저 골라 주세요' : '후보를 먼저 골라 주세요', 'info')
+  }
   const pastRounds = election.rounds.filter((r) => r !== openRound)
 
   return (
     <Shell
       onBack={onBack}
-      title={election.title}
+      // 선거 제목은 바로 아래 카드에 크게 있다 — 위 띠는 어느 회의인지를 말한다
+      title={election.assembly_title ?? '투표'}
       // PC 에서 페이지가 스스로 스크롤해야 투표용지 레일이 화면에 붙는다(#root overflow 로 sticky 가 전역에서 죽어 있음)
       pinRail={canVote}
       rail={
@@ -119,7 +133,7 @@ export const ElectionBallotView = ({
             pending={votePending}
             closesAt={openRound.closes_at}
             onRemove={toggle}
-            onSubmit={submit}
+            onSubmit={trySubmit}
             onAbstain={allowAbstain ? abstain : undefined}
           />
         ) : undefined
@@ -220,9 +234,17 @@ export const ElectionBallotView = ({
                   <span className="mx-auto mb-2.5 flex w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300 items-center justify-center lg:w-16 lg:h-16 lg:mb-4">
                     <CheckIcon size={isLg ? 30 : 22} />
                   </span>
-                  <p className="text-[19px] font-bold text-ink-strong lg:text-[22px]">{openRound.round_no}차 투표를 마쳤어요</p>
+                  {/* 종이 투표용지를 받은 분도 참여 기록이 있다 — 아직 기표 전일 수 있으니 '마쳤어요'라고 하지 않는다 */}
+                  <p className="text-[19px] font-bold text-ink-strong lg:text-[22px]">
+                    {election.paper_issued
+                      ? `${openRound.round_no}차는 종이 투표용지를 받으셨어요`
+                      : `${openRound.round_no}차 투표를 마쳤어요`}
+                  </p>
                   <p className="mt-1 text-[15px] text-ink-muted leading-relaxed break-keep lg:mt-2 lg:text-[16px]">
-                    누구를 골랐는지는 어디에도 남지 않아요. 결과는 투표가 마감되면 알려드릴게요.
+                    {election.paper_issued
+                      ? '받으신 용지에 표시해 투표함에 넣어 주세요. 이 투표는 휴대폰으로 하지 않아요.'
+                      : '누구를 골랐는지는 어디에도 남지 않아요.'}{' '}
+                    {resultNote(election.rules)}
                   </p>
                 </section>
               ) : null}
@@ -274,9 +296,12 @@ export const ElectionBallotView = ({
             </p>
             <button
               type="button"
-              onClick={submit}
-              disabled={!selected.length || votePending}
-              className="flex-1 h-14 rounded-2xl bg-brand text-white text-[19px] font-extrabold disabled:opacity-40 transition-opacity"
+              onClick={trySubmit}
+              disabled={votePending}
+              aria-disabled={!selected.length || votePending}
+              className={`flex-1 h-14 rounded-2xl bg-brand text-white text-[19px] font-extrabold transition-opacity ${
+                !selected.length || votePending ? 'opacity-40' : ''
+              }`}
             >
               {votePending ? '제출하는 중…' : '투표하기'}
             </button>
