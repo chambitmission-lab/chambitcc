@@ -803,7 +803,11 @@ export class RailTreeScene {
 
   private updateFire(dt: number) {
     if (this.fireT === null) return
-    this.fireT += dt
+    /* 타는 중에 비가 그쳤다(뇌우가 갰다) — 빗물에 꺼지는 연출을 그대로 두면 비도 없는데 하얀 김이 오른다.
+     * 마른 하늘에서는 불이 세 배 빨리 사그라들고, 김 대신 잿빛 연기만 남긴다 */
+    const dry = this.rainMode === null
+    this.fireT += dt * (dry && this.fireT - 0.25 < FIRE_LEN ? 3 : 1)
+    const steam = dry ? 0.35 : 1
     const t = this.fireT - 0.25 // 번개가 닿은 뒤 한 박자 뒤에 붙는다
     if (t > FIRE_LEN + SMOKE_TAIL && !this.sparks.length) {
       this.fireT = null
@@ -845,12 +849,12 @@ export class RailTreeScene {
          꺼지는 순간(마지막 2초~꺼진 뒤 1초) 한 번 확 피어오른 뒤, 꺼진 자리에서 가늘게 오래 남는다 */
       if (t < FIRE_LEN) {
         const dying = (1 - I) * Math.min(1, t / 6)
-        spawn('smoke', (1.2 + 10 * dying) * dt, dying)
+        spawn('smoke', (1.2 + 10 * dying) * dt, dying * steam)
       } else if (t < FIRE_LEN + SMOKE_TAIL) {
         const u = (t - FIRE_LEN) / SMOKE_TAIL
-        spawn('smoke', 7 * Math.pow(1 - u, 1.5) * dt, 0.85 - u * 0.5)
+        spawn('smoke', 7 * Math.pow(1 - u, 1.5) * dt, (0.85 - u * 0.5) * steam)
       }
-      if (t > FIRE_LEN - 2 && t < FIRE_LEN + 1) spawn('smoke', 9 * dt, 1)
+      if (!dry && t > FIRE_LEN - 2 && t < FIRE_LEN + 1) spawn('smoke', 9 * dt, 1)
     }
     for (const p of this.sparks) {
       p.age += dt
@@ -1120,16 +1124,6 @@ export class RailTreeScene {
 
   get animating() {
     return !this.opts.still
-  }
-
-  /** 빠르게 그려야 할 것이 있나 — 날리는 잎·꽃잎, 바람 한 자락, 비, 불, 피어나기.
-   *  없으면 느린 흔들림뿐이라 루프(RailTree)가 프레임을 낮춘다 */
-  get busy() {
-    return (
-      this.fireT !== null || this.rainMode !== null || this.bloomIn < 1 || this.gustT < 6 ||
-      this.drops.length > 0 || this.splats.length > 0 || this.drips.length > 0 || this.sparks.length > 0 ||
-      this.flies.some((f) => !f.landed)
-    )
   }
 
   update(dt: number) {

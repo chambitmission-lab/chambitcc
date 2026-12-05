@@ -133,6 +133,10 @@ interface Bolt { main: Pt[]; branches: Pt[][] }
  * 뇌우가 아니니 어느 쪽도 줄기 없이 하늘만 옅게 밝아진다. 가랑비에는 없다 */
 const FAR_LIGHTNING: Pick<Variant, 'bolt' | 'every'> = { bolt: 'far', every: [40, 90] }
 
+/* 비 장면의 세기별 설정 — 내리는 모습은 같고 먼 번쩍임만 다르다(장대비는 잦게, 약한 비는 없음) */
+const rainVariant = (heavy: boolean, calm: boolean): Variant =>
+  heavy ? { ...VARIANTS.rain, ...FAR_LIGHTNING } : calm ? { ...VARIANTS.rain, bolt: undefined } : VARIANTS.rain
+
 interface Strike { t0: number; bolt: Bolt | null; bx: number }
 interface RainDrop { L: number; x: number; y: number; v: number; len: number; jit: number; half: boolean }
 interface Flake { x: number; y: number; r: number; v: number; ph: number; sway: number; depth: number; a: number; target: number }
@@ -356,6 +360,7 @@ export class RailWeatherScene {
   private time = 0
   private strike: Strike | null = null
   private nextStrike: number
+  private mode: RailSceneMode
   private rain: RainDrop[] = []
   private flakes: Flake[] = []
   private splashes: Splash[] = []
@@ -372,11 +377,8 @@ export class RailWeatherScene {
 
   constructor(canvas: HTMLCanvasElement, mode: RailSceneMode, opts: { still?: boolean; demo?: boolean; heavy?: boolean; calm?: boolean } = {}) {
     this.cv = canvas
-    this.cfg = mode !== 'rain' ? VARIANTS[mode]
-      : opts.heavy ? { ...VARIANTS.rain, ...FAR_LIGHTNING }
-      // 약한 비 — 비 내리는 모습은 같고 번쩍임만 없다
-      : opts.calm ? { ...VARIANTS.rain, bolt: undefined }
-      : VARIANTS.rain
+    this.mode = mode
+    this.cfg = mode !== 'rain' ? VARIANTS[mode] : rainVariant(!!opts.heavy, !!opts.calm)
     this.still = !!opts.still
     this.demo = !!opts.demo
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D
@@ -388,6 +390,17 @@ export class RailWeatherScene {
     const every = this.cfg.every
     this.nextStrike = !this.cfg.bolt ? Infinity : this.cfg.first ?? (every ? rand(every[0] * 0.5, every[1]) : Infinity)
     this.curSlant = this.cfg.slant ?? 0
+  }
+
+  /** 비의 세기가 바뀌었다(약한 비 ↔ 보통 비 ↔ 장대비) — 번쩍임 간격만 갈아 끼운다.
+   *  장면을 새로 만들면 구름·빗줄기가 다시 뽑혀 한 번 튄다. 비 장면이 아니면 아무 일도 없다 */
+  setRainTone(heavy: boolean, calm: boolean) {
+    if (this.mode !== 'rain') return
+    const next = rainVariant(heavy, calm)
+    if (next.bolt === this.cfg.bolt && next.every === this.cfg.every) return
+    this.cfg = next
+    const every = next.every
+    this.nextStrike = next.bolt && every ? this.time + rand(every[0] * 0.5, every[1]) : Infinity
   }
 
   setArt(res: ArtRes, theme: RailTheme, bg: string) {

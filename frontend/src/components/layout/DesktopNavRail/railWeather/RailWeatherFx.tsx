@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCurrentWeather } from '../../../../hooks/useWeather'
-import type { RailSceneMode, RailWeatherMode, RailTheme } from './railWeatherScene'
+import type { RailSceneMode, RailWeatherMode, RailTheme, RailWeatherScene as Scene } from './railWeatherScene'
 import { weatherToRailMode } from './railWeatherMode'
 import { clearSnowMemory, hasSnowLeft } from './railSnowMemory'
 
@@ -113,6 +113,15 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
     return () => clearTimeout(timer)
   }, [active])
 
+  /* 비의 세기(장대비·약한 비)는 장면을 새로 만들지 않고 넘긴다 — 번쩍임 간격만 다른데 새로 만들면
+   * 날씨가 갱신될 때마다 구름·빗줄기가 다시 뽑혀 한 번 튄다. 아래 장면 효과보다 먼저 돌아야 한다(순서 유지) */
+  const sceneRef = useRef<Scene | null>(null)
+  const toneRef = useRef({ heavy, calm })
+  useEffect(() => {
+    toneRef.current = { heavy, calm }
+    sceneRef.current?.setRainTone(heavy, calm)
+  }, [heavy, calm])
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!mode || !canvas) return
@@ -133,12 +142,16 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
         }),
       ])
       if (disposed || !img) return
-      const scene = new RailWeatherScene(canvas, mode, { still: reduced, demo: preview === 'thaw', heavy, calm })
+      const scene = new RailWeatherScene(canvas, mode, { still: reduced, demo: preview === 'thaw', ...toneRef.current })
+      sceneRef.current = scene
       const bg =
         getComputedStyle(document.documentElement).getPropertyValue('--desktop-chrome').trim() ||
         (theme === 'dark' ? '#131313' : '#f1f3f6')
       scene.setArt(buildArtRes(img, theme), theme, bg)
-      cleanupScene = () => scene.dispose()
+      cleanupScene = () => {
+        if (sceneRef.current === scene) sceneRef.current = null
+        scene.dispose()
+      }
 
       let sized = false
       const resize = () => {
@@ -188,7 +201,7 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
       ro?.disconnect()
       cleanupScene?.()
     }
-  }, [mode, src, theme, reduced, preview, heavy, calm])
+  }, [mode, src, theme, reduced, preview])
 
   if (!mounted) return null
   /* ready 는 장면이 바뀌어도 내리지 않는다 — 새 장면이 첫 장을 그릴 때까지 앞 장면의 마지막 그림이

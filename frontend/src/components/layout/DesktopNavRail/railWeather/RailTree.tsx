@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCurrentWeather } from '../../../../hooks/useWeather'
+import { useTickingNow } from '../../../../hooks/useTickingNow'
 import type { RailSceneMode, RailTheme } from './railWeatherScene'
 import type { RailTreeScene, TreePlacement, TreeRain } from './railTreeScene'
 import { weatherToRailMode } from './railWeatherMode'
@@ -68,7 +69,8 @@ export default function RailTree({ theme, date, weatherMode, demo, placement = '
   const { weather } = useCurrentWeather()
   const reduced = usePrefersReducedMotion()
   const [previewDate] = useState(readPreviewDate)
-  const [today] = useState(() => new Date())
+  /* 오늘 — 탭을 며칠 열어 두어도 자정을 넘기면 나무가 따라간다(10분에 한 번, 숨은 탭은 돌아올 때 맞춘다) */
+  const today = new Date(useTickingNow(1000 * 60 * 10))
   const when = date ?? previewDate ?? today
   const mode = weatherMode !== undefined ? weatherMode : weatherToRailMode(weather)
   const snowing = mode === 'snow' || mode === 'blizzard'
@@ -89,6 +91,9 @@ export default function RailTree({ theme, date, weatherMode, demo, placement = '
     let raf = 0
     let ro: ResizeObserver | null = null
     let scene: RailTreeScene | null = null
+    /* 번개 훅을 걸 칸 — 여기서 잡아 둔다. 정리 단계에서는 캔버스가 이미 DOM 에서 떨어져
+     * parentElement 가 null 일 수 있고, 그러면 내려간 장면의 훅이 칸에 남는다 */
+    const cell = canvas.parentElement
 
     void import('./railTreeScene').then(({ RailTreeScene }) => {
       if (disposed) return
@@ -98,7 +103,6 @@ export default function RailTree({ theme, date, weatherMode, demo, placement = '
       scene.setWeather(snowing, wind, rain)
       sceneRef.current = scene
       // 같은 칸의 날씨 엔진이 번개를 칠 때 묻는다 — 아주 드물게 나무가 맞는다(다크·폭풍)
-      const cell = canvas.parentElement
       const sc = scene
       if (cell) setStrikeHook(cell, () => sc.claimStrike())
       let sized = false
@@ -138,7 +142,7 @@ export default function RailTree({ theme, date, weatherMode, demo, placement = '
       disposed = true
       cancelAnimationFrame(raf)
       ro?.disconnect()
-      if (canvas.parentElement) setStrikeHook(canvas.parentElement, null)
+      if (cell) setStrikeHook(cell, null)
       setBurning(false)
       if (scene && !demo) snowMemory = scene.snowLevel
       scene?.dispose()
