@@ -54,39 +54,49 @@ const Postmark = ({ dayKey }: { dayKey: string }) => {
   )
 }
 
-const EventRow = ({ ev }: { ev: Event }) => {
+/** 같은 날 일정 묶음 — 날짜 칸은 하루에 한 번, 오른쪽에 그날 일정을 시간순으로 쌓는다(2026-12-05).
+ * 날이 바뀔 때만 전체 폭 선, 같은 날 안에서는 제목 칸 아래 옅은 선. '오늘·내일' 알약도 그날 첫 줄에 한 번만. */
+const DayGroup = ({ dayKey, events }: { dayKey: string; events: Event[] }) => {
   const navigate = useNavigate()
-  const key = eventDayKey(ev)
-  const { d, wd } = dayParts(key)
+  const { d, wd } = dayParts(dayKey)
   const todayKey = calendarDateKey(kstNow())
-  const gone = key < todayKey
+  const gone = dayKey < todayKey
   const sun = wd === 0
-  const time = formatEventStartTime(ev)
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => navigate(`/events/${ev.id}`)}
-        onMouseEnter={() => warm(ev.id)}
-        onTouchStart={() => warm(ev.id)}
-        className={`wpc-row w-full text-left flex gap-3 py-3.5 lg:gap-4 lg:py-4 ${gone ? 'is-gone' : ''}`}
-      >
-        <span className="shrink-0 w-[50px] lg:w-[58px] text-center">
-          <span className={`wpc-day block font-extrabold tabular-nums leading-none text-[28px] lg:text-[32px] ${sun ? 'is-sun' : ''}`}>{d}</span>
-          <span className={`wpc-wd block mt-1.5 font-bold text-[13px] lg:text-[14px] ${sun ? 'is-sun' : ''}`}>{WD_FULL[wd]}</span>
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="flex items-start justify-between gap-2">
-            <span className="wpc-title font-bold leading-[1.35] break-keep text-[18px] lg:text-[20px]">{ev.title}</span>
-            <span className={`wpc-pill shrink-0 text-[13px] lg:text-[14px] ${gone ? 'is-done' : ''}`}>{gone ? '마쳤어요' : daysLeftLabel(key)}</span>
-          </span>
-          <span className="wpc-meta block mt-1 text-[15px] lg:text-[16.5px]">
-            <b className="font-bold">{time === '종일' ? '하루 종일' : time}</b>
-            {ev.location && <span> · {ev.location}</span>}
-            {!gone && ev.attendance_count > 0 && <span> · {ev.attendance_count}명 함께</span>}
-          </span>
-        </span>
-      </button>
+    <li className={`wpc-dayrow flex gap-3 lg:gap-4 ${gone ? 'is-gone' : ''}`}>
+      <span className="shrink-0 w-[50px] lg:w-[58px] text-center pt-3.5 lg:pt-4" aria-hidden="true">
+        <span className={`wpc-day block font-extrabold tabular-nums leading-none text-[28px] lg:text-[32px] ${sun ? 'is-sun' : ''}`}>{d}</span>
+        <span className={`wpc-wd block mt-1.5 font-bold text-[13px] lg:text-[14px] ${sun ? 'is-sun' : ''}`}>{WD_FULL[wd]}</span>
+      </span>
+      <ul className="wpc-dayevents flex-1 min-w-0">
+        {events.map((ev, i) => {
+          const time = formatEventStartTime(ev)
+          return (
+            <li key={ev.id}>
+              <button
+                type="button"
+                onClick={() => navigate(`/events/${ev.id}`)}
+                onMouseEnter={() => warm(ev.id)}
+                onTouchStart={() => warm(ev.id)}
+                aria-label={`${dayParts(dayKey).m}월 ${d}일 ${WD_FULL[wd]} ${ev.title}`}
+                className={`wpc-row w-full text-left block py-3.5 lg:py-4 ${gone ? 'is-gone' : ''}`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="wpc-title font-bold leading-[1.35] break-keep text-[18px] lg:text-[20px]">{ev.title}</span>
+                  {i === 0 && (
+                    <span className={`wpc-pill shrink-0 text-[13px] lg:text-[14px] ${gone ? 'is-done' : ''}`}>{gone ? '마쳤어요' : daysLeftLabel(dayKey)}</span>
+                  )}
+                </span>
+                <span className="wpc-meta block mt-1 text-[15px] lg:text-[16.5px]">
+                  <b className="font-bold">{time === '종일' ? '하루 종일' : time}</b>
+                  {ev.location && <span> · {ev.location}</span>}
+                  {!gone && ev.attendance_count > 0 && <span> · {ev.attendance_count}명 함께</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
     </li>
   )
 }
@@ -113,7 +123,7 @@ const WeekPostcard = ({ week }: { week: WeekCard }) => {
   // 이번 주면 '오늘' 띠를 오늘 일정이 아닌 첫 미래 일정 앞에 끼운다(오늘 일정이 있으면 띠 없이 그 줄이 곧 오늘)
   const todayKey = calendarDateKey(kstNow())
   const hasToday = week.days.includes(todayKey)
-  const items: ({ kind: 'ev'; ev: Event } | { kind: 'today' })[] = []
+  const items: ({ kind: 'day'; key: string; events: Event[] } | { kind: 'today' })[] = []
   let placed = !hasToday
   for (const ev of week.events) {
     const k = eventDayKey(ev)
@@ -121,7 +131,9 @@ const WeekPostcard = ({ week }: { week: WeekCard }) => {
       if (k !== todayKey) items.push({ kind: 'today' })
       placed = true
     }
-    items.push({ kind: 'ev', ev })
+    const last = items[items.length - 1]
+    if (last?.kind === 'day' && last.key === k) last.events.push(ev)
+    else items.push({ kind: 'day', key: k, events: [ev] })
   }
   if (!placed) items.push({ kind: 'today' })
 
@@ -162,7 +174,7 @@ const WeekPostcard = ({ week }: { week: WeekCard }) => {
         </div>
 
         <ul className="wpc-rows mt-3">
-          {items.map((it) => (it.kind === 'today' ? <TodayBand key="today" /> : <EventRow key={it.ev.id} ev={it.ev} />))}
+          {items.map((it) => (it.kind === 'today' ? <TodayBand key="today" /> : <DayGroup key={it.key} dayKey={it.key} events={it.events} />))}
         </ul>
         <p className="wpc-hand wpc-accent text-right mt-1 text-[24px] lg:text-[26px]">— 참빛교회에서</p>
       </div>
