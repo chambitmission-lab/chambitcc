@@ -11,9 +11,9 @@ import WallCalendar from './components/WallCalendar'
 import WeekPostcard, { PastPostcards } from './components/WeekPostcard'
 import EmptyState from './components/EmptyState'
 import { getNextEvent } from './utils/dateGrouping'
-import { buildWeekCards } from './utils/weekPostcards'
+import { buildWeekCards, eventDayKey, mondayOf } from './utils/weekPostcards'
 import { useMySchedule, type CalendarLayer } from './hooks/useMySchedule'
-import { kstNow, toKstCalendarDate } from '../../utils/kstTime'
+import { kstNow } from '../../utils/kstTime'
 import './styles/index.css'
 import { can } from '../../utils/access'
 import { ensureFontFamily } from '../../utils/deferredFonts'
@@ -42,18 +42,29 @@ const EventCalendar = () => {
   // 달력 층 — 전체 / 교회 일정만 / 내 일정만 (모바일 달력과 PC 레일 달력이 함께 쓴다)
   const [layer, setLayer] = useState<CalendarLayer>('all')
 
-  // 현재 보이는 달의 1일 ~ (과거 달이면 해당 달 말일 / 현재·미래 달이면 다음 달 말일) 까지 fetch
-  const { startDate, endDate } = useMemo(() => {
+  // 보이는 달의 1일 ~ (과거 달이면 그 달 말일 / 현재·미래 달이면 다음 달 말일)이 기본 범위.
+  // 받을 때는 앞뒤로 엿새씩 넉넉히 받는다 — 주(월~주일)와 달력 격자는 달 경계를 넘는데, 딱 1일부터 받으면
+  // 경계에 걸린 주의 지난달 쪽 날(예: 11/30 월요일) 일정이 '이번 주' 엽서와 달력의 회색 칸에서 빠진다.
+  // 목록(엽서·히어로·머리말)은 아래 list* 경계로 다시 추린다 — 넉넉히 받은 만큼 옆 달 주가 통째로 끼어들지 않게
+  const { startDate, endDate, monthStartKey, monthEndKey, listStartKey, listEndKey } = useMemo(() => {
     const now = kstNow()
-    const isPastMonth =
-      viewDate.getFullYear() < now.getFullYear() ||
-      (viewDate.getFullYear() === now.getFullYear() && viewDate.getMonth() < now.getMonth())
+    const y = viewDate.getFullYear()
+    const m = viewDate.getMonth()
+    const isPastMonth = y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth())
 
-    const start = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1)
-    const end = isPastMonth
-      ? new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0)
-      : new Date(viewDate.getFullYear(), viewDate.getMonth() + 2, 0)
-    return { startDate: formatYMD(start), endDate: formatYMD(end) }
+    const first = new Date(y, m, 1)
+    const monthEnd = new Date(y, m + 1, 0)
+    const rangeEnd = isPastMonth ? monthEnd : new Date(y, m + 2, 0)
+    const shift = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+    return {
+      startDate: formatYMD(shift(first, -6)),
+      endDate: formatYMD(shift(rangeEnd, 6)),
+      monthStartKey: formatYMD(first),
+      monthEndKey: formatYMD(monthEnd),
+      // 지난 달은 그 달 것만, 현재·미래 달은 1일이 든 주의 월요일 ~ 범위 끝이 든 주의 주일
+      listStartKey: formatYMD(isPastMonth ? first : mondayOf(first)),
+      listEndKey: formatYMD(isPastMonth ? monthEnd : shift(mondayOf(rangeEnd), 6)),
+    }
   }, [viewDate])
 
   // keepPrevious: 달을 넘기면 조회 기간이 바뀌어 새 캐시 키가 되는데, 이때 스켈레톤이
@@ -85,40 +96,54 @@ const EventCalendar = () => {
   const holidayYears = useMemo(() => yearsForMonthView(viewDate), [viewDate])
   const holidays = useHolidayMap(holidayYears)
 
-  const heroEvent = useMemo(() => getNextEvent(events), [events])
+  // 목록에 쓰는 일정 — 달력(회색 칸)용으로 넉넉히 받은 것 중 목록 경계 안쪽만
+  const listEvents = useMemo(
+    () => events.filter((e) => {
+      const key = eventDayKey(e)
+      return key >= listStartKey && key <= listEndKey
+    }),
+    [events, listStartKey, listEndKey],
+  )
+
+  const heroEvent = useMemo(() => getNextEvent(listEvents), [listEvents])
   // 한 주 = 우편엽서 한 장. 히어로 일정도 그 주 엽서에 그대로 둔다 — 빠지면 한 주 흐름이 끊겨 보인다.
   // 이번 주 엽서는 지금 달을 볼 때만(일정이 없어도 '오늘' 띠로 지금 위치를 알려준다)
   const isCurrentMonth = useMemo(() => {
     const now = kstNow()
     return viewDate.getFullYear() === now.getFullYear() && viewDate.getMonth() === now.getMonth()
   }, [viewDate])
-  const { weeks, past } = useMemo(
-    () => buildWeekCards(events, { includeThisWeek: isCurrentMonth && events.length > 0 }),
-    [events, isCurrentMonth],
-  )
+  const { weeks, past } = useMemo(() => {
+    const built = buildWeekCards(listEvents, { includeThisWeek: isCurrentMonth && listEvents.length > 0 })
+    // 경계 주의 지난달 쪽 날은 엽서에만 — '지난 일정'에는 보이는 달 것만 둔다
+    return { weeks: built.weeks, past: built.past.filter((e) => eventDayKey(e) >= monthStartKey) }
+  }, [listEvents, isCurrentMonth, monthStartKey])
 
   // 머리 한 줄 — 조회 범위(이번 달 1일~다음 달 말일)엔 이미 지난 일정도 섞여 있어서
   // 전체 개수를 '예정'이라 부르면 틀린다. 오늘(KST) 이후 시작하는 일정만 센다 — '다가오는 일정'·히어로와 같은 기준
   const headline = useMemo(() => {
     const todayKey = formatYMD(kstNow())
-    const lastDayKey = formatYMD(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0))
-    if (lastDayKey < todayKey) {
-      return events.length > 0 ? `이 달엔 ${events.length}건의 일정이 있었어요` : '이 달엔 일정이 없었어요'
+    if (monthEndKey < todayKey) {
+      // 지난 달 — 그 달 안의 일정만 센다
+      const inMonth = listEvents.filter((e) => {
+        const key = eventDayKey(e)
+        return key >= monthStartKey && key <= monthEndKey
+      }).length
+      return inMonth > 0 ? `이 달엔 ${inMonth}건의 일정이 있었어요` : '이 달엔 일정이 없었어요'
     }
-    const upcoming = events.filter(e => formatYMD(toKstCalendarDate(e.start_datetime)) >= todayKey).length
+    const upcoming = listEvents.filter(e => eventDayKey(e) >= todayKey).length
     return upcoming > 0 ? `앞으로 ${upcoming}건의 일정이 예정되어 있어요` : '앞으로 예정된 일정이 없어요'
-  }, [events, viewDate])
+  }, [listEvents, monthStartKey, monthEndKey])
 
   // 우측 레일 '다가오는 일정' — 오늘 이후 가까운 순 5건 (이미 받아둔 목록에서).
   // 날짜 비교는 어젠다와 같은 서울(KST) 벽시계 기준을 쓴다
   const upcomingList = useMemo(() => {
     const todayKey = formatYMD(kstNow())
-    return events
-      .map(e => ({ event: e, key: formatYMD(toKstCalendarDate(e.start_datetime)) }))
+    return listEvents
+      .map(e => ({ event: e, key: eventDayKey(e) }))
       .filter(x => x.key >= todayKey)
       .sort((a, b) => a.key.localeCompare(b.key))
       .slice(0, 5)
-  }, [events])
+  }, [listEvents])
 
   const handlePrevMonth = () => {
     setSelectedKey(null)
@@ -163,7 +188,8 @@ const EventCalendar = () => {
                 {t.title}
               </h1>
               <p className="evt-sub text-gray-500 dark:text-white/55 text-[13px] lg:text-[17px] lg:text-gray-600 lg:dark:text-white/70 mt-2 lg:mt-3">
-                {loading || isPlaceholder ? '불러오는 중...' : headline}
+                {/* 뒤 페이지를 이어받는 동안(hasMore)에도 건수를 내보이지 않는다 — 숫자가 20, 40… 으로 올라가며 바뀐다 */}
+                {loading || isPlaceholder || hasMore ? '불러오는 중...' : headline}
               </p>
             </div>
             {admin && (
@@ -216,7 +242,7 @@ const EventCalendar = () => {
               <div key={i} className="h-20 rounded-2xl bg-gray-100 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.06] animate-pulse" />
             ))}
           </div>
-        ) : events.length === 0 ? (
+        ) : listEvents.length === 0 ? (
           <EmptyState category={selectedCategory} />
         ) : (
           // 한 주 = 엽서 한 장. lg+: 넓어진 본문에 2장씩 — 칸 수는 폭으로 정해 글씨를 키우면(PC zoom) 한 열로 풀린다

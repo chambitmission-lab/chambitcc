@@ -1,4 +1,5 @@
 // Event 데이터 관리 커스텀 훅 - React Query 기반
+import { useMemo } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { fetchEvents, fetchEventDetail } from '../api/event'
 import type { EventCategory } from '../types/event'
@@ -53,7 +54,9 @@ export const useEvents = (
     placeholderData: keepPrevious ? keepPreviousData : undefined,
   })
 
-  const events = query.data?.pages.flatMap(page => page.data.items) ?? []
+  // 데이터가 그대로면 같은 배열을 돌려준다 — 렌더마다 새 배열이면 호출부의 useMemo([events])가 전부 헛돈다
+  const pages = query.data?.pages
+  const events = useMemo(() => pages?.flatMap(page => page.data.items) ?? [], [pages])
 
   return {
     events,

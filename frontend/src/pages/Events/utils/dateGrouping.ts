@@ -31,8 +31,7 @@ export const getNextEvent = (events: Event[], now: Date = kstNow()): Event | nul
 
 /**
  * D-Day 칩 텍스트.
- * 오늘 → "오늘", 내일 → "내일", 2~6일 → "D-N",
- * 같은 주 7일 이내 → "이번 주 N요일",
+ * 지난 날 → "지남", 오늘 → "오늘", 내일 → "내일", 2~6일 → "D-N",
  * 그 외 → "M월 D일"
  */
 export const formatDDay = (datetime: string, now: Date = kstNow()): string => {

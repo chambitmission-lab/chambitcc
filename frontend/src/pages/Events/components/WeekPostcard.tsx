@@ -202,44 +202,42 @@ export const PastPostcards = ({ events, defaultOpen = false }: { events: Event[]
     )
   return (
     <div>
-      {open && (
-        <article className="wpc px-4 pt-3 pb-2 lg:px-5 lg:pt-4 lg:pb-3">
-          <div className="flex items-baseline justify-between gap-2 pb-2">
-            <h3 className="wpc-hand wpc-week text-[27px] lg:text-[30px] leading-none">
-              지난 일정 <span className="text-[20px] opacity-60">{events.length}개</span>
-            </h3>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-expanded={true}
-              className="wpc-accent shrink-0 h-9 px-3 rounded-full text-[14px] font-bold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-            >
-              접기
-            </button>
-          </div>
-          <ul className="wpc-rows">
-            {events.map((ev) => {
-              const { m, d, wd } = dayParts(eventDayKey(ev))
-              return (
-                <li key={ev.id}>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/events/${ev.id}`)}
-                    onMouseEnter={() => warm(ev.id)}
-                    onTouchStart={() => warm(ev.id)}
-                    className="wpc-row is-gone w-full text-left flex items-baseline gap-3 py-3"
-                  >
-                    <span className={`wpc-day shrink-0 min-w-[116px] whitespace-nowrap font-bold tabular-nums text-[15px] lg:text-[16px] ${wd === 0 ? 'is-sun' : ''}`}>
-                      {m}월 {d}일 {WD_FULL[wd]}
-                    </span>
-                    <span className="wpc-title flex-1 min-w-0 font-bold break-keep text-[16px] lg:text-[17.5px]">{ev.title}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </article>
-      )}
+      <article className="wpc px-4 pt-3 pb-2 lg:px-5 lg:pt-4 lg:pb-3">
+        <div className="flex items-baseline justify-between gap-2 pb-2">
+          <h3 className="wpc-hand wpc-week text-[27px] lg:text-[30px] leading-none">
+            지난 일정 <span className="text-[20px] opacity-60">{events.length}개</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-expanded={true}
+            className="wpc-accent shrink-0 h-9 px-3 rounded-full text-[14px] font-bold hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+          >
+            접기
+          </button>
+        </div>
+        <ul className="wpc-rows">
+          {events.map((ev) => {
+            const { m, d, wd } = dayParts(eventDayKey(ev))
+            return (
+              <li key={ev.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/events/${ev.id}`)}
+                  onMouseEnter={() => warm(ev.id)}
+                  onTouchStart={() => warm(ev.id)}
+                  className="wpc-row is-gone w-full text-left flex items-baseline gap-3 py-3"
+                >
+                  <span className={`wpc-day shrink-0 min-w-[116px] whitespace-nowrap font-bold tabular-nums text-[15px] lg:text-[16px] ${wd === 0 ? 'is-sun' : ''}`}>
+                    {m}월 {d}일 {WD_FULL[wd]}
+                  </span>
+                  <span className="wpc-title flex-1 min-w-0 font-bold break-keep text-[16px] lg:text-[17.5px]">{ev.title}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </article>
     </div>
   )
 }

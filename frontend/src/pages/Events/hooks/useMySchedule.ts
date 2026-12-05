@@ -66,6 +66,21 @@ export const MY_KIND_LABEL: Record<MyKind, string> = {
 const KIND_ORDER: MyKind[] = ['memo', 'seat', 'rsvp', 'group', 'capsule', 'plan']
 /** 소그룹이 아주 많은 사람도 요청이 끝없이 늘지 않게 */
 const MAX_GROUPS = 8
+const GROUP_PAGE = 100
+/** 한 그룹에서 이어받는 페이지 한도 — 500건이면 두 달치로는 넘칠 일이 없다 */
+const MAX_GROUP_PAGES = 5
+
+/** 한 소그룹의 기간 내 모임 전부 — 100건을 넘으면 이어받는다(안 그러면 뒤 모임이 조용히 빠진다) */
+const fetchAllGroupEvents = async (startDate: string, endDate: string, gid: number): Promise<Event[]> => {
+  const all: Event[] = []
+  for (let page = 0; page < MAX_GROUP_PAGES; page++) {
+    const { items } = (await fetchEvents(startDate, endDate, undefined, page * GROUP_PAGE, GROUP_PAGE, gid)).data
+    all.push(...items)
+    if (items.length < GROUP_PAGE) break
+  }
+  return all
+}
+
 const dateKeyOf = (iso: string): string => calendarDateKey(toKstCalendarDate(iso))
 
 /** 'HH:MM'(24시간) → '오후 8:00' */
@@ -87,7 +102,7 @@ export const useMySchedule = (events: Event[], startDate: string, endDate: strin
   const groupEvents = useQueries({
     queries: groupIds.map((gid) => ({
       queryKey: [...eventKeys.lists(), 'mine', startDate, endDate, gid] as const,
-      queryFn: async () => (await fetchEvents(startDate, endDate, undefined, 0, 100, gid)).data.items,
+      queryFn: () => fetchAllGroupEvents(startDate, endDate, gid),
       enabled,
       staleTime: 1000 * 60 * 5,
     })),
