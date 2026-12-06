@@ -79,7 +79,7 @@ export const prayer = {
   makePrayerPublicMessage: 'It will appear in the public feed so others can pray with you.',
   makePrayerPublicDescription: 'Once someone has prayed with you, it can no longer be made private again.',
   makePrayerPublicConfirm: 'Share',
-  prayerMadePublic: 'Now everyone can pray with you 🙏',
+  prayerMadePublic: 'Now everyone can pray with you',
   prayerComposerCategory: 'Prayer Request',
   prayerComposerTitlePlaceholder: 'Enter a title',
   prayerComposerAddTitle: 'Add title',

@@ -80,7 +80,7 @@ export const prayer = {
   makePrayerPublicMessage: '전체 공개 피드에 올라가고, 성도들이 함께 기도할 수 있어요.',
   makePrayerPublicDescription: '공개한 뒤에는 함께 기도한 분이 생기면 다시 나만 보기로 되돌릴 수 없어요.',
   makePrayerPublicConfirm: '공개하기',
-  prayerMadePublic: '이제 모두와 함께 기도해요 🙏',
+  prayerMadePublic: '이제 모두와 함께 기도해요',
   prayerComposerCategory: '기도 요청',
   prayerComposerTitlePlaceholder: '제목을 입력하세요',
   prayerComposerAddTitle: '제목 추가',
