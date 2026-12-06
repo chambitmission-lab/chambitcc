@@ -334,7 +334,8 @@ const DigestList = ({ groups }: { groups: DigestListGroup[] }) => {
                   )}
                   <span className="nd-li-main">
                     <span className="nd-li-text">{renderKeepTogether(e.text)}</span>
-                    {e.sub && <span className="nd-li-sub">{e.date ? ICON_CLOCK : null}{e.sub}</span>}
+                    {e.sub && <span className="nd-li-sub">{e.date && !e.when ? ICON_CLOCK : null}{e.sub}</span>}
+                    {e.when && <span className="nd-li-sub is-when">{ICON_CLOCK}{renderKeepTogether(e.when)}</span>}
                   </span>
                 </li>
               )

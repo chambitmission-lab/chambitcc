@@ -238,6 +238,9 @@
   box-shadow: var(--c-shadow);
 }
 @media (min-width: 1024px) { .wpt-c-card { padding: 26px 30px 28px; border-radius: 26px; } }
+/* 다 드린 뒤 마무리 카드 — 목록(ol) 밖이라 줄 간격(gap)이 안 닿는다. 목록과 한 덩어리로 붙어 보이지 않게 한 칸 더 띄운다 */
+.wpt-c-done { margin-top: 20px; }
+@media (min-width: 1024px) { .wpt-c-done { margin-top: 28px; } }
 .wpt-c-card-top { display: flex; align-items: center; gap: 10px; }
 .wpt-c-card-top .wpt-c-badge:not(.is-done) { border-color: var(--c-accent); color: var(--c-accent-text); }
 .wpt-c-card-label { flex: 1; font-size: 13px; font-weight: 800; color: var(--c-accent-text); }

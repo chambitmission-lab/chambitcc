@@ -181,7 +181,7 @@
 .bw-fam-e { display: flex; flex-direction: column; gap: 2px; }
 .bw-fam-t { font-size: 16px; font-weight: 600; line-height: 1.5; color: var(--bw-ink); word-break: keep-all; overflow-wrap: anywhere; }
 .bw-fam-m { font-size: 13px; line-height: 1.45; color: var(--bw-mute); word-break: keep-all; }
-.bw-fam-d { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--bw-chip); font-size: 14px; line-height: 1.5; color: var(--bw-sub); word-break: keep-all; }
+.bw-fam-d { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bw-chip); font-size: 14px; line-height: 1.5; color: var(--bw-sub); word-break: keep-all; }
 .bw-fam-d .bw-ico { width: 16px; height: 16px; margin-top: 3px; color: var(--fam-c); }
 .bw-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 10px; }
 .bw-sheet-head .bw-h2 { font-size: 20px; }

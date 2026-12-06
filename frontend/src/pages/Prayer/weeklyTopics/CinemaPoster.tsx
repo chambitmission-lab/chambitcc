@@ -156,7 +156,7 @@ const CinemaPoster = (props: CinemaPosterProps) => {
             </ol>
 
             {done && (
-              <div className="wpt-c-card wpt-fade text-center">
+              <div className="wpt-c-card wpt-c-done wpt-fade text-center">
                 <p className="wpt-c-end">{mine === n ? `이번 주 기도를 모두 드렸어요` : `${n}개 중 ${mine}개를 드렸어요`}</p>
                 <p className="wpt-c-meta mt-[0.5rem]">성도들과 함께 {totalAmen}번 아멘했어요</p>
                 <button type="button" onClick={() => setIdx(0)} className="wpt-c-ghost mt-5">

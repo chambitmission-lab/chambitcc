@@ -5,6 +5,7 @@
 // 형식이 맞지 않으면(번호 항목 3개 미만, 번호가 1부터 차례가 아님) null 을 돌려주고
 // 화면은 지금처럼 원문을 그대로 보여 준다. 읽어 낸 값이 틀릴 수 있으니 원문은 늘 따로 열 수 있다.
 import { formatMonthDay } from '../../../../utils/date'
+import { parseFamilyNews } from '../bulletinWeekly/familyNews'
 
 export type DigestKind = 'worship' | 'prayer' | 'meet' | 'apply' | 'event' | 'share' | 'family' | 'notice'
 
@@ -26,6 +27,8 @@ export interface DigestListEntry {
   endDate: Date | null
   /** '*' 뒤 시간·장소, 또는 끝 괄호 속 소속("1교구 5지구 김영선 구역 · 12여") */
   sub: string | null
+  /** 교우 소식 결혼식처럼 건마다 딸린 시간·장소(날짜는 왼쪽 칸으로 뺀 나머지) — "오후 2시, 라도무스아트센터 …" */
+  when?: string | null
 }
 
 /** "입원 / 정용숙 집사 …"처럼 머리말로 갈리는 묶음. 머리말 없으면 label null */
@@ -235,8 +238,30 @@ const parseEntry = (raw: string, post: Date): DigestListEntry => {
  * 첫 목록 줄 뒤가 전부 목록 줄(또는 "머리말 / …")이면 목록으로 읽는다.
  * 중간에 '*' 줄이나 이어지는 문장이 끼면(공동의회 안건처럼 겹친 구조) 건드리지 않는다.
  */
+const STAR_LINE_RE = /^\*\s*(\S.*)$/
+
+/**
+ * "① 12월 20일 : 성탄축하행사 / * 오후 2시 / ② …"처럼 목록 줄 사이에 낀 '*' 줄은
+ * 바로 위 항목의 시간·장소 — 그 줄 끝에 "* 오후 2시"로 붙여 parseEntry 가 아래 작은 줄(sub)로 읽게 한다.
+ * '*' 줄이 목록 사이에 한 번도 끼지 않으면(끝에만 있는 공통 안내) 건드리지 않는다.
+ */
+const attachStarLines = (rows: string[]): string[] => {
+  const interleaved = rows.some(
+    (l, i) => STAR_LINE_RE.test(l) && i > 0 && LIST_MARK_RE.test(rows[i - 1]) && rows.slice(i + 1).some((r) => LIST_MARK_RE.test(r)),
+  )
+  if (!interleaved) return rows
+  const out: string[] = []
+  for (const l of rows) {
+    const star = STAR_LINE_RE.exec(l)
+    const prev = out[out.length - 1]
+    if (star && prev && LIST_MARK_RE.test(prev)) out[out.length - 1] = `${prev} * ${star[1]}`
+    else out.push(l)
+  }
+  return out
+}
+
 const parseList = (lines: string[], post: Date): { lead: string[]; groups: DigestListGroup[] } | null => {
-  const rows = lines.map((l) => l.trim()).filter(Boolean)
+  const rows = attachStarLines(lines.map((l) => l.trim()).filter(Boolean))
   const first = rows.findIndex((l) => LIST_MARK_RE.test(l))
   if (first === -1) return null
   const rest = rows.slice(first)
@@ -252,6 +277,30 @@ const parseList = (lines: string[], post: Date): { lead: string[]; groups: Diges
     groups.push({ label: g[1], entries: [parseEntry(g[2], post)] })
   }
   return { lead: rows.slice(0, first), groups: groups.filter((g) => g.entries.length) }
+}
+
+// "12월 12(토)" — '일'이 빠진 날짜도 줄 머리에서 받는다
+const WHEN_LEAD_RE = /^(\d{1,2})\s*월\s*(\d{1,2})\s*일?(?:\s*\([^)]{1,3}\))?\s*[,:]?\s*/
+
+/**
+ * "결혼 / … · 장례 / …" 교우 소식 — 주보 '이번 주' 시트와 같은 parseFamilyNews 로 읽어 목록 모양으로 옮긴다.
+ * 결혼식 날짜 줄은 그 건의 왼쪽 날짜 칸 + 아래 시계 줄로.
+ */
+const familyList = (lines: string[], post: Date): { lead: string[]; groups: DigestListGroup[] } | null => {
+  const fam = parseFamilyNews(lines.join('\n'))
+  if (!fam) return null
+  return {
+    lead: [],
+    groups: fam.map((g) => ({
+      label: g.label,
+      entries: g.entries.map((e) => {
+        const m = e.when ? WHEN_LEAD_RE.exec(e.when) : null
+        const date = m ? makeDate(post.getFullYear(), post.getMonth() + 1, Number(m[1]), Number(m[2])) : null
+        const when = e.when ? clean(m ? e.when.slice(m[0].length) : e.when) || null : null
+        return { text: e.text, date, endDate: null, sub: e.meta, when }
+      }),
+    })),
+  }
 }
 
 const parseItem = (no: number, title: string, rawLines: string[], post: Date): DigestItem => {
@@ -275,7 +324,9 @@ const parseItem = (no: number, title: string, rawLines: string[], post: Date): D
     bodyRows.length === 1 && /교우\s*소식|부고/.test(title) && !findDate(bodyRows[0], post)
       ? { lead: [] as string[], groups: [{ label: null, entries: [parseEntry(bodyRows[0], post)] }] as DigestListGroup[] }
       : null
-  const list = parseList(bodyLines, post) ?? singleFamily
+  const marked = parseList(bodyLines, post)
+  const fam = marked ? null : familyList(bodyLines, post)
+  const list = marked ?? fam ?? singleFamily
   // "교우 소식 / 장례" — 빗금 뒤 짧은 말은 첫 묶음 머리말로
   const split = list && list.groups[0]?.label === null ? /^(.+?)\s*\/\s*([가-힣]{1,6})\s*$/.exec(title) : null
   if (list && split) {
@@ -291,7 +342,12 @@ const parseItem = (no: number, title: string, rawLines: string[], post: Date): D
     (body.match(new RegExp(KO_DATE_RE.source, 'g'))?.length ?? 0) +
     (body.match(new RegExp(SLASH_DATE_RE.source, 'g'))?.length ?? 0)
   const multi = kind === 'notice' && dateCount >= 2
-  const date = multi ? null : findDate(all, post)
+  // 교우 소식은 목록에 날짜(결혼식)가 있으면 가장 이른 날을 소식 날짜로 — 'D-6' 자리를 지킨다
+  const famDates = fam ? fam.groups.flatMap((g) => g.entries.flatMap((e) => (e.date ? [e.date] : []))) : []
+  const famStart = famDates.length ? new Date(Math.min(...famDates.map((d) => d.getTime()))) : null
+  const date = multi
+    ? null
+    : (findDate(all, post) ?? (famStart ? { start: famStart, end: famStart, label: dayLabel(famStart), raw: '' } : null))
   const time = multi ? null : findTime(body)
   const place = multi ? null : findPlace(body, date?.raw ?? '')
   const whoMatch = WHO_RE.exec(body)

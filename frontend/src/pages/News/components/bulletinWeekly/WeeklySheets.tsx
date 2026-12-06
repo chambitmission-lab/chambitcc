@@ -136,15 +136,15 @@ const BodyText = ({ text }: { text: string }) => {
               <li key={ei} className="bw-fam-e">
                 <span className="bw-fam-t">{e.text}</span>
                 {e.meta && <span className="bw-fam-m">{e.meta}</span>}
+                {e.when && (
+                  <p className="bw-fam-d">
+                    <WIcon name="clock" />
+                    <span>{e.when}</span>
+                  </p>
+                )}
               </li>
             ))}
           </ul>
-          {g.details.map((d, di) => (
-            <p key={di} className="bw-fam-d">
-              <WIcon name="clock" />
-              <span>{d}</span>
-            </p>
-          ))}
         </section>
       ))}
     </div>

@@ -248,6 +248,9 @@
 .nd-li-text { font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--text-strong); }
 .nd-li-sub { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .nd-li-sub .nd-ico { width: 12px; height: 12px; }
+/* 교우 소식 결혼식 시간·장소 — 길어서 두 줄로 넘어가도 시계는 첫 줄에 */
+.nd-li-sub.is-when { align-items: flex-start; margin-top: 2px; color: var(--text-body); }
+.nd-li-sub.is-when .nd-ico { flex: none; margin-top: 0.3em; }
 
 /* ── 원문 ── */
 .nd-raw-btn {
