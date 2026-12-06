@@ -349,7 +349,7 @@ const SessionComplete = ({
               onClick={handleAmen}
               className={`w-full py-4 lg:py-5 lg:text-[18px] ${CANDLE_CLASS.primary} rounded-xl font-semibold tracking-wide transition-all hover:brightness-105 shadow-[0_14px_34px_-14px_rgba(255,170,90,0.55)]`}
             >
-              🙏 {t('amenButton')}
+              {t('amenButton')}
             </button>
           ) : (
             <div className={`w-full py-4 lg:py-5 bg-white/10 border border-white/15 rounded-xl text-sm lg:text-[16px] ${CANDLE_CLASS.accentText}`}>

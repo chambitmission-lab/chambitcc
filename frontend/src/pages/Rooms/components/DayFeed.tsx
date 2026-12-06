@@ -44,7 +44,7 @@ export const DayFeed = ({ room, day }: { room: RoomDetail; day: number }) => {
       await createPost.mutateAsync({ dayNumber: day, postType, content: text })
       setContent('')
       setOpen(false)
-      showToast(asPrayer ? '기도제목을 나눴어요 🙏' : '묵상을 나눴어요 🕊️', 'success')
+      showToast(asPrayer ? '기도제목을 나눴어요' : '묵상을 나눴어요 🕊️', 'success')
     } catch (e) {
       showToast(e instanceof Error ? e.message : '작성에 실패했습니다', 'error')
     }

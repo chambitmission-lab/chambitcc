@@ -93,7 +93,7 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
       const res = await addMembers.mutateAsync({ groupId, userIds: [user.id] })
       setInvitedIds((prev) => [...prev, user.id])
       if (res.data.added_count > 0) {
-        showToast(`${user.display_name}님을 기도방에 초대했어요 🙏`, 'success')
+        showToast(`${user.display_name}님을 기도방에 초대했어요`, 'success')
       } else {
         showToast(`${user.display_name}님은 이미 멤버예요`, 'info')
       }

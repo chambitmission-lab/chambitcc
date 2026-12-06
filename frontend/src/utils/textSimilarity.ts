@@ -163,7 +163,7 @@ export const verifyVerseReading = (
     if (weightedSimilarity >= 0.95) {
       message = '아멘! 말씀을 마음에 새기셨습니다 ✨'
     } else if (weightedSimilarity >= 0.85) {
-      message = '하나님의 말씀을 잘 읽으셨습니다 🙏'
+      message = '하나님의 말씀을 잘 읽으셨습니다'
     } else {
       message = '말씀과 함께하셨습니다 💫'
     }

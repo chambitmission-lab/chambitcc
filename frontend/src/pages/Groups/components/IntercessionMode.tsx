@@ -80,7 +80,7 @@ const IntercessionMode = ({ groupId, groupName, onClose }: IntercessionModeProps
         )}
         <div className="flex items-center justify-between">
           <p className="text-[12.5px] font-bold text-white/70 truncate">
-            🙏 오늘의 중보 · {groupName}
+            오늘의 중보 · {groupName}
           </p>
           <button
             type="button"

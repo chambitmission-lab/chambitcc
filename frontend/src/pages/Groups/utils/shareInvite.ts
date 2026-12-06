@@ -6,7 +6,7 @@ import type { PrayerGroup } from '../../../types/prayer'
 export const shareGroupInvite = async (group: Pick<PrayerGroup, 'name' | 'invite_code'>) => {
   if (!group.invite_code) return
   const inviteUrl = groupInviteUrl(group.invite_code)
-  const text = `🙏 '${group.name}' 기도방에 초대해요!\n함께 기도제목을 나누고, 응답이 쌓이는 걸 지켜봐요.\n\n${inviteUrl}\n\n앱을 설치했다면 [내 그룹 → 초대 코드로 참여]에 코드 ${group.invite_code} 를 입력해도 돼요.`
+  const text = `'${group.name}' 기도방에 초대해요!\n함께 기도제목을 나누고, 응답이 쌓이는 걸 지켜봐요.\n\n${inviteUrl}\n\n앱을 설치했다면 [내 그룹 → 초대 코드로 참여]에 코드 ${group.invite_code} 를 입력해도 돼요.`
   if (navigator.share) {
     try {
       await navigator.share({ title: group.name, text, url: inviteUrl })

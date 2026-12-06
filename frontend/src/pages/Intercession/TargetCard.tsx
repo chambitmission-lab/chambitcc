@@ -157,7 +157,7 @@ export const TargetCard = ({ target, cycle }: { target: IntercessionTarget; cycl
                 onClick={() => pray.mutate(undefined, { onSuccess: () => setBurst(true) })}
                 className="w-full h-[52px] lg:h-[60px] rounded-2xl bg-[var(--brand)] text-[var(--on-brand)] text-[16px] lg:text-[18px] font-bold tracking-[-0.01em] shadow-[0_10px_24px_-12px_rgba(49,130,246,0.85)] hover:brightness-110 active:scale-[0.985] transition disabled:opacity-60 disabled:active:scale-100"
               >
-                🙏 오늘 기도했어요
+                오늘 기도했어요
               </button>
               <p className="mt-2 text-center text-[11.5px] lg:text-[14px] text-[var(--text-muted)] lg:text-[var(--text-body)] break-keep">
                 기도를 마친 뒤 눌러 주세요 · 하루 한 번, 그분께 조용히 전해져요

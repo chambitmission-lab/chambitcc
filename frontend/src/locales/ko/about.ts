@@ -39,5 +39,5 @@ export const about = {
   aboutCareerValue: '총회교육원 수석연구원\n복있는사람 편집장',
   aboutAwardLabel: '수상',
   aboutAwardValue: '교육발전 유공자 총회장상\n지역사회 발전 유공자 시장 포상',
-  aboutFooterMessage: '참빛교회 홈페이지를 방문해주신\n모든 분들께 감사드립니다 🙏',
+  aboutFooterMessage: '참빛교회 홈페이지를 방문해주신\n모든 분들께 감사드립니다',
 } as const

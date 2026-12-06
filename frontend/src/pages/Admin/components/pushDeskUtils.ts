@@ -24,7 +24,7 @@ export interface PushPreset {
 export const PRESETS: PushPreset[] = [
   { key: 'bulletin', emoji: '📰', title: '새로운 공지사항', body: '새로운 공지사항이 등록되었습니다. 확인해 주세요.', url: '/news', tag: 'bulletin', hint: '공지 등록 직후' },
   { key: 'sermon', emoji: '🎙️', title: '새로운 설교', body: '새로운 설교 영상이 업로드되었습니다.', url: '/sermon', tag: 'sermon', hint: '주일 설교 업로드 후' },
-  { key: 'prayer', emoji: '🙏', title: '함께 기도해요', body: '오늘의 기도 제목에 함께 동참해 주세요.', url: '/home', tag: 'prayer', hint: '기도 캠페인 시작' },
+  { key: 'prayer', emoji: '🕊️', title: '함께 기도해요', body: '오늘의 기도 제목에 함께 동참해 주세요.', url: '/home', tag: 'prayer', hint: '기도 캠페인 시작' },
   { key: 'event', emoji: '📅', title: '교회 일정 안내', body: '곧 다가오는 교회 일정을 확인해 주세요.', url: '/calendar', tag: 'event', hint: '주간 일정 리마인드' },
 ]
 

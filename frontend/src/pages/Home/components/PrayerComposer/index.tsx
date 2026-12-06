@@ -116,7 +116,7 @@ const EMOTIONS: Array<{
   { key: 'grateful', emoji: '🙏', label: '감사', labelEn: 'Grateful', hue: '#f2a13c', hint: '감사가 스며든 기도', hintEn: 'A prayer soaked in thanks' },
 ]
 
-const BURST_EMOJIS = ['🙏', '🕊️', '✨', '💛', '🌱', '💗', '☁️', '🌟']
+const BURST_EMOJIS = ['🕊️', '✨', '💛', '🌱', '💗', '☁️', '🌟']
 
 const pickSeeds = (pool: string[], count = 3): string[] => {
   const shuffled = [...pool].sort(() => Math.random() - 0.5)
@@ -331,11 +331,12 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
     if (!celebrating) return
     if (contentVoice.isListening) contentVoice.stopListening()
     if (titleVoice.isListening) titleVoice.stopListening()
-    setBurst(makeBurst(meta?.emoji ?? '🙏'))
+    // 감사(🙏)는 기도 이모지라 폭죽엔 쓰지 않는다 — 비둘기로 대신
+    setBurst(makeBurst(meta?.emoji && meta.emoji !== '🙏' ? meta.emoji : '🕊️'))
     showToast(
       secret
         ? t('privatePrayerSaved')
-        : ko ? '기도제목을 나눴어요 🙏' : 'Your prayer is shared 🙏',
+        : ko ? '기도제목을 나눴어요' : 'Your prayer is shared',
       'success',
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps

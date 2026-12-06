@@ -35,7 +35,7 @@ const SermonWeekPackBlock = ({ sermon }: { sermon: Sermon }) => {
       '',
       devotion.title,
       devotion.body,
-      devotion.prayer ? `\n🙏 ${devotion.prayer}` : null,
+      devotion.prayer ? `\n기도: ${devotion.prayer}` : null,
     ]
       .filter(l => l !== null)
       .join('\n')

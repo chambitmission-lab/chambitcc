@@ -116,6 +116,7 @@ const EMOJI_MAP: Record<string, NotificationVisual> = {
 const LINK_MAP: Array<[RegExp, NotificationVisual]> = [
   [/^\/prayers\//, { icon: <HandHeartIcon size={ICON_SIZE} />, tone: 'soft' }],
   [/^\/groups\//, { icon: <HandHeartIcon size={ICON_SIZE} />, tone: 'soft' }],
+  [/^\/companion\//, { icon: <HandHeartIcon size={ICON_SIZE} />, tone: 'soft' }],
   [/^\/classes\//, { icon: <UsersIcon size={ICON_SIZE} />, tone: 'soft' }],
   [/^\/rooms\//, { icon: <BookOpenIcon size={ICON_SIZE} />, tone: 'soft' }],
   [/^\/bible\//, { icon: <BookOpenIcon size={ICON_SIZE} />, tone: 'soft' }],

@@ -39,5 +39,5 @@ export const about = {
   aboutCareerValue: 'Senior Researcher, General Assembly Education Center\nEditor-in-Chief, Blessed Person',
   aboutAwardLabel: 'Awards',
   aboutAwardValue: 'General Assembly President\'s Award for Educational Development\nMayor\'s Commendation for Community Development',
-  aboutFooterMessage: 'Thank you to everyone\nwho visited Chambit Church website 🙏',
+  aboutFooterMessage: 'Thank you to everyone\nwho visited Chambit Church website',
 } as const

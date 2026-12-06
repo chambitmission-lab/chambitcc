@@ -489,7 +489,7 @@ const CapsuleOpen = ({ preview }: { preview?: CapsuleDetail } = {}) => {
                   </svg>
                 </span>
                 <p className="capsule-ps__label">
-                  🙏 함께 봉인한 그날의 기도
+                  함께 봉인한 그날의 기도
                   {snapshot.prayer.title ? ` · ${snapshot.prayer.title}` : ''}
                 </p>
                 {snapshot.prayer.content && (

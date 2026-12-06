@@ -163,7 +163,7 @@ const ChatbotWidget = () => {
         appendReplies([
           {
             kind: 'fallback',
-            text: '지금은 연결이 원활하지 않아요 🙏 잠시 후 다시 열어주세요.',
+            text: '지금은 연결이 원활하지 않아요. 잠시 후 다시 열어주세요.',
             verses: [],
             actions: [],
             expression: 'sorry',
@@ -326,7 +326,7 @@ const ChatbotWidget = () => {
         appendReplies([
           {
             kind: 'fallback',
-            text: '메시지를 전달하지 못했어요 🙏 네트워크를 확인하고 다시 시도해 주세요.',
+            text: '메시지를 전달하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.',
             verses: [],
             actions: [],
             expression: 'sorry',
