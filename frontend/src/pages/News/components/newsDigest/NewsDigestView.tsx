@@ -5,7 +5,7 @@
 //   2) 알아 두세요   — 날짜 없는 안내(넓은 칸 2열)
 //   3) 지난 일정     — 기본 접힘
 // 한 줄 = 제목만, 눌러야 설명·시간·장소가 펼쳐진다. 예전 왼쪽 고정 목차·스티커 목차는 이 구조로 대체(폐지).
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import type { Translation } from '../../../../locales'
 import { copyToClipboard } from '../../../../utils/clipboard'
@@ -307,6 +307,18 @@ const DigestDetail = ({ item }: { item: DigestItem }) => {
 const WEEKDAY_KO = ['주일', '월', '화', '수', '목', '금', '토']
 const WEEKDAY_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+/**
+ * 좁은 화면에서 줄이 넘칠 때 아무 데서나 끊기지 않게 뜻 덩어리로 묶는다 — 쉼표 뒤, '&'·'·' 앞에서만 줄이 바뀐다.
+ * "이정란 성도의 딸 김소연 양 / & 김경만 군" · "3교구 14지구 장경숙 구역 / · 14여"
+ */
+const renderPhrases = (text: string) =>
+  text.split(/(?<=,)\s+|\s+(?=[&·])/).map((chunk, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span className="nd-phrase">{renderKeepTogether(chunk)}</span>
+    </Fragment>
+  ))
+
 /** 줄마다 한 건인 안내 — 날짜가 있으면 왼쪽 날짜 칸(작은 일정표), 없으면 이름 줄 + 아래 소속 줄 */
 const DigestList = ({ groups }: { groups: DigestListGroup[] }) => {
   const { language } = useLanguage()
@@ -325,7 +337,7 @@ const DigestList = ({ groups }: { groups: DigestListGroup[] }) => {
                 ? en ? `–${e.endDate.getMonth() + 1}/${e.endDate.getDate()}` : `~${e.endDate.getDate()}일`
                 : (en ? WEEKDAY_EN : WEEKDAY_KO)[e.date?.getDay() ?? 0]
               return (
-                <li key={i} className={`nd-li${e.date ? ' has-date' : ''}${past ? ' is-past' : ''}`}>
+                <li key={i} className={`nd-li${e.date ? ' has-date' : ''}${e.date && e.when ? ' is-stack' : ''}${past ? ' is-past' : ''}`}>
                   {e.date && (
                     <span className="nd-li-date">
                       <b>{en ? `${e.date.getMonth() + 1}/${e.date.getDate()}` : `${e.date.getMonth() + 1}.${e.date.getDate()}`}</b>
@@ -333,9 +345,19 @@ const DigestList = ({ groups }: { groups: DigestListGroup[] }) => {
                     </span>
                   )}
                   <span className="nd-li-main">
-                    <span className="nd-li-text">{renderKeepTogether(e.text)}</span>
-                    {e.sub && <span className="nd-li-sub">{e.date && !e.when ? ICON_CLOCK : null}{e.sub}</span>}
-                    {e.when && <span className="nd-li-sub is-when">{ICON_CLOCK}{renderKeepTogether(e.when)}</span>}
+                    <span className="nd-li-text">{renderPhrases(e.text)}</span>
+                    {e.sub && (
+                      <span className="nd-li-sub">
+                        {e.date && !e.when ? ICON_CLOCK : null}
+                        <span>{renderPhrases(e.sub)}</span>
+                      </span>
+                    )}
+                    {e.when && (
+                      <span className="nd-li-sub is-when">
+                        {ICON_CLOCK}
+                        <span>{renderPhrases(e.when)}</span>
+                      </span>
+                    )}
                   </span>
                 </li>
               )
