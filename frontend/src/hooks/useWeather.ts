@@ -343,6 +343,11 @@ export const useCurrentWeather = (): CurrentWeatherState => {
  * 월·화·수에는 요청 자체가 나가지 않아 홈 첫 로딩이 그만큼 가볍다. */
 const SUNDAY_LOOKAHEAD_DAYS = 3
 
+/* 주일 당일 이 시각(시)부터는 우산 안내를 접는다 — 예배 가는 길을 챙기는 안내라
+ * 예배가 끝난 오후·저녁까지 남으면, 비도 안 오는데 가랑비만 내리는 꼴이 된다.
+ * (당일 값은 '하루 중 최대' 강수확률이라 아침에 지나간 비로도 밤까지 켜져 있었다) */
+const SUNDAY_UMBRELLA_END_HOUR = 15
+
 /* 오늘부터 다가오는 주일까지 남은 일수. 오늘이 주일이면 0 */
 const daysUntilSunday = (today: Date): number => (7 - today.getDay()) % 7
 
@@ -385,8 +390,10 @@ const fetchSundayPop = async (remaining: number): Promise<number | null> => {
 /* 다가오는 주일의 강수확률(%). 주일이 아직 멀거나 조회에 실패하면 null —
  * 호출부는 그때 안내 문구를 아예 그리지 않는다(실패해도 화면에 흔적이 없다). */
 export const useSundayRain = (): number | null => {
-  const remaining = daysUntilSunday(new Date())
-  const isNear = remaining <= SUNDAY_LOOKAHEAD_DAYS
+  const now = new Date()
+  const remaining = daysUntilSunday(now)
+  const isOver = remaining === 0 && now.getHours() >= SUNDAY_UMBRELLA_END_HOUR
+  const isNear = remaining <= SUNDAY_LOOKAHEAD_DAYS && !isOver
   const { data } = useQuery({
     /* remaining이 키에 들어가 날짜가 넘어가면 자동으로 새 예보를 받는다 —
      * 토요일에 받아둔 값이 주일 아침까지 남지 않는다. */
