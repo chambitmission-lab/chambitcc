@@ -113,7 +113,12 @@
   color: inherit;
   cursor: pointer;
 }
-.nd-row-head:hover { background: var(--nd-surface-2); }
+/* 호버 면은 마우스 기기 + 접힌 줄에서만.
+ * 터치 기기는 누른 뒤에도 :hover 가 남고, 펼친 줄은 바로 아래 내용 면(.nd-li-list)과 같은 회색이라
+ * 제목과 내용이 한 덩어리로 붙어 보였다. */
+@media (hover: hover) {
+  .nd-row-head[aria-expanded='false']:hover { background: var(--nd-surface-2); }
+}
 .nd-row-head.is-info { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; padding: 11px 12px; }
 
 /* D-day 칸 — 오늘·진행 중은 종류 색 면, 다가오는 건 글자색만, 지난 건 회색 */
