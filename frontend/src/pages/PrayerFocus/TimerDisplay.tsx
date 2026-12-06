@@ -115,7 +115,9 @@ const TimerDisplay = ({
             strokeDasharray={`${CIRCUMFERENCE * remaining} ${CIRCUMFERENCE}`}
             strokeDashoffset={`${-elapsedLength}`}
             transform={`rotate(-90 ${CENTER} ${CENTER})`}
-            className={`transition-all duration-1000 ease-linear ${isPaused ? 'opacity-40' : ''}`}
+            // transition-all 금지 — 창 크기를 바꿔 페이지 zoom(PC 글씨 크기·대형 모니터)이 켜지고 꺼질 때
+            // 크롬이 r·cx·cy·stroke-width 까지 1초간 보간해 아크만 트랙에서 벗어나 커졌다 돌아온다
+            className={`transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-1000 ease-linear ${isPaused ? 'opacity-40' : ''}`}
           />
 
           {/* ACTS 4분할 경계 마커 (경배→회개→감사→간구) */}
