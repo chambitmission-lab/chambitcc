@@ -72,16 +72,23 @@ interface ProfileSkeletonProps {
 
 const ProfileSkeleton = ({ isDesktop, withCover }: ProfileSkeletonProps) => (
   <div className="animate-pulse" aria-hidden="true">
-    {/* ProfileHeader — 커버 무대: 칼럼 폭 커버(4:3, PC 5:2) + 걸친 훈장 + 칩·칭호·희소성·설명·소유자 */}
-    <div className="overflow-hidden rounded-b-[28px] bg-[#141a2b]/15 dark:bg-white/[0.05]">
-      {withCover ? <Bone className="w-full aspect-[4/3] lg:aspect-[5/2]" /> : <div className="h-[92px]" />}
-      <div className="-mt-[46px] lg:-mt-[56px] flex flex-col items-center px-[18px] pb-[18px] lg:px-7 lg:pb-6">
-        <Bone className="h-[88px] w-[88px] rounded-full lg:h-[104px] lg:w-[104px]" />
-        <Bone className="mt-3 h-[18px] w-28 rounded-full" />
-        <Bone className="mt-2 h-[40px] w-40 rounded-lg" />
-        <Bone className="mt-3 h-[38px] w-full max-w-[440px] rounded-[14px]" />
-        <Bone className="mt-3 h-[13px] w-4/5 rounded-full" />
-        <Bone className="mt-4 h-[72px] w-full max-w-[560px] rounded-[18px]" />
+    {/* ProfileHeader — 명패: 그림 한 장(1:1, PC 5:2) 아랫단에 사진·이름·칭호 한 줄·칭호 바꾸기.
+        그림 없는 칭호는 그림 자리 없이 명패 높이만 */}
+    <div
+      className={`relative flex items-end rounded-b-[28px] bg-[#141a2b]/15 dark:bg-white/[0.05] ${
+        withCover ? 'aspect-square lg:aspect-[5/2]' : ''
+      }`}
+    >
+      <div className={`flex w-full flex-wrap items-end gap-x-3.5 gap-y-3 p-[18px] lg:gap-[18px] lg:px-7 lg:py-6 ${withCover ? '' : 'pt-7'}`}>
+        <Bone className="h-[76px] w-[76px] shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1">
+          <Bone className="h-[26px] w-32 rounded-full" />
+          <Bone className="mt-2 h-[20px] w-40 rounded-full" />
+          <Bone className="mt-2 h-[13px] w-48 max-w-full rounded-full" />
+        </div>
+        <div className="max-lg:basis-full">
+          <Bone className="h-[35px] w-[104px] rounded-full" />
+        </div>
       </div>
     </div>
 

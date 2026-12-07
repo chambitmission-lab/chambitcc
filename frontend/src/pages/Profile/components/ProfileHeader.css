@@ -1,223 +1,108 @@
-/* ===== ProfileHeader — '커버 무대 + 수여 훈장' (2026-10-23, 시안 A+D) =====================
-   칭호 그림을 칼럼 폭 끝까지 커버로 깔고, 아랫단은 그림에서 뽑은 밤색(--ph-tone, useArtTone)으로
-   녹아든다. 이음새에 등급 금속 훈장이 반쯤 걸치고 그 아래 가운데 정렬로 칭호·희소성·설명·소유자.
+/* ===== ProfileHeader — '명패' (2026-12-07, 시안 B) ==========================================
+   칭호 그림을 통째로 깔고(모바일 1:1, PC 5:2) 아랫단 어둠 위에 사진·이름·칭호 한 줄을 얹는다.
+   히어로는 그림 한 장 높이에서 끝난다 — 그림 아래로 이어지던 어두운 본문(훈장·칩·막대·설명)은 없다.
 
-   테마 규칙 — 무대는 그림이 정하는 어두운 바탕이라 라이트·다크 모두 밝은 크림 잉크(--ph-*).
-    - 라이트: 그림 그대로, 무대 아래 모서리만 둥글게 해 밝은 캔버스 위에 한 덩어리로 놓인다.
-    - 다크  : 그림을 살짝 눌러(brightness) 눈부심을 막고 잉크도 한 톤 낮춘다(순백 금지).
-   등급(금·은·동·전설)은 훈장 금속으로만 구분한다(.ph--silver / .ph--bronze / .ph--legendary). */
+   테마 규칙 — 글씨는 늘 그림 위 어둠에 놓이므로 라이트·다크 모두 밝은 잉크.
+    - 라이트: 그림 그대로, 아래 모서리만 둥글게 해 밝은 캔버스 위에 한 덩어리로 놓인다.
+    - 다크  : 그림을 살짝 눌러(brightness) 눈부심을 막는다.
+   등급은 칭호 글씨 색으로만 구분한다(--ph-tier: 금·전설=금빛 / 은 / 동).
+   그림 없는 칭호·칭호 없음(.ph--plain)은 그림 자리 없이 명패만 밤 바탕에 놓인다. */
 
 .ph {
   --ph-tone: #141a2b;
-  --ph-cream: #f6ecd8;
-  --ph-ink2: rgba(240, 232, 218, 0.8);
-  --ph-ink3: rgba(240, 232, 218, 0.55);
-  --ph-line: rgba(255, 244, 222, 0.12);
-  --ph-fill: rgba(255, 255, 255, 0.07);
-  --ph-glow: rgba(244, 184, 96, 0.35);
+  --ph-tier: #f1d58a;
   --ph-photo-filter: none;
 
-  /* 금박(희소성 숫자·막대) — 등급과 무관하게 공통 */
-  --ph-foil: linear-gradient(100deg, #9a6f1f 0%, #e8c56e 22%, #fff1bf 30%, #d6ac52 40%, #a77b25 60%, #efd28a 80%, #a77b25 100%);
-  --ph-brass: linear-gradient(135deg, #7d5a1c, #e2c06f 40%, #9a7228 55%, #f1d999 75%, #8a6420);
-  --ph-bar: #e8c56e;
-
-  /* 훈장 — 기본 금 */
-  --ph-metal: var(--ph-brass);
-  --ph-metal-ink: rgba(70, 45, 5, 0.75);
-
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
+  z-index: 2; /* 사진 메뉴가 아래 카드 위로 뜰 수 있게(.ph--plain 은 아래로 연다) */
+  aspect-ratio: 1 / 1;
   border-radius: 0 0 28px 28px;
   background-color: var(--ph-tone);
-  color: var(--ph-cream);
-  transition: background-color 0.4s ease;
+  color: #fff;
 }
+@media (min-width: 1024px) { .ph { aspect-ratio: 5 / 2; } }
+html.dark .ph { --ph-photo-filter: brightness(0.88) saturate(0.92); }
+.ph--silver { --ph-tier: #dfe4ea; }
+.ph--bronze { --ph-tier: #ecbd92; }
 
-html.dark .ph {
-  --ph-cream: #ece3d3;
-  --ph-ink2: rgba(236, 227, 211, 0.74);
-  --ph-ink3: rgba(236, 227, 211, 0.5);
-  --ph-glow: rgba(244, 184, 96, 0.22);
-  --ph-photo-filter: brightness(0.88) saturate(0.92);
-}
-
-.ph--silver {
-  --ph-metal: linear-gradient(135deg, #5f6670, #e6e8eb 40%, #858c96 55%, #f5f6f7 75%, #646b75);
-  --ph-metal-ink: rgba(40, 46, 56, 0.7);
-}
-.ph--bronze {
-  --ph-metal: linear-gradient(135deg, #6b3d1f, #d49a6a 40%, #8a5230 55%, #e8b98c 75%, #6b3d1f);
-  --ph-metal-ink: rgba(60, 28, 8, 0.72);
-}
-/* 전설 — 금테 안에 진홍 에나멜. 문양은 금빛으로 */
-.ph--legendary {
-  /* closest-side + 정중앙 — 예전 'at 50% 42%' + farthest-corner(기본값) 은 에나멜이 위로 쏠려
-     금테가 위쪽엔 없고 아래에만 초승달처럼 남았다. 반지름 기준을 원 자체로 잡아 테 두께를 고르게 */
-  --ph-metal: radial-gradient(circle closest-side at 50% 50%, #b3322a 0 74%, #7a1712 84%, transparent 85.5%), var(--ph-brass);
-  --ph-metal-ink: #f6dc94;
-}
-
-/* ── 커버 — 모바일 4:3(TitleBackdrop 의 칭호별 objectPosition 을 따름), PC 는 납작하게 ── */
-.ph-cover { position: relative; aspect-ratio: 4 / 3; }
-@media (min-width: 1024px) { .ph-cover { aspect-ratio: 5 / 2; } }
-/* 그림(16:9)은 모바일 4:3 에선 위아래가 다 보이고, PC 5:2 에선 위아래가 깎인다.
-   주인공(양)은 그림 위쪽 절반에 있고 아랫단은 어차피 스크림에 묻히니 기준점을 위로 —
-   정중앙이면 머리·귀가 잘려 그림이 위로 밀려 올라간 것처럼 보인다 */
-.ph-cover img {
+/* ── 그림 — 모서리 자르기는 이 층만(메뉴는 섹션 밖으로 나갈 수 있어야 한다) ── */
+.ph-art { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+/* 그림(16:9)은 PC 5:2 에서 위아래가 깎인다. 주인공(양)은 위쪽 절반에 있어 기준점을 위로 —
+   칭호별 미세 조정은 TitleBackdrop 의 objectPosition 이 인라인으로 덮는다 */
+.ph-art img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block;
   filter: var(--ph-photo-filter); user-select: none;
 }
-/* 아랫단이 무대 바탕으로 녹아드는 스크림 — 훈장·칭호가 그 위에 올라앉는다 */
-.ph-cover::after {
+/* 아랫단 어둠 — 명패 글씨가 그림 색과 무관하게 읽히도록 */
+.ph-art::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    transparent 42%,
-    color-mix(in srgb, var(--ph-tone) 55%, transparent) 68%,
-    color-mix(in srgb, var(--ph-tone) 90%, transparent) 88%,
-    var(--ph-tone) 100%
-  );
+  background: linear-gradient(180deg, transparent 38%, rgba(12, 14, 24, 0.62) 72%, rgba(12, 14, 24, 0.9) 100%);
 }
-/* 모바일 4:3 은 그림 위아래가 다 보이는데, 42% 부터 덮으면 양의 아랫몸까지 묻혀
-   그림이 위쪽 절반에만 몰려 올라가 보인다 — 녹기 시작을 훈장 바로 위까지 내린다 */
-@media (max-width: 1023px) {
-  .ph-cover::after {
-    background: linear-gradient(
-      180deg,
-      transparent 62%,
-      color-mix(in srgb, var(--ph-tone) 55%, transparent) 80%,
-      color-mix(in srgb, var(--ph-tone) 90%, transparent) 93%,
-      var(--ph-tone) 100%
-    );
-  }
+.ph-art__glyph {
+  position: absolute; inset: 0; display: grid; place-items: center end; padding-right: 8%; font-size: 120px; color: rgba(255, 240, 210, 0.1);
+  background: radial-gradient(ellipse 50% 90% at 78% 50%, rgba(244, 184, 96, 0.14), transparent 70%);
 }
-.ph-cover__glyph {
-  position: absolute; inset: 0; display: grid; place-items: center; font-size: 132px; color: rgba(255, 240, 210, 0.13);
-  background: radial-gradient(ellipse 60% 70% at 50% 45%, rgba(244, 184, 96, 0.16), transparent 70%);
-}
-.ph-cover--empty { aspect-ratio: auto; height: 92px; background: radial-gradient(ellipse 50% 90% at 50% 100%, rgba(244, 184, 96, 0.14), transparent 70%); }
-.ph-cover--empty::after { display: none; }
 
-/* ── 본문 — 훈장 반지름만큼 커버 위로 끌어올린다 ── */
-.ph-body {
-  position: relative; z-index: 1; margin-top: -46px; padding: 0 18px 18px;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
+/* ── 명패 ── */
+.ph-plate {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 18px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: end;
 }
-@media (min-width: 1024px) { .ph-body { margin-top: -56px; padding: 0 28px 24px; } }
-.ph-cover--empty + .ph-body { margin-top: -44px; }
+@media (min-width: 1024px) { .ph-plate { grid-template-columns: auto minmax(0, 1fr) auto; padding: 24px 28px; gap: 18px; } }
 
-/* ── 수여 훈장 — 무대색 고리로 커버에서 도드라지게, 빛이 천천히 한 번 지나간다 ── */
-.ph-medal {
-  position: relative; width: 88px; height: 88px; flex: none; border-radius: 50%; overflow: hidden;
-  display: grid; place-items: center; background: var(--ph-metal);
-  box-shadow: 0 0 0 5px var(--ph-tone), 0 12px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 4px rgba(0, 0, 0, 0.16), inset 0 -3px 6px rgba(0, 0, 0, 0.22);
-  transition: box-shadow 0.4s ease;
+.ph-who { min-width: 0; }
+.ph-name {
+  margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: #fff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5); overflow-wrap: anywhere;
 }
-.ph-medal::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; border: 1.5px dashed var(--ph-metal-ink); opacity: 0.6; }
-.ph-medal::after {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 250, 220, 0.6) 48%, transparent 60%);
-  background-size: 300% 100%; animation: ph-sheen-medal 6s ease-in-out infinite;
-}
-html.dark .ph-medal { filter: brightness(0.92); }
-.ph-medal__glyph { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; color: var(--ph-metal-ink); filter: drop-shadow(0 1px 0 rgba(255, 240, 200, 0.5)); }
-.ph-medal__icon { font-size: 32px; }
-.ph-medal__year { margin-top: 2px; font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 10px; letter-spacing: 0.15em; }
-@media (min-width: 1024px) {
-  .ph-medal { width: 104px; height: 104px; box-shadow: 0 0 0 6px var(--ph-tone), 0 14px 28px rgba(0, 0, 0, 0.45), inset 0 0 0 4px rgba(0, 0, 0, 0.16), inset 0 -3px 6px rgba(0, 0, 0, 0.22); }
-  .ph-medal__icon { font-size: 38px; }
-}
-/* 칭호 없음 — 아직 비어 있는 훈장 자리 */
-.ph-medal--empty {
-  background: var(--ph-tone); color: var(--ph-ink3); font-size: 34px;
-  box-shadow: 0 0 0 5px var(--ph-tone), inset 0 0 0 1.5px var(--ph-line);
-}
-.ph-medal--empty::before { border-color: var(--ph-ink3); opacity: 0.5; }
-.ph-medal--empty::after { display: none; }
-.ph-medal--empty .material-icons-round { font-size: inherit; }
-
-/* ── 칭호 ── */
-.ph-chip {
-  margin-top: 12px; padding: 4px 10px; border-radius: 999px; background: var(--ph-fill);
-  font-size: 10.5px; font-weight: 800; letter-spacing: 0.2em; color: var(--ph-ink2);
-}
+@media (min-width: 1024px) { .ph-name { font-size: 30px; } }
+.ph-name small { margin-left: 6px; font-size: 14px; font-weight: 600; letter-spacing: 0; color: rgba(255, 255, 255, 0.8); }
 .ph-title {
-  margin: 6px 0 0; font-family: 'Gaegu', 'Pretendard', cursive; font-weight: 700; font-size: 44px; line-height: 1.05;
-  color: var(--ph-cream); text-shadow: 0 2px 18px var(--ph-glow); word-break: keep-all; text-wrap: balance;
+  margin: 4px 0 0; display: flex; align-items: center; gap: 6px;
+  font-family: 'Gaegu', 'Pretendard', cursive; font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--ph-tier);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); word-break: keep-all;
 }
-@media (min-width: 1024px) { .ph-title { font-size: 52px; } }
+.ph-title__glyph { flex: none; font-size: 20px; }
+.ph-meta { margin: 6px 0 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, 0.78); word-break: keep-all; }
 
-.ph-rarity {
-  margin-top: 12px; width: 100%; max-width: 440px; display: flex; align-items: center; gap: 8px;
-  padding: 9px 12px; border-radius: 14px; background: var(--ph-fill); text-align: left;
-  font-size: 12px; font-weight: 700; color: var(--ph-ink2);
+.ph-change {
+  grid-column: 1 / -1; justify-self: start; white-space: nowrap;
+  padding: 8px 14px; border-radius: 999px; border: 1.2px solid rgba(240, 232, 218, 0.5); background: rgba(0, 0, 0, 0.18);
+  font-size: 13px; font-weight: 700; color: #f6ecd8; backdrop-filter: blur(6px); transition: background-color 0.15s;
 }
-.ph-rarity b { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 20px; line-height: 1; flex: none; }
-.ph-rarity .ph-rarity__only { font-size: 14px; }
-.ph-rarity > span:not(.ph-rarity__bar) { flex: none; }
-.ph-rarity__bar { flex: 1 1 auto; min-width: 24px; height: 5px; border-radius: 3px; background: var(--ph-line); overflow: hidden; }
-.ph-rarity__bar i { display: block; height: 100%; border-radius: 3px; background: var(--ph-bar); }
-.ph-rarity small { flex: none; font-size: 11px; font-weight: 600; color: var(--ph-ink3); font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .ph-change { grid-column: auto; justify-self: end; } }
+.ph-change:hover { background: rgba(255, 255, 255, 0.12); }
 
-.ph-desc {
-  margin: 12px 0 0; max-width: 34em; font-family: 'Noto Serif KR', serif; font-size: 13px; line-height: 1.75;
-  color: var(--ph-ink2); word-break: keep-all; text-wrap: balance;
-}
-@media (min-width: 1024px) { .ph-desc { font-size: 14px; } }
-.ph-empty { margin: 12px 0 0; white-space: pre-line; font-size: 13.5px; font-weight: 600; line-height: 1.6; color: var(--ph-ink2); }
-
-/* 금박 글씨 — 천천히 빛이 한 번 지나간다 */
-.ph-foil {
-  background: var(--ph-foil); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: ph-sheen 7s ease-in-out infinite;
-}
-@keyframes ph-sheen { 0%, 60% { background-position: 100% 0; } 100% { background-position: -60% 0; } }
-@keyframes ph-sheen-medal { 0%, 65% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .ph-foil, .ph-medal::after { animation: none; }
-  .ph, .ph-medal { transition: none; }
-}
-
-/* ── 소유자 줄 ── */
-.ph-owner {
-  margin-top: 16px; width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; border-radius: 18px; background: var(--ph-fill); box-shadow: inset 0 0 0 1px var(--ph-line); text-align: left;
-}
-.ph-avatar { position: relative; width: 48px; height: 48px; flex: none; }
+/* ── 사진 — 누르면 메뉴(사진 바꾸기·닉네임 바꾸기·사진 지우기) ── */
+.ph-avatar { position: relative; width: 76px; height: 76px; flex: none; }
 .ph-avatar__pic {
-  width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
-  border: 2px solid var(--ph-tone); box-shadow: 0 0 0 1.5px var(--ph-ink3); background: var(--ph-fill);
-  font-size: 19px; font-weight: 700; color: var(--ph-cream);
+  width: 100%; height: 100%; padding: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: #2a3148; font-size: 28px; font-weight: 700; color: #f6ecd8;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92), 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 .ph-avatar__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ph-avatar__cam {
-  position: absolute; right: -6px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; z-index: 2;
-  display: grid; place-items: center; background: var(--ph-tone); color: var(--ph-cream); border: 1.5px solid var(--ph-ink3);
-  transition: transform 0.15s;
+  position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; pointer-events: none; background: #fff; color: #3a3744; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
-.ph-avatar__cam:hover { transform: scale(1.08); }
-.ph-avatar__cam:disabled { opacity: 0.6; }
-.ph-avatar__del {
-  position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; z-index: 2;
-  display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: var(--ph-cream); transition: background-color 0.15s;
+.ph-menu {
+  position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 10; min-width: 172px; padding: 6px; border-radius: 16px;
+  background: var(--surface-container); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--card-border);
 }
-.ph-avatar__del:hover { background: rgba(0, 0, 0, 0.8); }
-.ph-owner__name { font-family: 'Gaegu', 'Pretendard', cursive; font-weight: 700; font-size: 23px; line-height: 1.1; color: var(--ph-cream); }
-.ph-owner__name small { margin-left: 4px; font-family: 'Pretendard', sans-serif; font-size: 13px; font-weight: 600; color: var(--ph-ink2); }
-.ph-owner__sub { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--ph-ink3); }
-.ph-pen {
-  display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%;
-  border: 1.2px dashed var(--ph-ink3); color: var(--ph-ink2); transition: color 0.15s, border-color 0.15s;
+.ph-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; text-align: left;
+  white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--text-strong);
 }
-.ph-pen:hover { color: var(--ph-cream); border-color: var(--ph-ink2); }
-.ph-change {
-  display: inline-flex; align-items: center; gap: 2px; flex: none; white-space: nowrap;
-  padding: 6px 12px; border-radius: 999px; border: 1.2px solid var(--ph-ink3); background: transparent;
-  font-size: 12px; font-weight: 700; color: var(--ph-cream); transition: background-color 0.15s, border-color 0.15s;
-}
-.ph-change:hover { background: var(--ph-fill); border-color: var(--ph-ink2); }
-.ph-pen:focus-visible, .ph-change:focus-visible, .ph-avatar__cam:focus-visible, .ph-avatar__del:focus-visible {
-  outline: 2px solid var(--ph-cream); outline-offset: 2px;
-}
+.ph-menu button:hover { background: var(--surface-inset); }
+.ph-menu button:disabled { opacity: 0.5; }
+.ph-menu button .material-icons-round { font-size: 18px; color: var(--text-muted); }
+.ph-menu button.is-quiet { color: var(--text-muted); }
+
+.ph-avatar__pic:focus-visible, .ph-change:focus-visible, .ph-menu button:focus-visible { outline: 2px solid #f6ecd8; outline-offset: 2px; }
+.ph-menu button:focus-visible { outline-color: var(--brand); outline-offset: -2px; }
+
+/* ── 그림 없는 칭호 · 칭호 없음 — 그림 자리 없이 명패만 ── */
+.ph--plain { aspect-ratio: auto; }
+.ph--plain .ph-art::after { display: none; }
+.ph--plain .ph-plate { position: relative; padding-top: 28px; }
+.ph--plain .ph-menu { bottom: auto; top: calc(100% + 10px); }

@@ -186,6 +186,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['organization-admin', () => import('../pages/dev/OrganizationAdminPreview')],
       // /classes 목록 '내 반' 영역 개편 시안 — ?v=now|a|b|c
       ['class-list', () => import('../pages/dev/ClassListRedesign')],
+      // /profile 칭호 히어로 정돈 시안 — ?v=all|now|a 덜어내기|b 명패|c 흰 카드, &device=mobile
+      ['profile-hero', () => import('../pages/dev/ProfileHeroSian')],
     ]
   : []
 
