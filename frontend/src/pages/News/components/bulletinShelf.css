@@ -37,7 +37,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.46));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5));
   pointer-events: none;
 }
 
@@ -59,7 +59,8 @@
 .bsf-vol {
   font-size: 12px;
   font-weight: 700;
-  opacity: 0.88;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
 }
 .bsf-title {
@@ -87,7 +88,8 @@
   overflow: hidden;
 }
 
-/* 겹쳐 놓인 이번 주 주보 — 올리면(또는 첫 진입 때 한 번) 부채처럼 펼쳐진다 */
+/* 겹쳐 놓인 이번 주 주보 — 첫 진입 때 한 번만 살짝 펼쳐진다.
+   올려도 다시 펼치지 않는다: 좁은 PC 폭에서 뒷장이 제목을 가렸고, 어르신께는 사진이 움직이지 않는 편이 낫다 */
 .bsf-fan {
   position: relative;
   display: block;
@@ -119,14 +121,11 @@
 }
 .bsf-fan img:nth-last-child(3) { transform: translateX(-50%) rotate(-7deg) translateX(-26px); }
 .bsf-fan img:nth-last-child(2) { transform: translateX(-50%) rotate(6deg) translateX(26px); }
-.bsf-fan.is-fanned img:nth-last-child(3) { transform: translateX(-50%) rotate(-14deg) translateX(-88px) translateY(10px); }
-.bsf-fan.is-fanned img:nth-last-child(2) { transform: translateX(-50%) rotate(13deg) translateX(88px) translateY(10px); }
-.bsf-fan.is-fanned img:last-child { transform: translateX(-50%) translateY(-6px) scale(1.03); }
-@media (hover: hover) {
-  .bsf-fan:hover img:nth-last-child(3) { transform: translateX(-50%) rotate(-14deg) translateX(-88px) translateY(10px); }
-  .bsf-fan:hover img:nth-last-child(2) { transform: translateX(-50%) rotate(13deg) translateX(88px) translateY(10px); }
-  .bsf-fan:hover img:last-child { transform: translateX(-50%) translateY(-6px) scale(1.03); }
-}
+.bsf-fan.is-fanned img:nth-last-child(3) { transform: translateX(-50%) rotate(-11deg) translateX(-50px) translateY(8px); }
+.bsf-fan.is-fanned img:nth-last-child(2) { transform: translateX(-50%) rotate(10deg) translateX(50px) translateY(8px); }
+/* 쪽 띠에서 고른 쪽이 앞장으로 — 제자리 페이드 */
+.bsf-fan-swap { animation: bsf-fade 0.25s ease-out; }
+@keyframes bsf-fade { from { opacity: 0; } to { opacity: 1; } }
 .bsf-fan:active img:last-child { transform: translateX(-50%) scale(0.98); }
 .bsf-fan:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
 
@@ -139,11 +138,22 @@
   padding: 6px 0 2px;
 }
 .bsf-strip button {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   flex: 0 0 auto;
   scroll-snap-align: start;
   border-radius: 7px;
 }
+/* 8쪽까지는 한 줄에 다 — 잘리거나 옆으로 밀 일이 없다 */
+.bsf-strip.is-fit {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.bsf-strip.is-fit img { width: 100%; height: auto; aspect-ratio: 52 / 76; }
 .bsf-strip img {
   width: 52px;
   height: 76px;
@@ -151,22 +161,19 @@
   border-radius: 7px;
   border: 2px solid rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.12);
-  transition: border-color 0.2s, transform 0.2s;
+  transition: border-color 0.2s;
 }
-.bsf-strip button:first-child img { border-color: #fff; }
-.bsf-strip button:hover img { border-color: #fff; transform: translateY(-2px); }
+.bsf-strip button.is-on img,
+.bsf-strip button:hover img { border-color: #fff; }
 .bsf-strip button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* 쪽 번호는 그림 밖 아래에 */
 .bsf-strip i {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.75);
 }
+.bsf-strip button.is-on i { color: #fff; }
 
 .bsf-cta {
   margin-top: 0.875rem;
@@ -199,10 +206,8 @@
   .bsf-fan-empty { width: 212px; height: 316px; top: 12px; }
   .bsf-fan img:nth-last-child(3) { transform: translateX(-50%) rotate(-7deg) translateX(-34px); }
   .bsf-fan img:nth-last-child(2) { transform: translateX(-50%) rotate(6deg) translateX(34px); }
-  .bsf-fan:hover img:nth-last-child(3),
-  .bsf-fan.is-fanned img:nth-last-child(3) { transform: translateX(-50%) rotate(-13deg) translateX(-110px) translateY(12px); }
-  .bsf-fan:hover img:nth-last-child(2),
-  .bsf-fan.is-fanned img:nth-last-child(2) { transform: translateX(-50%) rotate(12deg) translateX(110px) translateY(12px); }
+  .bsf-fan.is-fanned img:nth-last-child(3) { transform: translateX(-50%) rotate(-10deg) translateX(-56px) translateY(10px); }
+  .bsf-fan.is-fanned img:nth-last-child(2) { transform: translateX(-50%) rotate(9deg) translateX(56px) translateY(10px); }
   .bsf-hero-info { grid-column: 2; padding-top: 0.5rem; }
   .bsf-hero-actions { grid-column: 2; align-self: end; }
   .bsf-chip, .bsf-vol { font-size: 14px; }
@@ -210,7 +215,7 @@
   .bsf-sub { font-size: 16.5px; margin-top: 0.5rem; }
   .bsf-desc { font-size: 16px; }
   .bsf-strip img { width: 62px; height: 92px; }
-  .bsf-strip i { font-size: 11.5px; }
+  .bsf-strip i { font-size: 13px; }
   .bsf-cta { width: auto; padding: 0 2rem; height: 52px; font-size: 17px; }
 }
 
@@ -419,4 +424,5 @@
 @media (prefers-reduced-motion: reduce) {
   .bsf-fan img,
   .bsf-card { transition: none; }
+  .bsf-fan-swap { animation: none; }
 }

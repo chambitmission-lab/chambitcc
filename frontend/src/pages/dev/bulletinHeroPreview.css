@@ -182,3 +182,119 @@
   .bhp-cta::after, .bhp-leaves { display: none; }
   .bhp-leaf, .bhp-book .bhp-book-right { transition: none; }
 }
+
+
+/* ══ 2차 시안(E~H) — bn- ═══════════════════════════════ */
+.bhp-bar button.is-old { opacity: 0.6; font-weight: 600; }
+.bn-vol { opacity: 1; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
+.bn-chip { display: inline-flex; align-items: center; gap: 6px; }
+.bn-live { width: 8px; height: 8px; border-radius: 99px; background: #ffe08a; box-shadow: 0 0 0 3px rgba(255, 224, 138, 0.3); }
+/* 번진 표지 위 글자가 읽히게 오른쪽을 한 톤 눌러 준다 */
+.bn-hero::after { background: linear-gradient(180deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5)); }
+
+/* 겹친 주보 — 처음 한 번만 살짝 펼친다. 칸 밖(글자 쪽)으로 나가지 않는 폭 */
+.bn-stack {
+  position: relative; display: block; width: 100%; height: 250px; margin: 1rem 0 0.375rem;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.bn-stack img {
+  position: absolute; left: 50%; top: 6px; width: 158px; height: 236px; object-fit: cover;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+  transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1);
+}
+.bn-bk2 { transform: translateX(-50%) rotate(-7deg) translateX(-26px) !important; }
+.bn-bk1 { transform: translateX(-50%) rotate(6deg) translateX(26px) !important; }
+.bn-stack.is-fanned .bn-bk2 { transform: translateX(-50%) rotate(-11deg) translateX(-50px) translateY(8px) !important; }
+.bn-stack.is-fanned .bn-bk1 { transform: translateX(-50%) rotate(10deg) translateX(50px) translateY(8px) !important; }
+.bn-front { animation: bhp-fade 0.25s ease-out; }
+.bn-stack:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
+.bn-tag {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  font-size: 13px; font-weight: 800; color: #191f28; background: #fff;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+  animation: bhp-fade 0.25s ease-out;
+}
+
+.bn-cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 0.875rem; }
+.bn-cta-row .bsf-cta { margin-top: 0; }
+.bn-meta { font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.bn-link { font-size: 14px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 8px 2px; }
+
+/* E — 모든 쪽이 한 줄에 */
+.bn-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.bn-row button { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 7px; }
+.bn-row img {
+  width: 100%; aspect-ratio: 52 / 76; object-fit: cover; border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.12);
+}
+.bn-row i { font-style: normal; font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, 0.75); }
+.bn-row button.is-on img { border-color: #fff; }
+.bn-row button.is-on i { color: #fff; }
+.bn-row button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* F — 이번 주 말씀 */
+.bn-title-sm { font-size: 20px; opacity: 0.95; }
+.bn-word {
+  display: flex; flex-direction: column; gap: 4px; margin-top: 0.75rem;
+  padding: 14px 16px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.bn-word-label { font-size: 12.5px; font-weight: 800; color: rgba(255, 255, 255, 0.8); }
+.bn-word-title { font-size: 23px; font-weight: 800; line-height: 1.28; letter-spacing: -0.03em; word-break: keep-all; }
+.bn-word-ref { font-size: 14.5px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.bn-newsline { display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: rgba(255, 255, 255, 0.88); margin-top: 0.5rem; }
+.bn-newsline b { flex: 0 0 auto; font-weight: 800; color: #fff; }
+.bn-newsline span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+/* G — 쪽 이름표 */
+.bn-short { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bn-short button {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 7px; border-radius: 14px; text-align: left;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: background 0.2s, border-color 0.2s;
+}
+.bn-short button.is-on, .bn-short button:hover { background: rgba(255, 255, 255, 0.26); border-color: rgba(255, 255, 255, 0.7); }
+.bn-short button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bn-short img { width: 32px; height: 46px; object-fit: cover; border-radius: 5px; flex: 0 0 auto; }
+.bn-short span { display: flex; flex-direction: column; min-width: 0; }
+.bn-short b { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+.bn-short small { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.78); }
+
+/* H — 주일 예배 순서 / 주중 소식 */
+.bn-order { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin-top: 0.875rem; align-items: baseline; }
+.bn-order dt { font-size: 13px; font-weight: 800; color: rgba(255, 255, 255, 0.78); }
+.bn-order dd { font-size: 17px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.bn-order dd:last-child { font-size: 19px; font-weight: 800; }
+.bn-news { display: flex; flex-direction: column; gap: 7px; margin-top: 0.875rem; }
+.bn-news li { display: flex; gap: 10px; align-items: baseline; font-size: 16.5px; font-weight: 700; }
+.bn-news i {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; align-self: center;
+  font-style: normal; font-size: 12.5px; font-weight: 800; background: rgba(255, 255, 255, 0.24);
+}
+.bn-news span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-news .bn-news-more { font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, 0.8); padding-left: 32px; }
+
+@media (min-width: 1024px) {
+  .bn-stack { grid-column: 1; grid-row: 1 / span 2; height: 340px; margin: 0; }
+  .bn-stack img { width: 212px; height: 316px; top: 12px; }
+  .bn-bk2 { transform: translateX(-50%) rotate(-7deg) translateX(-34px) !important; }
+  .bn-bk1 { transform: translateX(-50%) rotate(6deg) translateX(34px) !important; }
+  .bn-stack.is-fanned .bn-bk2 { transform: translateX(-50%) rotate(-10deg) translateX(-56px) translateY(10px) !important; }
+  .bn-stack.is-fanned .bn-bk1 { transform: translateX(-50%) rotate(9deg) translateX(56px) translateY(10px) !important; }
+  .bn-tag { font-size: 14px; bottom: 22px; }
+  .bn-cta-row { margin-top: 1rem; }
+  .bn-title-sm { font-size: 22px; }
+  .bn-word-title { font-size: 26px; }
+  .bn-word-ref { font-size: 15.5px; }
+  .bn-newsline { font-size: 15px; }
+  .bn-row i { font-size: 13px; }
+  .bn-short b { font-size: 16.5px; }
+  .bn-order dd { font-size: 18px; }
+  .bn-order dd:last-child { font-size: 21px; }
+  .bn-news li { font-size: 17.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .bn-stack img, .bn-front, .bn-tag { transition: none; animation: none; } }

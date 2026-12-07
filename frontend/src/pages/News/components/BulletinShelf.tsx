@@ -165,6 +165,13 @@ const Hero = ({ issue, busy, onOpen }: { issue: Issue; busy: boolean; onOpen: Sh
   const [ambientReady, setAmbientReady] = useState(false)
   // 뒷장 두 장은 미리보기가 오기 전에도 빈 종이로 자리를 잡아 둔다(나중에 '툭' 끼어들지 않게)
   const backSrc = (i: number) => (pages[i] ? pageThumb(pages[i]) : undefined)
+  // 쪽 띠에 올린(포커스한) 쪽이 앞장으로 온다 — 제자리 페이드만, 움직임 없음. 표지는 뒤에 끼워 둔다
+  const [peek, setPeek] = useState<number | null>(null)
+  const frontIdx = peek !== null && pages[peek] ? peek : 0
+  const front = frontIdx > 0 ? pageThumb(pages[frontIdx]) : cover
+  const backs = frontIdx > 0 ? [backSrc(frontIdx + 1) ?? backSrc(1), cover] : [backSrc(2), backSrc(1)]
+  // 8쪽까지는 옆으로 밀지 않고 한 줄에 다 보인다
+  const fitStrip = pages.length <= 8
   const showBacks = pages.length >= 3 || (!preview && pageCount >= 3)
   // 열려는 기미(마우스 올림·포커스·누름)에 펼칠 쪽과 옆 쪽 읽기용 그림을 미리 받는다 —
   // 뷰어가 뜰 때 옆 쪽이 빈 채로 있다가 끼어들지 않게. 미리보기 전엔 표지(첫 쪽 읽기용)라도
@@ -230,10 +237,17 @@ const Hero = ({ issue, busy, onOpen }: { issue: Issue; busy: boolean; onOpen: Sh
           {...intent()}
           aria-label={t('newsBulletinOpenSpread')}
         >
-          {showBacks && <img src={backSrc(2)} alt="" decoding="async" />}
-          {showBacks && <img src={backSrc(1)} alt="" decoding="async" />}
-          {cover ? (
-            <img src={cover} alt={bulletin.title} decoding="async" fetchPriority="high" />
+          {showBacks && <img src={backs[0]} alt="" decoding="async" />}
+          {showBacks && <img src={backs[1]} alt="" decoding="async" />}
+          {front ? (
+            <img
+              key={frontIdx}
+              className={frontIdx > 0 ? 'bsf-fan-swap' : undefined}
+              src={front}
+              alt={bulletin.title}
+              decoding="async"
+              fetchPriority="high"
+            />
           ) : (
             <span className="bsf-fan-empty">
               <BulletinIcon width={40} height={40} />
@@ -243,15 +257,30 @@ const Hero = ({ issue, busy, onOpen }: { issue: Issue; busy: boolean; onOpen: Sh
 
         <div className="bsf-hero-actions">
           {pages.length > 1 && (
-            <div className="bsf-strip scrollbar-hide">
+            <div
+              className={`bsf-strip scrollbar-hide ${fitStrip ? 'is-fit' : ''}`}
+              style={fitStrip ? { ['--n' as string]: pages.length } : undefined}
+              onPointerLeave={() => setPeek(null)}
+              onBlur={() => setPeek(null)}
+            >
               {pages.map((p, i) => (
                 <button
                   key={p.id}
                   type="button"
+                  className={frontIdx === i ? 'is-on' : ''}
                   onClick={() => onOpen(bulletin, i)}
                   disabled={busy}
                   aria-label={fill(t('newsBulletinStartAt'), { n: i + 1 })}
-                  {...intent(i)}
+                  onPointerEnter={e => {
+                    warm(i)
+                    // 터치는 누르면 바로 열리므로 앞장을 바꾸지 않는다
+                    if (e.pointerType === 'mouse') setPeek(i)
+                  }}
+                  onPointerDown={() => warm(i)}
+                  onFocus={() => {
+                    warm(i)
+                    setPeek(i)
+                  }}
                 >
                   <img src={pageMini(p)} alt="" decoding="async" />
                   <i>{i + 1}</i>
