@@ -188,6 +188,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['class-list', () => import('../pages/dev/ClassListRedesign')],
       // /profile 칭호 히어로 정돈 시안 — ?v=all|now|a 덜어내기|b 명패|c 흰 카드, &device=mobile
       ['profile-hero', () => import('../pages/dev/ProfileHeroSian')],
+      // /visit 겨울 히어로 흰 동 벽 성탄 트리(별+빛줄) 시안 2차 — ?v=all|d1|d2|d3 &t=night|day
+      ['visit-xmas', () => import('../pages/dev/VisitXmasPreview')],
     ]
   : []
 

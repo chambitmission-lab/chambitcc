@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react'
+import { lazy, Suspense, useMemo, type CSSProperties } from 'react'
 import { useTickingNow } from '../../hooks/useTickingNow'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useAboutContent } from '../../hooks/useAboutContent'
@@ -20,6 +20,10 @@ import { parseCoords } from './geo'
 import { ChurchIcon, CopyIcon, KakaoMapIcon, NaverMapIcon, PhoneIcon, PinIcon, StoreIcon, SubwayIcon, TmapIcon } from './icons'
 import './Visit.css'
 import { can } from '../../utils/access'
+import { isNewsChristmasSeason } from '../../utils/newsChristmas'
+
+// 겨울 히어로 성탄 트리 — 대림절 ~ 12/31 에만 받는 지연 청크(xmas/HeroXmasTree)
+const HeroXmasTree = lazy(() => import('./xmas/HeroXmasTree'))
 
 /** 히어로 하늘 — /worship 과 같은 --worship-sky-* 토큰을 시각으로 고른다 */
 const moodOfHour = (h: number): 'dawn' | 'day' | 'dusk' | 'night' => {
@@ -49,6 +53,7 @@ const Visit = () => {
   const heroImage = VISIT_HERO_IMAGES[theme] || heroBackgroundUrl
   // 전면 풍경 — 계절·테마별 가로 사진(desktop.css .has-scene)이 컷아웃 대신 무대 전체에 깔린다
   const heroScene = visitSceneFor(theme)
+  const showXmasTree = heroScene?.season === 'winter' && isNewsChristmasSeason()
 
   // 반대 테마 사진을 한가할 때 미리 받아 둔다 — 토글 크로스페이드 순간에 빈 화면이 끼지 않도록
   useThemeArt(VISIT_SCENE_PAIR)
@@ -158,6 +163,12 @@ const Visit = () => {
               )}
               {/* 걷는 길(PC 만) — 역 → 골목 → 1층 입구를 발자국으로. 문구는 아래 경로 레일과 같은 편집 문구 */}
               {/* 내려앉는 것들 — 라이트 풍경일 때만: 봄 벚꽃잎·가을 낙엽·겨울 눈송이(components/scenery/heroFalling.css), 여름은 없음 */}
+              {/* 성탄 트리 — 겨울 풍경 사진의 왼쪽 흰 동 벽에. 밤=전구, 낮=별 틀·와이어 뼈대만 */}
+              {showXmasTree && (
+                <Suspense fallback={null}>
+                  <HeroXmasTree key={theme} theme={theme} />
+                </Suspense>
+              )}
               {theme === 'light' && <HeroFalling season={heroScene?.season} />}
               {heroImage && <HeroWalk goal={heroScene?.goal} sceneAspect={heroScene?.aspect} snow={heroScene?.season === 'winter'} station={walkStation} line={walkLine} alley={walkAlley} time={walkTime} />}
               <div className="visit-hero-body">

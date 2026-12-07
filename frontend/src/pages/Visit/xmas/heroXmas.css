@@ -1,0 +1,14 @@
+/* /visit 겨울 히어로 성탄 트리 캔버스(HeroXmasTree) — 좌표·크기는 JS 가 무대 크기로 맞춘다.
+   글자(.visit-hero-body z-index:1)보다 아래, 풍경 배경보다 위. 테마 전환 땐 key 로 새로 붙어 살며시 켜진다 */
+.visit-hero-xmas {
+  position: absolute;
+  pointer-events: none;
+  animation: visit-hero-xmas-in 0.9s ease both;
+}
+@keyframes visit-hero-xmas-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visit-hero-xmas { animation: none; }
+}
