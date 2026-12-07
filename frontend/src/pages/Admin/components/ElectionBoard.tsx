@@ -59,12 +59,17 @@ import { SchedulePanel } from './electionBoard/SchedulePanel'
 import { StartPanel } from './electionBoard/StartPanel'
 import { WaitingPanel } from './electionBoard/WaitingPanel'
 
-// 진행 중 득표를 보기로 한 선거 — 이 탭이 살아 있는 동안만 기억한다
-const revealKey = (id: number) => `election-reveal-${id}`
-const readReveal = (id: number) => safeSessionStorage.get(revealKey(id)) === '1'
-const writeReveal = (id: number, on: boolean) => {
+// 진행 중 득표를 보기로 한 **회차** — 이 탭이 살아 있는 동안만 기억한다.
+// 선거가 아니라 회차 id 를 적어 둔다: 연습에서 풀어 본 가림이 실제 1차·결선까지 따라가면
+// 새 투표가 득표가 보이는 채로(발표 화면이면 프로젝터에) 시작된다.
+const revealKey = (id: number) => `election-reveal-round-${id}`
+const readReveal = (id: number): number | null => {
+  const raw = safeSessionStorage.get(revealKey(id))
+  return raw ? Number(raw) || null : null
+}
+const writeReveal = (id: number, roundId: number | null) => {
   // 저장 못 해도 이번 화면에서는 동작한다
-  if (on) safeSessionStorage.set(revealKey(id), '1')
+  if (roundId != null) safeSessionStorage.set(revealKey(id), String(roundId))
   else safeSessionStorage.remove(revealKey(id))
 }
 
@@ -109,7 +114,7 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
   const openTogether = siblings.filter((e) => e.current_round_status === 'open')
   const startable = others.filter((e) => e.status !== 'finished' && !e.current_round_no)
   const [presenting, setPresenting] = useState(false)
-  const [revealed, setRevealed] = useState(() => readReveal(electionId))
+  const [revealedRound, setRevealedRound] = useState(() => readReveal(electionId))
   const [showQr, setShowQr] = useState(false)
   // 결과서·결과 파일은 버튼 하나로 모았다 (ResultExportSheet)
   const [showExport, setShowExport] = useState(false)
@@ -130,8 +135,16 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
 
   const round: ElectionRound | null =
     election?.rounds.find((r) => r.round_no === viewRoundNo) ?? lastRound ?? null
-  // 가림은 "진행 중인 회차"에만 — 마감된 회차의 결과는 늘 보인다
+  // 가림은 "진행 중인 회차"에만 — 마감된 회차의 결과는 늘 보인다.
+  // 풀어 둔 것도 그 회차가 열려 있는 동안만이다: 마감·새 회차·연습 정리·마감 되돌리기 뒤에는 다시 가린다.
+  const openRoundId = isOpen && lastRound ? lastRound.id : null
+  const revealed = openRoundId != null && revealedRound === openRoundId
   const hideTally = !revealed
+  const staleReveal = !!election && revealedRound != null && revealedRound !== openRoundId
+  if (staleReveal) setRevealedRound(null)
+  useEffect(() => {
+    if (staleReveal) writeReveal(electionId, null)
+  }, [staleReveal, electionId])
 
   const action = useElectionAdminAction({ onError: (e) => showToast(e.message, 'error') })
   const together = useAssemblyAction({
@@ -151,9 +164,10 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
   const busy = action.isPending || together.isPending
 
   const toggleReveal = async () => {
+    if (openRoundId == null) return
     if (revealed) {
-      setRevealed(false)
-      writeReveal(electionId, false)
+      setRevealedRound(null)
+      writeReveal(electionId, null)
       return
     }
     const ok = await confirmDialog({
@@ -164,8 +178,8 @@ const BoardView = ({ electionId, onClose, onEdit, onSwitch }: Props & { onSwitch
       tone: 'warning',
     })
     if (ok) {
-      setRevealed(true)
-      writeReveal(electionId, true)
+      setRevealedRound(openRoundId)
+      writeReveal(electionId, openRoundId)
     }
   }
 

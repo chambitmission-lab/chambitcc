@@ -150,9 +150,12 @@ const ElectionStage = ({ election, round, hideTally, onToggleHideTally, onExit, 
         ) : null}
 
         <div className="els-actions">
-          <button type="button" onClick={onToggleHideTally} className={`els-pill${hideTally ? ' is-on' : ''}`}>
-            득표 가리기
-          </button>
+          {/* 가릴 것이 있을 때만 — 마감된 회차·시작 전에는 눌러도 바뀌는 게 없다 */}
+          {isOpen ? (
+            <button type="button" onClick={onToggleHideTally} className={`els-pill${hideTally ? ' is-on' : ''}`}>
+              득표 가리기
+            </button>
+          ) : null}
           <button type="button" onClick={onExit} className="els-pill is-on">
             발표 화면 끄기
           </button>
