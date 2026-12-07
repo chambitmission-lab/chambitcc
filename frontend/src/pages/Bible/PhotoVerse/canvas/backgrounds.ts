@@ -1,5 +1,8 @@
 // 감성 배경 — 사진이 없어도 장면(하늘·별밭·보케·종이)으로 카드를 만든다.
 
+import { CHURCH_PHOTO_BG_ID, churchSceneKey, churchSceneSrc, todayChurchScene } from './churchScene'
+import type { ChurchScene } from './churchScene'
+
 // ── 감성 배경 — 사진이 없어도 '장면'으로 카드를 만들 수 있다 ──────────
 // 그라데이션 한 장이 아니라 하늘·별·안개·보케·종이 결을 직접 그린다.
 export interface VerseBackground {
@@ -13,6 +16,8 @@ export interface VerseBackground {
 }
 
 export const BACKGROUNDS: VerseBackground[] = [
+  // 오늘의 참빛교회 — 그린 장면이 아니라 계절 예배당 사진(churchScene.ts). 스와치도 그 사진으로 보인다
+  { id: CHURCH_PHOTO_BG_ID, nameKo: '참빛교회', nameEn: 'Our Church', stops: ['#1a2440', '#8a6a3c', '#e8c27a'], textColor: '#ffffff' },
   { id: 'dawn', nameKo: '새벽', nameEn: 'Dawn', stops: ['#1b2447', '#5a6fa8', '#f2c9b0'], textColor: '#ffffff' },
   { id: 'midnight', nameKo: '별밤', nameEn: 'Starry Night', stops: ['#0a1024', '#1c2a52'], textColor: '#ffffff' },
   { id: 'sunset', nameKo: '노을', nameEn: 'Sunset', stops: ['#3b2a4f', '#c75f5f', '#fbd07a'], textColor: '#ffffff' },
@@ -27,8 +32,10 @@ export const BACKGROUNDS: VerseBackground[] = [
 ]
 
 /** 미리보기 스와치용 CSS 그라데이션 */
-export const backgroundCss = (bg: VerseBackground) =>
-  `linear-gradient(160deg, ${bg.stops.join(', ')})`
+export const backgroundCss = (bg: VerseBackground, scene?: ChurchScene) =>
+  bg.id === CHURCH_PHOTO_BG_ID
+    ? `center 30% / cover no-repeat url("${churchSceneSrc(scene ?? todayChurchScene())}")`
+    : `linear-gradient(160deg, ${bg.stops.join(', ')})`
 
 // 결정적 난수 — 같은 배경은 언제 만들어도 같은 별자리·같은 보케가 나온다
 const seeded = (seed: number) => {
@@ -333,14 +340,42 @@ const PAINTERS: Record<string, Painter> = {
 const bgImageCache = new Map<string, Promise<HTMLImageElement>>()
 
 /**
+ * 예배당 사진을 그린 장면과 같은 크기로 키워 둔다 — 카드 캔버스는 원본보다 크게 만들지 않아서
+ * 작은 원본(704px)을 그대로 넘기면 저장본도 그 크기에 머문다. 잠금화면은 세로가 길어 더 크게.
+ */
+const createChurchImage = async (scene: ChurchScene, tall: boolean): Promise<HTMLImageElement> => {
+  const src = new Image()
+  src.src = churchSceneSrc(scene)
+  await src.decode()
+  const scale = tall ? 2340 / src.naturalHeight : 1080 / src.naturalWidth
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(src.naturalWidth * scale)
+  canvas.height = Math.round(src.naturalHeight * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas unavailable')
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height)
+  const img = new Image()
+  img.src = canvas.toDataURL('image/jpeg', 0.93)
+  await img.decode()
+  return img
+}
+
+/**
  * 배경 장면을 이미지로 만든다 — 이후 사진과 동일한 파이프라인을 탄다. 한 번 만든 장면은 재사용한다.
  * 기본은 4:5, tall 이면 잠금화면용 9:19.5 — 4:5를 잘라 쓰면 세로가 모자라 흐릿해진다
  */
-export const createBackgroundImage = (bg: VerseBackground, tall = false): Promise<HTMLImageElement> => {
-  const key = tall ? `${bg.id}:tall` : bg.id
+export const createBackgroundImage = (
+  bg: VerseBackground,
+  tall = false,
+  scene?: ChurchScene,
+): Promise<HTMLImageElement> => {
+  const church = bg.id === CHURCH_PHOTO_BG_ID ? (scene ?? todayChurchScene()) : null
+  const key = `${bg.id}${church ? `:${churchSceneKey(church)}` : ''}${tall ? ':tall' : ''}`
   const cached = bgImageCache.get(key)
   if (cached) return cached
-  const job = (async () => {
+  const job = church ? createChurchImage(church, tall) : (async () => {
     const W = 1080
     const H = tall ? 2340 : 1350
     const canvas = document.createElement('canvas')

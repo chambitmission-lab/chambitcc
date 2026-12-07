@@ -112,6 +112,23 @@
   color: var(--brand);
 }
 
+/* 참빛교회 배경의 계절·낮밤 줄 — 스와치가 색이 아니라 예배당 사진 */
+.pv-bg-dot__swatch--photo {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.pv-church-scenes {
+  margin-top: 12px;
+}
+
+.pv-church-scenes__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
 .pv-bg-section {
   padding-top: 4px;
 }

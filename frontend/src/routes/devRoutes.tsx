@@ -129,6 +129,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['about-invite', () => import('../pages/dev/AboutInvitePreview')],
       // 말씀 카드 카카오톡 피드 카드 개편 시안 — ?v=all|now|a|b|c|d|e
       ['kakao-postcard', () => import('../pages/dev/KakaoPostcardPreview')],
+      // 말씀 카드 감성 배경 첫 칸 '오늘의 참빛교회' — 계절·낮밤 예배당 사진 시안
+      ['photo-verse-church', () => import('../pages/dev/PhotoVerseChurchPreview')],
       // 홈 말씀 카드 겨울 밤 모닥불 — 그림 속 멈춘 불 덮개 시안(지금/덮개)
       ['verse-fire-cover', () => import('../pages/dev/VerseFireCoverPreview')],
       // /greeting 담임목사 사진 입체 연출 시안 — ?v=all|a|b|c|d

@@ -3,6 +3,8 @@
 
 import type { VerseCardStyle } from './photoVerseCanvas'
 import type { PickedVerse } from './recommendedVerses'
+import { parseChurchScene } from './canvas/churchScene'
+import type { ChurchScene } from './canvas/churchScene'
 import { safeStorage } from '../../../utils/safeStorage'
 import { isInkPageEmpty, parseInkPageFile, toInkPageFile } from '../../Capsule/ink/inkModel'
 import type { InkPage } from '../../Capsule/ink/inkModel'
@@ -17,6 +19,8 @@ export interface PhotoVerseDraft {
   verse: PickedVerse | null
   /** 감성 배경으로 만들던 중이면 그 배경 — 사진이었으면 null */
   bgId: string | null
+  /** 참빛교회 배경에서 고른 계절·낮밤 — 고르지 않았으면(그날의 장면) null */
+  churchScene?: ChurchScene | null
   slideCount: number
   /** 상황별 카드의 인사말 · 상황 — 이어서 만들기로 함께 되살린다 */
   greeting?: string
@@ -32,6 +36,7 @@ export const loadDraft = (): PhotoVerseDraft | null => {
     activePreset: d.activePreset ?? null,
     verse: d.verse && d.verse.text && d.verse.refLabel ? d.verse : null,
     bgId: d.bgId ?? null,
+    churchScene: parseChurchScene(d.churchScene),
     slideCount: typeof d.slideCount === 'number' ? d.slideCount : 1,
     greeting: typeof d.greeting === 'string' ? d.greeting : '',
     occasionId: typeof d.occasionId === 'string' ? d.occasionId : null,

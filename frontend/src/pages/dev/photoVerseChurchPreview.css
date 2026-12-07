@@ -1,0 +1,135 @@
+.pvc {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  color: var(--text-strong, #191f28);
+}
+.pvc-head h1 {
+  font-size: 24px;
+  font-weight: 800;
+}
+.pvc-head p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-muted, #8b95a1);
+}
+.pvc-sec {
+  margin-top: 36px;
+}
+.pvc-sec h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.pvc-strip {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 18px;
+  background: var(--surface-container, #fff);
+  border: 1px solid rgba(128, 128, 128, 0.18);
+}
+.pvc-chip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted, #8b95a1);
+}
+.pvc-chip__sw {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: block;
+}
+.pvc-chip__sw--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pvc-chip.is-on .pvc-chip__sw {
+  outline: 3px solid #3182f6;
+  outline-offset: 2px;
+}
+.pvc-chip.is-on .pvc-chip__name {
+  color: #3182f6;
+  font-weight: 700;
+}
+
+.pvc-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-end;
+}
+.pvc-card {
+  margin: 0;
+}
+.pvc-card img {
+  display: block;
+  height: 520px;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+}
+.pvc-card:first-child img {
+  height: 340px;
+}
+.pvc-card:nth-child(2) img {
+  height: 425px;
+}
+.pvc-card figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-muted, #8b95a1);
+}
+.pvc-card__ph {
+  display: block;
+  width: 120px;
+  height: 120px;
+  border-radius: 14px;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.pvc-pick {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+}
+.pvc-pick__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--text-muted, #8b95a1);
+  cursor: pointer;
+}
+.pvc-pick__item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.pvc-pick__item.is-on img {
+  outline: 3px solid #3182f6;
+  outline-offset: 2px;
+}
+.pvc-pick__item.is-on {
+  color: #3182f6;
+  font-weight: 700;
+}
+@media (max-width: 720px) {
+  .pvc-pick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

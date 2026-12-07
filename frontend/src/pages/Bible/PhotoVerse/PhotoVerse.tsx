@@ -18,6 +18,8 @@ import { compactReference, getTodayRecommended } from './recommendedVerses'
 import type { PickedVerse } from './recommendedVerses'
 import { CARD_PRESETS } from './cardPresets'
 import type { CardPreset } from './cardPresets'
+import { CHURCH_PHOTO_BG_ID, CHURCH_SCENES, churchPlacement, churchSceneKey, churchSceneName, churchSceneSrc, todayChurchScene } from './canvas/churchScene'
+import type { ChurchScene } from './canvas/churchScene'
 import { BACKGROUNDS, DEFAULT_CARD_STYLE, INK_QUICK_Y, backgroundCss, createBackgroundImage, createCardCanvas, drawSlide, ensureCardFonts, measureImageLuminance } from './photoVerseCanvas'
 import type { CardInk, CardRatioId, CardTextBg, CardTextureId, InkQuickPlace, VerseBackground, VerseCardStyle } from './photoVerseCanvas'
 import { emptyInkPage, isInkPageEmpty, parseInkPageFile } from '../../Capsule/ink/inkModel'
@@ -81,6 +83,8 @@ const PhotoVerse = () => {
 
   const [photo, setPhoto] = useState<{ url: string; img: HTMLImageElement } | null>(null)
   const [bgId, setBgId] = useState<string | null>(null)
+  // 참빛교회 배경에서 고른 계절·낮밤 — null 이면 여는 그날의 장면
+  const [churchScene, setChurchScene] = useState<ChurchScene | null>(null)
   const [verse, setVerse] = useState<PickedVerse | null>(
     presetVerse && presetVerse.text && presetVerse.refLabel ? presetVerse : null,
   )
@@ -250,11 +254,11 @@ const PhotoVerse = () => {
   useEffect(() => {
     if (!verse && !photo) return
     const id = window.setTimeout(
-      () => saveDraft({ style, activePreset, verse, bgId, slideCount, greeting, occasionId }),
+      () => saveDraft({ style, activePreset, verse, bgId, churchScene, slideCount, greeting, occasionId }),
       400,
     )
     return () => window.clearTimeout(id)
-  }, [style, activePreset, verse, bgId, slideCount, photo, greeting, occasionId])
+  }, [style, activePreset, verse, bgId, churchScene, slideCount, photo, greeting, occasionId])
 
   // 손글씨 기억 — 쓰는 중에는 저장하지 않는다(획마다 직렬화 수십 KB), 닫히는 순간 한 번
   useEffect(() => {
@@ -348,11 +352,13 @@ const PhotoVerse = () => {
     preset?: CardPreset,
     hasVerse = !!verse,
     tall = style.ratio === 'lock',
+    scene: ChurchScene | null = churchScene,
   ) => {
     try {
-      const img = await createBackgroundImage(bg, tall)
+      const img = await createBackgroundImage(bg, tall, scene ?? undefined)
       setPhoto({ url: img.src, img })
       setBgId(bg.id)
+      setChurchScene(bg.id === CHURCH_PHOTO_BG_ID ? scene : null)
       setResumeOffer(null)
       // 밝은 배경에서는 어두운 글자로 시작해야 읽힌다
       setBaseColor(bg.textColor)
@@ -361,8 +367,15 @@ const PhotoVerse = () => {
       if (p) {
         applyPreset(p, bg.textColor)
       } else {
-        setStyle((s) => ({ ...s, focus: DEFAULT_CARD_STYLE.focus, color: s.textBg === 'marker' ? s.color : bg.textColor }))
+        const sameChurch = bg.id === CHURCH_PHOTO_BG_ID && bgId === CHURCH_PHOTO_BG_ID
+        setStyle((s) => ({
+          ...s,
+          focus: sameChurch ? s.focus : DEFAULT_CARD_STYLE.focus,
+          color: s.textBg === 'marker' ? s.color : bg.textColor,
+        }))
       }
+      // 예배당 사진은 십자가 탑·간판이 남게 자르고, 말씀은 벽면에 앉힌다 (같은 배경에서 철만 바꿀 땐 옮겨 둔 자리 유지)
+      if (bg.id === CHURCH_PHOTO_BG_ID && bgId !== CHURCH_PHOTO_BG_ID) setStyle((s) => ({ ...s, ...churchPlacement(s.ratio) }))
       if (!hasVerse) setPickerOpen(true)
     } catch {
       showToast(t.photoFailed)
@@ -460,7 +473,7 @@ const PhotoVerse = () => {
       setInkOn(ink.on)
     }
     const bg = d.bgId ? BACKGROUNDS.find((b) => b.id === d.bgId) : undefined
-    if (bg) void pickBackground(bg, undefined, true)
+    if (bg) void pickBackground(bg, undefined, true, undefined, d.churchScene ?? null)
     else fileInputRef.current?.click()
   }
 
@@ -469,14 +482,18 @@ const PhotoVerse = () => {
   const setLockMode = (lock: boolean) => {
     if (lock === isLock) return
     if (lock) cardRatioRef.current = style.ratio
-    setStyle((s) => ({
-      ...s,
-      ratio: lock ? 'lock' : cardRatioRef.current,
-      frame: lock && s.frame === 'polaroid' ? 'none' : s.frame,
-    }))
+    setStyle((s) => {
+      const ratio = lock ? 'lock' : cardRatioRef.current
+      return {
+        ...s,
+        ratio,
+        frame: lock && s.frame === 'polaroid' ? 'none' : s.frame,
+        ...(bgId === CHURCH_PHOTO_BG_ID ? { focus: churchPlacement(ratio).focus } : null),
+      }
+    })
     const bg = bgId ? BACKGROUNDS.find((b) => b.id === bgId) : undefined
     if (bg) {
-      createBackgroundImage(bg, lock)
+      createBackgroundImage(bg, lock, churchScene ?? undefined)
         .then((img) => setPhoto({ url: img.src, img }))
         .catch(() => undefined)
     }
@@ -486,7 +503,7 @@ const PhotoVerse = () => {
   const pickCardRatio = (r: CardRatioId) => {
     cardRatioRef.current = r
     if (isLock) setLockMode(false)
-    else setStyle((s) => ({ ...s, ratio: r }))
+    else setStyle((s) => ({ ...s, ratio: r, ...(bgId === CHURCH_PHOTO_BG_ID ? churchPlacement(r) : null) }))
   }
 
   // 미리보기 canvas 크기는 사진/프레임이 바뀔 때 맞춘다
@@ -601,10 +618,36 @@ const PhotoVerse = () => {
           aria-label={language === 'ko' ? bg.nameKo : bg.nameEn}
           onClick={() => pickBackground(bg)}
         >
-          <span className="pv-bg-dot__swatch" style={{ background: backgroundCss(bg) }} />
+          <span className="pv-bg-dot__swatch" style={{ background: backgroundCss(bg, churchScene ?? undefined) }} />
           <span className="pv-bg-dot__name">{language === 'ko' ? bg.nameKo : bg.nameEn}</span>
         </button>
       ))}
+    </div>
+  )
+
+  // 참빛교회 배경을 골랐을 때만 — 다른 계절·낮밤으로 바꾸는 줄
+  const churchBg = BACKGROUNDS.find((b) => b.id === CHURCH_PHOTO_BG_ID)
+  const activeScene = churchScene ?? todayChurchScene()
+  const churchSceneStrip = bgId === CHURCH_PHOTO_BG_ID && churchBg && (
+    <div className="pv-church-scenes">
+      <p className="pv-church-scenes__title">{t.churchSceneTitle}</p>
+      <div className="pv-bg-row">
+        {CHURCH_SCENES.map((sc) => {
+          const on = churchSceneKey(sc) === churchSceneKey(activeScene)
+          return (
+            <button
+              key={churchSceneKey(sc)}
+              type="button"
+              className={`pv-bg-dot${on ? ' pv-bg-dot--active' : ''}`}
+              aria-pressed={on}
+              onClick={() => pickBackground(churchBg, undefined, true, undefined, sc)}
+            >
+              <img className="pv-bg-dot__swatch pv-bg-dot__swatch--photo" src={churchSceneSrc(sc)} alt="" loading="lazy" />
+              <span className="pv-bg-dot__name">{churchSceneName(sc, lang)}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 
@@ -1068,6 +1111,7 @@ const PhotoVerse = () => {
                 <div className="pv-bg-section">
                   <p className="pv-section__title">{t.bgTitle}</p>
                   {bgStrip}
+                  {churchSceneStrip}
                 </div>
               </div>
             )}
