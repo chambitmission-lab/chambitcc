@@ -9,6 +9,9 @@
   --wpc-muted: rgba(46, 53, 80, 0.62);
   --wpc-rule: #e3d6b8;
   position: relative;
+  /* 한글이 글자 단위로 쪼개지지 않게("당회/실") — 엽서·달력 안 모든 글은 낱말째 넘긴다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   background: var(--wpc-paper);
   color: var(--wpc-ink);
   border-radius: 24px; /* 교회 일정 본문 판(lg:rounded-3xl)과 같은 둥글기 */

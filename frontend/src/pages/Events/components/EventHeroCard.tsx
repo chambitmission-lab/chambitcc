@@ -95,13 +95,22 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
             {event.title}
           </h2>
           <div className="mt-2 flex items-end justify-between gap-3">
-            <p className="wpc-week min-w-0 text-[16.5px] lg:text-[19px]">
-              <b className="font-extrabold">
-                {m}월 {d}일 {WD_FULL[wd]} · {time === '종일' ? '하루 종일' : time}
-              </b>
-              {event.location && <span className="opacity-80"> · {event.location}</span>}
-              {event.attendance_count > 0 && <span className="opacity-80"> · {event.attendance_count}명 함께</span>}
-            </p>
+            {/* 날짜·시간 한 줄, 장소·인원 한 줄 — 낱말이 글자 단위로 쪼개지지 않게 덩어리째 넘긴다(2026-12-07) */}
+            <div className="wpc-week min-w-0 break-keep">
+              <p className="font-extrabold leading-[1.4] text-[16.5px] lg:text-[19px]">
+                <span className="whitespace-nowrap">{m}월 {d}일 {WD_FULL[wd]}</span>{' '}
+                <span className="whitespace-nowrap">· {time === '종일' ? '하루 종일' : time}</span>
+              </p>
+              {(event.location || event.attendance_count > 0) && (
+                <p className="mt-0.5 opacity-80 leading-[1.45] text-[15.5px] lg:text-[17px]">
+                  {event.location && <span>{event.location}</span>}
+                  {event.location && event.attendance_count > 0 && ' '}
+                  {event.attendance_count > 0 && (
+                    <span className="whitespace-nowrap">{event.location ? '· ' : ''}{event.attendance_count}명 함께</span>
+                  )}
+                </p>
+              )}
+            </div>
             <span className="wpc-accent shrink-0 inline-flex items-center gap-1 font-extrabold text-[16px] lg:text-[17px] group-hover:underline underline-offset-4">
               자세히
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

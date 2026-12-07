@@ -187,7 +187,7 @@ const EventCalendar = () => {
               <h1 className="evt-title text-ink-strong text-[26px] lg:text-[34px] font-bold leading-none tracking-[-0.02em]">
                 {t.title}
               </h1>
-              <p className="evt-sub text-gray-500 dark:text-white/55 text-[13px] lg:text-[17px] lg:text-gray-600 lg:dark:text-white/70 mt-2 lg:mt-3">
+              <p className="evt-sub break-keep text-gray-500 dark:text-white/55 text-[13px] lg:text-[17px] lg:text-gray-600 lg:dark:text-white/70 mt-2 lg:mt-3">
                 {/* 뒤 페이지를 이어받는 동안(hasMore)에도 건수를 내보이지 않는다 — 숫자가 20, 40… 으로 올라가며 바뀐다 */}
                 {loading || isPlaceholder || hasMore ? '불러오는 중...' : headline}
               </p>

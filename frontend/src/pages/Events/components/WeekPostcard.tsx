@@ -87,10 +87,10 @@ const DayGroup = ({ dayKey, events }: { dayKey: string; events: Event[] }) => {
                     <span className={`wpc-pill shrink-0 text-[13px] lg:text-[14px] ${gone ? 'is-done' : ''}`}>{gone ? '마쳤어요' : daysLeftLabel(dayKey)}</span>
                   )}
                 </span>
-                <span className="wpc-meta block mt-1 text-[15px] lg:text-[16.5px]">
-                  <b className="font-bold">{time === '종일' ? '하루 종일' : time}</b>
+                <span className="wpc-meta block mt-1 break-keep text-[15px] lg:text-[16.5px]">
+                  <b className="font-bold whitespace-nowrap">{time === '종일' ? '하루 종일' : time}</b>
                   {ev.location && <span> · {ev.location}</span>}
-                  {!gone && ev.attendance_count > 0 && <span> · {ev.attendance_count}명 함께</span>}
+                  {!gone && ev.attendance_count > 0 && <span className="whitespace-nowrap"> · {ev.attendance_count}명 함께</span>}
                 </span>
               </button>
             </li>

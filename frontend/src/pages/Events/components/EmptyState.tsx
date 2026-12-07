@@ -31,7 +31,7 @@ const EmptyState = ({ category }: EmptyStateProps) => {
       <p className="text-ink-strong text-[15px] font-bold mb-1">
         {label ? t.emptyTitleCategory.replace('{label}', label) : t.emptyTitleAll}
       </p>
-      <p className="text-gray-500 dark:text-white/55 text-[13px] leading-[1.5]">
+      <p className="text-gray-500 dark:text-white/55 text-[13px] leading-[1.5] break-keep">
         {label ? t.emptyDescCategory : t.emptyDescAll}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
