@@ -11,6 +11,7 @@ import { adminKeys } from '../../../../hooks/queryKeys'
 import { preloadRoute } from '../../../../utils/routePreload'
 // 관리자 메뉴 lazy 인스턴스 — NewHeader 의 미리 받기와 공유 (adminMenuChunk.ts)
 import { AdminMenu } from './adminMenuChunk'
+import MenuTapLink from './MenuTapLink'
 
 // AdminMenu.tsx 의 OPEN_KEY 와 같은 값 — lazy 청크라 상수를 import 하지 않는다.
 // PC 에선 '마지막에 관리 탭을 보고 닫았는가' — 다시 열면 그 탭으로 돌아온다
@@ -194,11 +195,11 @@ const MobileMenu = ({ isAdminUser, isLoggedIn, isDesktop, onLogout }: MobileMenu
             {/* 목회자 영역 — 목회자(is_pastor)에게만. 관리자 메뉴와 별개 권한이다 */}
             {showPastor && (
               <div className="px-4 pt-4">
-                <Link
+                <MenuTapLink
                   to="/pastor"
                   onPointerEnter={() => void preloadRoute('/pastor')}
                   onPointerDown={() => void preloadRoute('/pastor')}
-                  className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] hover:border-brand transition-colors"
+                  className="w-full text-left flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] hover:border-brand transition-colors"
                 >
                   <span className="material-icons-outlined text-[22px] text-brand">dashboard</span>
                   <span className="flex-1 min-w-0">
@@ -208,7 +209,7 @@ const MobileMenu = ({ isAdminUser, isLoggedIn, isDesktop, onLogout }: MobileMenu
                     </span>
                   </span>
                   <span className="material-icons-outlined text-[18px] text-gray-400 dark:text-white/40">chevron_right</span>
-                </Link>
+                </MenuTapLink>
               </div>
             )}
 
@@ -216,7 +217,7 @@ const MobileMenu = ({ isAdminUser, isLoggedIn, isDesktop, onLogout }: MobileMenu
             {isAdminUser && <AdminMenu />}
 
             {/* 설정 메뉴 */}
-            <SettingsMenu isLoggedIn={isLoggedIn} onLogout={onLogout} />
+            <SettingsMenu isLoggedIn={isLoggedIn} onLogout={onLogout} tapOnly />
           </>
         )}
       </div>

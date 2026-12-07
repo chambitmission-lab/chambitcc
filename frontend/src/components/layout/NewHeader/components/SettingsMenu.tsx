@@ -4,6 +4,7 @@ import { Sparkle } from '../../../icons/phosphor'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import LangFlag from '../../../common/LangFlag'
 import { IconPerson } from './NavIcons'
+import MenuTapLink from './MenuTapLink'
 import { useChatbotVisibility } from '../../../chatbot/chatbotVisibility'
 
 interface SettingsMenuProps {
@@ -11,9 +12,12 @@ interface SettingsMenuProps {
   onLogout: () => void
   /** PC 푸터 한 줄에 끼워 넣을 보조 링크(목회자 홈 · 관리 도구) — 참비 토글 뒤에 붙는다 */
   extra?: ReactNode
+  /** 모바일 메뉴 — 링크를 이동 버튼으로 그린다(크롬 주소 말풍선 방지, MenuTapLink) */
+  tapOnly?: boolean
 }
 
-const SettingsMenu = ({ isLoggedIn, onLogout, extra }: SettingsMenuProps) => {
+const SettingsMenu = ({ isLoggedIn, onLogout, extra, tapOnly = false }: SettingsMenuProps) => {
+  const NavLinkEl = tapOnly ? MenuTapLink : Link
   const { language, setLanguage, t } = useLanguage()
   // 참비 플로팅 버튼 노출 — FAB 의 × 로 "계속 숨기기"를 고른 뒤 되살리는 유일한 경로다
   const { visible: chatbotVisible, toggle: toggleChatbot } = useChatbotVisibility()
@@ -24,7 +28,7 @@ const SettingsMenu = ({ isLoggedIn, onLogout, extra }: SettingsMenuProps) => {
       {/* 내 정보 (로그인 상태에서만) — 하단 탭바 마이페이지와 동선 일치 */}
       {isLoggedIn && (
         <>
-          <Link
+          <NavLinkEl
             to="/account"
             className="
               w-full flex items-center gap-2 px-3 py-3 rounded-xl
@@ -36,7 +40,7 @@ const SettingsMenu = ({ isLoggedIn, onLogout, extra }: SettingsMenuProps) => {
           >
             <IconPerson className="w-[18px] h-[18px] text-ink-muted" />
             <span>{t('accountTitle')}</span>
-          </Link>
+          </NavLinkEl>
 
           <div className="border-t border-border-light dark:border-border-dark my-2 mx-1 lg:hidden" />
         </>
@@ -106,7 +110,7 @@ const SettingsMenu = ({ isLoggedIn, onLogout, extra }: SettingsMenuProps) => {
             {t('logout')}
           </button>
         ) : (
-          <Link
+          <NavLinkEl
             to="/login"
             className="
               px-3 py-2.5 rounded-xl text-[14px] lg:text-[length:calc(15.5px*var(--mm,1))] font-bold tracking-[-0.01em]
@@ -116,7 +120,7 @@ const SettingsMenu = ({ isLoggedIn, onLogout, extra }: SettingsMenuProps) => {
             "
           >
             {t('login')}
-          </Link>
+          </NavLinkEl>
         )}
       </div>
     </div>

@@ -11,6 +11,7 @@ import { ADMIN_ICONS, IconChevron, IconShield, type AdminIconKey } from './Admin
 import { Svg } from './NavIcons'
 import { preloadRoute } from '../../../../utils/routePreload'
 import { ADMIN_GROUPS, type AdminGroup, type AdminItem } from './adminMenuGroups'
+import MenuTapLink from './MenuTapLink'
 
 // 관리 화면 청크는 메뉴 스윕이 받지 않는다 — 항목에 마우스가 올라오거나 손가락이 닿는 순간 받는다
 // (adminRouteLoaders, ?new=1 쿼리는 떼고 본다). 이미 받았으면 preloadRoute 가 그대로 돌아온다
@@ -64,7 +65,7 @@ const AdminLauncherItem = ({
 }) => {
   const Icon = ADMIN_ICONS[item.key]
   return (
-    <Link
+    <MenuTapLink
       to={item.path}
       {...warmOnTouch(item.path)}
       onClick={() => pushRecent(item.path)}
@@ -91,7 +92,7 @@ const AdminLauncherItem = ({
       <span className="text-[11.5px] font-medium leading-tight text-center text-ink lg:text-left lg:text-[length:calc(15px*var(--mm,1))] lg:truncate lg:group-hover:text-brand">
         {label}
       </span>
-    </Link>
+    </MenuTapLink>
   )
 }
 

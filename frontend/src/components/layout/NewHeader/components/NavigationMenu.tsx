@@ -9,6 +9,7 @@ import { openCommandPalette, preloadCommandPalette } from '../../../command/comm
 import { preloadRoute } from '../../../../utils/routePreload'
 import { sessionStore } from '../../../../utils/tokenStore'
 import { safeStorage } from '../../../../utils/safeStorage'
+import MenuTapLink from './MenuTapLink'
 
 // 항목에 손이 닿는 순간 그 화면의 청크·데이터를 띄운다. 메뉴가 열릴 때 전체를 순차로 받고 있지만
 // 뒤쪽 항목은 아직 차례가 안 왔을 수 있다 — 모바일은 호버가 없으니 pointerdown(탭 시작)에 건다.
@@ -479,9 +480,9 @@ const LauncherItem = ({
   }
 
   return (
-    <Link to={item.path} {...warmOnTouch(item.path)} className={cell}>
+    <MenuTapLink to={item.path} {...warmOnTouch(item.path)} className={cell}>
       {body}
-    </Link>
+    </MenuTapLink>
   )
 }
 
