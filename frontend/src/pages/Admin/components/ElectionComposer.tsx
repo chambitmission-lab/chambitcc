@@ -57,6 +57,33 @@ const nameFromFile = (file: File) => {
   return (name || base).slice(0, 100)
 }
 
+/** 파일 이름 앞에 붙은 기호 — '3_김민수.jpg' → 3. 번호가 없거나 이름 없이 숫자뿐이면 null */
+const numberFromFile = (file: File) => {
+  const m = fileLabel(file).replace(/\.[^.]+$/, '').trim().match(/^(\d+)[\s._\-)]*[^\d\s]/)
+  const n = m ? Number(m[1]) : 0
+  return n >= 1 ? n : null
+}
+
+const isBlankDraft = (c: CandidateDraft) => !c.id && !c.name.trim() && !c.bio.trim() && !c.photo_url && !c.uploading
+
+/**
+ * 파일 이름의 번호를 기호 자리로 — 번호가 붙은 후보는 그 번호 자리에 놓고, 번호 없는 후보는
+ * 원래 순서대로 남은 자리를 채운다. 빈 칸은 맨 아래로 (저장할 때 어차피 빠진다).
+ */
+const arrangeByNumber = (list: CandidateDraft[], numbers: Map<string, number>) => {
+  const numbered = list
+    .filter((c) => numbers.has(c.key))
+    .sort((a, b) => numbers.get(a.key)! - numbers.get(b.key)!)
+  const rest = list.filter((c) => !numbers.has(c.key) && !isBlankDraft(c))
+  const blanks = list.filter((c) => !numbers.has(c.key) && isBlankDraft(c))
+  const out: CandidateDraft[] = []
+  while (numbered.length || rest.length) {
+    const takeNumbered = numbered.length && (!rest.length || numbers.get(numbered[0].key)! <= out.length + 1)
+    out.push((takeNumbered ? numbered : rest).shift()!)
+  }
+  return [...out, ...blanks]
+}
+
 const StepTitle = ({ n, children, aside }: { n: number; children: string; aside?: string }) => (
   <div className="flex items-center gap-2">
     <span className="w-5 h-5 rounded-full bg-brand text-white text-[11px] font-extrabold flex items-center justify-center">{n}</span>
@@ -268,8 +295,9 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
   }
 
   // 사진 여러 장 한 번에 — 파일 이름이 곧 후보 이름. 같은 이름의 후보가 있으면 그 후보에
-  // 사진만 넣고, 없으면 빈 칸을 먼저 채운 뒤 모자라면 칸을 늘린다. 순서는 파일 이름순이라
-  // '1_김민수'처럼 번호를 붙여 두면 그대로 기호 순서가 된다.
+  // 사진만 넣고, 없으면 빈 칸을 먼저 채운 뒤 모자라면 칸을 늘린다. '1_김민수'처럼 번호를
+  // 붙여 두면 그 번호가 기호가 된다 — 이미 입력해 둔 후보도 번호 자리로 옮긴다(arrangeByNumber).
+  // 번호가 없으면 파일 이름순으로 뒤에 붙는다.
   const bulkInput = useRef<HTMLInputElement>(null)
   const [bulkDragging, setBulkDragging] = useState(false)
 
@@ -282,19 +310,25 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
 
     const next = [...candidates]
     const jobs = new Map<string, File>()
+    const numbers = new Map<string, number>()
     let skipped = 0
     for (const file of files) {
       const name = nameFromFile(file)
       let target = next.find((c) => c.name.trim() === name)
       if (!target && !candidatesLocked) {
-        const emptyAt = next.findIndex((c) => !c.id && !c.name.trim() && !c.bio.trim() && !c.photo_url && !c.uploading)
+        const emptyAt = next.findIndex(isBlankDraft)
         if (emptyAt >= 0) target = next[emptyAt] = { ...next[emptyAt], name }
         else if (next.length < MAX_CANDIDATES) next.push((target = { ...newDraft(), name }))
       }
-      if (target) jobs.set(target.key, file)
-      else skipped++
+      if (target) {
+        jobs.set(target.key, file)
+        const number = numberFromFile(file)
+        if (number) numbers.set(target.key, number)
+      } else skipped++
     }
-    setCandidates(next.map((c) => (jobs.has(c.key) ? { ...c, uploading: true } : c)))
+    // 투표가 시작되면 기호가 잠기므로 순서는 건드리지 않는다
+    const ordered = candidatesLocked || !numbers.size ? next : arrangeByNumber(next, numbers)
+    setCandidates(ordered.map((c) => (jobs.has(c.key) ? { ...c, uploading: true } : c)))
 
     const queue = [...jobs]
     let failed = 0
@@ -586,7 +620,7 @@ const ElectionComposer = ({ election, assemblyId: presetAssemblyId, onClose, onS
               <span className="block mt-0.5 text-[11.5px] font-medium break-keep">
                 {candidatesLocked
                   ? '파일 이름과 같은 이름의 후보에게 사진을 넣어요 (예: 김민수.jpg)'
-                  : '파일 이름이 후보 이름이 돼요 (예: 김민수.jpg) · 여기로 끌어다 놓아도 돼요'}
+                  : '파일 이름이 후보 이름이 돼요 · 앞에 번호를 붙이면 그 순서가 기호예요 (예: 1_김민수.jpg, 2_이전수.jpg) · 여기로 끌어다 놓아도 돼요'}
               </span>
             </button>
             <Reorder.Group as="div" axis="y" values={candidates} onReorder={setCandidates} className="space-y-2.5">
