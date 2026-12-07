@@ -125,7 +125,7 @@ const Ministry = () => {
       {/* lg+: 좁은 폰 프레임을 풀고 한 칸 넓은 매거진 — 표지(편지 도착)가 폭을 다 쓴다.
           (예전 우측 위젯 레일의 목사님·편지함·밑줄 문장은 표지와 '밑줄 그은 문장'으로 옮겨 갔다)
           좌측 레일 오프셋은 전역 main(App.tsx)이 잡아주므로 여기선 px-5만 둔다 */}
-      <div className="lg:max-w-[1180px] lg:mx-auto lg:px-5 lg:pt-3 lg:pb-12">
+      <div className="lg:max-w-[1240px] lg:mx-auto lg:px-5 lg:pt-3 lg:pb-12">
         {/* lg+: 셸(배경·테두리·라운드)을 걷어낸다 — 안쪽이 전부 feed-card라 셸까지 두면
             스테이지 → 셸 → 헤더 띠 → 카드로 톤이 다른 층이 겹쳐 "상자 속 상자"가 된다 */}
         <div className="max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen lg:max-w-none lg:mx-0 lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:min-h-0">
