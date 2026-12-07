@@ -4,7 +4,7 @@
 // 낮(라이트) = 전구를 끄고 별 틀·와이어 뼈대만 — 햇빛 아래 빛점은 스티커처럼 떠 보여 반려됨.
 // 별은 금빛 판이 아니라 LED 튜브로 휜 이중 별 틀(판 모양은 "가짜 같다" 피드백).
 // 앞의 눈 나무는 occ-*.png(사진 영역 마스크)로 전구를 가린다. 시안: /#/dev/visit-xmas?v=d2
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import occDayUrl from './occ-day.png'
 import occNightUrl from './occ-night.png'
 import './heroXmas.css'
@@ -58,6 +58,9 @@ function makeSprite(rgb: string, size: number) {
   g.fillRect(0, 0, size, size)
   return c
 }
+
+let spriteCache: HTMLCanvasElement[] | undefined
+const spritesFor = () => (spriteCache ??= COLORS.map((c) => makeSprite(c, 64)))
 
 function buildTree(tod: Tod) {
   const g = GEO[tod]
@@ -126,14 +129,30 @@ function intensity(b: Bulb, t: number): number {
   return 0.35 + 0.65 * smooth(0.15, 0.85, on)
 }
 
-function loadImg(src: string) {
-  return new Promise<HTMLImageElement>((res, rej) => {
+// 나무 가림 마스크 — 청크를 받는 순간 낮·밤 둘 다 받아 디코드해 둔다.
+// 테마를 처음 바꿀 때 반대쪽 마스크를 그제야 받느라 트리가 한 박자 늦게 뜨던 것을 없앤다.
+const OCC_SRC: Record<Tod, string> = { day: occDayUrl, night: occNightUrl }
+const occReady: Partial<Record<Tod, HTMLImageElement>> = {}
+const occLoading: Partial<Record<Tod, Promise<HTMLImageElement>>> = {}
+const loadOcc = (tod: Tod): Promise<HTMLImageElement> =>
+  (occLoading[tod] ??= new Promise<HTMLImageElement>((res, rej) => {
     const i = new Image()
-    i.onload = () => res(i)
-    i.onerror = rej
-    i.src = src
-  })
+    i.src = OCC_SRC[tod]
+    i.decode().then(
+      () => {
+        occReady[tod] = i
+        res(i)
+      },
+      rej,
+    )
+  }))
+if (typeof window !== 'undefined') {
+  loadOcc('day').catch(() => {})
+  loadOcc('night').catch(() => {})
 }
+// 트리 좌표는 테마당 한 번만 계산
+const treeCache: Partial<Record<Tod, ReturnType<typeof buildTree>>> = {}
+const treeFor = (tod: Tod) => (treeCache[tod] ??= buildTree(tod))
 
 type Props = { theme: 'light' | 'dark' }
 
@@ -166,7 +185,7 @@ export default function HeroXmasTree({ theme }: Props) {
     return () => ro.disconnect()
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const cv = ref.current
     if (!cv) return
     let alive = true
@@ -177,7 +196,7 @@ export default function HeroXmasTree({ theme }: Props) {
     const night = tod === 'night'
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    loadImg(night ? occNightUrl : occDayUrl).then((occ) => {
+    const start = (occ: HTMLImageElement) => {
       if (!alive) return
       const ctx = cv.getContext('2d')!
       const W = REGION.w * SCALE
@@ -185,8 +204,8 @@ export default function HeroXmasTree({ theme }: Props) {
       cv.width = W
       cv.height = H
       const g = GEO[tod]
-      const { bulbs, baubles, wires, starPts, apex, anchor, N } = buildTree(tod)
-      const sprites = COLORS.map((c) => makeSprite(c, 64))
+      const { bulbs, baubles, wires, starPts, apex, anchor, N } = treeFor(tod)
+      const sprites = spritesFor()
       const map = (x: number, y: number): [number, number] => [(x - REGION.x) * SCALE, (y - REGION.y) * SCALE]
 
       const wallPath = () => {
@@ -372,8 +391,13 @@ export default function HeroXmasTree({ theme }: Props) {
         last = ms
         draw(ms / 1000)
       }
+      draw(performance.now() / 1000) // 첫 장은 기다리지 않고 바로
       raf = requestAnimationFrame(frame)
-    })
+    }
+    // 마스크가 이미 준비돼 있으면(보통 그렇다) 같은 커밋 안에서 바로 그린다 — 배경 사진과 같은 순간에 뜬다
+    const ready = occReady[tod]
+    if (ready) start(ready)
+    else loadOcc(tod).then(start, () => {})
     return () => {
       alive = false
       cancelAnimationFrame(raf)

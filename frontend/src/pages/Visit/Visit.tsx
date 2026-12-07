@@ -166,7 +166,7 @@ const Visit = () => {
               {/* 성탄 트리 — 겨울 풍경 사진의 왼쪽 흰 동 벽에. 밤=전구, 낮=별 틀·와이어 뼈대만 */}
               {showXmasTree && (
                 <Suspense fallback={null}>
-                  <HeroXmasTree key={theme} theme={theme} />
+                  <HeroXmasTree theme={theme} />
                 </Suspense>
               )}
               {theme === 'light' && <HeroFalling season={heroScene?.season} />}
