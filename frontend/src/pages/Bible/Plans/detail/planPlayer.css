@@ -1,0 +1,886 @@
+/* 플랜 상세 '지금 재생 중' — 음악 앱 재생 화면 문법.
+   뼈대(캔버스·1240 셸·성경 좌측 레일·둥근 본문 카드·sticky 헤더)는 다른 성경 화면(PlanList)과 같고,
+   커버에서 번진 어두운 몰입 배경은 본문 카드 머리의 '재생 판'(.pp-stage) 띠에만 — 카드 안에 또 둥근 카드를
+   넣으면(카드 속 카드) 바깥 모서리와 겹쳐 어색해서, 판은 헤더 바로 아래 카드 폭 그대로 꽉 채운다.
+   그 아래(수록곡·앨범·소개)는 앱 테마 토큰을 따르는 보통 카드다.
+   색은 --pp-* 변수 하나로 쓴다 — 판은 테마와 상관없이 늘 어두운 몰입형(흰 글씨), 아래는 앱 테마 토큰.
+   Tailwind 반응형 유틸을 섞지 않고 반응형도 이 파일의 미디어쿼리로만 처리한다(라우트 CSS 순서 함정). */
+
+.pp-stage {
+  --pp-ink: #fff;
+  --pp-ink2: rgba(255, 255, 255, 0.78);
+  --pp-ink3: rgba(255, 255, 255, 0.58);
+  --pp-glass: rgba(255, 255, 255, 0.12);
+  --pp-glass-strong: rgba(255, 255, 255, 0.2);
+  --pp-glass-hover: rgba(255, 255, 255, 0.28);
+  --pp-track: rgba(255, 255, 255, 0.24);
+  --pp-track-on: rgba(255, 255, 255, 0.95);
+  --pp-track-cur: rgba(255, 255, 255, 0.55);
+  --pp-play-bg: #fff;
+  --pp-play-ink: #111;
+  --pp-play-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+  --pp-on-bg: #fff;
+  --pp-on-ink: #111;
+  --pp-cover-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.75);
+  --pp-focus: rgba(255, 255, 255, 0.7);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 6px 0 26px;
+  color: var(--pp-ink);
+  background: #1b2230;
+}
+.pp-below {
+  --pp-ink: var(--text-strong);
+  --pp-ink2: var(--text-body);
+  --pp-ink3: var(--text-muted);
+  --pp-glass: var(--surface-inset);
+  --pp-line: var(--card-border);
+  color: var(--pp-ink);
+  padding: 0 0 8px;
+}
+
+/* 커버에서 번지는 배경 — 판 안에만. 썸네일을 크게 흐려 깐다(192px라 가볍다) */
+.pp-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.pp-bg img {
+  /* max-width: none — 전역 img { max-width: 100% } 때문에 130% 가 100% 로 잘려 오른쪽에 바탕색 띠가 생기던 것 */
+  position: absolute;
+  left: -20%;
+  top: -20%;
+  width: 140%;
+  height: 140%;
+  max-width: none;
+  object-fit: cover;
+  filter: blur(44px) saturate(1.35) brightness(0.6);
+}
+.pp-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* 헤더 아이콘 버튼(공유·⋮) — 테마 글자색을 따른다 */
+.pp-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: inherit;
+  transition: background 0.15s;
+}
+.pp-icon-btn:hover {
+  background: var(--surface-inset);
+}
+
+/* ── 커버 ── */
+.pp-cover {
+  position: relative;
+  width: min(72vw, 300px);
+  aspect-ratio: 1;
+  margin: 16px auto 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--pp-glass);
+  box-shadow: var(--pp-cover-shadow);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pp-cover.is-rest {
+  transform: scale(0.92);
+}
+.pp-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pp-gold {
+  filter: sepia(0.45) saturate(1.4) brightness(1.06);
+}
+
+/* ── 곡 정보 ── */
+.pp-album-tag {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pp-ink3);
+  padding: 14px 20px 0;
+}
+.pp-meta {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 18px 22px 0;
+}
+.pp-meta__txt {
+  flex: 1;
+  min-width: 0;
+}
+.pp-meta__title {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+.pp-meta__ref {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--pp-ink2);
+}
+.pp-check {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--pp-glass-strong);
+  color: var(--pp-ink);
+  transition: background 0.2s, color 0.2s, transform 0.15s;
+}
+.pp-check:active {
+  transform: scale(0.92);
+}
+.pp-check:hover {
+  background: var(--pp-glass-hover);
+}
+.pp-check.is-on {
+  background: var(--pp-on-bg);
+  color: var(--pp-on-ink);
+}
+.pp-check:disabled {
+  opacity: 0.5;
+}
+
+/* ── 진행(이 앨범의 곡들) ── */
+.pp-scrub {
+  padding: 16px 22px 0;
+}
+.pp-scrub__track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pp-scrub__seg {
+  flex: 1;
+  background: var(--pp-track);
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.pp-scrub__seg.is-done {
+  background: var(--pp-track-on);
+}
+.pp-scrub__seg.is-cur {
+  background: var(--pp-track-cur);
+  box-shadow: inset 0 0 0 1.5px var(--pp-track-on);
+}
+.pp-scrub__lab {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 재생 버튼 줄 ── */
+.pp-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 12px 0 2px;
+}
+.pp-ctl__skip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--pp-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.pp-ctl__skip span {
+  color: var(--pp-ink3);
+}
+.pp-ctl__skip:disabled {
+  opacity: 0.3;
+}
+.pp-play {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--pp-play-bg);
+  color: var(--pp-play-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--pp-play-shadow);
+  transition: transform 0.15s;
+}
+.pp-play:active {
+  transform: scale(0.94);
+}
+.pp-play svg {
+  margin-left: 4px;
+}
+.pp-hint {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pp-ink2);
+  padding: 6px 20px 0;
+  word-break: keep-all;
+}
+
+/* ── 알약 버튼 줄 ── */
+.pp-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 16px 0;
+}
+.pp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--pp-glass-strong);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pp-ink);
+}
+.pp-chip:hover {
+  background: var(--pp-glass-hover);
+}
+
+/* ── 시작하기 / 완주 ── */
+.pp-cta {
+  margin: 18px 18px 0;
+}
+.pp-cta__btn {
+  width: 100%;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--pp-play-bg);
+  color: var(--pp-play-ink);
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: var(--pp-play-shadow);
+}
+.pp-cta__btn:disabled {
+  opacity: 0.6;
+}
+.pp-cta p {
+  text-align: center;
+  font-size: 13px;
+  color: var(--pp-ink2);
+  margin-top: 9px;
+}
+.pp-done-banner {
+  margin: 18px 18px 0;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--pp-glass);
+  text-align: center;
+}
+.pp-done-banner b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+}
+.pp-done-banner button {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pp-ink2);
+  text-decoration: underline;
+}
+
+/* ── 가사(오늘의 길잡이) — 판 안 ── */
+.pp-lyrics {
+  padding: 26px 22px 0;
+}
+.pp-sec-h {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--pp-ink3);
+  margin-bottom: 12px;
+}
+.pp-line {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+  color: var(--pp-ink);
+  opacity: 0.5;
+  word-break: keep-all;
+  border-radius: 8px;
+  transition: opacity 0.45s ease;
+}
+.pp-line:last-child {
+  margin-bottom: 0;
+}
+.pp-line.is-on {
+  opacity: 1;
+}
+.pp-line:focus {
+  outline: none;
+}
+.pp-line:focus-visible {
+  outline: 2px solid var(--pp-focus);
+  outline-offset: 4px;
+}
+.pp-line small {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--pp-ink2);
+}
+
+/* ── 아래 카드(테마 토큰) ── */
+.pp-panel {
+  margin: 12px 12px 0;
+  padding: 6px 0;
+  border-radius: 20px;
+  background: var(--surface-container);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+.pp-panel__h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px 6px;
+}
+.pp-panel__h b {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+.pp-panel__h span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+  text-align: right;
+}
+.pp-trk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 18px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.pp-trk:hover {
+  background: var(--surface-inset);
+}
+.pp-trk.is-cur {
+  background: var(--brand-soft);
+}
+.pp-trk__n {
+  width: 26px;
+  flex: none;
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--pp-ink3);
+  font-variant-numeric: tabular-nums;
+}
+.pp-trk__m {
+  flex: 1;
+  min-width: 0;
+}
+.pp-trk__m b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-trk.is-cur .pp-trk__m b {
+  font-weight: 800;
+}
+.pp-trk.is-done .pp-trk__m b {
+  color: var(--pp-ink3);
+}
+.pp-trk__m span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--pp-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-trk__ok {
+  flex: none;
+  color: var(--brand);
+}
+.pp-trk__tag {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+}
+.pp-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.pp-eq i {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brand);
+  animation: pp-eq 1s ease-in-out infinite;
+}
+.pp-eq i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.pp-eq i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes pp-eq {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
+/* ── 앨범 모음 ── */
+.pp-shelf-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 24px 18px 10px;
+}
+.pp-shelf-h b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.pp-shelf-h span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+}
+.pp-shelf {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 14px 6px;
+  scrollbar-width: none;
+}
+.pp-shelf::-webkit-scrollbar {
+  display: none;
+}
+.pp-alb {
+  flex: none;
+  width: 116px;
+  text-align: left;
+}
+.pp-alb__im {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 7px;
+  background: var(--surface-inset);
+}
+.pp-alb__im img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pp-alb.is-later .pp-alb__im img,
+.pp-alb.is-later .pp-alb__im img.pp-gold {
+  filter: grayscale(0.85) brightness(0.75);
+  opacity: 0.8;
+}
+.pp-alb.is-cur .pp-alb__im {
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.pp-alb__bar {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 7px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+}
+.pp-alb__bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+.pp-alb__ok {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #111;
+}
+.pp-alb b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-alb > span:last-child {
+  display: block;
+  font-size: 12px;
+  color: var(--pp-ink3);
+}
+
+/* ── 플랜 소개 ── */
+.pp-intro {
+  padding: 16px 18px 16px;
+}
+.pp-intro__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pp-intro__tags span {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.pp-intro h2 {
+  margin-top: 10px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.pp-intro__sub {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pp-ink2);
+}
+.pp-intro__desc {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--pp-ink2);
+  word-break: keep-all;
+}
+.pp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pp-line);
+  text-align: center;
+}
+.pp-stats > div + div {
+  border-left: 1px solid var(--pp-line);
+}
+.pp-stats b {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pp-stats b small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+}
+.pp-stats > div > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+}
+.pp-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pp-ink3);
+}
+.pp-people {
+  margin-top: 0;
+}
+
+/* ── ⋮ 메뉴 ── */
+.pp-menu {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  z-index: 40;
+  width: 184px;
+  padding: 6px 0;
+  border-radius: 14px;
+  background: var(--surface-container);
+  border: 1px solid var(--card-border);
+  color: var(--text-body);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.35);
+}
+.pp-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pp-menu button:hover {
+  background: var(--surface-inset);
+}
+.pp-menu button.is-danger {
+  color: #ef4444;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-eq i {
+    animation: none;
+    height: 10px;
+  }
+  .pp-cover,
+  .pp-line {
+    transition: none;
+  }
+}
+
+/* ── PC: 본문 카드 안 — 위 재생 판(왼쪽 재생기 | 오른쪽 가사), 아래 수록곡 | 앨범·소개 ── */
+@media (min-width: 1024px) {
+  .pp-stage {
+    padding: 36px 40px;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 44px;
+    align-items: start;
+  }
+  .pp-cover {
+    width: 100%;
+    margin-top: 0;
+    border-radius: 20px;
+  }
+  .pp-album-tag {
+    text-align: left;
+    padding: 16px 0 0;
+    font-size: 14px;
+  }
+  .pp-meta,
+  .pp-scrub {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .pp-meta {
+    padding-top: 8px;
+  }
+  .pp-meta__title {
+    font-size: 27px;
+  }
+  .pp-meta__ref {
+    font-size: 18px;
+  }
+  .pp-check {
+    width: 52px;
+    height: 52px;
+  }
+  .pp-scrub__lab {
+    font-size: 13.5px;
+  }
+  .pp-ctl__skip {
+    font-size: 13px;
+  }
+  .pp-play {
+    width: 80px;
+    height: 80px;
+  }
+  .pp-hint {
+    font-size: 14.5px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .pp-chip {
+    height: 42px;
+    font-size: 15.5px;
+    padding: 0 17px;
+  }
+  .pp-cta,
+  .pp-done-banner {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .pp-cta__btn {
+    height: 60px;
+    font-size: 18px;
+  }
+  .pp-lyrics {
+    padding: 4px 0 0;
+  }
+  .pp-sec-h {
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .pp-right {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .pp-line {
+    font-size: 24px;
+    margin-bottom: 24px;
+  }
+  .pp-line small {
+    font-size: 15px;
+  }
+
+  .pp-below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
+    align-items: start;
+    padding: 28px 28px 0;
+  }
+  .pp-panel {
+    margin: 0;
+  }
+  .pp-below__side {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
+  .pp-panel__h b {
+    font-size: 18px;
+  }
+  .pp-panel__h span {
+    font-size: 14px;
+  }
+  .pp-trk {
+    padding: 13px 20px;
+  }
+  .pp-trk__m b {
+    font-size: 17.5px;
+  }
+  .pp-trk__m span {
+    font-size: 14px;
+  }
+  .pp-shelf-h {
+    padding: 4px 2px 12px;
+  }
+  .pp-shelf-h b {
+    font-size: 18px;
+  }
+  .pp-shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    overflow: visible;
+    padding: 0;
+  }
+  .pp-alb {
+    width: auto;
+  }
+  .pp-alb b {
+    font-size: 14px;
+  }
+  .pp-alb > span:last-child {
+    font-size: 12.5px;
+  }
+  .pp-intro h2 {
+    font-size: 21px;
+  }
+  .pp-intro__sub,
+  .pp-intro__desc {
+    font-size: 15px;
+  }
+  .pp-stats b {
+    font-size: 21px;
+  }
+  .pp-stats > div > span,
+  .pp-dates {
+    font-size: 13.5px;
+  }
+}
+
+/* ── 다음 곡 — 재생 판 오른쪽 아래(PC)·가사 아래(모바일) ── */
+.pp-next {
+  margin: 22px 14px 0;
+  padding: 6px 0;
+  border-radius: 18px;
+  background: var(--pp-glass);
+}
+.pp-next__h {
+  padding: 8px 14px 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--pp-ink3);
+}
+.pp-next .pp-trk {
+  padding: 9px 14px;
+}
+.pp-next .pp-trk:hover {
+  background: var(--pp-glass);
+}
+.pp-next .pp-trk__n {
+  width: 22px;
+}
+@media (min-width: 1024px) {
+  .pp-next {
+    margin: auto 0 0;
+  }
+  .pp-lyrics + .pp-next {
+    margin-top: auto;
+  }
+  .pp-next__h {
+    font-size: 14px;
+  }
+  .pp-next .pp-trk__m b {
+    font-size: 16.5px;
+  }
+  .pp-next .pp-trk__m span {
+    font-size: 13.5px;
+  }
+}

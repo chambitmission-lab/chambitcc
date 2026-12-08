@@ -1,8 +1,7 @@
-// 플랜 상세 소품 — 숫자 자간 · 이름 변경 시트 · 화면 셸 · 진행률 링 · 구분선.
+// 플랜 상세 소품 — 이름 변경 시트 · 로딩/오류용 화면 셸.
 
 import { useState } from 'react'
 import { useModalBackButton } from '../../../../hooks/useModalBackButton'
-import { numStyle } from './styles'
 
 
 // ── Shell (헤더 + 컨테이너) ──
@@ -132,46 +131,5 @@ const Shell = ({
   </div>
 )
 
-// 진행률 링 — 퍼센트 숫자만으로는 안 보이던 "걸어온 만큼"을 원호로 보여준다
-const ProgressRing = ({ percent, size = 58 }: { percent: number; size?: number }) => {
-  const stroke = 5
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  const pct = Math.max(0, Math.min(100, percent))
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          className="stroke-gray-200/90 dark:stroke-white/[0.1]"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          stroke="var(--brand)"
-          strokeDasharray={`${(c * pct) / 100} ${c}`}
-          style={{ transition: 'stroke-dasharray 0.6s ease' }}
-        />
-      </svg>
-      <span
-        className="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-brand"
-        style={numStyle}
-      >
-        {pct}%
-      </span>
-    </div>
-  )
-}
-
-const Divider = () => <span className="w-px h-8 bg-gray-200 dark:bg-white/[0.08]" />
-
 // ── 같은 화면의 형제 모듈이 쓴다 ──
-export { RenameSheet, Shell, ProgressRing, Divider }
+export { RenameSheet, Shell }
