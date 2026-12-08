@@ -124,6 +124,19 @@
 .bis .bis-dd {
   color: var(--bis-read);
 }
+
+/* ── 줄바꿈 — 기본(음절 단위)이면 "포로|기", "예|언"처럼 단어 한가운데서 끊겼다.
+   어절 단위(keep-all)로만 끊고, 마지막 줄에 한 단어만 남는 꼬리는 pretty 로 줄인다.
+   아주 긴 영문·숫자 덩어리는 anywhere 로 넘침만 막는다. ── */
+.bis .bis-prose,
+.bis .bis-christ,
+.bis .bis-oneliner,
+.bis .bis-dd,
+.bis .bis-flow-label {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
 .bis .book-intro-prose strong {
   color: var(--bis-read-strong);
   font-weight: 600;

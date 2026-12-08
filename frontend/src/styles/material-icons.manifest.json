@@ -5,6 +5,7 @@
     "add",
     "add_circle",
     "add_photo_alternate",
+    "add_task",
     "admin_panel_settings",
     "air",
     "alarm",
@@ -39,6 +40,7 @@
     "cancel",
     "category",
     "celebration",
+    "chair",
     "chat_bubble_outline",
     "check",
     "check_box",
@@ -65,6 +67,7 @@
     "create",
     "crisis_alert",
     "crop_portrait",
+    "cut",
     "dark_mode",
     "dashboard",
     "date_range",
@@ -72,6 +75,7 @@
     "delete_forever",
     "delete_outline",
     "description",
+    "desk",
     "diamond",
     "directions",
     "directions_walk",
@@ -109,6 +113,7 @@
     "flag",
     "flare",
     "flashlight_on",
+    "flip",
     "flood",
     "format_align_center",
     "format_align_left",
@@ -183,6 +188,7 @@
     "messenger",
     "mic",
     "mode",
+    "monitor",
     "mood",
     "more",
     "more_horiz",
@@ -232,6 +238,7 @@
     "play_circle",
     "podcasts",
     "poll",
+    "portrait",
     "preview",
     "print",
     "priority_high",
@@ -256,6 +263,7 @@
     "rsvp",
     "sailing",
     "save",
+    "scale",
     "schedule",
     "screen_rotation",
     "search",
@@ -263,7 +271,6 @@
     "self_improvement",
     "sell",
     "send",
-    "sentiment_satisfied_alt",
     "sentiment_very_dissatisfied",
     "settings",
     "share",
@@ -291,6 +298,7 @@
     "storage",
     "storm",
     "style",
+    "subway",
     "superscript",
     "swap_horiz",
     "swipe",
@@ -351,10 +359,10 @@
   ],
   "outlined": {
     "file": "material-icons-outlined.woff2",
-    "bytes": 27644
+    "bytes": 28412
   },
   "round": {
     "file": "material-icons-round.woff2",
-    "bytes": 30912
+    "bytes": 31464
   }
 }

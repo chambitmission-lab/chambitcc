@@ -217,7 +217,7 @@ const BookIntroSheet = ({
                           <li key={item.range} className="flex gap-2">
                             {/* 범위는 절대 쪼개지지 않게 — 이 nowrap 이 이 행의 전부다 */}
                             <span
-                              className="bis-key-range shrink-0 whitespace-nowrap text-[12.5px] font-bold pt-[2px]"
+                              className="bis-key-range shrink-0 min-w-[2.9em] whitespace-nowrap text-[12.5px] font-bold tabular-nums pt-[2px]"
                               style={{ color: 'var(--genre)' }}
                             >
                               {item.range}

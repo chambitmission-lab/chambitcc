@@ -10,7 +10,7 @@ import {
 import { VISIT_KIND_ICON, VISIT_KIND_LABEL } from './labels'
 import FollowUpList from './components/FollowUpList'
 import { EmptyHint, SectionCard, StatSpinner } from '../Admin/components/StatCards'
-import PastorShell from './components/PastorShell'
+import PastorShell, { QuickVisitSheet } from './components/PastorShell'
 import VisitComposer from './components/VisitComposer'
 import { Avatar } from './components/ui'
 import { formatDay, usePastorGate } from './components/pastorUtils'
@@ -21,6 +21,7 @@ import { formatDay, usePastorGate } from './components/pastorUtils'
 const PastorVisits = () => {
   const pastor = usePastorGate()
   const [editing, setEditing] = useState<PastoralVisit | null>(null)
+  const [quick, setQuick] = useState(false)
 
   const { data, isPending } = useQuery({
     queryKey: pastorKeys.visits(),
@@ -64,6 +65,23 @@ const PastorVisits = () => {
                 </Link>
               }
             >
+              <button
+                type="button"
+                onClick={() => setQuick(true)}
+                onPointerEnter={() => void QuickVisitSheet.preload()}
+                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-[var(--brand-soft)] border border-brand/20 text-left hover:border-brand transition-colors"
+              >
+                <span className="w-10 h-10 shrink-0 rounded-full bg-brand text-white flex items-center justify-center">
+                  <span className="material-icons-outlined text-[22px]">edit_note</span>
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[14.5px] font-bold text-ink-strong">방금 다녀오셨나요? 빠른 기록</span>
+                  <span className="block text-[12.5px] text-gray-600 dark:text-white/60">
+                    오늘 예약·최근에 만난 분을 바로 골라 한 줄로 남겨요
+                  </span>
+                </span>
+                <span className="material-icons-outlined text-[20px] text-brand">chevron_right</span>
+              </button>
               <p className="text-[12px] text-gray-600 dark:text-white/60">
                 목사님이 쓴 기록만 모았습니다. 다른 교역자의 기록 내용은 보이지 않습니다.
               </p>
@@ -118,6 +136,8 @@ const PastorVisits = () => {
           </div>
         </div>
       )}
+
+      {quick && <QuickVisitSheet onClose={() => setQuick(false)} />}
 
       {editing && (
         <VisitComposer

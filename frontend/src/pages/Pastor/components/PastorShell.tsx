@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { lazyModal } from '../../../utils/lazyModal'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { AdminPageHeader } from '../../Admin/components/StatCards'
 import TextScaleToggle from './TextScaleToggle'
@@ -8,6 +9,9 @@ import { warmPastorSections } from '../prefetch'
 import { pastorScaleProps, usePastorTextScale } from './textScale'
 import { SheetGrabber } from '../../../components/common/SheetGrabber'
 import { useStudioAccess } from './studio/useStudioAccess'
+
+// 심방 빠른 기록 — 열 때만 청크를 받는다
+export const QuickVisitSheet = lazyModal(() => import('./QuickVisitSheet'))
 
 // 목회자 영역 공용 껍데기 — 관리자 화면과 같은 와이드 셸 + 목회자 섹션 내비.
 // 준비 중인 섹션도 자리를 보여 둔다: 목양 → 심방 → AI 비서로 이어지는 로드맵이 한눈에 보이게.
@@ -200,6 +204,40 @@ export const PastorSectionNav = () => {
   )
 }
 
+// 빠른 기록 버튼을 띄우는 화면 — 설교 원고·준비실처럼 글을 오래 쓰는 화면에선 가리지 않게 뺀다
+const QUICK_LOG_PATHS = ['/pastor', '/pastor/members', '/pastor/visits', '/pastor/schedule', '/pastor/assistant', '/pastor/report']
+
+/**
+ * 심방 빠른 기록 진입 — 모바일에선 화면 왼쪽 아래 떠 있는 버튼(오른쪽은 참비 자리),
+ * 어느 폭에서든 주소에 ?quick=1 을 붙여 열면 바로 시트가 뜬다(휴대폰 홈 화면 바로가기·즐겨찾기용).
+ */
+const QuickVisitLauncher = () => {
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
+  // 주소로 열 때는 첫 화면에서 한 번만 본다(닫은 뒤 주소는 그대로 둬도 다시 열리지 않는다)
+  const [open, setOpen] = useState(() => params.get('quick') === '1')
+
+  const showFab = QUICK_LOG_PATHS.some(p => (p === '/pastor' ? pathname === p : pathname.startsWith(p)))
+  return (
+    <>
+      {showFab && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          onPointerEnter={() => void QuickVisitSheet.preload()}
+          onTouchStart={() => void QuickVisitSheet.preload()}
+          className="lg:hidden fixed left-4 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-[94] flex items-center gap-1.5 h-12 pl-3.5 pr-4 rounded-full bg-brand text-white text-[14.5px] font-bold shadow-lg shadow-brand/30 active:scale-95 transition-transform motion-reduce:transition-none"
+          aria-label="심방 빠른 기록"
+        >
+          <span className="material-icons-outlined text-[21px]">edit_note</span>
+          빠른 기록
+        </button>
+      )}
+      {open && <QuickVisitSheet onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
 /** wide — 설교 준비실처럼 PC 에서 세 단(단계·작업면·AI 동역자)을 펼치는 화면 */
 const PastorShell = ({ children, wide = false }: { children: ReactNode; wide?: boolean }) => {
   const scale = usePastorTextScale()
@@ -212,6 +250,7 @@ const PastorShell = ({ children, wide = false }: { children: ReactNode; wide?: b
 
         {children}
       </div>
+      <QuickVisitLauncher />
     </div>
   )
 }
