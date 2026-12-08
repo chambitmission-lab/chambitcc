@@ -251,7 +251,125 @@
 .pr-offer-btn:active { transform: scale(0.97); }
 .pr-offer-btn:disabled { opacity: 0.32; }
 
+/* ── 함께(시안) — 글은 나가지 않고 행위만 오간다 */
+.pr-root.is-over-window { cursor: pointer; }
+
+/* 올려드린 뒤 — 오늘 밤 몇 번째 기도인지 */
+.pr-heard .pr-heard-count {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #ffdcae;
+}
+
+/* 함께 소식 한 줄 — 손대지 않아 흐려진 동안에도 또렷이 보인다. 줄 자리는 늘 잡아 둬 윗줄이 밀리지 않는다 */
+.pr-root.is-quiet .pws-vigil.has-notice { opacity: 1; }
+.pws-vigil-sub.is-reserved { min-height: 1.5em; }
+.pws-vigil-sub.is-notice {
+  color: #ffdcae;
+  animation: pws-notice-in 1.2s ease both;
+}
+@keyframes pws-notice-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 창턱에 내려앉은 불빛 — 누군가 내 창을 보고 기도할 때마다 하나씩 */
+.pws-gifts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 186px);
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  pointer-events: none;
+}
+.pws-gift {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffe2b4;
+  box-shadow:
+    0 0 12px 4px rgba(255, 196, 120, 0.55),
+    0 5px 16px 3px rgba(255, 180, 100, 0.22);
+  animation: pws-notice-in 2.4s ease both;
+}
+
+/* 나가기 전 한 번 묻기 */
+.pr-sheet-back {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  background: rgba(5, 7, 12, 0.58);
+  animation: pws-notice-in 0.5s ease both;
+}
+.pr-sheet {
+  width: min(440px, 100%);
+  border-radius: 24px;
+  padding: 26px 22px 18px;
+  text-align: center;
+  background: rgba(26, 29, 37, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+/* 건너편 창 한 칸 — 물으면 꺼져 있고, 켜두면 켜진다 */
+.pr-sheet-lamp {
+  display: block;
+  width: 26px;
+  height: 20px;
+  margin: 0 auto 16px;
+  border-radius: 2px;
+  background: rgba(60, 68, 94, 0.9);
+  transition: background 1.2s ease, box-shadow 1.2s ease;
+}
+.pr-sheet-lamp.is-lit {
+  background: #ffc880;
+  box-shadow: 0 0 26px 8px rgba(255, 196, 120, 0.45);
+}
+.pr-sheet-title {
+  font-size: 18px;
+  line-height: 1.5;
+  color: #f2f4f8;
+  word-break: keep-all;
+}
+.pr-sheet-desc {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(236, 238, 243, 0.62);
+  word-break: keep-all;
+}
+.pr-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 20px;
+}
+.pr-sheet-primary {
+  height: 50px;
+  border-radius: 999px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #2b1b0c;
+  background: #ffd9a0;
+}
+.pr-sheet-ghost {
+  height: 46px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  color: rgba(236, 238, 243, 0.7);
+}
+
 @media (min-width: 1024px) {
+  .pr-heard .pr-heard-count { font-size: 15px; }
+  .pr-sheet-title { font-size: 20px; }
+  .pr-sheet-desc { font-size: 15px; }
   .pr-title { font-size: 16px; }
   .pr-verse { font-size: 16px; }
   .pws-vigil { font-size: 15px; }

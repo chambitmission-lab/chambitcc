@@ -95,6 +95,37 @@ interface Cell {
   color: string
   /** 켜짐 정도 0~1 (부드럽게 켜지고 꺼진다) */
   on: number
+  /** 잠깐 더 밝아지기 시작한 시각(누군가 기도를 올려드렸다) — 없으면 -1 */
+  flareAt: number
+  /** 내가 불빛을 건넨 시각 — 없으면 -1 */
+  blessAt: number
+  /** 먼저 다녀간 사람이 켜두고 간 불 — 사람이 있는 창과 달리 따뜻한 금빛으로 켜진다 */
+  kept: boolean
+}
+
+// 올려드린 창이 밝아지는 흐름 — 천천히 밝아져 머물다 가라앉는다(초)
+const FLARE_RISE = 0.9
+const FLARE_HOLD = 3
+const FLARE_FADE = 4
+// 불빛을 건넬 때 번지는 고리(초)·손가락으로 누를 수 있는 거리
+const BLESS_RING = 2.6
+const HIT_RADIUS = 30
+const GOLD = '255,214,150'
+
+const flareOf = (c: Cell, t: number) => {
+  if (c.flareAt < 0) return 0
+  const a = t - c.flareAt
+  let f: number
+  if (a < FLARE_RISE) f = a / FLARE_RISE
+  else if (a < FLARE_RISE + FLARE_HOLD) f = 1
+  else {
+    f = 1 - (a - FLARE_RISE - FLARE_HOLD) / FLARE_FADE
+    if (f <= 0) {
+      c.flareAt = -1
+      return 0
+    }
+  }
+  return f * f * (3 - 2 * f)
 }
 
 // 건너편 창 불빛 — 따뜻한 전구, 하얀 LED, 가끔 TV 빛
@@ -108,15 +139,50 @@ const seeded = (seed: number) => {
   }
 }
 
-const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
+const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const blocksRef = useRef<Block[]>([])
+  const cellsRef = useRef<Cell[]>([])
   const clockRef = useRef(0)
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 })
   const litRef = useRef(others)
   litRef.current = others
+  const keptRef = useRef(kept)
+  keptRef.current = kept
 
   useImperativeHandle(ref, () => ({
+    flare: () => {
+      const cells = cellsRef.current
+      const lit = Math.min(cells.length, litRef.current)
+      const idle = cells.slice(0, lit).filter((c) => c.flareAt < 0)
+      if (!idle.length) return false
+      idle[Math.floor(Math.random() * idle.length)].flareAt = clockRef.current
+      return true
+    },
+    hitTest: (clientX, clientY) => {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (!rect) return null
+      const x = clientX - rect.left
+      const y = clientY - rect.top
+      const cells = cellsRef.current
+      const lit = Math.min(cells.length, litRef.current)
+      let best: number | null = null
+      let bestD = HIT_RADIUS
+      for (let i = 0; i < lit; i++) {
+        const c = cells[i]
+        if (c.blessAt >= 0) continue
+        const d = Math.hypot(c.x + c.w / 2 - x, c.y + c.h / 2 - y)
+        if (d < bestD) {
+          bestD = d
+          best = i
+        }
+      }
+      return best
+    },
+    bless: (index) => {
+      const c = cellsRef.current[index]
+      if (c && c.blessAt < 0) c.blessAt = clockRef.current
+    },
     offer: (layout) => {
       const { w, h, dpr } = sizeRef.current
       if (!w) return
@@ -329,7 +395,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
           const cy = btop + 18 + r * ch
           g.fillStyle = 'rgba(40,46,66,0.7)'
           g.fillRect(cx, cy, 18, 14)
-          all.push({ x: cx, y: cy, w: 18, h: 14, color: WINDOW_COLORS[Math.floor(rnd() * WINDOW_COLORS.length)], on: 0 })
+          all.push({ x: cx, y: cy, w: 18, h: 14, color: WINDOW_COLORS[Math.floor(rnd() * WINDOW_COLORS.length)], on: 0, flareAt: -1, blessAt: -1, kept: false })
         }
       }
       // 켜지는 차례 — 섞어 두면 사람이 들어올 때마다 여기저기 하나씩 켜진다
@@ -338,6 +404,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
         ;[all[i], all[j]] = [all[j], all[i]]
       }
       cells = all
+      cellsRef.current = all
 
       // 흐린 판 — 작게 줄였다가 키운다(두 번)
       const small = document.createElement('canvas')
@@ -596,12 +663,27 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
         cg.drawImage(b.canvas, -b.bw / 2, -b.bh / 2, b.bw, b.bh)
         cg.restore()
       }
+      // 기도를 올려드린 창·불빛을 건넨 창은 둘레의 김이 잠깐 걷혀 또렷해진다
+      const white = glowOf('255,255,255')
+      for (const c of cells) {
+        const f = flareOf(c, t)
+        const b = c.blessAt >= 0 ? Math.max(0, 1 - (t - c.blessAt) / (BLESS_RING * 2)) : 0
+        // 켜두고 간 불은 둘레의 김이 늘 조금 걷혀 있다 — 혼자 들어온 사람 눈에 띄게
+        const k = Math.max(f, b, c.kept ? c.on * 0.7 : 0)
+        if (k <= 0) continue
+        cg.globalAlpha = k
+        const s = GLOW_R * 2.4
+        cg.drawImage(white, c.x + c.w / 2 - s / 2, c.y + c.h / 2 - s / 2, s, s)
+      }
       cg.globalAlpha = 1
 
-      // ── 건너편 창 — 함께 머무는 사람 수만큼 켜져 있다
+      // ── 건너편 창 — 함께 머무는 사람 수만큼 켜져 있다. 켜두고 간 불은 그 뒤 칸에 은은하게
       const lit = Math.min(cells.length, litRef.current)
+      const keptN = Math.min(cells.length - lit, keptRef.current)
       cells.forEach((c, i) => {
-        const target = i < lit ? 1 : 0
+        const target = i < lit + keptN ? 1 : 0
+        // 꺼지는 동안에는 빛깔을 그대로 둔다 — 금빛이 사라지다 제 빛깔로 튀지 않게
+        if (target) c.kept = i >= lit
         c.on += (target - c.on) * Math.min(1, dt * 1.2)
       })
 
@@ -612,8 +694,20 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
       ctx.drawImage(blur.c, 0, 0, w, h)
       for (const c of cells) {
         if (c.on < 0.02) continue
-        ctx.globalAlpha = Math.min(1, c.on)
-        ctx.drawImage(glowOf(c.color), c.x + c.w / 2 - GLOW_R, c.y + c.h / 2 - GLOW_R, GLOW_R * 2, GLOW_R * 2)
+        const f = flareOf(c, t)
+        const cx = c.x + c.w / 2
+        const cy = c.y + c.h / 2
+        const s = GLOW_R * 2 * (1 + f * 1.3)
+        ctx.globalAlpha = Math.min(1, c.on + f * 0.4)
+        // 불빛을 건넨 창은 제 빛깔(하얀 LED·TV 빛) 대신 금빛으로 바뀐다 — 섞이면 그냥 하얗게 보인다
+        ctx.drawImage(glowOf(c.blessAt >= 0 || c.kept ? GOLD : c.color), cx - s / 2, cy - s / 2, s, s)
+        // 올려드리는 동안, 그리고 내가 불빛을 건넨 뒤로는 금빛이 한 겹 더 감돈다
+        const gold = Math.max(f * 0.85, c.blessAt >= 0 || c.kept ? 0.7 : 0)
+        if (gold > 0) {
+          const gs = GLOW_R * 2 * (1.15 + f * 0.6)
+          ctx.globalAlpha = gold * Math.min(1, c.on)
+          ctx.drawImage(glowOf(GOLD), cx - gs / 2, cy - gs / 2, gs, gs)
+        }
       }
       ctx.globalAlpha = 1
       const tg = tmp.g
@@ -622,7 +716,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
       tg.drawImage(sharp.c, 0, 0, w, h)
       for (const c of cells) {
         if (c.on < 0.02) continue
-        tg.fillStyle = `rgba(${c.color},${0.92 * c.on})`
+        tg.fillStyle = `rgba(${c.blessAt >= 0 || c.kept ? GOLD : c.color},${0.92 * c.on})`
         tg.fillRect(c.x, c.y, c.w, c.h)
       }
       tg.globalCompositeOperation = 'destination-in'
@@ -661,6 +755,18 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
       }
       ctx.drawImage(beadLayer.c, 0, 0, w, h)
       for (const d of drops) if (!d.gone) drawDrop(d)
+
+      // 불빛을 건넨 창에서 금빛 고리가 한 번 번진다
+      for (const c of cells) {
+        if (c.blessAt < 0) continue
+        const k = (t - c.blessAt) / BLESS_RING
+        if (k >= 1) continue
+        ctx.strokeStyle = `rgba(${GOLD},${0.75 * (1 - k) * (1 - k)})`
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.arc(c.x + c.w / 2, c.y + c.h / 2, 12 + (reduce ? 14 : k * 36), 0, Math.PI * 2)
+        ctx.stroke()
+      }
 
       raf = requestAnimationFrame(tick)
     }

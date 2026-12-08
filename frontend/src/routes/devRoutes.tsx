@@ -194,6 +194,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['profile-hero', () => import('../pages/dev/ProfileHeroSian')],
       // /visit 겨울 히어로 흰 동 벽 성탄 트리(별+빛줄) 시안 2차 — ?v=all|d1|d2|d3 &t=night|day
       ['visit-xmas', () => import('../pages/dev/VisitXmasPreview')],
+      // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
+      ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
     ]
   : []
 
