@@ -127,10 +127,20 @@ const BotAvatar = ({ src }: { src: string }) => (
 export const BotBubble = ({
   reply,
   onAction,
+  onRate,
 }: {
   reply: ChatReply
   onAction: (a: ChatAction) => void
-}) => (
+  /** 답변 평가 — 질문에 대한 답일 때만 넘어온다(인사에는 없다). 한 번 누르면 고정 */
+  onRate?: (helpful: boolean) => void
+}) => {
+  const [rated, setRated] = useState<null | 'up' | 'down'>(null)
+  const rate = (helpful: boolean) => {
+    if (rated || !onRate) return
+    setRated(helpful ? 'up' : 'down')
+    onRate(helpful)
+  }
+  return (
   // 담임목사 카드는 말줄임(nowrap) 줄이 있어 내용 폭에 맞추면 말풍선이 화면 밖으로 밀린다 — 폭을 고정한다
   <div className={`flex items-start gap-2.5 max-w-[94%] ${reply.pastor ? 'w-full' : ''}`}>
     <BotAvatar src={avatarFor(reply.expression)} />
@@ -159,9 +169,24 @@ export const BotBubble = ({
         )}
         {reply.kind !== 'greeting' && reply.kind !== 'help' && reply.kind !== 'fallback' && (
           <div className="cb-msg-foot">
-            <span className="cb-msg-foot-text">
-              <EmojiText text="💜" size={14} /> 도움이 되었길 바라요
+            <span className="cb-msg-foot-text" aria-live="polite">
+              <EmojiText text="💜" size={14} />{' '}
+              {rated === 'up'
+                ? '도움이 되었다니 기뻐요'
+                : rated === 'down'
+                  ? '알려 주셔서 고마워요. 담당자님께 전할게요'
+                  : '도움이 되었길 바라요'}
             </span>
+            {onRate && !rated && (
+              <span className="cb-rate">
+                <button type="button" className="cb-rate-btn" onClick={() => rate(true)} aria-label="도움이 됐어요">
+                  <EmojiText text="👍" size={15} />
+                </button>
+                <button type="button" className="cb-rate-btn" onClick={() => rate(false)} aria-label="답이 아쉬워요">
+                  <EmojiText text="👎" size={15} />
+                </button>
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -176,7 +201,8 @@ export const BotBubble = ({
       )}
     </div>
   </div>
-)
+  )
+}
 
 // 답변 대기 — 점 세 개 옆에 참비 상황극 한 줄(C안). 문구는 항상 렌더하되 opacity 만 지연 페이드라
 // 늦게 드러나도 말풍선 높이가 변하지 않는다(맨 아래 스크롤 유지).

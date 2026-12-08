@@ -649,6 +649,19 @@ html.dark .cb-cm { background: rgba(255,255,255,0.05); }
 }
 .cb-msg-foot-text { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #6b7386; }
 .cb-msg-foot-text svg { color: var(--brand); }
+/* 답변 평가 — 말풍선 발치 오른쪽의 작은 👍/👎. 한 번 누르면 사라지고 왼쪽 문구가 바뀐다 */
+.cb-rate { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.cb-rate-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--cb-line);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.cb-rate-btn:hover { background: var(--brand-soft); border-color: var(--brand); }
+.cb-rate-btn:active { transform: scale(0.92); }
 
 /* 액션 칩 — 흰 카드 + 브랜드 텍스트 (아이콘은 EmojiText 글리프) */
 .cb-action {

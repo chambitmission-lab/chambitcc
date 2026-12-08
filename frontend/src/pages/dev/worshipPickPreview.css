@@ -1,0 +1,125 @@
+/* /#/dev/worship-pick — 시간 고르기 3차 시안. 실제 적용 때는 Worship/styles/hero.css 로 옮긴다 */
+.wpk-page { padding: 20px 24px 80px; background: var(--surface-base, #f3f5f9); min-height: 100vh; }
+.wpk-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 14px; background: inherit; }
+.wpk-nav button { height: 38px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 700; background: var(--surface-container); color: var(--text-body); border: 1px solid var(--card-border); }
+.wpk-nav button.is-on { background: var(--text-strong); color: var(--surface-container); border-color: transparent; }
+.wpk-nav-hint { font-size: 14px; color: var(--text-body); margin-left: 6px; }
+.wpk-sec { margin-top: 22px; }
+.wpk-sec-label { font-size: 15px; font-weight: 800; color: var(--text-body); margin: 0 0 8px; }
+.wpk-pair { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.wpk-pc { flex: 1 1 760px; max-width: 1110px; }
+.wpk-mo { flex: 0 0 390px; }
+
+/* 계절 색(겨울) — 실제 화면 .worship-season--winter 와 같은 값 */
+.wpk-panel.worship-season--winter { --sea: #3b7cc2; --sea-ink: #275f9c; --sea-soft: #eaf2fb; --sea-wash: #f7faff; --sea-path: #b9d2ee; }
+[data-theme="dark"] .wpk-panel.worship-season--winter { --sea: #7fb2ec; --sea-ink: #a9cbf3; --sea-soft: rgba(127,178,236,.12); --sea-wash: #181d25; --sea-path: rgba(127,178,236,.45); }
+.wpk-panel {
+  --lamp: #f2a93b; --lamp-soft: rgba(255, 196, 92, .32); --lamp-ink: #9a5a06;
+  border-radius: 24px; padding: 30px 40px 36px; overflow: hidden;
+  background: linear-gradient(180deg, var(--sea-soft) 0%, var(--sea-wash) 140px, var(--surface-container) 100%);
+  border: 1px solid var(--card-border);
+}
+[data-theme="dark"] .wpk-panel { --lamp: #ffc45e; --lamp-soft: rgba(255, 196, 92, .22); --lamp-ink: #ffd48a; background: linear-gradient(180deg, color-mix(in srgb, var(--sea) 14%, #121826) 0%, var(--sea-wash) 180px, var(--surface-container) 100%); }
+.wpk-panel.is-narrow { padding: 24px 18px 26px; }
+.wpk-h2 { margin: 0 0 14px; font-size: 22px; font-weight: 800; color: var(--text-strong); letter-spacing: -0.01em; }
+.is-narrow .wpk-h2 { font-size: 20px; }
+.wpk-panel em { font-style: normal; font-size: .5em; font-weight: 700; margin-right: .2em; }
+
+/* ── A. 등불 넷 ───────────────────────── */
+.wpk-a { position: relative; }
+.wpk-a-wire { position: absolute; left: -40px; right: -40px; top: 0; width: calc(100% + 80px); height: 16px; overflow: visible; }
+.wpk-a-wire path { fill: none; stroke: var(--text-body); stroke-opacity: .35; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.wpk-a-row { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wpk-a-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 8px; background: none; border: 0; color: var(--text-body); cursor: pointer; }
+.wpk-a-item:nth-child(2), .wpk-a-item:nth-child(3) { padding-top: 6px; }
+.wpk-a-glow { position: absolute; top: -10px; left: 50%; width: 170px; height: 170px; transform: translate(-50%, 0) scale(.4); border-radius: 50%; background: radial-gradient(circle, var(--lamp-soft) 0%, transparent 68%); opacity: 0; pointer-events: none; }
+.wpk-lamp-svg { position: relative; width: 64px; height: 96px; overflow: visible; }
+.wpk-lamp-svg path, .wpk-lamp-svg rect { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wpk-lamp-glass { fill: var(--surface-container) !important; }
+.wpk-lamp-cap, .wpk-lamp-base { fill: var(--surface-container) !important; }
+.wpk-lamp-flame { transform-origin: 32px 62px; transform: scale(0); }
+.wpk-lamp-flame-out { fill: var(--lamp) !important; stroke: none !important; }
+.wpk-lamp-flame-in { fill: #fff4d6 !important; stroke: none !important; }
+.wpk-a-order { margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--text-body); }
+.wpk-a-clock { font-size: 36px; font-weight: 800; color: var(--text-strong); letter-spacing: -0.02em; line-height: 1.1; }
+.wpk-a-item.is-on { color: var(--lamp-ink); }
+.wpk-a-item.is-on .wpk-lamp-glass { fill: color-mix(in srgb, var(--lamp) 16%, var(--surface-container)) !important; }
+.wpk-a-item.is-on .wpk-lamp-flame { animation: wpk-ignite .7s cubic-bezier(.3, 1.6, .5, 1) forwards, wpk-flicker 3.2s ease-in-out .8s infinite; }
+.wpk-a-item.is-on .wpk-a-glow { animation: wpk-glow .9s ease-out forwards; }
+.wpk-a-item.is-on .wpk-a-clock { color: var(--lamp-ink); }
+.wpk-a-item:focus-visible { outline: 3px solid var(--sea); outline-offset: 4px; border-radius: 16px; }
+.wpk-a-say { margin: 22px 0 0; padding: 14px 18px; border-radius: 16px; background: color-mix(in srgb, var(--lamp) 12%, var(--surface-container)); font-size: 18px; font-weight: 600; color: var(--text-strong); text-align: center; animation: wpk-fade .5s ease-out; }
+.wpk-a-say b { font-weight: 800; color: var(--lamp-ink); }
+.wpk-a-say em { font-size: 1em !important; }
+@keyframes wpk-ignite { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes wpk-flicker { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.04, .97) rotate(-2deg); } 60% { transform: scale(.97, 1.03) rotate(1.5deg); } }
+@keyframes wpk-glow { from { opacity: 0; transform: translate(-50%, 0) scale(.4); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes wpk-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.is-narrow .wpk-a-row { gap: 2px; }
+.is-narrow .wpk-lamp-svg { width: 44px; height: 66px; }
+.is-narrow .wpk-a-glow { width: 110px; height: 110px; }
+.is-narrow .wpk-a-order { font-size: 14px; }
+.wpk-a-order b { font-weight: inherit; } .wpk-a-order i { font-style: normal; }
+.is-narrow .wpk-a-order { display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
+.is-narrow .wpk-a-order i { display: none; }
+.is-narrow .wpk-a-clock { font-size: 24px; }
+.is-narrow .wpk-a-say { font-size: 16px; padding: 12px 14px; }
+
+/* ── B. 주일 아침 길 ──────────────────── */
+.wpk-b-track { position: relative; height: 128px; }
+.wpk-b-road { position: absolute; left: 4%; right: 4%; bottom: 34px; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #f2c3a4 0%, #b9d6f3 28%, #6fa9ea 62%, #9cc0e8 82%, #f1d79f 100%); }
+[data-theme="dark"] .wpk-b-road { filter: brightness(.7); }
+.wpk-b-tick { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-body); }
+.wpk-b-tick i { width: 2px; height: 8px; background: var(--card-border); }
+.wpk-b-sun { position: absolute; bottom: 39px; width: 34px; height: 34px; border-radius: 50%; transform: translate(-50%, 50%);
+  background: radial-gradient(circle at 40% 38%, #fffbe6 0%, #ffe08a 55%, #ffbf4a 100%);
+  box-shadow: 0 0 0 6px rgba(255, 214, 110, .35), 0 0 30px 10px rgba(255, 210, 110, .45);
+  transition: left .8s cubic-bezier(.45, 0, .2, 1); z-index: 1; pointer-events: none; }
+.wpk-b-stop { position: absolute; bottom: 39px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 0 6px 0; background: none; border: 0; cursor: pointer; z-index: 2; }
+.wpk-b-stop-order { font-size: 16px; font-weight: 700; color: var(--text-body); }
+.wpk-b-stop-clock { font-size: 28px; font-weight: 800; color: var(--text-strong); letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 12px; }
+.wpk-b-stop-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--surface-container); border: 3px solid var(--sea); transform: translateY(50%); }
+.wpk-b-stop.is-on .wpk-b-stop-dot { opacity: 0; }
+.wpk-b-stop.is-on .wpk-b-stop-clock { color: var(--sea-ink); }
+.wpk-b-stop:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; border-radius: 12px; }
+.wpk-b-read { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 16px 20px; border-radius: 18px; background: var(--surface-container); border: 1px solid var(--card-border); animation: wpk-fade .45s ease-out; }
+.wpk-b-read p { margin: 0; }
+.wpk-b-read-name { font-size: 18px; font-weight: 800; color: var(--text-strong); width: 100%; }
+.wpk-b-read-clock { font-size: 52px; font-weight: 800; color: var(--sea-ink); letter-spacing: -0.03em; line-height: 1; }
+.wpk-b-read-end { font-size: 17px; font-weight: 600; color: var(--text-body); }
+.wpk-b-read-end b { color: var(--text-strong); }
+.wpk-b-read-end em { font-size: 1em !important; }
+.is-narrow .wpk-b-track { height: 112px; }
+.is-narrow .wpk-b-stop-order { font-size: 14px; }
+.is-narrow .wpk-b-stop-clock { font-size: 20px; margin-bottom: 10px; }
+.is-narrow .wpk-b-tick { font-size: 12px; }
+.is-narrow .wpk-b-tick:nth-child(odd) span { visibility: hidden; }
+.is-narrow .wpk-b-sun { width: 28px; height: 28px; }
+.is-narrow .wpk-b-read-clock { font-size: 42px; }
+
+/* ── C. 주보 순서지 ───────────────────── */
+.wpk-c-head { display: flex; justify-content: space-between; margin: 0 0 4px; padding-bottom: 8px; border-bottom: 3px double var(--text-strong); font-size: 15px; font-weight: 800; color: var(--text-strong); letter-spacing: .08em; }
+.wpk-c-head span:last-child { font-weight: 600; color: var(--text-body); letter-spacing: 0; }
+.wpk-c-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+.wpk-c-row { position: relative; display: flex; align-items: baseline; gap: 10px; min-height: 68px; padding: 14px 66px 14px 10px; background: none; border: 0; border-bottom: 1px solid var(--card-border); text-align: left; cursor: pointer; border-radius: 0; transition: background .2s; }
+.wpk-c-order { font-size: 18px; font-weight: 800; color: var(--sea-ink); min-width: 2.2em; }
+.wpk-c-name { font-size: 19px; font-weight: 700; color: var(--text-strong); white-space: nowrap; }
+.wpk-c-dots { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--sea-path); transform: translateY(-5px); }
+.wpk-c-clock { font-size: 30px; font-weight: 800; color: var(--text-strong); letter-spacing: -0.02em; white-space: nowrap; }
+.wpk-c-row.is-on { background: linear-gradient(90deg, var(--sea-soft), transparent 90%); }
+.wpk-c-row.is-on .wpk-c-clock { color: var(--sea-ink); }
+.wpk-c-row:focus-visible { outline: 3px solid var(--sea); outline-offset: -3px; }
+.wpk-c-stamp { position: absolute; right: 4px; top: 50%; margin-top: -26px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  border: 2.5px solid var(--sea); color: var(--sea); font-size: 13px; font-weight: 900; letter-spacing: -.02em; background: var(--surface-container);
+  transform: rotate(-12deg); animation: wpk-stamp .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes wpk-stamp { 0% { opacity: 0; transform: rotate(-12deg) scale(1.8); } 70% { opacity: 1; transform: rotate(-12deg) scale(.92); } 100% { transform: rotate(-12deg) scale(1); } }
+.is-narrow .wpk-c-list { grid-template-columns: 1fr; }
+.is-narrow .wpk-c-name { font-size: 17px; }
+.is-narrow .wpk-c-clock { font-size: 26px; }
+.is-narrow .wpk-c-row { padding-right: 58px; }
+.is-narrow .wpk-c-stamp { right: 2px; margin-top: -24px; width: 48px; height: 48px; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wpk-panel *, .wpk-panel *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .wpk-a-item.is-on .wpk-lamp-flame { transform: scale(1); }
+}

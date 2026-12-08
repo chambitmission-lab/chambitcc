@@ -130,6 +130,8 @@ export interface ChatbotStatDay {
   answered: number
   weak: number
   missed: number
+  up?: number // 👍 도움 됐어요 (옛 서버는 보내지 않는다)
+  down?: number // 👎 아쉬워요
 }
 
 export interface ChatbotStatCount {

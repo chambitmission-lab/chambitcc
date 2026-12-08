@@ -12,7 +12,25 @@ export const fmtMD = (s: string) => {
 export const splitWeakAnswer = (answer?: string | null) => {
   if (!answer) return { reason: null as string | null, text: null as string | null }
   const m = answer.match(/^\[([^\]]+)\]\s*([\s\S]*)$/)
-  return m ? { reason: m[1], text: m[2] || null } : { reason: null, text: answer }
+  return m ? { reason: weakReasonLabel(m[1]), text: m[2] || null } : { reason: null, text: answer }
+}
+
+/** 사유 코드(backend ChatReply.weak · thumbs_down:<답 종류>) → 관리자가 읽을 말. 모르는 코드는 그대로 */
+const WEAK_REASON_LABEL: Record<string, string> = {
+  phrase_search: '질문에 남은 낱말로 성경 구절을 찾아 답했어요',
+  worship_unmatched: '물으신 예배가 시간표에 없어 전체 시간표로 답했어요',
+  worship_date: '절기·공휴일 예배를 물었는데 그날 등록된 행사가 없어요',
+  worship_special: '특별 예배·집회를 물었는데 등록된 일정이 없어요',
+  sermon_not_found: '찾는 설교가 없어 최근 설교로 답했어요',
+  column_not_found: '찾는 칼럼이 없어 최근 칼럼으로 답했어요',
+  pack_not_published: '공개된 설교 묶음(가정예배·나눔 질문)이 없어요',
+}
+const weakReasonLabel = (code: string) => {
+  if (code.startsWith('thumbs_down')) {
+    const kind = code.split(':')[1]
+    return `성도님이 이 답에 👎 를 눌렀어요${kind ? ` (답 종류: ${kind})` : ''}`
+  }
+  return WEAK_REASON_LABEL[code] ?? code
 }
 
 /**

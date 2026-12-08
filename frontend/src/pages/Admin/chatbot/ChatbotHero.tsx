@@ -27,6 +27,9 @@ const ChatbotHero = ({ unanswered, intents, stats }: Props) => {
   const week = stats ? weekSummary(stats) : null
   const hasWeek = !!week && week.total > 0
   const calm = waiting.length === 0
+  const lastWeek = stats ? stats.days.slice(-7) : []
+  const ratedUp = lastWeek.reduce((s, d) => s + (d.up ?? 0), 0)
+  const ratedDown = lastWeek.reduce((s, d) => s + (d.down ?? 0), 0)
 
   // 막대: 집계가 있으면 (답함·애매·못 답함), 없으면 미답변함의 새 질문(못 답함·애매·해결)
   const bars = stats
@@ -95,6 +98,12 @@ const ChatbotHero = ({ unanswered, intents, stats }: Props) => {
             )}
             아는 말 {intents.length}가지(켜짐 {active}) · 해결한 질문 {learned}개
           </p>
+          {/* 답변 평가 — 말풍선 아래 👍/👎 를 누른 횟수(최근 7일). 👎 받은 질문은 '저확신 답변'에 함께 쌓인다 */}
+          {ratedUp + ratedDown > 0 && (
+            <p className="m-0 mt-1 text-[13px] text-white/55">
+              최근 7일 답변 평가 · 도움 됐어요 {ratedUp} · 아쉬워요 {ratedDown}
+            </p>
+          )}
         </div>
       </div>
 

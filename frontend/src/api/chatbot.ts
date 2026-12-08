@@ -60,6 +60,28 @@ export const sendChatbotMessage = async (message: string, context?: ChatContext 
   })
 }
 
+/**
+ * 답변 평가(👍/👎) — 👎 는 질문과 함께 관리자 미답변함(저확신)에 남아 답을 고치는 근거가 된다.
+ * 실패해도 대화에는 영향이 없어 조용히 넘긴다.
+ */
+export const sendChatbotFeedback = (payload: {
+  message: string
+  helpful: boolean
+  kind?: string
+  answer?: string
+}): void => {
+  void request<{ ok: boolean }>(`${BASE}/feedback`, {
+    method: 'POST',
+    json: {
+      message: payload.message.slice(0, 300),
+      helpful: payload.helpful,
+      kind: payload.kind?.slice(0, 40),
+      answer: payload.answer?.slice(0, 500),
+    },
+    errorMessage: '의견을 전하지 못했습니다',
+  }).catch(() => undefined)
+}
+
 // ── Admin: 하루 집계 ─────────────────────────────────────────────────
 
 export const getChatbotStats = async (days = 14): Promise<ChatbotStats> => {

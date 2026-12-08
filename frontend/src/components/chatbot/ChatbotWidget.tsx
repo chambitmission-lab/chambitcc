@@ -3,7 +3,7 @@ import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { safeStorage } from '../../utils/safeStorage'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Sparkle, Check } from '../icons/phosphor'
-import { chatViewerKey, getChatbotGreeting, prefetchChatbotGreeting, sendChatbotMessage } from '../../api/chatbot'
+import { chatViewerKey, getChatbotGreeting, prefetchChatbotGreeting, sendChatbotFeedback, sendChatbotMessage } from '../../api/chatbot'
 import { tryGlossaryReply } from './localGlossary'
 import type { ChatAction, ChatContext, ChatReply } from '../../types/chatbot'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
@@ -30,7 +30,8 @@ import { BotBubble, TypingDots, WelcomeSkeleton } from './ChatBubbles'
 
 type Msg =
   | { id: number; role: 'user'; text: string; at: Date }
-  | { id: number; role: 'bot'; reply: ChatReply }
+  // question = 이 답을 부른 사용자 질문 — 있으면 말풍선 아래 👍/👎 를 그린다(인사·도움말·폴백 제외)
+  | { id: number; role: 'bot'; reply: ChatReply; question?: string }
 
 let nextId = 1
 
@@ -136,13 +137,13 @@ const ChatbotWidget = () => {
   const lastContextRef = useRef<{ ctx: ChatContext; turn: number } | null>(null)
   const botTurnRef = useRef(0)
   const CONTEXT_MAX_AGE_TURNS = 6
-  const appendReplies = useCallback((replies: ChatReply[]) => {
+  const appendReplies = useCallback((replies: ChatReply[], question?: string) => {
     botTurnRef.current += 1
     const withCtx = [...replies].reverse().find((r) => r.context)
     if (withCtx?.context) lastContextRef.current = { ctx: withCtx.context, turn: botTurnRef.current }
     setMsgs((prev) => [
       ...prev,
-      ...replies.map((reply) => ({ id: nextId++, role: 'bot' as const, reply })),
+      ...replies.map((reply) => ({ id: nextId++, role: 'bot' as const, reply, question })),
     ])
   }, [])
   const currentContext = useCallback((): ChatContext | null => {
@@ -317,11 +318,11 @@ const ChatbotWidget = () => {
         // 성경 사전이 답할 수 있는 질문("바리새인이 뭐야")은 서버 왕복 없이 바로 답한다
         const local = await tryGlossaryReply(trimmed)
         if (local) {
-          appendReplies([local])
+          appendReplies([local], trimmed)
           return
         }
         const res = await sendChatbotMessage(trimmed, currentContext())
-        appendReplies(res.replies)
+        appendReplies(res.replies, trimmed)
       } catch {
         appendReplies([
           {
@@ -570,6 +571,17 @@ const ChatbotWidget = () => {
                     key={m.id}
                     reply={m.reply}
                     onAction={onAction}
+                    onRate={
+                      m.question
+                        ? (helpful) =>
+                            sendChatbotFeedback({
+                              message: m.question as string,
+                              helpful,
+                              kind: m.reply.kind,
+                              answer: m.reply.text ?? undefined,
+                            })
+                        : undefined
+                    }
                   />
                 ),
               )
