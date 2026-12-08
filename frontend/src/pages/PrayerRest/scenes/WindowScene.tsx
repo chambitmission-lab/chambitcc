@@ -21,10 +21,25 @@ const GLASS_TOP_PAD = 132
 const GLASS_BOTTOM_PAD = 64
 
 const FOG_ALPHA = 0.5
-// 글씨: 또렷이 머무는 시간 → 다시 서리는 시간
-const TEXT_HOLD = 9
-const TEXT_FADE = 10
+// 글씨: 다 써진 뒤 또렷이 머무는 시간 → 다시 서리는 시간 — 글자 수에 맞춰 늘어난다
 const WRITE_STEP = 0.1
+/** 다 써진 뒤 읽을 여유 — 짧은 기도도 최소 6초, 긴 기도는 글자당 0.1초씩 더(최대 40초) */
+const READ_MIN = 6
+const READ_PER_CHAR = 0.1
+const READ_MAX = 40
+/** 서리는 시간 — 짧으면 8초, 길수록 조금 더 천천히(최대 14초) */
+const FADE_MIN = 8
+const FADE_PER_CHAR = 0.02
+const FADE_MAX = 14
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+/** 글자 수 → 또렷이 머무는 시간(써지는 시간 포함)·서리는 시간 */
+const textTiming = (n: number) => {
+  const writeEnd = 0.2 + n * WRITE_STEP + 0.3
+  const hold = writeEnd + clamp(n * READ_PER_CHAR, READ_MIN, READ_MAX)
+  const fade = clamp(FADE_MIN + n * FADE_PER_CHAR, FADE_MIN, FADE_MAX)
+  return { hold, fade }
+}
 // 빗자국이 다시 흐려지는 시간
 const TRAIL_LIFE = 3.2
 
@@ -40,6 +55,9 @@ interface Block {
   bh: number
   rot: number
   born: number
+  /** 또렷이 머무는 시간(써지는 시간 포함)·서리는 시간 — 초 */
+  hold: number
+  fade: number
   chars: { ch: string; x: number; y: number; at: number; done: boolean; drip: number }[]
 }
 
@@ -133,7 +151,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
 
       // ── 자리 고르기 — 아직 남아 있는 글씨와 가장 덜 겹치는 곳 (새 글씨일수록 피한다)
       const now = clockRef.current
-      const alive = blocksRef.current.filter((b) => now - b.born < TEXT_HOLD + TEXT_FADE)
+      const alive = blocksRef.current.filter((b) => now - b.born < b.hold + b.fade)
       const minX = 24 + bw / 2
       const maxX = w - 24 - bw / 2
       const minY = glassTop + bh / 2
@@ -146,7 +164,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
         for (const b of alive) {
           const ox = Math.max(0, Math.min(x + bw / 2, b.cx + b.bw / 2) - Math.max(x - bw / 2, b.cx - b.bw / 2))
           const oy = Math.max(0, Math.min(y + bh / 2, b.cy + b.bh / 2) - Math.max(y - bh / 2, b.cy - b.bh / 2))
-          const fresh = 1 - (now - b.born) / (TEXT_HOLD + TEXT_FADE)
+          const fresh = 1 - (now - b.born) / (b.hold + b.fade)
           score += ox * oy * (0.2 + fresh)
         }
         // 첫 글씨는 가운데 근처가 자연스럽다 — 동점이면 가운데 쪽
@@ -194,6 +212,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
         bh: bh + pad * 2,
         rot: rand(-0.045, 0.045),
         born: now,
+        ...textTiming(chars.length),
         chars,
       })
     },
@@ -542,7 +561,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
       for (let i = blocks.length - 1; i >= 0; i--) {
         const b = blocks[i]
         const age = t - b.born
-        if (age > TEXT_HOLD + TEXT_FADE) {
+        if (age > b.hold + b.fade) {
           blocks.splice(i, 1)
           continue
         }
@@ -569,7 +588,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others }, ref) => {
             spawnDrop(b.cx + lx * cos - ly * sin, b.cy + lx * sin + ly * cos, rand(1.8, 2.6))
           }
         }
-        const fade = age < TEXT_HOLD ? 1 : Math.max(0, 1 - (age - TEXT_HOLD) / TEXT_FADE)
+        const fade = age < b.hold ? 1 : Math.max(0, 1 - (age - b.hold) / b.fade)
         cg.save()
         cg.globalAlpha = fade * fade
         cg.translate(b.cx, b.cy)
