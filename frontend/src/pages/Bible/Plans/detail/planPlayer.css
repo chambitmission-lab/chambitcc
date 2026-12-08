@@ -26,7 +26,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 6px 0 26px;
+  padding: 22px 0 26px;
   color: var(--pp-ink);
   background: #1b2230;
 }
@@ -62,7 +62,25 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.3) 100%);
+  /* 위: 바탕색(헤더와 같은 캔버스) → 커버에서 뽑은 다리 색(--pp-tint, 앨범별) → 투명 — 위에서 아래로 스며든다.
+     바탕 회색이 판 올리브와 바로 섞이면 탁한 띠가 생겨서 중간에 커버 톤을 한 번 끼운다.
+     아래: 판 아래쪽을 살짝 눌러 주는 원래 그늘 */
+  background:
+    linear-gradient(
+      180deg,
+      var(--app-canvas) 0px,
+      rgb(var(--pp-tint) / 0.92) 26px,
+      rgb(var(--pp-tint) / 0.55) 64px,
+      rgb(var(--pp-tint) / 0.18) 110px,
+      rgb(var(--pp-tint) / 0) 160px
+    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.3) 100%);
+}
+.pp-stage {
+  --pp-tint: var(--pp-tint-l, 232 232 216);
+}
+[data-theme='dark'] .pp-stage {
+  --pp-tint: var(--pp-tint-d, 35 35 26);
 }
 
 /* 헤더 아이콘 버튼(공유·⋮) — 테마 글자색을 따른다 */
@@ -693,7 +711,8 @@
 /* ── PC: 본문 카드 안 — 위 재생 판(왼쪽 재생기 | 오른쪽 가사), 아래 수록곡 | 앨범·소개 ── */
 @media (min-width: 1024px) {
   .pp-stage {
-    padding: 36px 40px;
+    /* 위는 스며드는 구간(160px)에 글씨가 덜 걸리도록 넉넉히 */
+    padding: 60px 40px 36px;
     display: grid;
     grid-template-columns: 340px minmax(0, 1fr);
     gap: 44px;

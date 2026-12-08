@@ -32,6 +32,22 @@ export interface PlanAlbum {
   gold?: boolean
 }
 
+/** 재생 판 머리가 바탕색에서 스며들 때 끼우는 '다리 색' — 커버 평균 색의 색상을 살려
+ *  [라이트: 옅은 크림 톤, 다크: 깊은 톤]으로 뽑은 값(RGB 채널, CSS `rgb(var(--x) / a)`용).
+ *  바탕 회색이 판 올리브와 바로 섞이며 생기는 탁한 띠를 없앤다. 그림을 바꾸면 다시 뽑을 것. */
+export const ALBUM_TINT: Record<AlbumArt, readonly [light: string, dark: string]> = {
+  creation: ['231 230 218', '34 33 28'],
+  noah: ['230 231 218', '33 34 27'],
+  abraham: ['234 228 215', '37 33 25'],
+  'red-sea': ['215 234 225', '25 36 31'],
+  david: ['232 232 216', '35 35 26'],
+  daniel: ['236 226 213', '37 32 24'],
+  nativity: ['218 231 230', '28 34 33'],
+  'five-loaves': ['229 232 217', '33 35 26'],
+  cross: ['231 224 218', '35 30 26'],
+  resurrection: ['231 230 218', '34 33 28'],
+}
+
 export const albumArtUrl = (art: AlbumArt, thumb = false) =>
   `/images/puzzle/puzzle-${art}${thumb ? '-thumb' : ''}-v1.webp`
 

@@ -1,7 +1,7 @@
 // 플랜 상세 '지금 재생 중' — 음악 앱 재생 화면 문법으로 플랜을 보여 준다.
 // 하루 = 한 곡(▶ 읽기 · ⏮⏭ 이전/다음 날 · ✓ 다 읽었어요), 막·책 = 앨범(수채화 커버),
 // 가사 자리 = 오늘의 길잡이 한 줄씩. 데이터 흐름·변경은 전부 PlanDetail 이 쥐고 여기는 그리기만 한다.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { ReactNode } from 'react'
 import type { PlanDay, PlanDetail } from '../../../../types/biblePlan'
 import {
@@ -12,7 +12,7 @@ import {
   sermonSummary,
   todayYmd,
 } from '../planSchedule'
-import { albumArtUrl, albumIndexOf, buildAlbums, focusDayNumber, todayDayNumber } from './planAlbums'
+import { ALBUM_TINT, albumArtUrl, albumIndexOf, buildAlbums, focusDayNumber, todayDayNumber } from './planAlbums'
 import { useDayGuide } from './useDayGuide'
 import BibleSideRail from '../../../../components/bible/BibleSideRail'
 import './planPlayer.css'
@@ -583,7 +583,7 @@ const PlanPlayer = ({
       <div className="lg:max-w-[1240px] lg:mx-auto lg:flex lg:items-start lg:gap-6 lg:px-5 lg:pt-2 lg:pb-12">
         <BibleSideRail active="plans" />
         <div className="max-w-md mx-auto bg-background-light dark:bg-background-dark min-h-screen pb-bottomnav-safe lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:min-h-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:pb-10 lg:overflow-clip">
-          <div className="sticky top-14 z-20 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm border-b border-border-light dark:border-border-dark px-2.5 py-2 flex items-center gap-1 text-gray-600 dark:text-white/70">
+          <div className="sticky top-14 z-20 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm px-2.5 py-2 flex items-center gap-1 text-gray-600 dark:text-white/70">
             <button type="button" className="pp-icon-btn" onClick={onBack} aria-label="읽기 플랜으로">
               <Svg size={20}>
                 <polyline points="15 18 9 12 15 6" />
@@ -613,7 +613,17 @@ const PlanPlayer = ({
 
           <div className="pp-body">
             {/* 재생 판 — 커버에서 번진 몰입 배경은 이 판 안에만 */}
-            <section className="pp-stage" aria-label="지금 재생 중">
+            {/* 판 머리는 바탕색 → 커버 다리 색 → 판 순으로 스며든다(헤더 밑줄 없음) */}
+            <section
+              className="pp-stage"
+              aria-label="지금 재생 중"
+              style={
+                {
+                  '--pp-tint-l': ALBUM_TINT[album.art][0],
+                  '--pp-tint-d': ALBUM_TINT[album.art][1],
+                } as CSSProperties
+              }
+            >
               <div className="pp-bg" aria-hidden>
                 <img key={album.art} src={albumArtUrl(album.art, true)} alt="" />
               </div>
