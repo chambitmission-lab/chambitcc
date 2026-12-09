@@ -93,7 +93,9 @@ const WeeklyPrayerManagement = () => {
         weekDate: p.week_date,
         title: p.title,
         isPublished: p.is_published,
-        items: p.items.map(({ title, body, scripture }) => ({ title, body, scripture })),
+        // id 를 실어 둔다 — 서버가 같은 항목으로 이어 고쳐 "함께 기도했어요" 기록이 남는다.
+        // (복사해서 새로 만들 때는 위 copyToNew 처럼 id 를 뺀다)
+        items: p.items.map(({ id, title, body, scripture }) => ({ id, title, body, scripture })),
       })
     } catch {
       showToast('기도제목을 불러오지 못했습니다', 'error')

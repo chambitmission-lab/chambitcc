@@ -66,7 +66,13 @@ const WeeklyPrayerComposer = ({ draft, onClose, onSave, onParse }: Props) => {
   const [saving, setSaving] = useState(false)
 
   const cleaned = items
-    .map((i) => ({ title: i.title.trim(), body: i.body?.trim() || null, scripture: i.scripture?.trim() || null }))
+    .map((i) => ({
+      // 수정 중인 기존 항목은 id 를 함께 보낸다 — 없으면 서버가 새 항목으로 만든다(붙여넣기·추가)
+      ...(i.id != null ? { id: i.id } : {}),
+      title: i.title.trim(),
+      body: i.body?.trim() || null,
+      scripture: i.scripture?.trim() || null,
+    }))
     // 제목 없이 기도문만 있는 항목도 허용
     .filter((i) => i.title.length > 0 || (i.body ?? '').length > 0)
 
