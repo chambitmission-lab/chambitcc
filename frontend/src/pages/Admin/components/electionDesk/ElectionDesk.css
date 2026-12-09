@@ -76,13 +76,6 @@
 .eld-btn--onstage-ghost { background: transparent; color: var(--eld-ink); border: 2px solid var(--eld-ghost); box-shadow: none; }
 .eld-btn--onstage-ghost:hover { border-color: var(--eld-ink); filter: none; }
 .eld-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.eld-link {
-  border: 0; background: transparent; cursor: pointer; padding: 6px 8px; border-radius: 8px;
-  font-size: 15.5px; font-weight: 700; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px;
-}
-.eld-link:hover { color: var(--brand); }
-.eld-link--danger:hover { color: #e5484d; }
-.eld-link:disabled { opacity: 0.5; cursor: default; }
 
 /* ---------- 상태 칩 ---------- */
 .eld-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; padding: 5px 13px; border-radius: 10px; white-space: nowrap; }
@@ -134,16 +127,90 @@
 .eld-card { background: var(--surface-container); border: 1px solid var(--card-border); border-radius: 20px; box-shadow: var(--card-shadow); }
 .eld-card-h { margin: 0; padding: 18px 24px 6px; font-size: 20px; font-weight: 800; }
 
-.eld-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 18px 24px; border-top: 1px solid var(--card-border); }
-.eld-row:first-of-type { border-top: 0; }
-.eld-row-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-.eld-row-top .eld-chip { font-size: 14.5px; padding: 3px 10px; }
-.eld-row-title { font-size: 19px; font-weight: 800; line-height: 1.35; }
-/* 소속 공동의회 — 같은 명부를 쓰는 선거끼리 한눈에 묶여 보이게 */
-.eld-row-group { font-size: 14.5px; font-weight: 700; color: var(--text-body); padding: 2px 10px; border-radius: 999px; background: var(--surface-inset); }
-.eld-row-meta { margin-top: 2px; font-size: 15.5px; color: var(--text-body); }
-.eld-row-acts { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-.eld-row-acts .eld-btn { margin-right: 6px; }
+/* 모든 선거 (ElectionList) — 공동의회 묶음 + 명패 + 말로 한 줄 + 투표율 막대 */
+.eld-list-head { display: flex; align-items: center; gap: 16px; padding: 14px 24px 14px 0; flex-wrap: wrap; }
+.eld-list-head .eld-card-h { padding: 4px 0 0 24px; }
+.eld-tabs { margin-left: auto; display: flex; gap: 4px; background: var(--surface-inset); border-radius: 14px; padding: 4px; }
+.eld-tab {
+  border: 0; border-radius: 11px; padding: 10px 16px; min-height: 44px; cursor: pointer;
+  font-size: 16.5px; font-weight: 800; background: transparent; color: var(--text-muted);
+}
+.eld-tab--on { background: var(--surface-container); color: var(--text-strong); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.eld-tab:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.eld-list-none { margin: 0; padding: 40px 24px; text-align: center; font-size: 17px; color: var(--text-muted); border-top: 1px solid var(--card-border); }
+
+.eld-group {
+  display: flex; align-items: center; gap: 10px; padding: 12px 24px;
+  background: var(--surface-inset); border-top: 1px solid var(--card-border); color: var(--text-body);
+}
+.eld-group b { font-size: 17.5px; font-weight: 800; color: var(--text-strong); }
+.eld-group span { font-size: 15.5px; color: var(--text-muted); }
+
+.eld-item {
+  --eld-plate: var(--text-muted);
+  display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; gap: 22px; align-items: center;
+  padding: 20px 24px; border-top: 1px solid var(--card-border); animation: eld-in 0.45s ease-out both;
+}
+.eld-group + .eld-item { border-top: 0; }
+@keyframes eld-in { from { opacity: 0; transform: translateY(6px); } }
+.eld-item--live { --eld-plate: #03865a; background: rgba(3, 178, 108, 0.06); }
+.eld-item--wait, .eld-item--settle { --eld-plate: #b25e00; }
+.eld-item--draft { --eld-plate: var(--brand); }
+[data-theme='dark'] .eld-item--live { --eld-plate: #4ee0a0; background: rgba(78, 224, 160, 0.06); }
+[data-theme='dark'] .eld-item--wait, [data-theme='dark'] .eld-item--settle { --eld-plate: #ffd57a; }
+
+.eld-plate { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding-right: 14px; border-right: 2px solid var(--card-border); }
+.eld-plate b { font-size: 22px; font-weight: 800; line-height: 1.25; color: var(--eld-plate); }
+.eld-item--live .eld-plate b::before {
+  content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; vertical-align: 3px;
+  border-radius: 50%; background: currentColor; animation: eld-pulse 1.6s infinite;
+}
+.eld-plate span { margin-top: 2px; font-size: 15px; font-weight: 700; color: var(--text-muted); }
+
+.eld-item-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.eld-item-title b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.eld-item-title span { font-size: 15px; color: var(--text-muted); }
+.eld-item-say { margin: 4px 0 0; font-size: 18px; line-height: 1.55; color: var(--text-body); }
+.eld-hl {
+  padding: 0 2px; font-weight: 800; color: var(--text-strong); font-variant-numeric: tabular-nums;
+  background: linear-gradient(transparent 58%, var(--brand-soft-strong) 58%) no-repeat;
+  animation: eld-mark 0.9s 0.25s ease-out both;
+}
+.eld-item--live .eld-hl { background-image: linear-gradient(transparent 58%, rgba(3, 178, 108, 0.25) 58%); }
+.eld-item--done .eld-hl { background-image: linear-gradient(transparent 58%, var(--surface-inset) 58%); }
+@keyframes eld-mark { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+
+.eld-rate { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.eld-rate > span { font-size: 15px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.eld-rate-bar { flex: 1; max-width: 240px; height: 8px; border-radius: 99px; background: var(--surface-inset); overflow: hidden; }
+.eld-rate-bar i { display: block; height: 100%; border-radius: 99px; background: var(--brand); transform-origin: left; animation: eld-grow 1s 0.15s ease-out both; }
+.eld-item--live .eld-rate-bar i { background: #03b26c; }
+.eld-item--done .eld-rate-bar i { background: var(--text-muted); opacity: 0.6; }
+@keyframes eld-grow { from { transform: scaleX(0); } }
+.eld-rate > b { font-size: 17px; font-weight: 800; white-space: nowrap; }
+.eld-item--live .eld-rate > b { color: #03865a; }
+[data-theme='dark'] .eld-item--live .eld-rate > b { color: #4ee0a0; }
+.eld-item--draft .eld-rate > b, .eld-rate > b small { color: var(--text-muted); font-size: 15px; font-weight: 700; }
+
+.eld-item-acts { display: flex; flex-direction: column; align-items: flex-end; }
+.eld-item-main { display: flex; align-items: center; gap: 8px; }
+.eld-btn--live { background: #03b26c; color: #fff; box-shadow: 0 10px 22px -12px rgba(3, 178, 108, 0.6); }
+.eld-btn--draft { background: var(--brand-soft-strong); color: var(--brand); box-shadow: none; }
+.eld-btn--done { background: var(--surface-inset); color: var(--text-strong); box-shadow: none; }
+.eld-more {
+  width: 48px; height: 48px; border: 0; border-radius: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-inset); color: var(--text-body);
+}
+.eld-more[aria-expanded='true'] { color: var(--brand); }
+.eld-more:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.eld-more-menu { display: flex; gap: 6px; margin-top: 8px; }
+.eld-more-menu button {
+  border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer;
+  font-size: 15.5px; font-weight: 700; background: var(--surface-inset); color: var(--text-strong);
+}
+.eld-more-menu button:disabled { opacity: 0.5; cursor: default; }
+.eld-more-menu .eld-more-del { color: #e5484d; background: rgba(229, 72, 77, 0.1); }
 
 .eld-next { padding: 20px 22px; display: flex; flex-direction: column; gap: 8px; }
 .eld-next + .eld-next { border-top: 1px solid var(--card-border); }
@@ -160,4 +227,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .eld-chip--live::before { animation: none; }
+  .eld-item, .eld-hl, .eld-rate-bar i, .eld-item--live .eld-plate b::before { animation: none; }
 }

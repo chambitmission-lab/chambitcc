@@ -41,6 +41,8 @@ const SAMPLE: ElectionSummary[] = [
   {
     ...base,
     id: 1,
+    assembly_id: 1,
+    assembly_title: '2026 정기 공동의회',
     title: '2026 장로 선거',
     seats: 2,
     offline_voter_count: 28,
@@ -63,6 +65,8 @@ const SAMPLE: ElectionSummary[] = [
   {
     ...base,
     id: 2,
+    assembly_id: 1,
+    assembly_title: '2026 정기 공동의회',
     title: '2026 권사 선거',
     seats: 3,
     offline_voter_count: 28,

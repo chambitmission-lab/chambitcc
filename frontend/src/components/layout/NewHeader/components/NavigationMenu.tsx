@@ -149,7 +149,8 @@ const SectionTitle = ({ children }: { children: string }) => (
   </h3>
 )
 
-/* 자주 찾는 카드 — PC 메뉴 안에서 유일하게 브랜드 색 면을 쓰는 곳.
+/* 자주 찾는 카드 — 라이트는 흰 카드+파란 칩(A안), 다크는 밤하늘 남색+금빛 아이콘(F안).
+   연한 파랑 면은 회청색 바탕 위에서 탁하게 떠 2026-12-09 에 바꿨다.
    글씨는 헤더 '가' 배율(--mm, NewHeader.css .mega-menu)을 곱한다 */
 const FeaturedCard = ({
   item, label, desc, compact, onUnpin,
@@ -161,23 +162,25 @@ const FeaturedCard = ({
       <Link
         to={item.path}
         {...warmOnTouch(item.path)}
-        className={`flex items-center rounded-2xl bg-[var(--brand-soft)] transition-colors duration-150 hover:bg-[var(--brand-soft-strong)] ${
+        className={`flex items-center rounded-2xl border transition-[background-color,border-color,box-shadow] duration-150
+          bg-white border-black/[0.07] shadow-[0_1px_2px_rgba(20,30,50,0.05)] hover:border-[rgba(49,130,246,0.5)]hover:shadow-[0_6px_16px_rgba(49,130,246,0.14)]
+          dark:bg-[#1e2a47] dark:border-transparent dark:shadow-none dark:hover:bg-[#2a3a61] dark:hover:border-transparent dark:hover:shadow-none ${
           compact ? 'gap-3 pl-3 pr-9 py-[calc(10px+4px*var(--mr,0))]' : 'gap-3.5 pl-4 pr-9 py-[calc(14px+4px*var(--mr,0))]'
         }`}
       >
-        <span className={`flex items-center justify-center rounded-xl shrink-0 bg-background-light dark:bg-background-dark text-brand ${
+        <span className={`flex items-center justify-center rounded-xl shrink-0 bg-[var(--brand-soft-strong)] text-brand dark:bg-white/10 dark:text-[#ffd98a] ${
           compact ? 'w-[calc(36px*var(--mm,1))] h-[calc(36px*var(--mm,1))]' : 'w-[calc(44px*var(--mm,1))] h-[calc(44px*var(--mm,1))]'
         }`}>
           {Icon && <Icon className={compact ? 'w-[calc(19px*var(--mm,1))] h-[calc(19px*var(--mm,1))]' : 'w-[calc(22px*var(--mm,1))] h-[calc(22px*var(--mm,1))]'} />}
         </span>
         <span className="min-w-0">
-          <span className={`block font-bold leading-tight text-ink-strong group-hover:text-brand transition-colors ${
+          <span className={`block font-bold leading-tight text-ink-strong group-hover:text-brand dark:text-white dark:group-hover:text-[#ffe7b3] transition-colors ${
             compact ? 'truncate text-[length:calc(15.5px*var(--mm,1))]' : 'text-[length:calc(17px*var(--mm,1))]'
           }`}>
             {label}
           </span>
           {!compact && (
-            <span className="block mt-1 text-[length:calc(13.5px*var(--mm,1))] leading-snug text-ink-muted line-clamp-2 break-keep">
+            <span className="block mt-1 text-[length:calc(13.5px*var(--mm,1))] leading-snug text-ink-muted dark:text-white/70 line-clamp-2 break-keep">
               {desc}
             </span>
           )}
@@ -189,7 +192,7 @@ const FeaturedCard = ({
         onClick={onUnpin}
         aria-label={t('navMenuPinRemove')}
         title={t('navMenuPinRemove')}
-        className="absolute right-2 top-2 p-1 rounded-md text-ink-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink-strong transition-opacity"
+        className="absolute right-2 top-2 p-1 rounded-md text-ink-muted dark:text-white/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink-strong dark:hover:text-white transition-opacity"
       >
         <svg viewBox="0 0 24 24" className="w-[calc(14px*var(--mm,1))] h-[calc(14px*var(--mm,1))]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" />

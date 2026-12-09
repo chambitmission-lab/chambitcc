@@ -1,7 +1,7 @@
 // PC 선거 관리 — 중계 스코어보드(F3) + 말로 풀기.
 //
 // 진행 중인 회차마다 "중계 무대"를 크게 띄운다: 숫자 네 칸(투표율·투표한 사람·아직 안 한 사람·마감까지)과
-// 그래프 대신 문장 카드 세 장(최근 흐름·마감 때 예상·종이 표). 아래는 모든 선거 목록과 "다음 차례".
+// 그래프 대신 문장 카드 세 장(최근 흐름·마감 때 예상·종이 표). 아래는 모든 선거 목록(ElectionList)과 "다음 차례".
 // 보는 분이 어르신 선관위원이라 글씨·버튼을 크게, 상태는 한글로, 시각은 말로 쓴다(ElectionDesk.css 머리말).
 //
 // 이 화면은 lg+ 에서만 마운트된다. 모달(현황판·편집기)·삭제 확인은 ElectionManagement 가 그대로 맡고,
@@ -11,9 +11,10 @@ import { useElectionAdminAction } from '../../../../hooks/useElections'
 import type { ElectionSummary } from '../../../../types/election'
 import { confirmDialog } from '../../../../utils/confirmDialog'
 import { toastFeedback } from '../../../../utils/toast'
-import { thresholdText } from '../../../Election/electionShared'
 import { liveWords, spokenTime } from './liveWords'
 import type { WordCard } from './liveWords'
+import ElectionList from './ElectionList'
+import { mainAction, phaseOf } from './phase'
 import './ElectionDesk.css'
 
 interface Props {
@@ -26,38 +27,6 @@ interface Props {
   onEdit: (e: ElectionSummary) => void
   onCopyLink: (e: ElectionSummary) => void
   onDelete: (e: ElectionSummary) => void
-}
-
-type Phase = 'live' | 'wait' | 'settle' | 'draft' | 'done'
-
-const phaseOf = (e: ElectionSummary): Phase => {
-  if (e.status === 'finished') return 'done'
-  if (e.current_round_status === 'open') return 'live'
-  if (!e.current_round_no) return 'draft'
-  return (e.elected_count ?? 0) >= e.seats ? 'settle' : 'wait'
-}
-
-const CHIP: Record<Phase, { cls: string; label: (e: ElectionSummary) => string }> = {
-  live: { cls: 'eld-chip--live', label: () => '투표 중' },
-  wait: { cls: 'eld-chip--wait', label: (e) => `${(e.current_round_no ?? 0) + 1}차 준비` },
-  settle: { cls: 'eld-chip--wait', label: () => '마무리' },
-  draft: { cls: 'eld-chip--draft', label: () => '준비 중' },
-  done: { cls: 'eld-chip--done', label: () => '끝남' },
-}
-
-const rowMeta = (e: ElectionSummary, phase: Phase): string => {
-  const elected = `당선 ${e.elected_count ?? 0} / ${e.seats}자리`
-  if (phase === 'draft') return `후보 ${e.candidate_count}명 · 선거인 ${e.voters_total}명 · 아직 투표 전`
-  const round = phase === 'live' ? `${e.current_round_no}차 투표 중` : `${e.current_round_no}차까지 마감`
-  return `${round} · 투표 ${e.voted_count} / ${e.voters_total}명 · ${elected}`
-}
-
-const mainAction = (phase: Phase, e: ElectionSummary): string => {
-  if (phase === 'live') return '현황판 열기'
-  if (phase === 'wait') return `${(e.current_round_no ?? 0) + 1}차 시작하기`
-  if (phase === 'settle') return '선거 마치기'
-  if (phase === 'draft') return '투표 시작하기'
-  return '결과 보기'
 }
 
 /** 30초마다 다시 그린다 — "마감까지 N분"·"오후 3시 7분 현재" 가 멈춰 보이지 않게 */
@@ -248,61 +217,16 @@ const ElectionDesk = ({ elections, loadingEdit, onNew, onAssemblies, onBoard, on
       ))}
 
       <div className="eld-cols">
-        <section className="eld-card" aria-label="모든 선거">
-          <h2 className="eld-card-h">모든 선거</h2>
-          {elections.length ? (
-            elections.map((e) => {
-              const phase = phaseOf(e)
-              const chip = CHIP[phase]
-              return (
-                <div key={e.id} className="eld-row">
-                  <div className="min-w-0">
-                    <div className="eld-row-top">
-                      <span className={`eld-chip ${chip.cls}`}>{chip.label(e)}</span>
-                      <span className="eld-row-title">{e.title}</span>
-                      {e.assembly_title ? <span className="eld-row-group">{e.assembly_title}</span> : null}
-                    </div>
-                    <div className="eld-row-meta">{rowMeta(e, phase)}</div>
-                    <div className="eld-row-meta">
-                      {e.seats}명 선출 · 당선 기준 {thresholdText(e.rules)}
-                    </div>
-                  </div>
-                  <div className="eld-row-acts">
-                    <button
-                      type="button"
-                      className={`eld-btn eld-btn--sm ${phase === 'done' ? 'eld-btn--ghost' : ''}`}
-                      onClick={() => onBoard(e.id)}
-                    >
-                      {mainAction(phase, e)}
-                    </button>
-                    <button
-                      type="button"
-                      className="eld-link"
-                      onClick={() => onEdit(e)}
-                      disabled={loadingEdit === e.id}
-                    >
-                      {loadingEdit === e.id ? '여는 중…' : '수정'}
-                    </button>
-                    <button type="button" className="eld-link" onClick={() => onCopyLink(e)}>
-                      링크 복사
-                    </button>
-                    <button type="button" className="eld-link eld-link--danger" onClick={() => onDelete(e)}>
-                      삭제
-                    </button>
-                  </div>
-                </div>
-              )
-            })
-          ) : (
-            <div className="eld-empty">
-              <b>등록된 선거가 없습니다</b>
-              <p>후보와 선거인 명부만 있으면 바로 시작할 수 있어요</p>
-              <button type="button" className="eld-btn" onClick={onNew}>
-                + 새 선거 만들기
-              </button>
-            </div>
-          )}
-        </section>
+        <ElectionList
+          elections={elections}
+          now={now}
+          loadingEdit={loadingEdit}
+          onNew={onNew}
+          onBoard={onBoard}
+          onEdit={onEdit}
+          onCopyLink={onCopyLink}
+          onDelete={onDelete}
+        />
 
         <aside className="eld-card" aria-label="다음 차례">
           <h2 className="eld-card-h">다음 차례</h2>
