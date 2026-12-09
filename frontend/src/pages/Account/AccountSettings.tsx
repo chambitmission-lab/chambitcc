@@ -10,7 +10,8 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { getMe, changePassword, updateName, type ChangePasswordError, type UpdateNameError } from '../../api/account'
-import { getSocialProviders, getSocialStatus, kakaoUnlink } from '../../api/socialAuth'
+import { getSocialStatus, kakaoUnlink } from '../../api/socialAuth'
+import { useSocialProviders } from '../Auth/useSocialProviders'
 import { startKakaoAuth } from '../../utils/kakaoLogin'
 import KakaoIcon from '../../components/icons/KakaoIcon'
 import { getProfileStats } from '../../api/profile'
@@ -42,7 +43,7 @@ import {
 } from './AccountIcons'
 import { FULL_NAME_MAX_LENGTH } from '../Auth/authShared'
 import { tokenStore, sessionStore } from '../../utils/tokenStore'
-import { accountKeys, authKeys, meKeys, profileKeys } from '../../hooks/queryKeys'
+import { accountKeys, meKeys, profileKeys } from '../../hooks/queryKeys'
 
 
 /* 행 앞 아이콘 타일 — 소프트 브랜드 배경 위 duotone 아이콘 (계정 정보·보안 공용) */
@@ -205,13 +206,8 @@ const AccountSettings = () => {
     enabled: !!tokenStore.getAccess(),
     staleTime: 1000 * 60,
   })
-  const { data: socialProviders } = useQuery({
-    queryKey: authKeys.socialProviders(),
-    queryFn: getSocialProviders,
-    // 매번 새로 묻는다 — 저장된 옛 값("카카오 없음")에 묶이지 않게 (KakaoStartButton 과 같은 이유)
-    staleTime: 0,
-    retry: false,
-  })
+  // 매번 새로 묻되 지난번 앱 키로 먼저 그린다 (KakaoStartButton 과 같은 훅)
+  const { data: socialProviders } = useSocialProviders()
   const kakaoClientId = socialProviders?.kakao?.client_id
   const kakaoLinked = !!socialStatus?.kakao_linked
   // 상태를 아직 모르면 비밀번호가 있다고 본다 — 대부분의 회원이 그렇고, 틀려도 서버가 막는다

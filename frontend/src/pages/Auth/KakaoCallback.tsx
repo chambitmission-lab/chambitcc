@@ -24,6 +24,7 @@ import { accountKeys, authKeys } from '../../hooks/queryKeys'
 import { consumeKakaoAuth, kakaoRedirectUri } from '../../utils/kakaoLogin'
 import { tokenStore } from '../../utils/tokenStore'
 import { showToast } from '../../utils/toast'
+import { loadHome } from '../../utils/homeChunk'
 import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
 import { completeLogin } from './completeLogin'
@@ -137,6 +138,9 @@ const KakaoCallback = () => {
       return
     }
 
+    // 대부분은 곧바로 로그인된다 — 서버가 카카오에 확인하는 동안 홈 청크를 미리 받는다
+    // (completeLogin 도 같은 import() 를 부르므로 한 번만 받는다)
+    void loadHome().catch(() => {})
     kakaoLogin(code, redirectUri)
       .then((data) => {
         if (data.status === 'needs_signup' && data.signup_token) {

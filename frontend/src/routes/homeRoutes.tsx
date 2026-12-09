@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { Route } from 'react-router-dom'
 import { menuRouteLoaders } from '../utils/routePreload'
 import { tokenStore } from '../utils/tokenStore'
+import { loadKakaoCallback } from '../utils/kakaoCallbackChunk'
 import { HomeGate, NewHome, Landing } from './HomeGate'
 
 // 첫 화면·인증·내 계정 — 진입 직후 필요한 청크라 모듈 평가 시점에 미리 받는다
@@ -13,7 +14,7 @@ const Login = lazy(loadLogin)
 if (!tokenStore.getAccess()) void loadLogin()
 const Register = lazy(() => import('../pages/Auth/Register'))
 // 카카오 동의 화면에서 돌아오는 자리 — index.html 이 /oauth/kakao?code=… 를 해시 주소로 바꿔 끼운다
-const KakaoCallback = lazy(() => import('../pages/Auth/KakaoCallback'))
+const KakaoCallback = lazy(loadKakaoCallback)
 const Profile = lazy(menuRouteLoaders['/profile'])
 const AccountSettings = lazy(menuRouteLoaders['/account'])
 

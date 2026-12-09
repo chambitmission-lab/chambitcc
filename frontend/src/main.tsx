@@ -7,6 +7,7 @@ import { PERSIST_SCHEMA_VERSION } from './config/persistSchema'
 import { initPWAInstallPrompt, registerPushServiceWorker } from './utils/pwa'
 import { autoEscapeKakaoInApp } from './utils/inappBrowser'
 import { rewriteShareEntry } from './utils/shareEntry'
+import { loadKakaoCallback } from './utils/kakaoCallbackChunk'
 import { LanguageProvider } from './contexts/LanguageContext'
 import { loadDeferredFonts } from './utils/deferredFonts'
 import { warmDesktopChrome } from './components/layout/desktopChromeChunks'
@@ -24,6 +25,10 @@ import App from './App.tsx'
 // 공유 링크(/b/ 말씀·/w/ 주보)로 들어온 사람 — Pages Function 이 앱 셸을 바로 내려주므로
 // 라우터가 읽을 수 있게 해시 주소로 바꿔 끼운다 (라우터 생성 전에, 인앱 탈출의 href 에도 반영되도록 먼저)
 rewriteShareEntry()
+
+// 카카오 동의 화면에서 돌아온 주소면 콜백 화면 청크를 지금 받기 시작한다 —
+// 라우터가 그려진 뒤 lazy 가 요청하기를 기다리면 "카카오 확인 중"이 그만큼 늦게 시작된다
+if (location.hash.startsWith('#/oauth/kakao')) void loadKakaoCallback()
 
 // 카카오톡 인앱 브라우저로 진입한 경우 어떤 페이지든 외부 브라우저로 탈출
 // (안드로이드: 설치된 PWA가 열리거나 크롬에서 설치 유도 / iOS: Safari로 열림)
