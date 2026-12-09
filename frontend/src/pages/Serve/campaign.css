@@ -1063,12 +1063,32 @@
   font-weight: 700;
   color: var(--rc-ink);
 }
-.rc-bands--end {
-  width: 120px;
-  height: 5px;
-  margin: 14px auto 0;
-  border-radius: 3px;
+/* '함께' 밑줄 = 네 자리 색 띠. 화면에 들어오면 왼→오로 그어진다 */
+.rc-end-with {
+  position: relative;
+  display: inline-block;
+}
+.rc-end-with-bands {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.06em;
+  height: 0.2em;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-radius: 999px;
   overflow: hidden;
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s;
+}
+.rc-end.is-in .rc-end-with-bands {
+  clip-path: inset(0 0 0 0 round 999px);
+}
+.rc-end-with-bands span {
+  background: var(--rc);
+}
+.dark .rc-end-with-bands span {
+  background: color-mix(in srgb, var(--rc) 82%, #fff);
 }
 .rc-end-note {
   margin: 18px 0 0;

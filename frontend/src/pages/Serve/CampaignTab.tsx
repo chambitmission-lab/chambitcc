@@ -480,13 +480,27 @@ const CampaignTab = () => (
 
     <Reply />
 
-    <footer className="rc-end">
-      <p className="rc-end-line font-serif-kr">주님이 우리와 함께하실 것입니다.</p>
-      <div className="rc-bands rc-bands--end" aria-hidden>
-        {PILLARS.map((p) => (
-          <span key={p.key} style={tint(p.color)} />
-        ))}
-      </div>
+    <End />
+  </div>
+)
+
+/* ⑤ 맺음 — 네 자리 색 띠가 '함께' 밑줄로 그어진다(네 자리가 모여 함께) */
+const End = () => {
+  const [ref, seen] = useSeen<HTMLElement>(0.6)
+  return (
+    <footer ref={ref} className={`rc-end${seen ? ' is-in' : ''}`}>
+      <p className="rc-end-line font-serif-kr">
+        주님이 우리와{' '}
+        <span className="rc-end-with">
+          함께
+          <span className="rc-end-with-bands" aria-hidden>
+            {PILLARS.map((p) => (
+              <span key={p.key} style={tint(p.color)} />
+            ))}
+          </span>
+        </span>
+        하실 것입니다.
+      </p>
       <p className="rc-end-note">
         2022년 6월에 시작한 캠페인이에요. 이후 이야기는{' '}
         <Link to="/history" className="inline-flex items-center gap-1 font-bold text-brand underline-offset-2 hover:underline">
@@ -495,7 +509,7 @@ const CampaignTab = () => (
         </Link>
       </p>
     </footer>
-  </div>
-)
+  )
+}
 
 export default CampaignTab
