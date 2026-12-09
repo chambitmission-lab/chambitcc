@@ -12,6 +12,8 @@ const loadLogin = () => import('../pages/Auth/Login')
 const Login = lazy(loadLogin)
 if (!tokenStore.getAccess()) void loadLogin()
 const Register = lazy(() => import('../pages/Auth/Register'))
+// 카카오 동의 화면에서 돌아오는 자리 — index.html 이 /oauth/kakao?code=… 를 해시 주소로 바꿔 끼운다
+const KakaoCallback = lazy(() => import('../pages/Auth/KakaoCallback'))
 const Profile = lazy(menuRouteLoaders['/profile'])
 const AccountSettings = lazy(menuRouteLoaders['/account'])
 
@@ -26,6 +28,7 @@ export const homeRoutes = (
     <Route path="/welcome/classic" element={<Landing variant="classic" />} />
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
+    <Route path="/oauth/kakao" element={<KakaoCallback />} />
     <Route path="/profile" element={<Profile />} />
     <Route path="/account" element={<AccountSettings />} />
   </>

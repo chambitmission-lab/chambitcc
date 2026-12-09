@@ -261,6 +261,77 @@ div.auth-page {
   }
 }
 
+/* ── 카카오로 시작하기 ─────────────────────────────────────
+   "또는" 구분선 + 카카오 브랜드 버튼. 색은 카카오 가이드 고정값이라 토큰을 쓰지 않는다
+   (다크에서도 노랑 그대로 — 가이드가 정한 식별 색이다). */
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.125rem 0 0.875rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.auth-or::before,
+.auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+.auth-kakao {
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.auth-kakao:hover:not(:disabled) {
+  background: #f5dc00;
+}
+
+/* 노란 버튼 위 스피너 — 흰색이면 보이지 않는다 */
+.auth-spinner--ink {
+  border-color: rgba(0, 0, 0, 0.2);
+  border-top-color: rgba(0, 0, 0, 0.75);
+}
+
+/* 카카오 인증 뒤 "처음이에요 / 이미 아이디가 있어요" 갈림길 — 큰 선택 카드 두 장 */
+.auth-choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1.125rem 1.125rem;
+  border: 1px solid var(--card-border);
+  border-radius: 1.125rem;
+  background: transparent;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.auth-choice:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.auth-choice:active {
+  transform: scale(0.985);
+}
+
+.auth-choice-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.auth-choice-desc {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 /* ── 제출 버튼 안 스피너 ────────────────────────────────── */
 @keyframes auth-spin {
   to {
@@ -361,6 +432,30 @@ div.auth-page {
     height: 60px;
     font-size: 1.125rem;
     border-radius: 1.125rem;
+  }
+
+  .auth-page .auth-kakao {
+    height: 60px;
+    font-size: 1.125rem;
+    border-radius: 1.125rem;
+  }
+
+  .auth-page .auth-or {
+    font-size: 0.875rem;
+    color: var(--text-body);
+  }
+
+  .auth-page .auth-choice {
+    padding: 1.375rem 1.375rem;
+  }
+
+  .auth-page .auth-choice-title {
+    font-size: 1.1875rem;
+  }
+
+  .auth-page .auth-choice-desc {
+    font-size: 0.96875rem;
+    color: var(--text-body);
   }
 
   .auth-page .auth-foot {

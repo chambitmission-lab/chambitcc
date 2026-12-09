@@ -7,6 +7,7 @@ import { getSignupPolicy, register } from '../../api/auth'
 import { showToast } from '../../utils/toast'
 import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
+import KakaoStartButton from './KakaoStartButton'
 import './AuthForm.css'
 
 const MIN_PASSWORD_LENGTH = 6
@@ -317,6 +318,9 @@ const Register = () => {
               {loading && <span className="auth-spinner" aria-hidden="true" />}
               {loading ? t('registerLoading') : t('registerButton')}
             </button>
+
+            {/* 아이디·비밀번호를 만들지 않고 카카오로 바로 시작 — 키가 설정돼 있을 때만 나타난다 */}
+            <KakaoStartButton disabled={loading} />
 
             <p className="auth-foot mt-5 text-center text-[13px] text-ink-muted">
               {t('registerHaveAccount')}{' '}

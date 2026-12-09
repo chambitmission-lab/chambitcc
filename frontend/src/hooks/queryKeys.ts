@@ -137,6 +137,8 @@ export const meditationKeys = {
 export const accountKeys = {
   all: ['account'] as const,
   me: () => [...accountKeys.all, 'me'] as const,
+  /** 내 계정의 로그인 수단(비밀번호 유무·카카오 연결) */
+  socialStatus: () => [...accountKeys.all, 'social-status'] as const,
 }
 
 export const adminKeys = {
@@ -233,6 +235,8 @@ export const todayChurchKeys = {
 export const authKeys = {
   all: ['auth'] as const,
   signupPolicy: () => [...authKeys.all, 'signup-policy'] as const,
+  /** 켜져 있는 외부 로그인(카카오) — 로그인 화면이 버튼을 그릴지 정한다 */
+  socialProviders: () => [...authKeys.all, 'social-providers'] as const,
 }
 
 /** 정원 테마 — 나무 화면·꾸미기 모달이 같은 캐시 */

@@ -6,6 +6,8 @@ export interface LoginResponse {
   refresh_token?: string
   username?: string
   full_name?: string
+  avatar_url?: string | null
+  is_pastor?: boolean
 }
 
 export interface RegisterPayload {

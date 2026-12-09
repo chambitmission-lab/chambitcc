@@ -57,8 +57,9 @@ interface ChangePasswordResponse {
 }
 
 // 비밀번호 변경
+// currentPassword 가 null 이면 "처음 만들기" — 비밀번호가 없는 회원(카카오로만 가입)만 서버가 받아 준다
 export const changePassword = async (
-  currentPassword: string,
+  currentPassword: string | null,
   newPassword: string
 ): Promise<void> => {
   // 백엔드 detail은 한국어로 고정이므로 상태 코드로 종류만 구분하고,

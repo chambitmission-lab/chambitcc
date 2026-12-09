@@ -10,6 +10,9 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { getMe, changePassword, updateName, type ChangePasswordError, type UpdateNameError } from '../../api/account'
+import { getSocialProviders, getSocialStatus, kakaoUnlink } from '../../api/socialAuth'
+import { startKakaoAuth } from '../../utils/kakaoLogin'
+import KakaoIcon from '../../components/icons/KakaoIcon'
 import { getProfileStats } from '../../api/profile'
 import type { ProfileDetail } from '../../types/profile'
 import { useDailyVerse } from '../../hooks/useDailyVerse'
@@ -38,7 +41,7 @@ import {
   type AccountIconProps,
 } from './AccountIcons'
 import { tokenStore, sessionStore } from '../../utils/tokenStore'
-import { accountKeys, meKeys, profileKeys } from '../../hooks/queryKeys'
+import { accountKeys, authKeys, meKeys, profileKeys } from '../../hooks/queryKeys'
 
 // 가입 화면·백엔드 auth.py와 같은 값
 const FULL_NAME_MAX_LENGTH = 15
@@ -195,11 +198,32 @@ const AccountSettings = () => {
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  /* 로그인 수단 — 카카오 연결 여부와 비밀번호 유무.
+     카카오로만 가입한 회원은 비밀번호가 없어 "변경"이 아니라 "만들기"가 된다(현재 비밀번호 칸 없음). */
+  const { data: socialStatus } = useQuery({
+    queryKey: accountKeys.socialStatus(),
+    queryFn: getSocialStatus,
+    enabled: !!tokenStore.getAccess(),
+    staleTime: 1000 * 60,
+  })
+  const { data: socialProviders } = useQuery({
+    queryKey: authKeys.socialProviders(),
+    queryFn: getSocialProviders,
+    staleTime: Infinity,
+    retry: false,
+  })
+  const kakaoClientId = socialProviders?.kakao?.client_id
+  const kakaoLinked = !!socialStatus?.kakao_linked
+  // 상태를 아직 모르면 비밀번호가 있다고 본다 — 대부분의 회원이 그렇고, 틀려도 서버가 막는다
+  const hasPassword = socialStatus?.has_password ?? true
+
   // 입력하는 동안 바로 보이는 규칙 — 다 통과해야 버튼이 활성화된다
   const ruleLength = newPassword.length >= 6
   const ruleMatch = newPassword.length > 0 && newPassword === confirmPassword
   const ruleDifferent = newPassword.length > 0 && newPassword !== currentPassword
-  const pwReady = !!currentPassword && ruleLength && ruleMatch && ruleDifferent
+  const pwReady = hasPassword
+    ? !!currentPassword && ruleLength && ruleMatch && ruleDifferent
+    : ruleLength && ruleMatch
 
   const resetPwForm = () => {
     setCurrentPassword('')
@@ -229,10 +253,11 @@ const AccountSettings = () => {
 
     setSubmitting(true)
     try {
-      await changePassword(currentPassword, newPassword)
+      await changePassword(hasPassword ? currentPassword : null, newPassword)
       resetPwForm()
       setPwOpen(false)
-      showToast(t('accountPasswordChanged'), 'success')
+      showToast(t(hasPassword ? 'accountPasswordChanged' : 'accountPasswordCreated'), 'success')
+      queryClient.invalidateQueries({ queryKey: accountKeys.socialStatus() })
     } catch (err) {
       const kind = (err instanceof Error ? err.message : 'failed') as ChangePasswordError
       const messageKey =
@@ -242,6 +267,23 @@ const AccountSettings = () => {
       setFormError(t(messageKey))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  /* ── 카카오 연결 해제 (한 번 더 확인) ─────────────────── */
+  const [unlinkConfirm, setUnlinkConfirm] = useState(false)
+  const [unlinking, setUnlinking] = useState(false)
+
+  const handleKakaoUnlink = async () => {
+    setUnlinking(true)
+    try {
+      queryClient.setQueryData(accountKeys.socialStatus(), await kakaoUnlink())
+      showToast(t('accountKakaoUnlinked'), 'success')
+    } catch {
+      showToast(t('accountKakaoUnlinkFailed'), 'error')
+    } finally {
+      setUnlinking(false)
+      setUnlinkConfirm(false)
     }
   }
 
@@ -504,10 +546,10 @@ const AccountSettings = () => {
                   <RowTile Icon={ShieldIcon} size={21} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[14.5px] font-bold text-ink-strong tracking-[-0.01em]">
-                      {t('accountChangePasswordSection')}
+                      {t(hasPassword ? 'accountChangePasswordSection' : 'accountCreatePasswordSection')}
                     </p>
                     <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                      {t('accountPasswordRowDesc')}
+                      {t(hasPassword ? 'accountPasswordRowDesc' : 'accountCreatePasswordDesc')}
                     </p>
                   </div>
                   <ChevronIcon
@@ -524,19 +566,21 @@ const AccountSettings = () => {
                     className="px-4 pb-4 pt-1 border-t border-gray-100 dark:border-white/[0.06] animate-pop-in"
                   >
                     <div className="space-y-2 pt-3">
-                      <input
-                        type={showPw ? 'text' : 'password'}
-                        value={currentPassword}
-                        onChange={(e) => {
-                          setCurrentPassword(e.target.value)
-                          setFormError('')
-                        }}
-                        placeholder={t('accountCurrentPassword')}
-                        required
-                        disabled={submitting}
-                        autoComplete="current-password"
-                        className={inputClass}
-                      />
+                      {hasPassword && (
+                        <input
+                          type={showPw ? 'text' : 'password'}
+                          value={currentPassword}
+                          onChange={(e) => {
+                            setCurrentPassword(e.target.value)
+                            setFormError('')
+                          }}
+                          placeholder={t('accountCurrentPassword')}
+                          required
+                          disabled={submitting}
+                          autoComplete="current-password"
+                          className={inputClass}
+                        />
+                      )}
                       <div className="relative">
                         <input
                           type={showPw ? 'text' : 'password'}
@@ -579,7 +623,7 @@ const AccountSettings = () => {
                     <ul className="mt-3 space-y-1.5">
                       <Rule ok={ruleLength} text={t('accountPwRuleLength')} />
                       <Rule ok={ruleMatch} text={t('accountPwRuleMatch')} />
-                      <Rule ok={ruleDifferent} text={t('accountPwRuleDifferent')} />
+                      {hasPassword && <Rule ok={ruleDifferent} text={t('accountPwRuleDifferent')} />}
                     </ul>
 
                     {formError && (
@@ -593,9 +637,74 @@ const AccountSettings = () => {
                       disabled={submitting || !pwReady}
                       className="mt-3.5 w-full h-12 rounded-xl bg-brand text-white text-[15px] font-bold active:scale-[0.98] transition-transform disabled:opacity-40 disabled:active:scale-100"
                     >
-                      {submitting ? t('accountChanging') : t('accountChangePasswordButton')}
+                      {submitting
+                        ? t('accountChanging')
+                        : t(hasPassword ? 'accountChangePasswordButton' : 'accountCreatePasswordButton')}
                     </button>
                   </form>
+                )}
+
+                {/* 카카오 로그인 연결 — 백엔드에 카카오 키가 있을 때만. 연결해 두면 비밀번호를 잊어도 들어온다 */}
+                {kakaoClientId && socialStatus && (
+                  <div className="flex items-center gap-3 px-4 py-3.5 border-t border-gray-100 dark:border-white/[0.06]">
+                    {/* 카카오 브랜드 색 고정(노랑 위 검은 말풍선) — 다크에서도 그대로 */}
+                    <div className="shrink-0 w-10 h-10 rounded-2xl bg-[#fee500] text-black/85 flex items-center justify-center">
+                      <KakaoIcon size={20} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14.5px] font-bold text-ink-strong tracking-[-0.01em]">
+                        {t('accountKakaoRow')}
+                      </p>
+                      <p className="mt-0.5 text-[12.5px] text-ink-muted">
+                        {unlinkConfirm
+                          ? t('accountKakaoUnlinkConfirm')
+                          : kakaoLinked
+                            ? hasPassword
+                              ? t('accountKakaoLinkedDesc')
+                              : t('accountKakaoNeedPassword')
+                            : t('accountKakaoUnlinkedDesc')}
+                      </p>
+                    </div>
+                    {!kakaoLinked ? (
+                      <button
+                        type="button"
+                        onClick={() => startKakaoAuth('link', kakaoClientId)}
+                        className="shrink-0 h-9 rounded-full bg-[var(--brand-soft-strong)] px-3.5 text-[13px] font-bold text-brand active:scale-95 transition-transform"
+                      >
+                        {t('accountKakaoLink')}
+                      </button>
+                    ) : unlinkConfirm ? (
+                      <div className="shrink-0 flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setUnlinkConfirm(false)}
+                          disabled={unlinking}
+                          className="h-9 rounded-full border border-gray-200 dark:border-white/[0.12] px-3 text-[13px] font-bold text-ink disabled:opacity-50"
+                        >
+                          {t('accountCancel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleKakaoUnlink}
+                          disabled={unlinking}
+                          className="h-9 rounded-full bg-red-500 px-3 text-[13px] font-bold text-white disabled:opacity-50"
+                        >
+                          {t('accountKakaoUnlink')}
+                        </button>
+                      </div>
+                    ) : (
+                      /* 비밀번호가 없으면 해제하는 순간 들어올 길이 없어진다 — 버튼을 내지 않는다 */
+                      hasPassword && (
+                        <button
+                          type="button"
+                          onClick={() => setUnlinkConfirm(true)}
+                          className="shrink-0 h-9 rounded-full border border-gray-200 dark:border-white/[0.12] px-3.5 text-[13px] font-bold text-ink-muted active:scale-95 transition-transform"
+                        >
+                          {t('accountKakaoUnlink')}
+                        </button>
+                      )
+                    )}
+                  </div>
                 )}
               </div>
             </section>
