@@ -7,11 +7,13 @@ import { GraceIcon } from '../../../components/icons/GraceIcons'
 import { useCurrentWeeklyPrayer } from '../../../hooks/useWeeklyPrayer'
 import { useHomeBundlePending } from '../../../hooks/useHomeSummary'
 import { preloadRoute } from '../../../utils/routePreload'
+import { useLanguage } from '../../../contexts/LanguageContext'
 
 const ROTATE_MS = 4200
 
 const WeeklyPrayerBanner = () => {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   // 'high': 콜드 홈에서 기도 목록 게이트를 기다리지 않는다(1KB 남짓, utils/requestPriority)
   const bundlePending = useHomeBundlePending()
@@ -38,7 +40,7 @@ const WeeklyPrayerBanner = () => {
       onPointerEnter={() => void preloadRoute('/prayer-topics')}
       onPointerDown={() => void preloadRoute('/prayer-topics')}
       className="w-full flex items-center gap-2.5 pl-3 pr-2.5 py-2.5 text-left hover:bg-[var(--brand-soft)] transition-colors"
-      aria-label="공동 기도제목 — 이번 주 교회가 함께 드리는 기도"
+      aria-label={t('homeWeeklyPrayerAria')}
     >
       <span
         className="w-8 h-8 rounded-[10px] bg-[var(--brand-soft-strong)] text-brand flex items-center justify-center shrink-0"
@@ -47,7 +49,7 @@ const WeeklyPrayerBanner = () => {
         <GraceIcon name="candles" className="grace-clay" />
       </span>
       <span className="text-xs font-bold text-[var(--text-strong)] whitespace-nowrap shrink-0">
-        공동 기도제목
+        {t('homeWeeklyPrayerLabel')}
       </span>
 
       <span className="flex-1 min-w-0 overflow-hidden">
@@ -56,19 +58,19 @@ const WeeklyPrayerBanner = () => {
             key={idx}
             className="wp-rotate block text-[11px] text-[var(--text-strong)] truncate"
           >
-            <span className="text-[var(--text-muted)]">이번 주 · </span>
+            <span className="text-[var(--text-muted)]">{t('homeWeeklyPrayerThisWeek')}</span>
             {itemTitles[idx]}
           </span>
         ) : (
           <span className="block text-[11px] text-[var(--text-muted)] truncate">
-            이번 주 교회가 함께 드리는 기도
+            {t('homeWeeklyPrayerEmpty')}
           </span>
         )}
       </span>
 
       {prayedCount > 0 && (
         <span className="shrink-0 text-[10px] font-bold text-brand bg-[var(--brand-soft)] px-1.5 py-0.5 rounded-full">
-          함께 {prayedCount}
+          {t('homeWeeklyPrayerTogether').replace('{n}', String(prayedCount))}
         </span>
       )}
       {/* 이동 표시는 muted 회색 — 브랜드색이면 '함께 N' 배지와 파랑이 겹쳐 소란스럽다.

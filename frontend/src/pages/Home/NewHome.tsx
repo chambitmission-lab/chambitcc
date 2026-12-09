@@ -500,7 +500,7 @@ const NewHome = () => {
                 <svg width="10" height="10" viewBox="0 0 10 10" className="text-[#d9a514] shrink-0" aria-hidden>
                   <path d="M5 0 L6.1 3.9 L10 5 L6.1 6.1 L5 10 L3.9 6.1 L0 5 L3.9 3.9 Z" fill="currentColor" />
                 </svg>
-                함께 나누는 은혜
+                {t('homeGraceTitle')}
               </p>
               <div className="feed-card rounded-2xl overflow-hidden divide-y divide-[var(--card-border)]">
                 <ThanksTicker />

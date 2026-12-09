@@ -20,6 +20,8 @@ import { useHomeBundlePending } from '../../../hooks/useHomeSummary'
 import { isAuthenticated } from '../../../utils/auth'
 import { smoothScrollToElement } from '../../../utils/scrollTo'
 import { daysUntil } from '../../Capsule/capsuleDates'
+import { useLanguage } from '../../../contexts/LanguageContext'
+import type { Translation } from '../../../locales'
 import {
   BookOpen,
   Broadcast,
@@ -49,17 +51,17 @@ type CardKey = keyof typeof HOME_CARD_IDS
 
 interface ChipDef {
   key: CardKey
-  label: string
+  labelKey: keyof Translation
   Icon: Icon
 }
 
 const CHIPS: ChipDef[] = [
-  { key: 'meditation', label: '오늘의 묵상', Icon: SunHorizon },
-  { key: 'plan', label: '오늘의 읽기', Icon: BookOpen },
-  { key: 'live', label: '함께 읽는 말씀', Icon: Broadcast },
-  { key: 'grace', label: '함께 나누는 은혜', Icon: HandHeart },
-  { key: 'capsule', label: '타임캡슐', Icon: EnvelopeSimple },
-  { key: 'verse', label: '올해의 말씀', Icon: Sparkle },
+  { key: 'meditation', labelKey: 'homeQuickMeditation', Icon: SunHorizon },
+  { key: 'plan', labelKey: 'homeQuickPlan', Icon: BookOpen },
+  { key: 'live', labelKey: 'homeQuickLive', Icon: Broadcast },
+  { key: 'grace', labelKey: 'homeQuickGrace', Icon: HandHeart },
+  { key: 'capsule', labelKey: 'homeQuickCapsule', Icon: EnvelopeSimple },
+  { key: 'verse', labelKey: 'homeQuickVerse', Icon: Sparkle },
 ]
 
 interface Props {
@@ -139,6 +141,7 @@ const MobileStrip = ({ feedAnchorRef }: Props) => {
     }
   }, [feedAnchorRef])
 
+  const { t } = useLanguage()
   const authed = isAuthenticated()
   const { data: capsules } = useMyCapsules(authed)
   const bundlePending = useHomeBundlePending()
@@ -147,7 +150,7 @@ const MobileStrip = ({ feedAnchorRef }: Props) => {
   // 칩 보조 문구 — 카드와 같은 데이터(같은 쿼리 캐시)라 추가 요청은 없다
   const capsuleHint = (() => {
     const unopened = capsules?.unreadTotal ?? 0
-    if (unopened > 0) return `${unopened}개 도착`
+    if (unopened > 0) return t('homeQuickCapsuleArrived').replace('{n}', String(unopened))
     const next = capsules?.sealed[0]
     return next ? `D-${daysUntil(next.open_at)}` : null
   })()
@@ -182,9 +185,9 @@ const MobileStrip = ({ feedAnchorRef }: Props) => {
           visible ? 'pointer-events-auto' : ''
         }`}
         role="navigation"
-        aria-label="홈 카드로 바로가기"
+        aria-label={t('homeQuickStripAria')}
       >
-        {chips.map(({ key, label, Icon }) => {
+        {chips.map(({ key, labelKey, Icon }) => {
           const hint = hints[key]
           return (
             <button
@@ -195,7 +198,7 @@ const MobileStrip = ({ feedAnchorRef }: Props) => {
               className="shrink-0 h-8 pl-2.5 pr-3 rounded-full feed-card inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-body)] active:scale-95 transition-transform duration-150 whitespace-nowrap"
             >
               <Icon size={15} weight="bold" className="text-brand shrink-0" aria-hidden />
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
               {hint && (
                 <span className="text-brand font-bold tabular-nums">{hint}</span>
               )}

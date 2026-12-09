@@ -92,7 +92,20 @@ const SituationTagsWidget = () => {
               </span>
             </span>
           ))}
-          {showReal && <span className="ml-1 whitespace-nowrap">{t('homeRailTagsSentenceTail')}</span>}
+          {/* 꼬리 문장은 첫 낱말('의'·'—')만 붙여 두고 나머지는 줄바꿈되게 —
+              통째로 nowrap 이면 긴 영어 꼬리가 카드 밖으로 넘친다 */}
+          {showReal && (() => {
+            const tail = t('homeRailTagsSentenceTail').trim()
+            const cut = tail.indexOf(' ')
+            const head = cut === -1 ? tail : tail.slice(0, cut)
+            const rest = cut === -1 ? '' : tail.slice(cut)
+            return (
+              <span className="ml-1">
+                <span className="whitespace-nowrap">{head}</span>
+                {rest}
+              </span>
+            )
+          })()}
         </p>
         <button
           type="button"

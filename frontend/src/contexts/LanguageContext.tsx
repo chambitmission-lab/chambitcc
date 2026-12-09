@@ -40,7 +40,9 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 
   const t = useCallback(
     (key: keyof typeof translations.ko): string => {
-      const value = translations[language][key] || translations.ko[key] || key
+      // ?? — 영어 사전의 '' 는 "이 언어에선 붙이지 않음"(단위 '건'·꼬리 ' 아멘했어요' 등)이라
+      // 빈 문자열을 그대로 돌려준다. || 였을 땐 한국어로 넘어가 영어 문장에 한글이 섞였다.
+      const value = translations[language][key] ?? translations.ko[key] ?? key
       return typeof value === 'string' ? value : String(key)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dictVersion: 사전 교체 시 재생성

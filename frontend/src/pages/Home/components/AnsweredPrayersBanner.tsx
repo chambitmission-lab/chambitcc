@@ -8,9 +8,11 @@ import { GraceIcon } from '../../../components/icons/GraceIcons'
 import './AnsweredPrayersBanner.css'
 import { prayerKeys } from '../../../hooks/usePrayersQuery'
 import { useHomeBundlePending } from '../../../hooks/useHomeSummary'
+import { useLanguage } from '../../../contexts/LanguageContext'
 
 const AnsweredPrayersBanner = () => {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   // 개수만 필요하므로 limit=1로 total만 받아온다.
   // 'high': 콜드 홈에서 기도 목록 게이트를 기다리지 않는다(응답 100B 남짓, utils/requestPriority)
@@ -33,7 +35,7 @@ const AnsweredPrayersBanner = () => {
       type="button"
       onClick={() => navigate('/answered-prayers')}
       className="w-full flex items-center gap-2.5 pl-3 pr-2.5 py-2.5 text-left hover:bg-[var(--brand-soft)] transition-colors"
-      aria-label="응답의 전당 — 하나님께서 응답하신 기도들"
+      aria-label={t('homeAnsweredAria')}
     >
       <span
         className="w-8 h-8 rounded-[10px] bg-[rgba(234,179,8,0.14)] flex items-center justify-center shrink-0"
@@ -42,12 +44,12 @@ const AnsweredPrayersBanner = () => {
         <GraceIcon name="openDoor" className="answered-sparkle text-[#d9a514] grace-clay" />
       </span>
       <span className="text-xs font-bold text-[var(--text-strong)] whitespace-nowrap shrink-0">
-        응답의 전당
+        {t('homeAnsweredLabel')}
       </span>
       <span className="flex-1 min-w-0 text-[11px] text-[var(--text-muted)] truncate">
         {answeredTotal && answeredTotal > 0
-          ? `응답하신 기도 ${answeredTotal}개가 쌓여 있어요`
-          : '하나님께서 응답하신 기도들'}
+          ? t('homeAnsweredCount').replace('{n}', String(answeredTotal))
+          : t('homeAnsweredEmpty')}
       </span>
       {/* 이동 표시는 muted 회색 + 28px 슬롯 — 세 행의 우측 요소를 같은 축에 세운다 */}
       <span
