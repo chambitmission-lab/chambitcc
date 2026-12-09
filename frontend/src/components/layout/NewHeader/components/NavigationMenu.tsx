@@ -163,7 +163,7 @@ const FeaturedCard = ({
         to={item.path}
         {...warmOnTouch(item.path)}
         className={`flex items-center rounded-2xl border transition-[background-color,border-color,box-shadow] duration-150
-          bg-white border-black/[0.07] shadow-[0_1px_2px_rgba(20,30,50,0.05)] hover:border-[rgba(49,130,246,0.5)]hover:shadow-[0_6px_16px_rgba(49,130,246,0.14)]
+          bg-white border-black/[0.07] shadow-[0_1px_2px_rgba(20,30,50,0.05)] hover:border-[rgba(49,130,246,0.5)] hover:shadow-[0_6px_16px_rgba(49,130,246,0.14)]
           dark:bg-[#1e2a47] dark:border-transparent dark:shadow-none dark:hover:bg-[#2a3a61] dark:hover:border-transparent dark:hover:shadow-none ${
           compact ? 'gap-3 pl-3 pr-9 py-[calc(10px+4px*var(--mr,0))]' : 'gap-3.5 pl-4 pr-9 py-[calc(14px+4px*var(--mr,0))]'
         }`}
@@ -202,7 +202,8 @@ const FeaturedCard = ({
   )
 }
 
-/* 목록 행 — 작은 단색 아이콘 + 이름만. 설명은 호버(0.3초 뒤)/키보드 포커스 때 아래 말풍선으로 */
+/* 목록 행 — 작은 단색 아이콘 + 이름만. 설명은 호버(0.3초 뒤)/키보드 포커스 때 아래 말풍선으로.
+   호버 면은 자주 찾는 카드와 같은 결(라이트 흰 면·다크 무채색 밝힘) — 연파랑 tint 는 회청색 판 위에서 탁해진다 */
 const DesktopItem = ({
   item, label, desc, tipRight = false, pin,
 }: { item: NavEntry; label: string; desc: string; tipRight?: boolean; pin: PinProps }) => {
@@ -212,7 +213,9 @@ const DesktopItem = ({
     <Link
       to={item.path}
       {...warmOnTouch(item.path)}
-      className={`flex items-center gap-2.5 rounded-lg pl-3 py-[calc(8px+6px*var(--mr,0))] transition-colors duration-150 hover:bg-[var(--brand-soft)] focus-visible:bg-[var(--brand-soft)] outline-none ${
+      className={`flex items-center gap-2.5 rounded-lg pl-3 py-[calc(8px+6px*var(--mr,0))] transition-[background-color,box-shadow] duration-150 outline-none
+        hover:bg-white hover:shadow-[0_1px_3px_rgba(20,30,50,0.08)] focus-visible:bg-white focus-visible:shadow-[0_1px_3px_rgba(20,30,50,0.08)]
+        dark:hover:bg-white/[0.07] dark:hover:shadow-none dark:focus-visible:bg-white/[0.07] dark:focus-visible:shadow-none ${
         pin.pinned ? 'pr-8' : 'pr-3 group-hover:pr-8 group-focus-within:pr-8'
       }`}
     >
@@ -252,7 +255,7 @@ const SearchResultItem = ({
     <Link
       to={item.path}
       {...warmOnTouch(item.path)}
-      className={`flex items-center gap-3 rounded-xl pl-3 pr-9 py-2.5 transition-colors ${active ? 'bg-[var(--brand-soft)]' : 'hover:bg-[var(--brand-soft)]'}`}
+      className={`flex items-center gap-3 rounded-xl pl-3 pr-9 py-2.5 transition-[background-color,box-shadow] ${active ? 'bg-white shadow-[0_1px_3px_rgba(20,30,50,0.08)] dark:bg-white/[0.07] dark:shadow-none' : 'hover:bg-white hover:shadow-[0_1px_3px_rgba(20,30,50,0.08)] dark:hover:bg-white/[0.07] dark:hover:shadow-none'}`}
     >
       <span className={`flex items-center justify-center w-[calc(36px*var(--mm,1))] h-[calc(36px*var(--mm,1))] rounded-lg shrink-0 bg-surface-high ${active ? 'text-brand' : 'text-ink'}`}>
         {Icon && <Icon className="w-[calc(19px*var(--mm,1))] h-[calc(19px*var(--mm,1))]" />}
