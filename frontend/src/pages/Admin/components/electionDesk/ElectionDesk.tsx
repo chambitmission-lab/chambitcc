@@ -11,6 +11,7 @@ import { useElectionAdminAction } from '../../../../hooks/useElections'
 import type { ElectionSummary } from '../../../../types/election'
 import { confirmDialog } from '../../../../utils/confirmDialog'
 import { toastFeedback } from '../../../../utils/toast'
+import { isMotion } from '../../../Election/electionShared'
 import { liveWords, spokenTime } from './liveWords'
 import type { WordCard } from './liveWords'
 import ElectionList from './ElectionList'
@@ -244,7 +245,9 @@ const ElectionDesk = ({ elections, loadingEdit, onNew, onAssemblies, onBoard, on
                     ? { label: '선거를 마쳐 주세요', text: '당선자가 모두 정해졌어요. 현황판에서 선거 종료와 발표를 해 주세요.' }
                     : {
                         label: '준비 중',
-                        text: `후보 ${e.candidate_count}명 · 선거인 ${e.voters_total}명. 준비가 끝났으면 현황판에서 1차 투표를 시작하세요.`,
+                        text: isMotion(e.rules)
+                          ? `찬반 투표 · 선거인 ${e.voters_total}명. 준비가 끝났으면 현황판에서 투표를 시작하세요.`
+                          : `후보 ${e.candidate_count}명 · 선거인 ${e.voters_total}명. 준비가 끝났으면 현황판에서 1차 투표를 시작하세요.`,
                       }
               return (
                 <div key={e.id} className="eld-next">

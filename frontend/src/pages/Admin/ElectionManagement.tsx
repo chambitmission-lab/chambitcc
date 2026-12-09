@@ -15,7 +15,7 @@ import { guestVoteUrl } from '../../utils/inviteLink'
 import { confirmDialog, promptDialog } from '../../utils/confirmDialog'
 import { showToast, toastFeedback } from '../../utils/toast'
 import type { ElectionAdminDetail, ElectionSummary } from '../../types/election'
-import { STATUS_META, phaseLabel, thresholdText, turnoutPercent } from '../Election/electionShared'
+import { STATUS_META, isMotion, phaseLabel, thresholdText, turnoutPercent } from '../Election/electionShared'
 import { BallotIcon } from '../Election/electionUi'
 import ElectionAssemblyManager from './components/ElectionAssemblyManager'
 import ElectionBoard from './components/ElectionBoard'
@@ -403,7 +403,9 @@ const ElectionManagement = () => {
                         {e.title}
                       </h3>
                       <p className="mt-0.5 text-[14px] text-ink-muted break-keep">
-                        {e.seats}명 선출 · 당선 기준 {thresholdText(e.rules)}
+                        {isMotion(e.rules)
+                          ? `찬반 투표 · 찬성 ${thresholdText(e.rules)}이면 가결`
+                          : `${e.seats}명 선출 · 당선 기준 ${thresholdText(e.rules)}`}
                       </p>
                     </div>
                   </div>
@@ -411,17 +413,28 @@ const ElectionManagement = () => {
                   <RoundBlock election={e} />
 
                   <div className="mt-2 flex gap-2">
-                    <Stat
-                      label="당선"
-                      accent
-                      value={
-                        <>
-                          {e.elected_count ?? 0}
-                          <span className="text-[13px] font-bold text-ink-muted"> / {e.seats}</span>
-                        </>
-                      }
-                    />
-                    <Stat label="후보" value={`${e.candidate_count}명`} />
+                    {isMotion(e.rules) ? (
+                      // 찬반 — 당선·후보 수 대신 가결·부결 한 칸
+                      <Stat
+                        label="결과"
+                        accent
+                        value={e.status === 'finished' ? ((e.elected_count ?? 0) > 0 ? '가결' : '부결') : e.current_round_no ? '투표 중' : '투표 전'}
+                      />
+                    ) : (
+                      <>
+                        <Stat
+                          label="당선"
+                          accent
+                          value={
+                            <>
+                              {e.elected_count ?? 0}
+                              <span className="text-[13px] font-bold text-ink-muted"> / {e.seats}</span>
+                            </>
+                          }
+                        />
+                        <Stat label="후보" value={`${e.candidate_count}명`} />
+                      </>
+                    )}
                     <Stat label="선거인" value={`${e.voter_count + e.offline_voter_count}명`} />
                   </div>
 

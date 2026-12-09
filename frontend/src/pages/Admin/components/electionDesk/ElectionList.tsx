@@ -6,7 +6,7 @@
 // 투표율은 지금 회차(voted_count / voters_total) — 마감된 회차면 그 회차의 최종 투표율이다.
 import { useState } from 'react'
 import type { ElectionSummary } from '../../../../types/election'
-import { thresholdText } from '../../../Election/electionShared'
+import { isMotion, thresholdText } from '../../../Election/electionShared'
 import { spokenDuration, spokenTime } from './liveWords'
 import { mainAction, phaseOf, PHASE_LABEL } from './phase'
 import type { Phase } from './phase'
@@ -33,6 +33,17 @@ const sentence = (e: ElectionSummary, phase: Phase, now: number): Part[] => {
   const left = Math.max(0, e.seats - elected)
   const total = e.voters_total
   const voted = Math.min(e.voted_count, total || e.voted_count)
+  // 찬반 투표 — 후보(찬성·반대 두 칸)·자리·당선 대신 가결·부결로 말한다. 2차가 없어 마감하면 끝난다
+  if (isMotion(e.rules) && phase !== 'live') {
+    if (phase === 'draft')
+      return [
+        { t: '찬성·반대', hl: true },
+        { t: ' 두 칸, 선거인 ' },
+        { t: `${total}명`, hl: true },
+        { t: '으로 준비됐어요. 시작하면 투표가 열려요.' },
+      ]
+    return [{ t: '투표가 끝났어요. 결과는 ' }, { t: elected > 0 ? '가결' : '부결', hl: true }, { t: '이에요.' }]
+  }
   switch (phase) {
     case 'live': {
       const parts: Part[] = [{ t: `${total}명 중 ` }, { t: `${voted}명`, hl: true }, { t: '이 투표했어요. ' }]
@@ -86,6 +97,7 @@ const sentence = (e: ElectionSummary, phase: Phase, now: number): Part[] => {
 
 const plateWhen = (e: ElectionSummary, phase: Phase): string => {
   const round = e.current_round_no ?? 0
+  if (isMotion(e.rules) && phase !== 'live' && phase !== 'draft') return '투표 마감됨'
   if (phase === 'live') return e.round_closes_at ? `${round}차 · ${spokenTime(e.round_closes_at)} 마감` : `${round}차 진행 중`
   if (phase === 'wait') return `${round}차 마감됨`
   if (phase === 'settle') return '당선자 확정'
@@ -205,7 +217,9 @@ const ElectionList = ({ elections, now, loadingEdit, onNew, onBoard, onEdit, onC
                     <div className="eld-item-title">
                       <b>{e.title}</b>
                       <span>
-                        {e.seats}명 선출 · 당선 기준 {thresholdText(e.rules)}
+                        {isMotion(e.rules)
+                          ? `찬반 투표 · 찬성 ${thresholdText(e.rules)}이면 가결`
+                          : `${e.seats}명 선출 · 당선 기준 ${thresholdText(e.rules)}`}
                       </span>
                     </div>
                     <p className="eld-item-say">
