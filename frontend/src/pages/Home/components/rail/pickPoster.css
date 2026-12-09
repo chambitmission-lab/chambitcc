@@ -181,7 +181,13 @@
   min-width: 0;
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  padding: 10px 12px 12px;
+  /* 숫자를 왼쪽에 눕혀 두 줄(이름·안내) 높이를 함께 쓴다 — 위에 쌓으면 타일이 세로로 길쭉해졌다 */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-items: center;
+  padding: 9px 6px 9px 9px;
   text-align: left;
   background: var(--surface-container);
   transition: transform 0.2s, background-color 0.3s;
@@ -193,8 +199,8 @@
   transform: scale(0.97);
 }
 .pp-tile-num {
-  display: block;
-  font-size: 38px;
+  grid-row: 1 / span 2;
+  font-size: 26px;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.06em;
@@ -202,8 +208,7 @@
   -webkit-text-stroke: 1.5px var(--text-muted);
 }
 .pp-tile-label {
-  display: block;
-  margin-top: 8px;
+  align-self: end;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -211,7 +216,7 @@
   font-weight: 700;
 }
 .pp-tile-sub {
-  display: block;
+  align-self: start;
   margin-top: 1px;
   overflow: hidden;
   text-overflow: ellipsis;
