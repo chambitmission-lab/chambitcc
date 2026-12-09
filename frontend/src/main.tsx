@@ -93,6 +93,9 @@ createRoot(document.getElementById('root')!).render(
               if (Array.isArray(key) && key[0] === 'weather') return false
               // 관리 도구 '할 일' 배지도 제외 — 복원된 옛 배지('이번 주 미등록')가 먼저 떴다 바뀌면 헷갈린다
               if (Array.isArray(key) && key[0] === 'adminMenuStatus') return false
+              // 켜져 있는 외부 로그인(카카오)도 제외 — 서버 설정이라 저장해 두면 키를 넣은 뒤에도
+              // 옛 "없음"이 복원돼 로그인 화면에 카카오 버튼이 나오지 않았다
+              if (Array.isArray(key) && key[0] === 'auth' && key[1] === 'social-providers') return false
               // 함께 읽기 실시간 현황도 제외 — 복원되면 지난 세션의 '나'가 유령처럼
               // "1명이 함께 읽는 중"으로 떠 있다가 응답이 오면 사라지며 화면이 흔들린다
               if (Array.isArray(key) && key[0] === 'readingTogether' && (key[1] === 'presence' || key[1] === 'live')) return false

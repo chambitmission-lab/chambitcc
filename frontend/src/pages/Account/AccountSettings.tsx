@@ -209,7 +209,8 @@ const AccountSettings = () => {
   const { data: socialProviders } = useQuery({
     queryKey: authKeys.socialProviders(),
     queryFn: getSocialProviders,
-    staleTime: Infinity,
+    // 매번 새로 묻는다 — 저장된 옛 값("카카오 없음")에 묶이지 않게 (KakaoStartButton 과 같은 이유)
+    staleTime: 0,
     retry: false,
   })
   const kakaoClientId = socialProviders?.kakao?.client_id

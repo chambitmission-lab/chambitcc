@@ -14,7 +14,10 @@ const KakaoStartButton = ({ disabled = false }: { disabled?: boolean }) => {
   const { data } = useQuery({
     queryKey: authKeys.socialProviders(),
     queryFn: getSocialProviders,
-    staleTime: Infinity,
+    // 매번 새로 묻는다 — 이 값은 로컬에 저장(persist)되지 않고(main.tsx), 예전에 저장된 값이 복원돼도
+    // 바로 다시 받는다. 처음엔 staleTime: Infinity 였는데, 서버에 키를 넣기 전에 로그인 화면을 본
+    // 브라우저가 "카카오 없음"을 저장해 두고 영영 다시 묻지 않아 버튼이 나오지 않았다.
+    staleTime: 0,
     retry: false,
   })
   const clientId = data?.kakao?.client_id
