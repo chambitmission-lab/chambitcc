@@ -3,8 +3,11 @@
 // 캐시만 고치고, 서버에 다시 물을지는 "몇 ms 안에 흩뜨려 받으라"는 값으로 돌려준다 — 타이머는
 // 부르는 쪽(hooks/electionGuest/live.ts)이 건다. 600명이 같은 순간 다시 받으면 한 프로세스 서버에 몰린다.
 //   - kind 'state'(투표 시작·마감): 신호에 실린 회차·상태로 대기 화면을 바로 고치고, 정확한 값
-//     (종이 용지를 받은 분의 can_vote 등)은 넉넉히(6초) 흩뜨려 다시 받는다.
-//     부하 시험에서 2.5초 창은 p50 13초, 6초 창은 p95 0.37초였다.
+//     (종이 용지를 받은 분의 can_vote 등)은 넉넉히(45초) 흩뜨려 다시 받는다.
+//     로컬 부하 시험에서 2.5초 창은 p50 13초, 6초 창은 p95 0.37초였지만, 운영 서버 실측(2026-12-09)은
+//     조회 처리량이 초당 10~15건이라 600명 × 6초(초당 100건)도 넘친다 — 45초면 초당 13건쯤이다.
+//     버튼은 이미 바뀌어 있어 늦어지는 건 확인용 조회뿐이고, 투표 화면은 들어갈 때 따로 받는다(staleTime 5초).
+//     그 사이 종이 용지를 받은 분에게 '투표하기'가 보일 수 있으나 서버가 거절한다.
 //   - kind 'ballot'(표가 들어옴): 투표율만 캐시에서 고친다(요청 0).
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import type { ElectionDetail, GuestHome } from '../types/election'
@@ -23,7 +26,7 @@ export const guestDetailKey = (id: number): QueryKey => [...GUEST_ALL_KEY, 'deta
 
 /** 다시 받기를 흩뜨리는 창 — 기본, 그리고 화면을 이미 고쳐 둔 뒤의 넉넉한 창 */
 export const GUEST_SPREAD_MS = 2500
-export const GUEST_SPREAD_PATCHED_MS = 6000
+export const GUEST_SPREAD_PATCHED_MS = 45_000
 
 /** 투표 시작·마감 신호로 대기 화면을 바로 고친다 — 서버에 다시 묻지 않고도 버튼이 즉시 바뀐다.
  *  목록에 없던 선거면 false */
