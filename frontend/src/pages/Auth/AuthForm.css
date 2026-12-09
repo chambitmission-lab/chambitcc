@@ -198,6 +198,10 @@ div.auth-page {
   gap: 0.5rem;
   font-size: 0.8125rem;
   line-height: 1.55;
+  /* 한국어는 어절 단위로 줄바꿈 — '없어/요'처럼 단어 중간에서 끊기지 않게 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .auth-msg--error {

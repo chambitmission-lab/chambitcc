@@ -21,6 +21,7 @@ import { resizeImageToBlob } from '../../utils/imageResize'
 import { logout } from '../../utils/auth'
 import { showToast } from '../../utils/toast'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
+import TogetherDaysNumeral from './TogetherDaysNumeral'
 import {
   BackIcon,
   CalendarIcon,
@@ -29,7 +30,6 @@ import {
   ChevronIcon,
   EyeIcon,
   EyeOffIcon,
-  LeafIcon,
   LockIcon,
   LogoutIcon,
   MailIcon,
@@ -353,10 +353,15 @@ const AccountSettings = () => {
             {/* 아이덴티티 히어로 — 얼굴·이름·함께한 날수, 그리고 오늘의 말씀.
                 "내 정보"의 첫 화면이 서류가 아니라 사람이 되도록 카드 하나로 묶었다 */}
             <div className="relative overflow-hidden rounded-3xl border border-[var(--card-border)] bg-white dark:bg-card-dark shadow-[0_10px_28px_-20px_var(--brand-glow)]">
-              {/* 브랜드 그라데이션 + 우상단 빛무리 + 잎사귀 워터마크 (다크는 토큰이 알아서 톤을 낮춘다) */}
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,var(--brand-soft-strong),transparent_62%)]" />
-              <div aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[radial-gradient(circle,var(--brand-glow),transparent_68%)] opacity-70" />
-              <LeafIcon size={132} className="pointer-events-none absolute -bottom-7 right-1 rotate-[18deg] text-brand opacity-[0.09]" />
+              {/* 배경은 그림 대신 "함께한 날수" 큰 숫자 하나 — 열 때 자리마다 굴러 멈춘다.
+                  라이트=푸른 잉크, 다크=금빛 (색은 theme.css --account-days-*) */}
+              {togetherDays > 0 && (
+                <TogetherDaysNumeral
+                  days={togetherDays}
+                  unit={t('accountDaysUnit')}
+                  className="-bottom-8 -right-1 text-[128px] lg:-bottom-10 lg:text-[156px]"
+                />
+              )}
 
               <div className="relative flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:gap-5 lg:p-5">
                 <div className="flex min-w-0 flex-1 items-center gap-3.5">

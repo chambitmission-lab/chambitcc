@@ -103,6 +103,7 @@ export const auth = {
   accountAdminBadge: '관리자',
   accountAvatarAlt: '내 프로필 사진',
   accountTogetherDays: '일째 함께하는 중',
+  accountDaysUnit: '일',
   accountSecuritySection: '보안',
   accountPasswordRowDesc: '주기적으로 바꾸면 더 안전해요',
   accountPwRuleLength: '6자 이상',

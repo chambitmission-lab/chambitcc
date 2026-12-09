@@ -103,6 +103,7 @@ export const auth = {
   accountAdminBadge: 'Admin',
   accountAvatarAlt: 'My profile photo',
   accountTogetherDays: ' days together',
+  accountDaysUnit: 'days',
   accountSecuritySection: 'Security',
   accountPasswordRowDesc: 'Changing it now and then keeps you safer',
   accountPwRuleLength: 'At least 6 characters',

@@ -20,7 +20,6 @@ import {
   Eye,
   EyeSlash,
   HandsPraying,
-  Leaf,
   LockSimple,
   PencilSimple,
   ShieldCheck,
@@ -50,7 +49,6 @@ export const CalendarIcon = duotone(CalendarBlank)
 export const ShieldIcon = duotone(ShieldCheck)
 export const PrayIcon = duotone(HandsPraying)
 /** 히어로 카드 배경의 잎사귀 워터마크 */
-export const LeafIcon = duotone(Leaf)
 
 /* 조작 아이콘 */
 export const BackIcon = line(CaretLeft)
