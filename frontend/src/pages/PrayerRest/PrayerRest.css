@@ -9,9 +9,20 @@
   overflow: hidden;
   color: #eceef3;
   background: #0b0f1d;
-  touch-action: manipulation;
+  /* 유리에 손가락으로 쓴다 — 브라우저가 끌기를 스크롤·당겨서 새로고침으로 가져가지 않게 */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+.pr-textarea {
+  touch-action: pan-y;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* 쓰기 시작하면 버튼·글상자가 빨리 비켜난다 */
+.pr-root.is-writing .pr-chrome { transition-duration: 0.5s; }
 
 /* ── 숨김 문법: 손대지 않으면 크롬이 스르르 사라진다 */
 .pr-chrome,

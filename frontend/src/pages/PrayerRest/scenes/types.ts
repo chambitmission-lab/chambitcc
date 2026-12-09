@@ -15,6 +15,15 @@ export interface SceneHandle {
   hitTest: (clientX: number, clientY: number) => number | null
   /** 그 창에 불빛을 건넨다 — 금빛 고리가 번지고 은은한 금빛이 남는다 */
   bless: (index: number) => void
+  /** 화면 좌표가 유리(창턱 위) 안인가 — 손글씨는 유리에서만 시작한다 */
+  onGlass: (clientX: number, clientY: number) => boolean
+  /** 유리에 손가락을 댄다 — 김을 닦는 획 하나를 시작한다. pressure 는 펜일 때만(0~1), 손가락·마우스는 null */
+  inkBegin: (clientX: number, clientY: number, pressure: number | null) => void
+  inkMove: (clientX: number, clientY: number, pressure: number | null) => void
+  /** 손을 뗀다 */
+  inkEnd: () => void
+  /** 다 썼다 — 이제부터 김이 다시 서린다. 기도로 볼 만큼 썼으면 true(스친 자국은 false) */
+  inkSeal: () => boolean
 }
 
 export interface SceneProps {

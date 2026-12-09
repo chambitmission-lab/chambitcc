@@ -4,6 +4,9 @@
 // 다시 서리는 김에 지워진다. 쓴 글은 저장하지도, 서버로 보내지도 않는다.
 // 건너편 아파트에 불 켜진 창 하나하나가 지금 함께 머무는 사람이다(숫자만, 신원 없음).
 //
+// 직접 쓰기(2026-12-10) — 유리를 끌면 손가락·펜·마우스 획이 김을 닦는다. 손을 떼고 잠시 조용하면
+// 올려드린 것으로 보고, 획은 장면 캔버스에만 있다가 김과 함께 사라진다(점 기록도 남기지 않는다).
+//
 // 2026-11-22 시안 셋(촛불·창가·물가) 중 창가 확정 — 향로·촛불은 재도입하지 않는다.
 //
 // 함께(2026-12-08) — 글은 여전히 나가지 않고 행위만 오간다(useVigilTogether · 서버 prayer_rest 신호):
@@ -34,6 +37,10 @@ const GIFT_MAX = 7
 const LEAVE_DONE_MS = 2400
 // 이만큼은 머문 사람에게만 나갈 때 묻는다 — 잠깐 들렀다 나가는 길은 막지 않는다
 const ASK_LIGHT_AFTER_MS = 15000
+// 유리에 쓰다 손을 떼고 이만큼 조용하면 올려드린 것으로 본다
+const INK_SEAL_MS = 3000
+// 이만큼은 끌어야 글씨다 — 그 안쪽은 누르기(불빛 건네기)
+const TAP_SLOP_PX = 6
 
 const VERSE = '시시로 저를 의지하고 그 앞에 마음을 토하라'
 const VERSE_REF = '시편 62:8'
@@ -74,6 +81,8 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
   const [gifts, setGifts] = useState(0)
   const [overWindow, setOverWindow] = useState(false)
   const [exit, setExit] = useState<'ask' | 'done' | null>(null)
+  // 유리에 손으로 쓰는 중 — 버튼·글상자를 숨겨 창을 비워 준다
+  const [writing, setWriting] = useState(false)
 
   const live = useVigilPresence(!demo)
   const real = useVigilTogether(live, !demo)
@@ -206,6 +215,20 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     setSoundOn(!soundOn)
   }
 
+  // 올려드렸다는 것만 알린다 — 글(글씨)은 어디로도 보내지 않는다
+  const announceOffered = () => {
+    setHeardCount(null)
+    void together.onOffer().then(setHeardCount)
+    setHeard(true)
+    // 연달아 올려드리면 앞선 타이머가 새 안내를 일찍 끄지 않게 다시 건다
+    window.clearTimeout(heardTimer.current)
+    heardTimer.current = window.setTimeout(() => setHeard(false), HEARD_MS)
+  }
+  const announceRef = useRef(announceOffered)
+  useEffect(() => {
+    announceRef.current = announceOffered
+  })
+
   const offer = () => {
     const ta = textareaRef.current
     const value = text.trim()
@@ -214,13 +237,66 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     // 글상자에서는 즉시 지운다 — 이제 글은 장면 안에 있다
     setText('')
     ta.blur()
-    // 올려드렸다는 것만 알린다 — 글은 어디로도 보내지 않는다
-    setHeardCount(null)
-    void together.onOffer().then(setHeardCount)
-    setHeard(true)
-    // 연달아 올려드리면 앞선 타이머가 새 안내를 일찍 끄지 않게 다시 건다
-    window.clearTimeout(heardTimer.current)
-    heardTimer.current = window.setTimeout(() => setHeard(false), HEARD_MS)
+    announceOffered()
+  }
+
+  // ── 유리에 직접 쓰기 — 끌면 글씨, 제자리에서 누르면 불빛 건네기(쓰는 중에는 점).
+  //    손을 떼고 잠시 조용하면 올려드린 것으로 본다. 획은 장면 캔버스에만 있다가 김과 함께 사라진다
+  const inkPtr = useRef<{ id: number; x: number; y: number; started: boolean } | null>(null)
+  const writingRef = useRef(false)
+  const draggedRef = useRef(false)
+  const sealTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(sealTimer.current), [])
+
+  const beginWriting = () => {
+    window.clearTimeout(sealTimer.current)
+    if (writingRef.current) return
+    writingRef.current = true
+    setWriting(true)
+    setOverWindow(false)
+  }
+
+  const scheduleSeal = () => {
+    window.clearTimeout(sealTimer.current)
+    sealTimer.current = window.setTimeout(() => {
+      writingRef.current = false
+      setWriting(false)
+      if (sceneRef.current?.inkSeal()) announceRef.current()
+      wake()
+    }, INK_SEAL_MS)
+  }
+
+  const penPressure = (e: { pointerType: string; pressure: number }) =>
+    e.pointerType === 'pen' ? Math.max(0.06, Math.min(1, e.pressure || 0.5)) : null
+
+  const onRootPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    wake()
+    if (inkPtr.current || exit || overChrome(e.target)) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (!sceneRef.current?.onGlass(e.clientX, e.clientY)) return
+    // 다음 획을 준비하는 동안에는 올려드리지 않는다
+    window.clearTimeout(sealTimer.current)
+    inkPtr.current = { id: e.pointerId, x: e.clientX, y: e.clientY, started: false }
+    draggedRef.current = false
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* 이미 끝난 포인터 */
+    }
+  }
+
+  const onRootPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = inkPtr.current
+    if (!p || p.id !== e.pointerId) return
+    inkPtr.current = null
+    if (p.started) {
+      sceneRef.current?.inkEnd()
+    } else if (writingRef.current && e.type === 'pointerup') {
+      // 쓰는 중의 톡 — 마침표·점
+      sceneRef.current?.inkBegin(p.x, p.y, penPressure(e))
+      sceneRef.current?.inkEnd()
+    }
+    if (writingRef.current) scheduleSeal()
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -235,6 +311,11 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     !!(target as HTMLElement).closest?.('.pr-top, .pr-compose, .pr-sheet-back')
 
   const onRootClick = (e: React.MouseEvent) => {
+    // 글씨를 긋고 난 뒤의 클릭·쓰는 중의 톡은 불빛 건네기가 아니다
+    if (draggedRef.current || writingRef.current) {
+      draggedRef.current = false
+      return
+    }
     if (!canAct || overChrome(e.target)) return
     const hit = sceneRef.current?.hitTest(e.clientX, e.clientY)
     if (hit == null) return
@@ -245,7 +326,24 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
   }
 
   const onRootPointerMove = (e: React.PointerEvent) => {
-    if (!canAct || e.pointerType !== 'mouse') return
+    const p = inkPtr.current
+    if (p && p.id === e.pointerId) {
+      const scene = sceneRef.current
+      if (!scene) return
+      if (!p.started) {
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < TAP_SLOP_PX) return
+        p.started = true
+        draggedRef.current = true
+        beginWriting()
+        scene.inkBegin(p.x, p.y, penPressure(e))
+      }
+      // 한 프레임에 묶여 온 점까지 다 받아야 빠르게 그어도 획이 각지지 않는다
+      const ne = e.nativeEvent
+      const batch = typeof ne.getCoalescedEvents === 'function' ? ne.getCoalescedEvents() : []
+      for (const ev of batch.length ? batch : [ne]) scene.inkMove(ev.clientX, ev.clientY, penPressure(ev))
+      return
+    }
+    if (!canAct || e.pointerType !== 'mouse' || writingRef.current) return
     setOverWindow(!overChrome(e.target) && sceneRef.current?.hitTest(e.clientX, e.clientY) != null)
   }
 
@@ -253,10 +351,12 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
 
   return (
     <div
-      className={`pr-root is-window ${chromeHidden ? 'is-quiet' : ''} ${overWindow ? 'is-over-window' : ''}`}
-      onPointerDown={wake}
+      className={`pr-root is-window ${chromeHidden || writing ? 'is-quiet' : ''} ${writing ? 'is-writing' : ''} ${overWindow ? 'is-over-window' : ''}`}
+      onPointerDown={onRootPointerDown}
       onClick={onRootClick}
       onPointerMove={onRootPointerMove}
+      onPointerUp={onRootPointerUp}
+      onPointerCancel={onRootPointerUp}
     >
       <WindowScene ref={sceneRef} others={vigil.others} kept={kept} />
 
@@ -330,7 +430,7 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
             onKeyDown={onKeyDown}
             rows={3}
             maxLength={600}
-            placeholder="말로 꺼내지 못한 기도를 창에 적어 보세요"
+            placeholder="말로 꺼내지 못한 기도를 여기 적거나, 창에 손으로 직접 써 보세요"
             className="pr-textarea font-serif-kr"
             aria-label="올려드릴 기도"
           />

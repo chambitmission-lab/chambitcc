@@ -62,6 +62,37 @@ interface Block {
   chars: { ch: string; x: number; y: number; at: number; done: boolean; drip: number }[]
 }
 
+/** 손으로 쓴 글씨 한 묶음 — 쓰는 동안은 또렷하고, 다 쓴 뒤(sealed)부터 김이 다시 서린다.
+    획은 이 캔버스에만 있다(점 기록도 남기지 않는다) — 서리고 나면 어디에도 없다 */
+interface Ink {
+  canvas: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  open: boolean
+  down: boolean
+  /** 다 쓴 시각(장면 시계) — 쓰는 중에는 -1 */
+  born: number
+  hold: number
+  fade: number
+  /** 그은 길이(px) — 머무는 시간과 '기도로 볼 만큼 썼나'를 정한다 */
+  len: number
+  /** 직전 점·직전 중간점·직전 굵기·직전 시각(ms) */
+  lx: number
+  ly: number
+  mx: number
+  my: number
+  lw: number
+  lt: number
+  /** 지금 획의 가장 낮은 점 — 물이 맺혀 흘러내릴 자리 */
+  lowX: number
+  lowY: number
+  strokeLen: number
+  drips: { x: number; y: number; at: number }[]
+}
+
+// 손글씨: 이만큼은 그어야 기도로 본다(px) · 동시에 남겨 두는 묶음 수
+const INK_MIN_LEN = 60
+const INK_KEEP = 4
+
 interface TrailPt {
   x: number
   y: number
@@ -150,8 +181,126 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, r
   litRef.current = others
   const keptRef = useRef(kept)
   keptRef.current = kept
+  const inksRef = useRef<Ink[]>([])
+
+  /** 화면 좌표 → 캔버스 좌표 (PC 글씨 크기 zoom 이 걸려 있어도 맞도록 비율로 잰다) */
+  const toLocal = (clientX: number, clientY: number): [number, number] | null => {
+    const rect = canvasRef.current?.getBoundingClientRect()
+    const { w, h } = sizeRef.current
+    if (!rect || !rect.width || !w) return null
+    return [((clientX - rect.left) / rect.width) * w, ((clientY - rect.top) / rect.height) * h]
+  }
+  /** 손가락 굵기 — 화면 폭에 맞춘다 */
+  const inkBase = () => clamp(sizeRef.current.w * 0.034, 12, 17)
 
   useImperativeHandle(ref, () => ({
+    onGlass: (clientX, clientY) => {
+      const p = toLocal(clientX, clientY)
+      if (!p) return false
+      const { w, h } = sizeRef.current
+      return p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] < h - SILL_PX
+    },
+    inkBegin: (clientX, clientY, pressure) => {
+      const p = toLocal(clientX, clientY)
+      const main = canvasRef.current
+      if (!p || !main) return
+      const inks = inksRef.current
+      let ink = inks.find((i) => i.open)
+      if (!ink) {
+        const canvas = document.createElement('canvas')
+        canvas.width = main.width
+        canvas.height = main.height
+        const ctx = canvas.getContext('2d')!
+        const { dpr } = sizeRef.current
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.strokeStyle = '#fff'
+        ctx.fillStyle = '#fff'
+        // 손끝으로 닦은 자리는 가장자리가 살짝 번진다
+        ctx.shadowColor = '#fff'
+        ctx.shadowBlur = 5
+        ink = {
+          canvas, ctx, open: true, down: false, born: -1, hold: 0, fade: 0, len: 0,
+          lx: 0, ly: 0, mx: 0, my: 0, lw: 0, lt: 0, lowX: 0, lowY: 0, strokeLen: 0, drips: [],
+        }
+        inks.push(ink)
+        // 오래된 묶음부터 버린다 — 화면 크기 캔버스라 쌓아 두면 무겁다
+        while (inks.length > INK_KEEP) inks.shift()
+      }
+      const [x, y] = p
+      const width = pressure != null ? inkBase() * (0.4 + pressure * 0.9) : inkBase()
+      ink.ctx.beginPath()
+      ink.ctx.arc(x, y, width / 2, 0, Math.PI * 2)
+      ink.ctx.fill()
+      ink.down = true
+      ink.lx = ink.mx = ink.lowX = x
+      ink.ly = ink.my = ink.lowY = y
+      ink.lw = width
+      ink.lt = performance.now()
+      ink.strokeLen = 0
+    },
+    inkMove: (clientX, clientY, pressure) => {
+      const ink = inksRef.current.find((i) => i.open && i.down)
+      const p = toLocal(clientX, clientY)
+      if (!ink || !p) return
+      const [x, y] = p
+      const dist = Math.hypot(x - ink.lx, y - ink.ly)
+      if (dist < 1.5) return
+      const now = performance.now()
+      // 펜은 필압대로, 손가락·마우스는 빨리 그을수록 조금 가늘게
+      const speed = dist / Math.max(1, now - ink.lt)
+      const target =
+        pressure != null ? inkBase() * (0.4 + pressure * 0.9) : inkBase() * clamp(1.08 - speed * 0.22, 0.7, 1.08)
+      const width = ink.lw + (target - ink.lw) * 0.3
+      const midX = (ink.lx + x) / 2
+      const midY = (ink.ly + y) / 2
+      ink.ctx.lineWidth = width
+      ink.ctx.beginPath()
+      ink.ctx.moveTo(ink.mx, ink.my)
+      ink.ctx.quadraticCurveTo(ink.lx, ink.ly, midX, midY)
+      ink.ctx.stroke()
+      ink.lx = x
+      ink.ly = y
+      ink.mx = midX
+      ink.my = midY
+      ink.lw = width
+      ink.lt = now
+      ink.len += dist
+      ink.strokeLen += dist
+      if (y > ink.lowY) {
+        ink.lowX = x
+        ink.lowY = y
+      }
+    },
+    inkEnd: () => {
+      const ink = inksRef.current.find((i) => i.open && i.down)
+      if (!ink) return
+      ink.down = false
+      if (ink.strokeLen > 0) {
+        ink.ctx.lineWidth = ink.lw
+        ink.ctx.beginPath()
+        ink.ctx.moveTo(ink.mx, ink.my)
+        ink.ctx.lineTo(ink.lx, ink.ly)
+        ink.ctx.stroke()
+      }
+      // 획 아래로 물이 맺혀 가끔 한 줄기 흘러내린다
+      if (ink.strokeLen > 30 && ink.drips.length < 6 && Math.random() < 0.35) {
+        ink.drips.push({ x: ink.lowX, y: ink.lowY + ink.lw * 0.4, at: clockRef.current + rand(0.8, 3) })
+      }
+    },
+    inkSeal: () => {
+      const ink = inksRef.current.find((i) => i.open)
+      if (!ink) return false
+      ink.open = false
+      ink.down = false
+      ink.born = clockRef.current
+      const enough = ink.len >= INK_MIN_LEN
+      // 스친 자국은 금방 서리고, 길게 쓴 기도는 그만큼 더 머문다
+      ink.hold = enough ? clamp(READ_MIN + ink.len / 350, READ_MIN, 22) : 1.5
+      ink.fade = enough ? clamp(FADE_MIN + ink.len / 900, FADE_MIN, FADE_MAX) : 5
+      return enough
+    },
     flare: () => {
       const cells = cellsRef.current
       const lit = Math.min(cells.length, litRef.current)
@@ -663,6 +812,25 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, r
         cg.rotate(b.rot)
         cg.drawImage(b.canvas, -b.bw / 2, -b.bh / 2, b.bw, b.bh)
         cg.restore()
+      }
+      // 손으로 쓴 글씨 — 쓰는 동안은 또렷하고, 다 쓴 뒤부터 서린다
+      const inks = inksRef.current
+      for (let i = inks.length - 1; i >= 0; i--) {
+        const k = inks[i]
+        const age = k.open ? 0 : t - k.born
+        if (!k.open && age > k.hold + k.fade) {
+          inks.splice(i, 1)
+          continue
+        }
+        for (let j = k.drips.length - 1; j >= 0; j--) {
+          if (t < k.drips[j].at) continue
+          const d = k.drips[j]
+          k.drips.splice(j, 1)
+          if (d.y < glassH) spawnDrop(d.x, d.y, rand(1.8, 2.6))
+        }
+        const fade = k.open || age < k.hold ? 1 : Math.max(0, 1 - (age - k.hold) / k.fade)
+        cg.globalAlpha = fade * fade
+        cg.drawImage(k.canvas, 0, 0, w, h)
       }
       // 기도를 올려드린 창·불빛을 건넨 창은 둘레의 김이 잠깐 걷혀 또렷해진다
       const white = glowOf('255,255,255')
