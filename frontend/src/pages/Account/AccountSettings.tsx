@@ -421,7 +421,7 @@ const AccountSettings = () => {
 
                 {/* 오늘의 말씀 — 설정 화면에도 붙들 말씀 한 줄을 둔다 */}
                 {verse && (
-                  <div className="min-w-0 border-t border-[var(--card-border)] pt-3.5 lg:max-w-[46%] lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
+                  <div className="min-w-0 border-t border-[var(--card-border)] pt-3.5 lg:max-w-[46%] lg:border-t-0 lg:pl-2 lg:pt-0">
                     <p className="whitespace-pre-line text-[13.5px] leading-[1.6] text-ink">
                       {verse.verse_text}
                     </p>
