@@ -1,7 +1,7 @@
 // 플랜 상세 '지금 재생 중' — 음악 앱 재생 화면 문법으로 플랜을 보여 준다.
 // 하루 = 한 곡(▶ 읽기 · ⏮⏭ 이전/다음 날 · ✓ 다 읽었어요), 막·책 = 앨범(수채화 커버),
 // 가사 자리 = 오늘의 길잡이 한 줄씩. 데이터 흐름·변경은 전부 PlanDetail 이 쥐고 여기는 그리기만 한다.
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { ReactNode } from 'react'
 import type { PlanDay, PlanDetail } from '../../../../types/biblePlan'
 import {
@@ -12,9 +12,10 @@ import {
   sermonSummary,
   todayYmd,
 } from '../planSchedule'
-import { ALBUM_TINT, albumArtUrl, albumIndexOf, buildAlbums, focusDayNumber, todayDayNumber } from './planAlbums'
+import { ALBUM_TINT, albumArtUrl, albumIndexOf, buildAlbums, focusDayNumber, todayDayNumber, type PlanAlbum } from './planAlbums'
 import { useDayGuide } from './useDayGuide'
 import BibleSideRail from '../../../../components/bible/BibleSideRail'
+import { prefersReducedMotion } from '../../../../utils/prefersReducedMotion'
 import './planPlayer.css'
 
 // 'YYYY-MM-DD' → 'YYYY.MM.DD' (서버가 KST 달력일을 주므로 Date 변환 없이 문자열만 다듬는다)
@@ -39,9 +40,6 @@ const dayTitle = (d: PlanDay): string | null => {
   if (!t) return null
   return norm(t) === norm(passageRefs(d.passages)) ? null : t
 }
-
-const reduceMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const Svg = ({ size = 20, children, fill }: { size?: number; children: ReactNode; fill?: boolean }) => (
   <svg
@@ -73,6 +71,150 @@ const CheckIcon = ({ size = 20 }: { size?: number }) => (
     <polyline points="20 6 9 17 4 12" />
   </svg>
 )
+
+/** 한 줄 = 한 곡 — 제목이 따로 있으면 제목·본문, 없으면 본문·일차 */
+const trackText = (d: PlanDay) => {
+  const title = dayTitle(d)
+  const refs = passageRefs(d.passages)
+  return { main: title || refs, sub: title ? refs : `${d.day_number}일차` }
+}
+
+// 수록곡·앨범 모음은 날이 바뀔 때만 달라진다 — 가사가 5초마다 넘어가는 동안엔 다시 그리지 않게 memo 로 떼어 둔다
+const TrackPanel = memo(function TrackPanel({
+  albumDays,
+  currentDay,
+  todayNum,
+  title,
+  range,
+  onSelect,
+}: {
+  albumDays: PlanDay[]
+  currentDay: number
+  todayNum: number | null
+  title: string
+  range: string
+  onSelect: (dayNumber: number) => void
+}) {
+  return (
+    <section className="pp-panel" aria-label="수록곡">
+      <div className="pp-panel__h">
+        <b>수록곡 · {title}</b>
+        <span>{range}</span>
+      </div>
+      {albumDays.map((d) => {
+        const cur = d.day_number === currentDay
+        const text = trackText(d)
+        return (
+          <button
+            type="button"
+            key={d.id}
+            className={`pp-trk ${cur ? 'is-cur' : ''} ${d.completed ? 'is-done' : ''}`}
+            onClick={() => onSelect(d.day_number)}
+            aria-current={cur ? 'true' : undefined}
+          >
+            <span className="pp-trk__n">
+              {cur ? (
+                <span className="pp-eq" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              ) : (
+                d.day_number
+              )}
+            </span>
+            <span className="pp-trk__m">
+              <b>{text.main}</b>
+              <span>
+                {text.sub}
+                {d.scheduled_date ? ` · ${formatPlanDay(d.scheduled_date)}` : ''}
+              </span>
+            </span>
+            {d.completed ? (
+              <span className="pp-trk__ok">
+                <CheckIcon size={16} />
+              </span>
+            ) : todayNum === d.day_number ? (
+              <span className="pp-trk__tag">오늘</span>
+            ) : null}
+          </button>
+        )
+      })}
+    </section>
+  )
+})
+
+const AlbumShelf = memo(function AlbumShelf({
+  albums,
+  days,
+  subscribed,
+  albumIdx,
+  focusAlbumIdx,
+  focusNum,
+  onSelect,
+}: {
+  albums: PlanAlbum[]
+  days: PlanDay[]
+  subscribed: boolean
+  albumIdx: number
+  focusAlbumIdx: number
+  focusNum: number
+  onSelect: (dayNumber: number) => void
+}) {
+  return (
+    <div>
+      <div className="pp-shelf-h">
+        <b>앨범 모음</b>
+        <span>
+          {albums[0].label ? `${albums.length}막` : `${albums.length}권`} · {days.length}일
+        </span>
+      </div>
+      <div className="pp-shelf">
+        {albums.map((a, ai) => {
+          const ad = days.slice(a.start, a.end)
+          const done = ad.filter((d) => d.completed).length
+          const full = subscribed && done === ad.length
+          const later = subscribed && done === 0 && ai > focusAlbumIdx
+          return (
+            <button
+              type="button"
+              key={a.key}
+              className={`pp-alb ${ai === albumIdx ? 'is-cur' : ''} ${later ? 'is-later' : ''}`}
+              onClick={() => {
+                const target = ai === focusAlbumIdx ? focusNum : (ad.find((d) => !d.completed) ?? ad[0]).day_number
+                onSelect(target)
+              }}
+            >
+              <span className="pp-alb__im">
+                <img
+                  src={albumArtUrl(a.art, true)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={a.gold ? 'pp-gold' : undefined}
+                />
+                {full ? (
+                  <span className="pp-alb__ok">
+                    <CheckIcon size={13} />
+                  </span>
+                ) : subscribed && done > 0 ? (
+                  <span className="pp-alb__bar">
+                    <i style={{ width: `${(done / ad.length) * 100}%` }} />
+                  </span>
+                ) : null}
+              </span>
+              <b>{a.name}</b>
+              <span>
+                {a.label ? `${a.label} · ` : ''}
+                {full ? '다 읽음' : subscribed && done > 0 ? `${done}/${ad.length}` : `${ad.length}일`}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+})
 
 interface Props {
   plan: PlanDetail
@@ -130,7 +272,7 @@ const PlanPlayer = ({
   const day = days[idx]
   const albumIdx = albumIndexOf(albums, idx)
   const album = albums[albumIdx]
-  const albumDays = album ? days.slice(album.start, album.end) : []
+  const albumDays = useMemo(() => (album ? days.slice(album.start, album.end) : []), [days, album])
   const albumDone = albumDays.filter((d) => d.completed).length
   const focusAlbumIdx = albumIndexOf(
     albums,
@@ -169,7 +311,7 @@ const PlanPlayer = ({
   const line = lyric.day === dayNumber ? lyric.line : 0
   const held = lyric.day === dayNumber && lyric.held
   useEffect(() => {
-    if (held || lines.length < 2 || reduceMotion()) return
+    if (held || lines.length < 2 || prefersReducedMotion()) return
     const t = window.setInterval(
       () =>
         setLyric((l) => ({
@@ -199,6 +341,7 @@ const PlanPlayer = ({
   if (!day || !album) return null
 
   const refs = passageRefs(day.passages)
+  const title = dayTitle(day)
   const dateLabel = formatPlanDay(day.scheduled_date)
   const isFocus = day.day_number === focusNum
   const ahead = subscribed && !finished && !day.completed && day.day_number > focusNum
@@ -247,9 +390,9 @@ const PlanPlayer = ({
 
       <div className="pp-meta">
         <div className="pp-meta__txt">
-          <p className="pp-meta__title">{dayTitle(day) || refs}</p>
+          <p className="pp-meta__title">{title || refs}</p>
           <p className="pp-meta__ref">
-            {dayTitle(day) ? `${refs} · ` : ''}
+            {title ? `${refs} · ` : ''}
             {day.day_number}일차{dateLabel ? ` · ${dateLabel}` : ''}
           </p>
         </div>
@@ -402,131 +545,45 @@ const PlanPlayer = ({
       {upNext.length > 0 && (
         <section className="pp-next" aria-label="다음 곡">
           <p className="pp-next__h">다음 곡</p>
-          {upNext.map((d) => (
-            <button
-              type="button"
-              key={d.id}
-              className={`pp-trk ${d.completed ? 'is-done' : ''}`}
-              onClick={() => onSelect(d.day_number)}
-            >
-              <span className="pp-trk__n">{d.day_number}</span>
-              <span className="pp-trk__m">
-                <b>{dayTitle(d) || passageRefs(d.passages)}</b>
-                <span>{dayTitle(d) ? passageRefs(d.passages) : `${d.day_number}일차`}</span>
-              </span>
-              {d.completed && (
-                <span className="pp-trk__ok">
-                  <CheckIcon size={15} />
+          {upNext.map((d) => {
+            const text = trackText(d)
+            return (
+              <button
+                type="button"
+                key={d.id}
+                className={`pp-trk ${d.completed ? 'is-done' : ''}`}
+                onClick={() => onSelect(d.day_number)}
+              >
+                <span className="pp-trk__n">{d.day_number}</span>
+                <span className="pp-trk__m">
+                  <b>{text.main}</b>
+                  <span>{text.sub}</span>
                 </span>
-              )}
-            </button>
-          ))}
+                {d.completed && (
+                  <span className="pp-trk__ok">
+                    <CheckIcon size={15} />
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </section>
       )}
     </>
   )
 
-  const trackPanel = (
-    <section className="pp-panel" aria-label="수록곡">
-      <div className="pp-panel__h">
-        <b>수록곡 · {albumTitle}</b>
-        <span>{album.range}</span>
-      </div>
-      {albumDays.map((d) => {
-        const cur = d.day_number === day.day_number
-        return (
-          <button
-            type="button"
-            key={d.id}
-            className={`pp-trk ${cur ? 'is-cur' : ''} ${d.completed ? 'is-done' : ''}`}
-            onClick={() => onSelect(d.day_number)}
-            aria-current={cur ? 'true' : undefined}
-          >
-            <span className="pp-trk__n">
-              {cur ? (
-                <span className="pp-eq" aria-hidden>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              ) : (
-                d.day_number
-              )}
-            </span>
-            <span className="pp-trk__m">
-              <b>{dayTitle(d) || passageRefs(d.passages)}</b>
-              <span>
-                {dayTitle(d) ? passageRefs(d.passages) : `${d.day_number}일차`}
-                {d.scheduled_date ? ` · ${formatPlanDay(d.scheduled_date)}` : ''}
-              </span>
-            </span>
-            {d.completed ? (
-              <span className="pp-trk__ok">
-                <CheckIcon size={16} />
-              </span>
-            ) : todayNum === d.day_number ? (
-              <span className="pp-trk__tag">오늘</span>
-            ) : null}
-          </button>
-        )
-      })}
-    </section>
-  )
-
   const side = (
     <div className="pp-below__side">
       {albums.length > 1 && (
-        <div>
-          <div className="pp-shelf-h">
-            <b>앨범 모음</b>
-            <span>
-              {albums[0].label ? `${albums.length}막` : `${albums.length}권`} · {days.length}일
-            </span>
-          </div>
-          <div className="pp-shelf">
-            {albums.map((a, ai) => {
-              const ad = days.slice(a.start, a.end)
-              const done = ad.filter((d) => d.completed).length
-              const full = subscribed && done === ad.length
-              const later = subscribed && done === 0 && ai > focusAlbumIdx
-              return (
-                <button
-                  type="button"
-                  key={a.key}
-                  className={`pp-alb ${ai === albumIdx ? 'is-cur' : ''} ${later ? 'is-later' : ''}`}
-                  onClick={() => {
-                    const target = ai === focusAlbumIdx ? focusNum : (ad.find((d) => !d.completed) ?? ad[0]).day_number
-                    onSelect(target)
-                  }}
-                >
-                  <span className="pp-alb__im">
-                    <img
-                      src={albumArtUrl(a.art, true)}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className={a.gold ? 'pp-gold' : undefined}
-                    />
-                    {full ? (
-                      <span className="pp-alb__ok">
-                        <CheckIcon size={13} />
-                      </span>
-                    ) : subscribed && done > 0 ? (
-                      <span className="pp-alb__bar">
-                        <i style={{ width: `${(done / ad.length) * 100}%` }} />
-                      </span>
-                    ) : null}
-                  </span>
-                  <b>{a.name}</b>
-                  <span>
-                    {a.label ? `${a.label} · ` : ''}
-                    {full ? '다 읽음' : subscribed && done > 0 ? `${done}/${ad.length}` : `${ad.length}일`}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <AlbumShelf
+          albums={albums}
+          days={days}
+          subscribed={subscribed}
+          albumIdx={albumIdx}
+          focusAlbumIdx={focusAlbumIdx}
+          focusNum={focusNum}
+          onSelect={onSelect}
+        />
       )}
 
       <section className="pp-panel pp-intro" aria-label="플랜 소개">
@@ -632,7 +689,14 @@ const PlanPlayer = ({
             </section>
 
             <div className="pp-below">
-              {trackPanel}
+              <TrackPanel
+                albumDays={albumDays}
+                currentDay={day.day_number}
+                todayNum={todayNum}
+                title={albumTitle}
+                range={album.range}
+                onSelect={onSelect}
+              />
               {side}
             </div>
           </div>

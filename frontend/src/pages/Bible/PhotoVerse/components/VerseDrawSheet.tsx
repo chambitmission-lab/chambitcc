@@ -6,6 +6,7 @@ import { DrawSeasonFall, DrawSeasonScene } from './DrawSeasonArt'
 import { DRAW_CARD_COUNT, drawVerse, saveDrawn } from '../verseDraw'
 import type { DrawPeriod, DrawnVerse } from '../verseDraw'
 import type { PhotoVerseTexts } from '../texts'
+import { prefersReducedMotion } from '../../../../utils/prefersReducedMotion'
 import '../styles/draw.css'
 
 interface VerseDrawSheetProps {
@@ -178,7 +179,7 @@ const VerseDrawSheet = ({ t, period, drawn, onDrawn, onMake, onClose }: VerseDra
   const dealing = !result
   useEffect(() => {
     if (!dealing) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduce = prefersReducedMotion()
     const id = window.setTimeout(() => setReady(true), reduce ? 0 : SHUFFLE_MS)
     return () => window.clearTimeout(id)
   }, [dealing])

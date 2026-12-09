@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
 import { CompareFeedback, CompareNotice } from './FloorsCompare'
 import { DEFAULT_FLOOR, floorByKey, type Floor, type Lang } from './floorData'
+import { prefersReducedMotion } from '../../utils/prefersReducedMotion'
 import './floors.css'
 
 /**
@@ -93,7 +94,6 @@ const SIZES = '(min-width: 1024px) 820px, 100vw'
 const DOOR_MS = 420
 const TICK_MS = 300
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // 다른 층 사진을 미리 받아 둔다 — 문이 닫혀 있는 동안 이미 캐시에 들어와 열리자마자 보인다
 const warmed = new Set<string>()
@@ -165,7 +165,7 @@ export default function Floors() {
     }
     let i = LANE.indexOf(from)
     const t = LANE.indexOf(target)
-    if (reducedMotion()) {
+    if (prefersReducedMotion()) {
       later(() => {
         arrive()
         setShut(false)
@@ -207,7 +207,7 @@ export default function Floors() {
 
   // 문 아래 안내 한 줄 — 5초마다 조용히 바뀐다(동작 줄이기면 페이드 없이)
   useEffect(() => {
-    const reduce = reducedMotion()
+    const reduce = prefersReducedMotion()
     const id = window.setInterval(() => {
       if (reduce) return setMsg((m) => (m + 1) % c.msgs.length)
       setMsgOn(false)

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
-import { getAuthReason, getLoginRemaining, getSignupPolicy } from '../../api/auth'
+import { getSignupPolicy } from '../../api/auth'
 import {
   getSocialReason,
   kakaoLink,
@@ -27,10 +27,9 @@ import { showToast } from '../../utils/toast'
 import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
 import { completeLogin } from './completeLogin'
+import { loginErrorNotice } from './loginError'
+import { AUTH_SUBMIT_CLASS, FULL_NAME_MAX_LENGTH } from './authShared'
 import './AuthForm.css'
-
-// 가입 화면·백엔드 auth.py와 같은 값
-const FULL_NAME_MAX_LENGTH = 15
 
 /* 인가 코드는 한 번만 쓸 수 있다 — StrictMode 가 effect 를 두 번 돌려도 서버에는 한 번만 보낸다 */
 const handledCodes = new Set<string>()
@@ -151,20 +150,7 @@ const KakaoCallback = () => {
       })
       .catch((err: unknown) => {
         // 승인 대기·거절·정지 — 아이디 로그인과 같은 안내
-        if (isApiError(err, 403)) {
-          const reason = getAuthReason(err)
-          fail(
-            t(
-              reason === 'pending_approval'
-                ? 'loginPendingApproval'
-                : reason === 'rejected'
-                  ? 'loginRejectedAccount'
-                  : 'loginInactiveAccount'
-            )
-          )
-          return
-        }
-        fail(t('kakaoFailed'))
+        fail(isApiError(err, 403) ? loginErrorNotice(err, t).message : t('kakaoFailed'))
       })
     // 주소의 코드가 바뀔 때만 다시 본다 — 나머지는 한 번 처리하면 끝나는 값들
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,29 +201,9 @@ const KakaoCallback = () => {
       finishLogin(await socialLinkExisting(signupToken, username, password))
     } catch (err) {
       if (failIfTokenDead(err)) return
-      let message = t('loginFailed')
-      if (isApiError(err, 401)) {
-        message = t('loginInvalidCredentials')
-        const remaining = getLoginRemaining(err)
-        if (remaining !== null) {
-          message += ' ' + t('loginRemainingAttempts').replace('{count}', String(remaining))
-        }
-      } else if (isApiError(err, 403)) {
-        const reason = getAuthReason(err)
-        message = t(
-          reason === 'pending_approval'
-            ? 'loginPendingApproval'
-            : reason === 'rejected'
-              ? 'loginRejectedAccount'
-              : reason === 'locked'
-                ? 'loginLockedAccount'
-                : 'loginInactiveAccount'
-        )
-        if (reason === 'pending_approval') setErrorTone('info')
-      } else if (isApiError(err, 429)) {
-        message = t('loginTooManyAttempts')
-      }
-      setError(message)
+      const notice = loginErrorNotice(err, t)
+      setErrorTone(notice.tone)
+      setError(notice.message)
       setSubmitting(false)
     }
   }
@@ -247,8 +213,7 @@ const KakaoCallback = () => {
     setStep('choose')
   }
 
-  const submitClass =
-    'auth-submit w-full h-[52px] flex items-center justify-center gap-2 bg-brand hover:bg-brand-dim text-white font-semibold rounded-2xl text-[15px] active:scale-[0.98] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 shadow-[0_10px_28px_-10px_var(--brand-glow)]'
+  const submitClass = AUTH_SUBMIT_CLASS
 
   return (
     <div className="auth-type bg-surface screen-fit-minus-header auth-page flex flex-col justify-center">

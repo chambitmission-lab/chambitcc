@@ -40,11 +40,10 @@ import {
   ShieldIcon,
   type AccountIconProps,
 } from './AccountIcons'
+import { FULL_NAME_MAX_LENGTH } from '../Auth/authShared'
 import { tokenStore, sessionStore } from '../../utils/tokenStore'
 import { accountKeys, authKeys, meKeys, profileKeys } from '../../hooks/queryKeys'
 
-// 가입 화면·백엔드 auth.py와 같은 값
-const FULL_NAME_MAX_LENGTH = 15
 
 /* 행 앞 아이콘 타일 — 소프트 브랜드 배경 위 duotone 아이콘 (계정 정보·보안 공용) */
 const RowTile = ({ Icon, size = 20 }: { Icon: (p: AccountIconProps) => React.ReactElement; size?: number }) => (

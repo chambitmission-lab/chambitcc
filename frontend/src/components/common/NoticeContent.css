@@ -19,7 +19,9 @@
   color: var(--text-body);
   font-size: 14.5px;
   line-height: 1.75;
-  word-break: break-word;
+  /* 한글은 어절 단위로 줄바꿈 — break-word면 '직분자/가'처럼 글자 중간에서 끊긴다.
+     띄어쓰기 없는 긴 URL·영문만 anywhere로 넘침을 막는다. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 

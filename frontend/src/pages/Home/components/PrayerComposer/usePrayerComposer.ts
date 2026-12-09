@@ -94,6 +94,9 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
     initialContent ? null : readDraft(),
   )
   const savedRef = useRef(false) // 등록이 끝난 뒤에는 저장하지 않는다
+  // 등록 뒤 폭죽을 보여 주고 닫는 타이머 — 그 사이 뒤로가기로 먼저 닫히면 onClose 가 두 번 불리지 않게 걷는다
+  const closeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
   const restoreDraft = useCallback(() => {
     const d = pendingDraft
     if (!d) return
@@ -194,7 +197,7 @@ export const usePrayerComposer = ({ onClose, onSuccess, sort, groupId, filter, i
           console.log('성경 구절이 백그라운드에서 처리 중입니다')
         }
         setCelebrating(true)
-        window.setTimeout(onClose, 780)
+        closeTimer.current = window.setTimeout(onClose, 780)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '등록에 실패했습니다')

@@ -321,7 +321,7 @@ const ThanksComposer = ({ onClose, onSubmit }: ThanksComposerProps) => {
                   type="button"
                   onClick={() => setEmotion(active ? null : key)}
                   aria-pressed={active}
-                  className="group flex flex-col items-center gap-1 py-2.5 rounded-2xl border transition-all active:scale-95"
+                  className="flex items-center justify-center min-h-[52px] py-3 rounded-2xl border transition-all active:scale-95"
                   style={
                     active
                       ? {
@@ -335,15 +335,10 @@ const ThanksComposer = ({ onClose, onSubmit }: ThanksComposerProps) => {
                         }
                   }
                 >
+                  {/* 글자가 주인공 — 아이콘 없이 마음 이름만 크게 */}
                   <span
-                    className={`leading-none transition-all ${active ? 'thanks-pop' : 'opacity-55 group-hover:opacity-100'}`}
-                    style={{ color: active ? item.hue : 'var(--text-muted)' }}
-                  >
-                    <ThanksIcon name={key} size={23} />
-                  </span>
-                  <span
-                    className="text-[10.5px] font-bold"
-                    style={{ color: active ? item.hue : 'var(--text-muted)' }}
+                    className={`text-[16px] leading-none font-extrabold tracking-[-0.02em] transition-colors ${active ? 'thanks-pop' : ''}`}
+                    style={{ color: active ? item.hue : 'var(--text-body)' }}
                   >
                     {ko ? item.label : item.labelEn}
                   </span>

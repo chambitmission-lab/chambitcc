@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { mulberry32 } from '../../../utils/random'
 
 /* 히어로 비 앰비언트 — 세기별로 세 겹(먼 비·중간·가까운 비)의 빗줄기를 흘린다.
  *
@@ -74,17 +75,7 @@ interface Drop {
   width: string
 }
 
-/* 시드 고정 난수 — 렌더마다 자리가 바뀌지 않게(리렌더에 빗줄기가 튀지 않게) */
-function mulberry32(seed: number) {
-  let a = seed
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
+/* 시드 고정 난수(mulberry32) — 렌더마다 자리가 바뀌지 않게(리렌더에 빗줄기가 튀지 않게) */
 function buildDrops(spec: IntensitySpec, seed: number): Drop[] {
   const rand = mulberry32(seed)
   const between = ([min, max]: [number, number]) => min + rand() * (max - min)

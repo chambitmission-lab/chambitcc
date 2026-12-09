@@ -9,6 +9,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
 import treeImg from '../../../assets/news/xmas-tree.webp'
+import { mulberry32 } from '../../../utils/random'
 import './newsChristmas.css'
 
 const useWidth = <T extends HTMLElement>() => {
@@ -23,15 +24,6 @@ const useWidth = <T extends HTMLElement>() => {
     return () => ro.disconnect()
   }, [])
   return [ref, w] as const
-}
-
-/** 같은 폭이면 같은 모양 — 다시 그려도 눈 둔덕이 흔들리지 않게 */
-const seeded = (seed: number) => () => {
-  seed |= 0
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
 // ── 눈 쌓임 ─────────────────────────────────────────
@@ -64,7 +56,8 @@ export const SnowLedge = ({
   const H = edge + radius + 8
   const shape = useMemo(() => {
     if (w < 40) return null
-    const r = seeded(seed + Math.round(w / 40))
+    // 같은 폭이면 같은 모양 — 다시 그려도 눈 둔덕이 흔들리지 않게
+    const r = mulberry32(seed + Math.round(w / 40))
     const R = radius
     const f = (n: number) => n.toFixed(2)
     // 모서리 눈 두께(윗변과 만나는 곳) — 윗변 둔덕보다 조금 얇다

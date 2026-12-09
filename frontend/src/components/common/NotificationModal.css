@@ -31,6 +31,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* 마지막 줄에 한 어절만 덩그러니 남지 않게 */
+  text-wrap: pretty;
 }
 /* PC: 폭이 넓어진 만큼 접힌 본문도 세 줄까지 — 두 줄이면 문장 중간에서 끊긴다 */
 @media (min-width: 1024px) {

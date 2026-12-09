@@ -13,6 +13,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { fitCanvas, wrapPrayerText, type WrappedLine } from './glyphLayout'
 import type { SceneHandle, SceneProps } from './types'
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion'
 
 /** 창턱(글상자 자리) 높이 — CSS .pws-sill 과 같은 값 */
 export const SILL_PX = 190
@@ -289,7 +290,7 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, r
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const reduce = prefersReducedMotion()
 
     let w = 0
     let h = 0

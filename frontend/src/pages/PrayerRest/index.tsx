@@ -128,6 +128,7 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
   // ── 함께 소식 한 줄 — 창턱 위 둘째 줄 자리에 잠깐 머문다(버튼·글상자는 깨우지 않는다)
   const noticeTimer = useRef<number | undefined>(undefined)
   const leaveTimer = useRef<number | undefined>(undefined)
+  const heardTimer = useRef<number | undefined>(undefined)
   const say = useCallback((msg: string) => {
     setNotice(msg)
     window.clearTimeout(noticeTimer.current)
@@ -137,6 +138,7 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     () => () => {
       window.clearTimeout(noticeTimer.current)
       window.clearTimeout(leaveTimer.current)
+      window.clearTimeout(heardTimer.current)
     },
     [],
   )
@@ -208,22 +210,7 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     const ta = textareaRef.current
     const value = text.trim()
     if (!ta || !value) return
-    const cs = getComputedStyle(ta)
-    const rect = ta.getBoundingClientRect()
-    const padL = parseFloat(cs.paddingLeft) || 0
-    const padR = parseFloat(cs.paddingRight) || 0
-    const padT = parseFloat(cs.paddingTop) || 0
-    const fontSize = parseFloat(cs.fontSize) || 16
-    const lineHeight = parseFloat(cs.lineHeight) || fontSize * 1.7
-    sceneRef.current?.offer({
-      text: value,
-      left: rect.left + padL,
-      top: rect.top + padT - ta.scrollTop,
-      width: rect.width - padL - padR,
-      font: `${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`,
-      lineHeight,
-      color: cs.color,
-    })
+    sceneRef.current?.offer({ text: value })
     // 글상자에서는 즉시 지운다 — 이제 글은 장면 안에 있다
     setText('')
     ta.blur()
@@ -231,7 +218,9 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
     setHeardCount(null)
     void together.onOffer().then(setHeardCount)
     setHeard(true)
-    window.setTimeout(() => setHeard(false), HEARD_MS)
+    // 연달아 올려드리면 앞선 타이머가 새 안내를 일찍 끄지 않게 다시 건다
+    window.clearTimeout(heardTimer.current)
+    heardTimer.current = window.setTimeout(() => setHeard(false), HEARD_MS)
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

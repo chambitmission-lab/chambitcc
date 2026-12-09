@@ -8,13 +8,13 @@ import { showToast } from '../../utils/toast'
 import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
 import KakaoStartButton from './KakaoStartButton'
+import { AUTH_SUBMIT_CLASS, FULL_NAME_MAX_LENGTH } from './authShared'
 import './AuthForm.css'
 
 const MIN_PASSWORD_LENGTH = 6
 // 백엔드 auth.py와 같은 값 — 한쪽만 바꾸면 화면은 통과하고 서버에서 막힌다
 const USERNAME_MIN_LENGTH = 2
 const USERNAME_MAX_LENGTH = 12
-const FULL_NAME_MAX_LENGTH = 15
 
 /* 서버(파이썬 len)와 같게 코드포인트 단위로 센다 */
 const charCount = (value: string) => Array.from(value.trim()).length
@@ -313,7 +313,7 @@ const Register = () => {
             <button
               type="submit"
               disabled={loading}
-              className="auth-submit w-full h-[52px] flex items-center justify-center gap-2 bg-brand hover:bg-brand-dim text-white font-semibold rounded-2xl text-[15px] active:scale-[0.98] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 shadow-[0_10px_28px_-10px_var(--brand-glow)]"
+              className={AUTH_SUBMIT_CLASS}
             >
               {loading && <span className="auth-spinner" aria-hidden="true" />}
               {loading ? t('registerLoading') : t('registerButton')}

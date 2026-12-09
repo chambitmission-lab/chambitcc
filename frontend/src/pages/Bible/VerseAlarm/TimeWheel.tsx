@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../../../utils/prefersReducedMotion'
 
 /* ── 알람 시간 고르기 — 휴대폰 기본 알람과 같은 "돌리는 바퀴" ──
    시계판(시 → 분 두 단계, 작은 숫자 겨냥)이 어렵다는 의견으로 교체했다.
@@ -29,10 +30,6 @@ interface WheelProps<T> {
 
 /** 스크롤이 멈췄다고 볼 때까지의 여유 — 스냅 애니메이션이 끝난 뒤에 값을 확정한다 */
 const SETTLE_MS = 110
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function Wheel<T extends string | number>({
   items,

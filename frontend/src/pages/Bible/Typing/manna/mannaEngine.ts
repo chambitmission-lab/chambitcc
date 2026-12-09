@@ -14,6 +14,7 @@
 // 오늘의 만나는 서버가 준 seed 로 끼어드는 만나·자리·핵심 말씀까지 같게 굴려 모두가 같은 판을 친다.
 
 import { getSoundTheme, playTypingSound } from '../typingSound'
+import { mulberry32 } from '../../../../utils/random'
 
 export type MannaMode = 'easy' | 'normal' | 'hard'
 
@@ -203,18 +204,6 @@ interface Falling {
   lane: number
 }
 
-/** 시드 고정 난수(mulberry32) — 같은 seed 면 같은 판 */
-const seeded = (seed: number) => {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 // ── 효과음(거둠·놓침·벌레·아이템) — 타건음을 '끄기'로 두면 함께 조용히 ──
 let ac: AudioContext | null = null
 let noiseBuf: AudioBuffer | null = null
@@ -350,7 +339,7 @@ export class MannaGame {
     this.mode = opts.mode
     this.cb = opts.callbacks
     // 난이도마다 다른 흐름 — 같은 날 같은 난이도면 모두 같은 판
-    this.rand = seeded(opts.seed * 31 + MANNA_MODES.findIndex((m) => m.key === opts.mode) + 1)
+    this.rand = mulberry32(opts.seed * 31 + MANNA_MODES.findIndex((m) => m.key === opts.mode) + 1)
   }
 
   get verseCount() {

@@ -348,12 +348,34 @@ export const stripNoticeMarkup = (source: string): string =>
  * 블록만 눕히고 인라인 마커는 남긴 한 줄짜리 원문.
  * line-clamp가 걸린 자리에서 "강조는 살리되 카드 구조는 빼는" 용도.
  */
-export const flattenNoticeMarkup = (source: string): string =>
-  flatten(source, (s) => s)
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join(' ')
+export const flattenNoticeMarkup = (source: string): string => {
+  // 미리보기는 두세 줄뿐이라 '[안내]' 같은 꼬리표는 소음이 된다 — 라벨은 빼고 글만,
+  // 정보 줄·목록처럼 짧은 항목은 ' · '로 이어 경계가 보이게 한다.
+  const lines = (ls: string[]) => ls.map((l) => l.trim()).filter(Boolean)
+  const out: string[] = []
+  for (const block of parseNoticeBlocks(source)) {
+    switch (block.type) {
+      case 'heading':
+        out.push(block.text.trim())
+        break
+      case 'paragraph':
+      case 'quote':
+      case 'callout':
+        out.push(lines(block.lines).join(' '))
+        break
+      case 'bullet':
+      case 'ordered':
+        out.push(lines(block.items).join(' · '))
+        break
+      case 'info':
+        out.push(block.rows.map((r) => `${r.label} ${r.value.trim()}`).join(' · '))
+        break
+      case 'divider':
+        break
+    }
+  }
+  return out.filter(Boolean).join(' ')
+}
 
 /** 한 줄 프리뷰용 — 줄바꿈까지 공백으로 눕힌다 */
 export const noticePreviewText = (source: string): string =>

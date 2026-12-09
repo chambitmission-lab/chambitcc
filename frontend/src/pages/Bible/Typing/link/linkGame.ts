@@ -1,5 +1,7 @@
 import type { MannaVerse } from '../../../../api/bibleTyping'
 import { lookalike } from '../manna/mannaEngine'
+// 같은 시드면 같은 수열 — 오늘의 판은 교회 전체가 함정 조각까지 같다
+import { mulberry32 } from '../../../../utils/random'
 
 /**
  * 말씀 잇기 규칙 — 순수 함수만. 화면·소리는 VerseLinkPage 가 맡는다.
@@ -40,18 +42,6 @@ export const chunk = (text: string): string[] => {
     w.splice(best, 2, `${w[best]} ${w[best + 1]}`)
   }
   return w
-}
-
-/** 같은 시드면 같은 수열 — 오늘의 판은 교회 전체가 함정 조각까지 같다 */
-export const mulberry32 = (seed: number) => {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 export interface Piece {

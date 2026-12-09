@@ -8,17 +8,21 @@
 // 폰·PC 는 같은 트리 — PC(lg)에서 위원회 카드 2열 · 타일 3열 · 교구 3열로 넓어진다.
 // 주소: ?tab=mission|service|parish|campaign · ?q=찾는 말 · (옛 링크) ?tab=service&id= 는 그 위원회로 내려간다.
 // 데이터는 조직도와 같은 표(church_org_units) — 팀원 명단은 로그인한 성도에게만 서버가 이름을 준다.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom'
 import { MagnifyingGlass, X } from '../../components/icons/phosphor'
 import { useServe } from '../../hooks/useOrganization'
 import { getPageScroller, smoothScrollToElement } from '../../utils/scrollTo'
-import CampaignTab from './CampaignTab'
 import { MissionView, ParishView, ServiceView } from './components/Parts'
 import { ServeProvider, type ServeCtx } from './serveContext'
 import { SECTIONS, sectionTint } from './serveMeta'
 import { buildServeModel, visibleAnchors, type SectionId } from './serveModel'
 import './serve.css'
+
+// 제자리 캠페인은 네 번째 탭 — 눌렀을 때만 받는다(장면 연출 CSS 가 커서 첫 진입 묶음에서 뺀다)
+const CampaignTab = lazy(() => import('./CampaignTab'))
+/** 찾는 말을 주소에 따라 적는 간격(ms) — 글자마다 적으면 라우터가 매번 화면 전체를 다시 그린다 */
+const URL_Q_DELAY = 250
 
 const VERSE = '“각각 은사를 받은 대로 하나님의 여러 가지 은혜를 맡은 선한 청지기 같이 서로 봉사하라”'
 /** 앱 헤더 높이(px) — zoom 밖이라 배율과 무관 */
@@ -45,13 +49,16 @@ const Serve = () => {
   const { data, isLoading, isError } = useServe()
   const model = useMemo(() => (data ? buildServeModel(data) : null), [data])
 
-  // 찾는 말 — 입력은 지역 상태(한글 조합이 끊기지 않게), 주소엔 replace 로 따라 적는다
+  // 찾는 말 — 입력은 지역 상태(한글 조합이 끊기지 않게), 주소엔 입력이 잠깐 멎었을 때 replace 로 따라 적는다
   const [q, setQ] = useState(() => params.get('q') ?? '')
   const urlQ = params.get('q') ?? ''
   const [seenUrlQ, setSeenUrlQ] = useState(urlQ)
+  // 내가 주소에 적은 값 — 그 값이 주소에 뒤늦게 반영될 때 그새 더 친 글자를 되돌리지 않게 구분한다
+  const [ownQ, setOwnQ] = useState(urlQ)
   if (urlQ !== seenUrlQ) {
     setSeenUrlQ(urlQ)
-    setQ(urlQ)
+    // 뒤로가기·바깥 링크처럼 남이 바꾼 주소만 입력 칸에 옮긴다
+    if (urlQ !== ownQ) setQ(urlQ)
   }
   const patch = useCallback(
     (next: Record<string, string | null>) =>
@@ -68,10 +75,16 @@ const Serve = () => {
       ),
     [setParams],
   )
+  const urlQTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(urlQTimer.current), [])
   const changeQ = useCallback(
     (v: string) => {
       setQ(v)
-      patch({ q: v || null })
+      window.clearTimeout(urlQTimer.current)
+      urlQTimer.current = window.setTimeout(() => {
+        setOwnQ(v)
+        patch({ q: v || null })
+      }, URL_Q_DELAY)
     },
     [patch],
   )
@@ -89,7 +102,9 @@ const Serve = () => {
 
   // 탭을 바꾸면 찾기를 풀고, 내려와 있었다면 탭 줄이 맨 위에 붙는 자리로 올린다
   const pickTab = (id: SectionId) => {
+    window.clearTimeout(urlQTimer.current)
     setQ('')
+    setOwnQ('')
     patch({ tab: id === 'service' ? null : id, q: null, id: null })
     const head = headRef.current
     const scroller = getPageScroller()
@@ -158,7 +173,12 @@ const Serve = () => {
         </ServeProvider>
       )
     }
-    if (tab === 'campaign') return <CampaignTab />
+    if (tab === 'campaign')
+      return (
+        <Suspense fallback={<Loading />}>
+          <CampaignTab />
+        </Suspense>
+      )
     return (
       <ServeProvider value={ctx}>
         {tab === 'mission' ? <MissionView /> : tab === 'parish' ? <ParishView /> : <ServiceView shortcuts />}

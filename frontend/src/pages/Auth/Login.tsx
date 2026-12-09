@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
-import { getAuthReason, getLoginRemaining, login } from '../../api/auth'
+import { login } from '../../api/auth'
 import { isApiError } from '../../api/utils/request'
 import { deriveTimeOfDay } from '../../hooks/useDailyMeditation'
 import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
 import { completeLogin } from './completeLogin'
+import { loginErrorNotice } from './loginError'
+import { AUTH_SUBMIT_CLASS } from './authShared'
 import KakaoStartButton from './KakaoStartButton'
 import './AuthForm.css'
 import { safeStorage } from '../../utils/safeStorage'
@@ -75,34 +77,11 @@ const Login = () => {
       try {
         data = await login(formData.username, formData.password)
       } catch (loginError) {
-        // 백엔드 detail 문구는 한국어/영어로 고정되어 있으므로 그대로 노출하지 않고,
-        // 현재 선택된 언어에 맞는 번역 메시지로 변환해서 보여준다.
-        // 403은 사유가 여러 개(승인 대기 / 거절 / 정지)라 X-Auth-Reason 헤더로 구분한다.
+        // 네트워크 오류 등은 그대로 올리고, 서버가 거절한 사유만 번역 문구로 바꾼다(loginErrorNotice)
         if (!isApiError(loginError)) throw loginError
-        let message = t('loginFailed')
-        if (loginError.status === 401) {
-          message = t('loginInvalidCredentials')
-          const remaining = getLoginRemaining(loginError)
-          if (remaining !== null) {
-            message += ' ' + t('loginRemainingAttempts').replace('{count}', String(remaining))
-          }
-        } else if (loginError.status === 403) {
-          const reason = getAuthReason(loginError)
-          message =
-            reason === 'pending_approval'
-              ? t('loginPendingApproval')
-              : reason === 'rejected'
-                ? t('loginRejectedAccount')
-                : reason === 'locked'
-                  ? t('loginLockedAccount')
-                  : t('loginInactiveAccount')
-          // 승인 대기는 "기다리면 되는 상태"라 경고가 아닌 안내 톤으로
-          if (reason === 'pending_approval') setErrorTone('info')
-        } else if (loginError.status === 429) {
-          // 같은 IP 의 실패가 10분 20회를 넘김 (백엔드 login_failure_limiter)
-          message = t('loginTooManyAttempts')
-        }
-        throw new Error(message)
+        const notice = loginErrorNotice(loginError, t)
+        setErrorTone(notice.tone)
+        throw new Error(notice.message)
       }
 
       // 아이디 저장 — 체크했을 때만 다음 방문에 프리필한다 (비밀번호는 저장하지 않음)
@@ -243,7 +222,7 @@ const Login = () => {
               ref={submitRef}
               type="submit"
               disabled={loading}
-              className="auth-submit w-full h-[52px] flex items-center justify-center gap-2 bg-brand hover:bg-brand-dim text-white font-semibold rounded-2xl text-[15px] active:scale-[0.98] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 shadow-[0_10px_28px_-10px_var(--brand-glow)]"
+              className={AUTH_SUBMIT_CLASS}
             >
               {loading && <span className="auth-spinner" aria-hidden="true" />}
               {loading ? t('loginLoading') : t('loginButton')}
