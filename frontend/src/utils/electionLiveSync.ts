@@ -87,8 +87,10 @@ const patchBoards = (qc: QueryClient, ev: ElectionUpdateEvent): void => {
   }
 }
 
-/** 성도 화면이 회차 열림·마감 뒤 다시 받기를 흩뜨리는 창 */
-export const MEMBER_SPREAD_MS = 2500
+/** 성도 화면이 회차 열림·마감 뒤 다시 받기를 흩뜨리는 창.
+ * 운영 서버 실측(2026-12-09)으로 조회 처리량이 초당 10~15건이라 2.5초 창은 회원 300명에 초당 120건이 몰렸다.
+ * 명단 투표의 넉넉한 창(GUEST_SPREAD_PATCHED_MS)과 같은 6초로 둔다 — 투표 버튼은 평균 3초 뒤에 바뀐다. */
+export const MEMBER_SPREAD_MS = 6000
 
 /** 성도 화면이 쓰는 캐시 — 이 밖의 선거 캐시(관리 목록·현황판·명부·운영 기록…)가 있으면 관리 기기다 */
 const VOTER_SCOPES = new Set(['list', 'detail'])
