@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { logout } from '../../../../utils/auth'
 import { tokenStore, sessionStore } from '../../../../utils/tokenStore'
 
@@ -9,7 +8,6 @@ export const useLogout = (
   closeMenu?: () => void,
 ) => {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
 
   const handleLogout = async () => {
     // 1. 토큰·세션만 먼저 동기로 지운다 (localStorage 몇 줄이라 즉시 끝난다).
@@ -35,17 +33,11 @@ export const useLogout = (
     //    클릭→화면전환 사이가 "멈춘 듯" 보인다. setTimeout(0)으로 React가
     //    로그아웃 화면을 먼저 그리게 한 뒤 정리한다.
     setTimeout(() => {
-      // persist 캐시 제거 + 푸시 구독 해제(백그라운드) — 공통 logout()을 재사용한다.
+      // 메모리·persist 캐시 제거 + 푸시 구독 해제(백그라운드) — 공통 logout()을 재사용한다.
       // 토큰은 위에서 이미 지웠으므로 스냅샷을 넘겨 푸시 해제가 인증을 통과하게 한다.
+      // 메모리 캐시는 진행 중인 요청을 취소하고 사용자별 데이터를 모두 지우되, 공개·불변인
+      // 성경 본문 캐시는 남겨 콜드 리페치 범위를 줄인다 (utils/auth clearUserQueryCache).
       void logout(token)
-
-      // 메모리 캐시 정리. 진행 중인 요청은 취소하고, 사용자별 데이터는 모두
-      // 제거하되 공개·불변인 성경 본문 캐시(['bible', ...])는 남겨 콜드 리페치
-      // 범위를 줄인다.
-      void queryClient.cancelQueries()
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== 'bible',
-      })
     }, 0)
   }
 

@@ -1,5 +1,7 @@
 // 인증 관련 유틸리티 함수
+import type { Query } from '@tanstack/react-query'
 import { clearAllPersistedCache } from '../config/persister'
+import { queryClient } from '../config/queryClient'
 import { unsubscribeFromPushNotifications } from './pushNotification'
 import { tokenStore, sessionStore } from './tokenStore'
 import { safeStorage } from './safeStorage'
@@ -20,9 +22,27 @@ import { safeStorage } from './safeStorage'
  * 호출부가 이미 토큰을 지운 뒤라면(화면 전환을 먼저 하려고 동기로 지우는 경우)
  * 그때 스냅샷해 둔 값을 tokenOverride 로 넘겨야 푸시 구독 해제가 인증을 통과한다.
  *
- * 참고: React Query 캐시는 로그인 성공 시 호출부(Login.tsx·App.tsx)가
- * queryClient.clear() 로 통째 비워 새 사용자의 데이터로 다시 받는다.
+ * 메모리 캐시도 여기서 비운다(clearUserQueryCache). 예전엔 헤더 로그아웃만 비웠고 /profile·/account·
+ * 강제 로그아웃(refresh 401)은 그대로 뒀다 — 그러면 방금 지운 저장 캐시에 persist 구독이 메모리의
+ * 이전 사용자 데이터를 "익명" 키로 다시 써서, 같은 기기의 다음 사람이 비로그인으로 열어도 복원됐다
+ * (예: 성경 장의 북마크·묵상 노트). 로그아웃 길이 어디든 이 함수 하나로 같은 정리를 받는다.
  */
+/**
+ * 로그아웃 뒤에도 남겨도 되는 캐시 — 공개·불변인 성경 본문(['bible', …])뿐이다.
+ * 같은 앞머리를 쓰지만 사람마다 다른 진행 기록(지도여행·스토리)은 지운다.
+ */
+const USER_SCOPED_BIBLE = new Set(['atlas-progress', 'story-progress'])
+export const isUserScopedQuery = (query: Pick<Query, 'queryKey'>): boolean => {
+  const [head, scope] = query.queryKey
+  return head !== 'bible' || USER_SCOPED_BIBLE.has(String(scope))
+}
+
+/** 메모리 캐시에서 로그아웃한 사람의 데이터를 걷어낸다 — 진행 중인 요청은 취소한다 */
+export const clearUserQueryCache = (): void => {
+  void queryClient.cancelQueries()
+  queryClient.removeQueries({ predicate: isUserScopedQuery })
+}
+
 export const logout = async (tokenOverride?: string | null) => {
   // 백엔드 구독 해제에 필요한 토큰을 제거 전에 스냅샷
   const token = tokenOverride ?? tokenStore.getAccess()
@@ -32,7 +52,9 @@ export const logout = async (tokenOverride?: string | null) => {
   sessionStore.clear()
   safeStorage.remove('last_cached_username')
 
-  // React Query 캐시 제거 (모든 사용자의 캐시 - 프로필 포함)
+  // 메모리 캐시의 사용자 데이터 제거 → 저장 캐시 제거 (모든 사용자의 캐시 - 프로필 포함).
+  // 이 순서여야 한다 — 저장 캐시를 먼저 지우면 메모리 정리가 일으킨 persist 쓰기가 예약된 채 남는다.
+  clearUserQueryCache()
   clearAllPersistedCache()
 
   // 푸시 구독 해제는 화면 전환을 막지 않도록 백그라운드로 처리.
