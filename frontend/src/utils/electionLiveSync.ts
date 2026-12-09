@@ -5,7 +5,9 @@
 //   - kind 'ballot' (표가 들어옴/빠짐): 성도 화면에서 바뀌는 건 투표율뿐이라 캐시의
 //     voted_count·voters_total 만 고친다(요청 0). 득표가 보이는 화면(실시간 공개·관리자
 //     현황판)만 다시 받되, 몰아서 받도록 스로틀한다.
-//   - 그 밖(회차 열림·마감·선거 수정): 드문 일이라 그대로 전부 다시 받는다.
+//   - 그 밖(회차 열림·마감·선거 수정): 드문 일이지만 접속한 회원 전원에게 같은 순간에 온다.
+//     관리 화면을 쓰는 기기는 바로, 성도 화면은 몇 초 안에 흩뜨려 다시 받는다 — 한 프로세스
+//     서버에 로그인 요청 수백 개가 한 박자에 몰리지 않게(명단 투표 쪽 electionGuestLiveSync 와 같은 이유).
 //   - kind 가 없는 옛 서버: 예전처럼 다시 받되 스로틀만 건다(utils/invalidateThrottled).
 //
 // 키는 hooks/useElections.ts 의 electionKeys 와 같은 리터럴이다 — 그쪽이
@@ -85,6 +87,32 @@ const patchBoards = (qc: QueryClient, ev: ElectionUpdateEvent): void => {
   }
 }
 
+/** 성도 화면이 회차 열림·마감 뒤 다시 받기를 흩뜨리는 창 */
+export const MEMBER_SPREAD_MS = 2500
+
+/** 성도 화면이 쓰는 캐시 — 이 밖의 선거 캐시(관리 목록·현황판·명부·운영 기록…)가 있으면 관리 기기다 */
+const VOTER_SCOPES = new Set(['list', 'detail'])
+const isDeskDevice = (qc: QueryClient): boolean =>
+  qc
+    .getQueryCache()
+    .findAll({ queryKey: ALL })
+    .some((q) => !VOTER_SCOPES.has(String(q.queryKey[1])))
+
+let spreadTimer: ReturnType<typeof setTimeout> | null = null
+
+/** 회차 열림·마감·선거 수정 — 관리 기기는 바로, 성도 기기는 흩뜨려서 전부 다시 받는다 */
+const refetchAfterStateChange = (qc: QueryClient): void => {
+  if (isDeskDevice(qc)) {
+    void qc.invalidateQueries({ queryKey: ALL })
+    return
+  }
+  if (spreadTimer) return // 이미 예약됐다 — 그때 받는 값이 이 신호까지 담는다
+  spreadTimer = setTimeout(() => {
+    spreadTimer = null
+    void qc.invalidateQueries({ queryKey: ALL })
+  }, Math.random() * MEMBER_SPREAD_MS)
+}
+
 export const applyElectionUpdate = (qc: QueryClient, raw: string): void => {
   const ev = parseElectionUpdate(raw)
   if (!ev || !ev.kind) {
@@ -92,7 +120,7 @@ export const applyElectionUpdate = (qc: QueryClient, raw: string): void => {
     return
   }
   if (ev.kind !== 'ballot') {
-    void qc.invalidateQueries({ queryKey: ALL })
+    refetchAfterStateChange(qc)
     return
   }
   for (const key of LIST_KEYS) patchList(qc, key, ev)

@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AssemblyBoard, ElectionSummary } from '../types/election'
-import { applyElectionUpdate } from './electionLiveSync'
+import { applyElectionUpdate, MEMBER_SPREAD_MS } from './electionLiveSync'
 
 const BOARD_KEY = ['elections', 'assembly-board', 7]
 
@@ -53,5 +53,38 @@ describe('applyElectionUpdate — 공동의회 현황판 탭', () => {
     const before = qc.getQueryData<AssemblyBoard>(BOARD_KEY)
     applyElectionUpdate(qc, ballot({ election_id: 99 }))
     expect(qc.getQueryData<AssemblyBoard>(BOARD_KEY)).toBe(before)
+  })
+})
+
+describe('applyElectionUpdate — 회차 열림·마감 뒤 다시 받기', () => {
+  const LIST_KEY = ['elections', 'list']
+  const state = () => ballot({ kind: 'state', round_status: 'closed' })
+  const invalidated = (qc: QueryClient, key: unknown[]) => qc.getQueryState(key)?.isInvalidated
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('성도 기기는 바로 받지 않고 창 안에서 흩뜨려 받는다', () => {
+    vi.useFakeTimers()
+    const qc = new QueryClient()
+    qc.setQueryData<ElectionSummary[]>(LIST_KEY, [summary(2, 20)])
+    applyElectionUpdate(qc, state())
+    applyElectionUpdate(qc, state()) // 연달아 와도 예약은 하나
+    expect(invalidated(qc, LIST_KEY)).toBe(false)
+    expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(MEMBER_SPREAD_MS)
+    expect(invalidated(qc, LIST_KEY)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('관리 화면 캐시가 있는 기기는 기다리지 않는다', () => {
+    vi.useFakeTimers()
+    const qc = seed() // 공동의회 현황판 캐시
+    qc.setQueryData<ElectionSummary[]>(LIST_KEY, [summary(2, 20)])
+    applyElectionUpdate(qc, state())
+    expect(invalidated(qc, LIST_KEY)).toBe(true)
+    expect(invalidated(qc, BOARD_KEY)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
