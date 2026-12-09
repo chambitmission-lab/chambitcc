@@ -150,7 +150,7 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
 
   return (
     <div className="px-4 pt-5 space-y-5">
-      {/* 연속 활동 — 블루 서피스, 온기는 불꽃 이모지에만 */}
+      {/* 연속 활동 — 블루 서피스, 아이콘 없이 숫자가 주인공 */}
       <div>
         <SectionTitle icon="local_fire_department">연속 활동</SectionTitle>
         <div
@@ -167,45 +167,43 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
             aria-hidden="true"
           />
           <div className="relative grid grid-cols-2 gap-2">
-            <div className="flex flex-col items-center justify-center rounded-xl py-3 bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
-              <div className="flex items-end gap-1">
-                <span
-                  className={
-                    'leading-none ' +
-                    (streak.current === 0
-                      ? 'text-gray-300 dark:text-white/25'
-                      : 'text-orange-500 dark:text-orange-400 ' +
-                        (keptToday ? 'animate-streak-flame motion-reduce:animate-none' : ''))
-                  }
-                >
-                  <GrowthGlyph name="flame" size={34} />
-                </span>
-                <span className="text-[30px] leading-none font-extrabold tracking-[-0.02em] text-brand">
-                  {streak.current}
-                </span>
-                <span className="text-[13px] font-bold text-[var(--brand-muted)] pb-0.5">
-                  일
-                </span>
-              </div>
-              <div className="mt-1.5 text-[10px] font-medium text-gray-700 dark:text-white/70">
+            {/* 숫자가 주인공 — 아이콘 없이 라벨 위, 큰 숫자 아래 */}
+            <div className="flex flex-col items-center justify-center rounded-xl pt-2.5 pb-3 bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
+              <div className="text-[11px] font-semibold text-gray-600 dark:text-white/60">
                 현재 연속
               </div>
-            </div>
-            <div className="flex flex-col items-center justify-center rounded-xl py-3 bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
-              <div className="flex items-end gap-1">
-                <span className="leading-none text-amber-500 dark:text-amber-400">
-                  <GrowthGlyph name="trophy" size={24} />
+              <div className="mt-1 flex items-baseline gap-0.5">
+                <span
+                  className={
+                    'text-[40px] leading-none font-extrabold tracking-[-0.03em] tabular-nums ' +
+                    (streak.current === 0 ? 'text-gray-300 dark:text-white/25' : 'text-brand')
+                  }
+                >
+                  {streak.current}
                 </span>
-                <span className="text-[24px] leading-none font-extrabold tracking-[-0.02em] text-brand">
-                  {streak.best}
-                </span>
-                <span className="text-[12px] font-bold text-[var(--brand-muted)] pb-0.5">
-                  일
-                </span>
+                <span className="text-[14px] font-bold text-[var(--brand-muted)]">일</span>
               </div>
-              <div className="mt-1.5 text-[10px] font-medium text-gray-700 dark:text-white/70">
+              {streak.current > 0 && streak.current >= streak.best && (
+                <div className="mt-1.5 rounded-full bg-[var(--brand-soft-strong)] px-2 py-0.5 text-[10px] font-bold text-brand">
+                  지금이 최고 기록
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-xl pt-2.5 pb-3 bg-white/60 dark:bg-white/[0.03] border border-gray-200/70 dark:border-white/[0.06]">
+              <div className="text-[11px] font-semibold text-gray-600 dark:text-white/60">
                 최장 연속
               </div>
+              <div className="mt-1 flex items-baseline gap-0.5">
+                <span className="text-[40px] leading-none font-extrabold tracking-[-0.03em] tabular-nums text-gray-800 dark:text-white/90">
+                  {streak.best}
+                </span>
+                <span className="text-[14px] font-bold text-gray-500 dark:text-white/50">일</span>
+              </div>
+              {streak.current > 0 && streak.current < streak.best && (
+                <div className="mt-1.5 text-[10px] font-semibold text-gray-500 dark:text-white/50">
+                  {streak.best - streak.current}일 더 가면 새 기록
+                </div>
+              )}
             </div>
           </div>
           <p className="relative mt-2.5 text-center text-[11px] font-semibold text-[var(--brand-muted)]">

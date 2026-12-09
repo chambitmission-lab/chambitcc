@@ -33,7 +33,15 @@ export const INLINE_MARKERS = {
 export type InlineMarkerName = keyof typeof INLINE_MARKERS
 
 // 마커 안에 개행이 들어가면 문법이 아니라 오타로 본다(줄 걸침 방지).
-const INLINE_RE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|==[^=\n]+==|!![^!\n]+!!)/g
+/**
+ * 외톨이 글자 막기 — 마지막 어절이 '자'·'이하'처럼 한두 글자면 앞 어절과 줄바꿈 없는 공백으로 묶는다.
+ * 좁은 모바일 칸에서 '…득표한 / 자'처럼 끝 글자만 다음 줄로 떨어지는 것을 막는다.
+ * CSS `text-wrap: pretty`도 같이 걸지만 구형 iOS Safari는 무시하므로 이쪽이 실제 방어선이다.
+ */
+const ORPHAN_RE = /(\S)[ \t]+([^\s*_=~!]{1,2}[.,!?…)\]"'”’]*)$/
+export const glueOrphan = (text: string) => text.replace(ORPHAN_RE, '$1 $2')
+
+const INLINE_RE =/(\*\*[^*\n]+\*\*|__[^_\n]+__|==[^=\n]+==|!![^!\n]+!!)/g
 
 export const parseInline = (text: string): InlineToken[] => {
   const tokens: InlineToken[] = []

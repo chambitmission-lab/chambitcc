@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import {
   CALLOUT_LABELS,
   flattenNoticeMarkup,
+  glueOrphan,
   parseInline,
   parseNoticeBlocks,
   splitLabeledItem,
@@ -100,7 +101,7 @@ const CALLOUT_ICON_PATHS: Record<CalloutTone, ReactNode> = {
 /* ------------------------------------------------------------------ */
 
 const renderInline = (text: string, keyPrefix: string): ReactNode[] =>
-  parseInline(text).map((token, i) => {
+  parseInline(glueOrphan(text)).map((token, i) => {
     const key = `${keyPrefix}-${i}`
     switch (token.kind) {
       case 'strong':

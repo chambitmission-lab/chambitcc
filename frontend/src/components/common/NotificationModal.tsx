@@ -22,7 +22,7 @@ import {
   resolveNotificationVisual,
   stripLeadingEmoji,
 } from '../icons/NotificationIcons'
-import { noticePreviewText } from '../../utils/noticeMarkup'
+import { glueOrphan, noticePreviewText } from '../../utils/noticeMarkup'
 import type { Notification } from '../../types/notification'
 
 interface NotificationModalProps {
@@ -592,7 +592,7 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
 
                               <div className="flex-1 min-w-0 pt-0.5">
                                 <h3
-                                  className={`text-[15px] lg:text-[17.5px] leading-snug tracking-[-0.01em] break-keep [overflow-wrap:anywhere] ${
+                                  className={`text-[15px] lg:text-[17.5px] leading-snug tracking-[-0.01em] break-keep [overflow-wrap:anywhere] text-pretty ${
                                     // 제목이 '직분자 선출을 ...'처럼 핵심에서 잘리지 않게 두 줄까지
                                     expanded ? '' : 'line-clamp-2'
                                   } ${
@@ -601,13 +601,13 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
                                       : 'font-semibold text-gray-800 dark:text-gray-200'
                                   }`}
                                 >
-                                  {stripLeadingEmoji(notification.title)}
+                                  {glueOrphan(stripLeadingEmoji(notification.title))}
                                 </h3>
 
                                 {/* 접힌 상태는 line-clamp가 걸린 인라인이어야 해서 블록(카드·정보 박스)은 눕히고 강조만 살린다 */}
                                 <div className="mt-0.5 lg:mt-1">
                                   {expandable && !expanded ? (
-                                    <p className="content-clamp text-[13.5px] lg:text-[16px] text-gray-600 dark:text-gray-400 leading-relaxed lg:leading-[1.65] break-keep [overflow-wrap:anywhere]">
+                                    <p className="content-clamp text-[13.5px] lg:text-[16px] text-gray-600 dark:text-gray-400 leading-relaxed lg:leading-[1.65] break-keep [overflow-wrap:anywhere] text-pretty">
                                       <NoticeInline source={notification.content} />
                                     </p>
                                   ) : (

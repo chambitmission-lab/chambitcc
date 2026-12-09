@@ -23,6 +23,8 @@
      띄어쓰기 없는 긴 URL·영문만 anywhere로 넘침을 막는다. */
   word-break: keep-all;
   overflow-wrap: anywhere;
+  /* 끝 줄에 한두 글자만 떨어지지 않게 — 미지원 브라우저는 NoticeContent의 glueOrphan이 막는다 */
+  text-wrap: pretty;
 }
 
 /* 블록 리셋 + 간격 — 아래 개별 규칙들과 특정도가 같으므로 순서가 곧 우선순위다.
