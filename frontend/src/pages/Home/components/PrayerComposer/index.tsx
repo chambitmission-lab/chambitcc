@@ -7,10 +7,7 @@ import { useSpeechRecognition } from '../../../../hooks/useSpeechRecognition'
 import { showToast } from '../../../../utils/toast'
 import type { PrayerEmotion } from '../../../../types/prayer'
 import type { PrayerComposerProps } from './types'
-import { PastorIcon, PrayIcon } from '../EmotionIcons'
-import { EmotionGlyph } from '../EmotionGlyph'
-import { ClosetIcon, DiceIcon, EyeIcon, GlobeIcon, LockIcon } from './composerIcons'
-import { GroupGlyph } from '../../../Groups/GroupIcons'
+import { ClosetIcon, LockIcon } from './composerIcons'
 import { VerseSlashPanel } from './VerseSlashPanel'
 import { findSlashMatch, useVerseSlash } from './verseSlash'
 import {
@@ -22,9 +19,13 @@ import {
   isSecretAudience,
 } from './prayerAudience'
 import '../ThanksThread/thanks.css'
-import './visibility-glass.css'
+import './composer.css'
 import { SheetGrabber } from '../../../../components/common/SheetGrabber'
 import { pickRandom } from '../../../../utils/random'
+import { ensureFontFamily } from '../../../../utils/deferredFonts'
+
+// 질문·선택지 서체(주아) — 이 시트 청크가 로드될 때 붙인다(첫 화면엔 영향 없음)
+ensureFontFamily('jua')
 
 const MAX_LEN = 1000
 const TITLE_MAX = 100
@@ -185,7 +186,9 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
   // 성도에게는 없는 글(나만 보기·목사님과 함께)
   const secret = isSecretAudience(audience)
   const selectedGroupId = audienceGroupId(audience)
-  const chooseWithPastor = () => setAudience(PASTOR_AUDIENCE)
+
+  // 두 걸음 — 1) 쓰기  2) 미리보며 누구와·이름·마음 고르기
+  const [step, setStep] = useState<1 | 2>(1)
 
   const [showTitle, setShowTitle] = useState(false)
   const [seeds, setSeeds] = useState(() => pickSeeds(SEEDS[ko ? 'ko' : 'en']))
@@ -283,10 +286,10 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
 
   const handleContentKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return
-    // PC: ⌘/Ctrl+Enter 로 등록 — 마우스로 버튼까지 내려가지 않아도 된다
+    // PC: ⌘/Ctrl+Enter 로 다음 걸음 — 마우스로 버튼까지 내려가지 않아도 된다
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      if (canSubmit) e.currentTarget.form?.requestSubmit()
+      goNext()
       return
     }
     if (!slashMatch) return
@@ -360,17 +363,59 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
     setShowTitle(false)
   }
 
-  const ratio = Math.min(1, content.length / MAX_LEN)
   const nearLimit = MAX_LEN - content.length <= 50
-  const canSubmit = content.trim().length > 0 && charsToGo === 0 && !isCreating && !celebrating
+  const canNext = content.trim().length > 0 && charsToGo === 0
+  const canSubmit = canNext && !isCreating && !celebrating
 
-  const RING_R = 9
-  const RING_C = 2 * Math.PI * RING_R
+  const goNext = () => {
+    if (!canNext) return
+    if (contentVoice.isListening) {
+      contentVoice.stopListening()
+      voiceActiveRef.current = false
+    }
+    if (titleVoice.isListening) titleVoice.stopListening()
+    setStep(2)
+  }
+  const goBack = () => {
+    setStep(1)
+    requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }))
+  }
+
+  // 누구와 — 하나만 고른다. 설명은 고른 줄 아래에만 보인다
+  const audienceOptions = [
+    {
+      key: 'public',
+      label: ko ? '교회 전체' : 'Whole church',
+      sub: ko ? '참빛 성도 누구나 함께 기도해요' : 'Anyone at Chambit can pray with you',
+      active: audience.kind === 'public',
+      pick: () => setAudience(PUBLIC_AUDIENCE),
+    },
+    ...groups.map((group) => ({
+      key: `group-${group.id}`,
+      label: group.name,
+      sub: ko ? '이 모임 식구들만 봐요' : 'Only this group can see it',
+      active: selectedGroupId === group.id,
+      pick: () => setAudience(groupAudience(group.id)),
+    })),
+    {
+      key: 'pastor',
+      label: t('prayerVisibilityPastor'),
+      sub: ko ? '목사님만 읽고 기도해 주세요' : 'Only the pastor reads and prays',
+      active: sharedWithPastor,
+      pick: () => setAudience(PASTOR_AUDIENCE),
+    },
+    {
+      key: 'private',
+      label: t('prayerVisibilityPrivate'),
+      sub: ko ? '하나님과 나만 아는 기도예요' : 'Just between you and God',
+      active: onlyMe,
+      pick: () => setAudience(PRIVATE_AUDIENCE),
+    },
+  ]
+  const selectedAudience = audienceOptions.find((o) => o.active)
 
   const anonymousName = t('anonymousDisplayName')
   const previewName = isAnonymous ? anonymousName : displayName
-  // PC에선 미리보기를 글을 쓰기 시작한 뒤에만 보여 준다 — 빈 화면에서 눈 둘 곳을 작성 칸 하나로
-  const hasDraftText = Boolean(content.trim() || title.trim())
 
   // PC에선 열리자마자 작성 칸에 커서를 둔다(모바일은 키보드가 화면을 가리므로 그대로)
   useEffect(() => {
@@ -391,13 +436,14 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
       )}
 
       {/* 작성 중 실수로 닫히지 않도록 배경 클릭으로는 닫지 않는다(X·다음에·뒤로가기만) */}
-      {/* PC(lg+)에선 노안 성도를 위해 화면을 거의 다 쓰는 큰 작성 화면으로 펼친다 —
-          글씨·버튼·타일을 키우고, 작성 칸이 남는 높이를 전부 차지한다. 모바일은 그대로 */}
+      {/* 두 걸음 — 1) 기도 쓰기만  2) "이렇게 올라가요" 미리보기를 보며 누구와·이름·마음을 고른다.
+          선택지는 아이콘 없이 글씨가 주인공(고른 것만 크고 진하게). 질문·선택지는 둥근 '주아' 서체 */}
       <div className="thanks-backdrop fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-4 lg:p-6 overflow-hidden">
         <div
-          className="thanks-sheet relative w-full sm:max-w-[440px] lg:max-w-[1320px] lg:w-[calc(94vw/var(--az,1))] max-h-[calc(var(--vvh,100dvh)*0.92)] lg:max-h-none lg:h-[calc(92dvh/var(--az,1))] lg:flex lg:flex-col overflow-y-auto overflow-x-hidden rounded-t-[28px] sm:rounded-[24px] border border-[var(--card-border)] bg-[var(--surface-container)] shadow-[0_-18px_50px_rgba(0,0,0,0.30)] sm:shadow-[var(--card-shadow)]"
+          className="thanks-sheet relative w-full sm:max-w-[460px] lg:max-w-[1180px] lg:w-[calc(92vw/var(--az,1))] max-h-[calc(var(--vvh,100dvh)*0.92)] lg:max-h-none lg:h-[calc(min(88dvh,880px)/var(--az,1))] flex flex-col overflow-y-auto overflow-x-hidden rounded-t-[28px] sm:rounded-[24px] lg:rounded-[28px] border border-[var(--card-border)] bg-[var(--surface-container)] shadow-[0_-18px_50px_rgba(0,0,0,0.30)] sm:shadow-[var(--card-shadow)]"
           role="dialog"
           aria-modal="true"
+          aria-label={ko ? '기도제목 나누기' : 'Share a prayer request'}
         >
           {/* 손잡이 — 시트라는 걸 알려주는 표시 */}
           <div className="sm:hidden pt-2.5 pb-1 flex justify-center">
@@ -405,229 +451,259 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
               style={{ background: 'var(--text-muted)', opacity: 0.35 }} />
           </div>
 
-          {/* 헤더 */}
-          <div className="px-5 lg:px-10 pt-2.5 lg:pt-7 pb-3 lg:pb-5 flex items-start justify-between gap-3 lg:shrink-0">
-            <div className="min-w-0">
-              <h2 className="text-[19px] lg:text-[28px] font-extrabold tracking-[-0.02em] text-ink-strong">
-                {ko ? '기도제목 나누기' : 'Share a prayer request'}
-              </h2>
-              <p className="mt-0.5 lg:mt-1.5 text-[12.5px] lg:text-[16px] leading-snug text-ink-muted">{subtitle}</p>
+          {/* 머리 — 뒤로 · 걸음 표시 · 닫기 */}
+          <div className="px-3 lg:px-5 pt-1 lg:pt-4 grid grid-cols-[44px_1fr_44px] lg:grid-cols-[52px_1fr_52px] items-center shrink-0">
+            {step === 2 ? (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label={ko ? '기도 다시 고치기' : 'Back to writing'}
+                className="w-11 h-11 lg:w-[52px] lg:h-[52px] flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
+              >
+                <span className="material-icons-outlined text-[24px] lg:text-[30px]">chevron_left</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex justify-center gap-1.5" aria-hidden="true">
+              <i className="pc2-dot on" />
+              <i className={`pc2-dot${step === 2 ? ' on' : ''}`} />
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label={ko ? '닫기' : 'Close'}
-              className="shrink-0 w-9 h-9 lg:w-12 lg:h-12 -mr-1 flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
+              className="w-11 h-11 lg:w-[52px] lg:h-[52px] flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
             >
               <span className="material-icons-outlined text-[22px] lg:text-[30px]">close</span>
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="lg:flex-1 lg:flex lg:flex-col">
-            {/* PC에선 좌(작성) / 우(설정 → 미리보기) 2단으로 펼친다. 쓰는 칸이 먼저 보이도록 DOM 순서와 달리 order로 좌우를 바꾼다.
-                좌측 작성 칸은 높이를 끝까지 채운다. 모바일은 미리보기 → 설정 → 작성 순서 그대로 */}
-            <div className="lg:flex-1 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10 lg:px-10 lg:pt-1 lg:items-stretch">
-              <div className="lg:min-w-0 lg:order-2 lg:flex lg:flex-col">
-                {/* 미리보기 — 지금 쓰는 게 피드에 어떻게 보일지 실시간으로.
-                    PC에선 설정 아래(맨 끝)에 두고, 글을 쓰기 시작해야 나타난다 — 입력 칸으로 헷갈리지 않게 떠 있는 카드로 */}
-                <div className={`px-5 lg:px-0 lg:order-last lg:mt-auto lg:pt-7 ${hasDraftText ? 'lg:animate-[thanks-swap-in_0.26s_ease-out]' : 'lg:hidden'}`}>
-                  <div className="hidden lg:flex items-center gap-3 mb-3">
-                    <span className="text-[14px] font-bold text-ink-muted">
-                      {ko ? '이렇게 올라가요' : 'How it will look'}
-                    </span>
-                    <span className="flex-1 h-px bg-[var(--card-border)]" />
-                  </div>
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
+            {step === 1 ? (
+              /* ───── 1단계: 쓰기만 ───── */
+              <section key="write" className="pc2-step pc2-step--back flex-1 flex flex-col px-5 lg:px-14 pt-2 lg:pt-3">
+                <h2 className="pc-jua text-[24px] lg:text-[34px] leading-tight text-ink-strong">
+                  {ko ? '어떤 기도가 필요하세요?' : 'What would you like prayer for?'}
+                </h2>
+                <p className="mt-1 lg:mt-2 text-[13.5px] lg:text-[17px] leading-snug text-ink-muted">{subtitle}</p>
+
+                {/* 쓰다 만 기도 — 이어 쓸지 묻는다. 새로 쓰기 시작하면 조용히 내려간다 */}
+                {pendingDraft && (
                   <div
-                    className="relative overflow-hidden rounded-2xl border p-4 lg:p-5 transition-colors duration-300 bg-[var(--pc-preview-bg)] lg:bg-[var(--pc-preview-bg-lg)] lg:shadow-[0_10px_28px_-14px_rgba(25,23,34,0.35)]"
-                    style={{
-                      borderColor: meta
-                        ? `color-mix(in srgb, ${accent} 32%, transparent)`
-                        : 'var(--card-border)',
-                      '--pc-preview-bg': meta
-                        ? `color-mix(in srgb, ${accent} 8%, var(--surface-inset))`
-                        : 'var(--surface-inset)',
-                      '--pc-preview-bg-lg': meta
-                        ? `color-mix(in srgb, ${accent} 8%, var(--surface-container))`
-                        : 'var(--surface-container)',
-                    } as CSSProperties}
+                    className="thanks-swap mt-3 lg:mt-5 flex items-center gap-2 lg:gap-3 rounded-xl px-3 py-2 lg:px-4 lg:py-3 border border-dashed"
+                    style={{ borderColor: 'color-mix(in srgb, var(--brand) 45%, transparent)', background: 'color-mix(in srgb, var(--brand) 6%, var(--surface-inset))' }}
                   >
-                    <span className="lg:hidden absolute right-3 top-3 text-[9.5px] font-bold tracking-[0.1em] text-ink-muted">
-                      {ko ? '미리보기' : 'PREVIEW'}
-                    </span>
-
-                    <div className="flex items-start gap-3 lg:gap-4">
-                      <div
-                        className="shrink-0 w-11 h-11 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center text-[22px] transition-all duration-300 lg:[&_svg]:w-[28px] lg:[&_svg]:h-[28px]"
-                        style={{
-                          background: meta
-                            ? `color-mix(in srgb, ${accent} 18%, transparent)`
-                            : 'var(--surface-container-high)',
-                          boxShadow: meta
-                            ? `0 6px 16px color-mix(in srgb, ${accent} 22%, transparent)`
-                            : 'none',
-                        }}
-                      >
-                        {meta ? (
-                          <span
-                            key={emotion}
-                            className="thanks-swap inline-flex leading-none"
-                            style={{ color: accent }}
-                          >
-                            <EmotionGlyph emotion={meta.key} fallback={meta.emoji} size={22} />
-                          </span>
-                        ) : (
-                          <span className="thanks-nudge inline-flex leading-none text-ink-muted opacity-45">
-                            <PrayIcon size={22} />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        {title.trim() && (
-                          <p className="text-[14.5px] lg:text-[18px] font-bold leading-snug text-ink-strong break-words line-clamp-1 mb-0.5">
-                            {title}
-                          </p>
-                        )}
-                        {content.trim() ? (
-                          <p className="text-[14.5px] lg:text-[17px] leading-[1.6] text-ink-strong break-keep break-words whitespace-pre-wrap line-clamp-3">
-                            {content}
-                          </p>
-                        ) : (
-                          <p className="text-[14px] lg:text-[17px] leading-[1.6] text-ink-muted">
-                            {ko ? '여기에 오늘의 기도가 담겨요' : 'Your prayer will show up here'}
-                          </p>
-                        )}
-                        <div className="mt-2 flex items-center gap-1.5 text-[11.5px] lg:text-[14.5px] text-ink-muted lg:[&>span:first-child]:w-7 lg:[&>span:first-child]:h-7 lg:[&>img]:w-7 lg:[&>img]:h-7">
-                          {onlyMe ? (
-                            <>
-                              <span
-                                className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
-                                style={{ background: 'var(--brand-soft-strong)', color: 'var(--brand)' }}
-                              >
-                                <LockIcon size={12} />
-                              </span>
-                              <span key="private" className="thanks-swap truncate font-semibold text-brand">
-                                {t('privatePrayerPreviewName')}
-                              </span>
-                              <span className="opacity-60">·</span>
-                              <span>{ko ? '방금' : 'just now'}</span>
-                            </>
-                          ) : isAnonymous || !avatarUrl ? (
-                            <span
-                              className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[12px]"
-                              style={{
-                                background: isAnonymous
-                                  ? 'var(--surface-container-high)'
-                                  : 'var(--brand)',
-                                color: isAnonymous ? 'var(--text-muted)' : 'var(--on-brand)',
-                                fontWeight: 700,
-                                fontSize: isAnonymous ? '12px' : '10px',
-                              }}
-                            >
-                              {isAnonymous ? <ClosetIcon size={12} /> : previewName.charAt(0).toUpperCase()}
-                            </span>
-                          ) : (
-                            <img
-                              src={avatarUrl}
-                              alt=""
-                              className="shrink-0 w-5 h-5 rounded-full object-cover"
-                            />
-                          )}
-                          {!onlyMe && (
-                            <>
-                              <span key={previewName} className="thanks-swap truncate font-semibold">
-                                {previewName}
-                              </span>
-                              <span className="opacity-60">·</span>
-                              <span>{ko ? '방금' : 'just now'}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12px] lg:text-[15px] font-bold text-brand">
+                        {ko ? '쓰다 만 기도가 있어요' : 'You left a prayer unfinished'}
+                      </p>
+                      <p className="truncate text-[12px] lg:text-[14.5px] text-ink-muted">
+                        {pendingDraft.content.replace(/\s+/g, ' ').trim()}
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={restoreDraft}
+                      className="shrink-0 px-3 py-1.5 lg:px-4 lg:py-2 rounded-full bg-brand text-[var(--on-brand)] text-[12px] lg:text-[15px] font-bold active:scale-95 transition-transform"
+                    >
+                      {ko ? '이어 쓰기' : 'Continue'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={discardDraft}
+                      aria-label={ko ? '초안 지우기' : 'Discard draft'}
+                      className="shrink-0 w-7 h-7 lg:w-9 lg:h-9 flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
+                    >
+                      <span className="material-icons-outlined text-[16px] lg:text-[20px]">close</span>
+                    </button>
                   </div>
-                </div>
+                )}
 
-                <div className="px-5 lg:px-0">
-                  {/* 공개 범위 — 전체 공개 / 나만 보기 / 목사님과 함께 / 소그룹. 하나만 고른다 */}
-                  <div className="mt-3 lg:mt-0 flex items-center justify-between">
-                    <span className="text-[11.5px] lg:text-[17px] font-bold text-ink-strong">{t('prayerVisibilityLabel')}</span>
-                  </div>
-                  <div className="pv-glass mt-1.5 lg:mt-3 flex flex-wrap items-center gap-1.5 lg:gap-2.5 lg:[&>button]:px-5 lg:[&>button]:py-3 lg:[&>button]:text-[16px] lg:[&>button]:gap-2 lg:[&_svg]:w-[19px] lg:[&_svg]:h-[19px]">
-                    {[
-                      { key: 'public', Icon: GlobeIcon, label: t('prayerVisibilityPublic'), active: audience.kind === 'public', onClick: () => setAudience(PUBLIC_AUDIENCE) },
-                      { key: 'private', Icon: LockIcon, label: t('prayerVisibilityPrivate'), active: onlyMe, onClick: () => setAudience(PRIVATE_AUDIENCE), tooltip: t('privateChipTooltip') },
-                      { key: 'pastor', Icon: PastorIcon, label: t('prayerVisibilityPastor'), active: sharedWithPastor, onClick: chooseWithPastor, tooltip: t('pastorChipTooltip'), lockBadge: true },
-                    ].map((opt) => (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={opt.onClick}
-                        aria-pressed={opt.active}
-                        title={opt.tooltip}
-                        // 유리 칩 — 선택은 유리구슬, 비밀 칩(나만 보기·목사님과 함께)은 고르기 전에도 블루 테두리 (visibility-glass.css)
-                        className={`pv-chip${opt.tooltip ? ' pv-chip--secret' : ''} inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all active:scale-95 ${
-                          opt.active ? '' : 'text-ink-muted hover:text-brand'
-                        }`}
-                      >
-                        {opt.lockBadge ? (
-                          // 목사님 아이콘 + 작은 자물쇠 — 목사님만 읽는 비밀 기도라는 표시
-                          <span className="relative inline-flex">
-                            <opt.Icon size={14} />
-                            <span
-                              className="absolute -right-1.5 -bottom-1 w-[11px] h-[11px] lg:w-[13px] lg:h-[13px] rounded-full flex items-center justify-center lg:[&_svg]:!w-[9px] lg:[&_svg]:!h-[9px]"
-                              style={{
-                                background: opt.active ? 'var(--on-brand)' : 'var(--brand)',
-                                color: opt.active ? 'var(--brand)' : 'var(--on-brand)',
-                              }}
-                            >
-                              <LockIcon size={7} />
-                            </span>
-                          </span>
-                        ) : (
-                          <opt.Icon size={14} />
-                        )}
-                        <span className={opt.lockBadge ? 'ml-0.5' : undefined}>{opt.label}</span>
-                      </button>
-                    ))}
-
-                    {groups.map((group) => {
-                      const active = selectedGroupId === group.id
-                      return (
-                        <button
-                          key={group.id}
-                          type="button"
-                          onClick={() => setAudience(active ? PUBLIC_AUDIENCE : groupAudience(group.id))}
-                          aria-pressed={active}
-                          className={`pv-chip inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all active:scale-95 ${
-                            active ? '' : 'text-ink-muted hover:text-brand'
-                          }`}
-                        >
-                          <GroupGlyph emoji={group.icon} size={14} className="shrink-0" />
-                          {group.name}
-                        </button>
-                      )
-                    })}
-
-                    {/* 골방 기도자(익명) — 남에게 보이는 기도일 때만 의미가 있다 (목사님께도 가릴 수 있다) */}
-                    {isLoggedIn && !onlyMe && (
+                {/* 제목은 선택 — 기본은 숨기고 글자 버튼으로 필요할 때만 펼친다 */}
+                {showTitle ? (
+                  <div className="mt-4 lg:mt-6 flex items-center gap-1.5 pb-2 lg:pb-3 border-b border-[var(--card-border)]">
+                    <input
+                      type="text"
+                      value={title}
+                      onChange={handleManualTitleChange}
+                      placeholder={t('prayerComposerTitlePlaceholder')}
+                      maxLength={TITLE_MAX}
+                      autoFocus
+                      className={`flex-1 min-w-0 bg-transparent outline-none text-[17px] lg:text-[22px] font-bold tracking-[-0.015em] text-ink-strong placeholder:text-[15px] lg:placeholder:text-[19px] placeholder:font-normal placeholder:text-ink-muted ${
+                        titleVoice.isListening ? 'animate-pulse' : ''
+                      }`}
+                    />
+                    {titleVoice.isSupported && (
                       <button
                         type="button"
-                        onClick={() => setIsAnonymous(!isAnonymous)}
-                        aria-pressed={isAnonymous}
-                        className={`pv-chip pv-chip--anon inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all active:scale-95 ${
-                          isAnonymous ? 'text-brand' : 'text-ink-muted hover:text-brand'
+                        onClick={toggleTitleVoice}
+                        className={`shrink-0 px-3 py-1.5 rounded-full text-[12.5px] lg:text-[15px] font-semibold transition-colors ${
+                          titleVoice.isListening
+                            ? 'text-red-500 bg-red-500/10 animate-pulse'
+                            : 'text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)]'
                         }`}
                       >
-                        {isAnonymous ? <ClosetIcon size={14} /> : <EyeIcon size={14} />}
-                        {t('prayerComposerAnonymous')}
+                        {titleVoice.isListening ? (ko ? '그만 듣기' : 'Stop') : (ko ? '말로' : 'Speak')}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={handleRemoveTitle}
+                      aria-label={t('prayerComposerRemoveTitle')}
+                      className="shrink-0 w-8 h-8 lg:w-10 lg:h-10 flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
+                    >
+                      <span className="material-icons-outlined text-[17px] lg:text-[21px]">close</span>
+                    </button>
                   </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowTitle(true)}
+                    className="self-start mt-3 lg:mt-5 -ml-2 px-2 py-1 lg:px-3 lg:py-1.5 rounded-full text-[13px] lg:text-[16px] font-semibold text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
+                  >
+                    + {t('prayerComposerAddTitle')} {t('prayerComposerTitleOptional')}
+                  </button>
+                )}
 
+                <textarea
+                  ref={textareaRef}
+                  value={content}
+                  onChange={handleManualContentChange}
+                  onKeyDown={handleContentKeyDown}
+                  onSelect={syncCaret}
+                  onClick={syncCaret}
+                  rows={6}
+                  maxLength={MAX_LEN}
+                  placeholder={placeholder}
+                  className={`mt-2 lg:mt-3 w-full flex-1 min-h-[150px] lg:min-h-[240px] bg-transparent resize-none outline-none text-[16.5px] lg:text-[22px] leading-[1.7] lg:leading-[1.75] text-ink-strong placeholder:text-[15px] lg:placeholder:text-[19px] placeholder:text-ink-muted ${
+                    contentVoice.isListening ? 'animate-pulse' : ''
+                  }`}
+                />
+
+                {slash && (
+                  <VerseSlashPanel
+                    state={slash}
+                    ko={ko}
+                    onInsert={insertSlashVerse}
+                    onDismiss={() => slashMatch && setSlashDismissedAt(slashMatch.start)}
+                  />
+                )}
+
+                {/* 첫 문장이 막막할 때 — 비어 있을 때만 조용히 */}
+                {!content.trim() && (
+                  <div className="flex flex-wrap items-center gap-1.5 lg:gap-2 pb-3">
+                    {seeds.map((seed) => (
+                      <button
+                        key={seed}
+                        type="button"
+                        onClick={() => applySeed(seed)}
+                        className="px-3 py-1.5 lg:px-4 lg:py-2 rounded-full bg-[var(--surface-inset)] text-[13px] lg:text-[16px] text-ink-body hover:text-brand active:scale-95 transition-all"
+                      >
+                        {seed.trim().replace(/[.]$/, '')}…
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={rollSeeds}
+                      className={`px-2 py-1.5 text-[12.5px] lg:text-[15px] font-semibold text-ink-muted hover:text-brand transition-colors ${rolling ? 'thanks-swap' : ''}`}
+                    >
+                      {ko ? '다른 문장' : 'Shuffle'}
+                    </button>
+                  </div>
+                )}
+
+                {/* 도구 — 글자 버튼만 */}
+                <div className="flex items-center gap-1.5 lg:gap-2 py-3 lg:py-4 border-t border-[var(--card-border)]">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={startVerseSlash}
+                    title={ko ? '본문에 / 를 치고 창 1:1 처럼 적어도 돼요' : 'Or type / then a reference like 창 1:1'}
+                    className="px-3.5 py-2 lg:px-5 lg:py-2.5 rounded-xl bg-[var(--surface-inset)] text-[13px] lg:text-[16px] font-semibold text-ink-body hover:text-brand transition-colors"
+                  >
+                    {ko ? '말씀 넣기' : 'Add verse'}
+                  </button>
+                  {contentVoice.isSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleVoice}
+                      className={`px-3.5 py-2 lg:px-5 lg:py-2.5 rounded-xl text-[13px] lg:text-[16px] font-semibold transition-colors ${
+                        contentVoice.isListening
+                          ? 'text-red-500 bg-red-500/10 animate-pulse'
+                          : 'bg-[var(--surface-inset)] text-ink-body hover:text-brand'
+                      }`}
+                    >
+                      {contentVoice.isListening ? (ko ? '듣고 있어요…' : 'Listening…') : (ko ? '말로 하기' : 'Speak')}
+                    </button>
+                  )}
+                  <span className="ml-auto flex items-center gap-2 text-[12px] lg:text-[15px] tabular-nums">
+                    {/* 최소 글자 수는 버튼을 눌러 알게 하지 않고 미리 알려 준다 */}
+                    {charsToGo > 0 && (
+                      <span key={charsToGo} className="thanks-swap font-semibold text-brand">
+                        {ko ? `${charsToGo}자만 더 적어주세요` : `${charsToGo} more to go`}
+                      </span>
+                    )}
+                    <span className="font-semibold" style={{ color: nearLimit ? 'var(--amber)' : 'var(--text-muted)' }}>
+                      {content.length}/{MAX_LEN}
+                    </span>
+                  </span>
+                </div>
+              </section>
+            ) : (
+              /* ───── 2단계: 미리보며 고르기 ───── */
+              <section key="share" className="pc2-step flex-1 px-5 lg:px-14 pt-2 lg:pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-12">
+                {/* 미리보기 */}
+                <div className="min-w-0">
+                  <p className="pc-jua text-[14px] lg:text-[16px] text-ink-muted mb-2 lg:mb-3">
+                    {ko ? '이렇게 올라가요' : 'How it will look'}
+                  </p>
+                  <article
+                    className="rounded-[20px] lg:rounded-[22px] border p-4 lg:p-6 bg-[var(--surface)] shadow-[0_10px_30px_-16px_rgba(25,23,34,0.35)] transition-colors"
+                    style={{ borderColor: meta ? `color-mix(in srgb, ${accent} 35%, var(--card-border))` : 'var(--card-border)' }}
+                  >
+                    <div className="flex items-center gap-3">
+                      {onlyMe || isAnonymous || !avatarUrl ? (
+                        <span
+                          className="shrink-0 w-10 h-10 lg:w-12 lg:h-12 rounded-full flex items-center justify-center text-[16px] lg:text-[19px] font-bold"
+                          style={{
+                            background: onlyMe ? 'var(--brand-soft-strong)' : isAnonymous ? 'var(--surface-container-high)' : 'var(--brand)',
+                            color: onlyMe ? 'var(--brand)' : isAnonymous ? 'var(--text-muted)' : 'var(--on-brand)',
+                          }}
+                        >
+                          {onlyMe ? <LockIcon size={18} /> : isAnonymous ? <ClosetIcon size={18} /> : previewName.charAt(0).toUpperCase()}
+                        </span>
+                      ) : (
+                        <img src={avatarUrl} alt="" className="shrink-0 w-10 h-10 lg:w-12 lg:h-12 rounded-full object-cover" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p key={onlyMe ? 'me' : previewName} className="thanks-swap pc-jua truncate text-[16px] lg:text-[19px] text-ink-strong">
+                          {onlyMe ? t('privatePrayerPreviewName') : previewName}
+                        </p>
+                        <p className="text-[12px] lg:text-[14px] text-ink-muted">
+                          {ko ? '방금' : 'just now'} · {selectedAudience?.label}
+                        </p>
+                      </div>
+                      {meta && (
+                        <span
+                          key={meta.key}
+                          className="thanks-swap pc-jua shrink-0 px-2.5 py-1 rounded-full text-[13px] lg:text-[15px]"
+                          style={{ color: accent, background: `color-mix(in srgb, ${accent} 12%, transparent)` }}
+                        >
+                          {ko ? meta.label : meta.labelEn}
+                        </span>
+                      )}
+                    </div>
+                    {title.trim() && (
+                      <p className="mt-3 lg:mt-4 text-[15.5px] lg:text-[19px] font-bold leading-snug text-ink-strong break-words line-clamp-1">{title}</p>
+                    )}
+                    <p className={`${title.trim() ? 'mt-1' : 'mt-3 lg:mt-4'} text-[15px] lg:text-[17.5px] leading-[1.7] text-ink-body break-keep break-words whitespace-pre-wrap line-clamp-4 lg:line-clamp-6`}>
+                      {content}
+                    </p>
+                  </article>
                   <p
-                    key={sharedWithPastor ? (isAnonymous ? 'pastor-anon' : 'pastor-real') : onlyMe ? 'private' : selectedGroupId ? 'group' : isAnonymous ? 'anon' : 'real'}
-                    className="thanks-swap mt-1.5 lg:mt-3 text-[11px] lg:text-[14.5px] leading-snug"
+                    key={`${audience.kind}-${selectedGroupId ?? ''}-${isAnonymous}`}
+                    className="thanks-swap mt-3 lg:mt-4 text-[13px] lg:text-[15.5px] leading-snug"
                     style={{ color: secret ? 'var(--brand)' : 'var(--text-muted)' }}
                   >
                     {sharedWithPastor
@@ -635,335 +711,105 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
                         ? t('pastorPrayerNoticeAnonymous')
                         : t('pastorPrayerNoticeRealName')
                       : onlyMe
-                      ? t('privatePrayerNotice')
-                      : selectedGroupId
-                        ? ko
-                          ? '이 소그룹에만 보여요'
-                          : 'Visible to this group only'
-                        : isAnonymous
-                          ? t('anonymousNotice')
-                          : t('realNameNotice')}
-                  </p>
-
-                  {/* 비밀 기도 안내 — 공개로 두고 있을 때만. 은밀한 기도제목이 있는 성도가 '목사님과 함께'를 바로 찾도록 */}
-                  {!secret && (
-                    <button
-                      type="button"
-                      onClick={chooseWithPastor}
-                      className="mt-2 lg:mt-3.5 w-full flex items-start gap-2 lg:gap-3 rounded-xl px-3 py-2 lg:px-4 lg:py-3 text-left transition-colors hover:bg-[var(--brand-soft)]"
-                      style={{ background: 'color-mix(in srgb, var(--brand) 6%, var(--surface-inset))' }}
-                    >
-                      <span className="shrink-0 mt-px inline-flex text-brand lg:[&_svg]:w-[18px] lg:[&_svg]:h-[18px]">
-                        <LockIcon size={13} />
-                      </span>
-                      <span className="text-[11px] lg:text-[14.5px] leading-snug text-ink-muted">
-                        {t('secretPrayerHintBefore')}
-                        <b className="font-bold text-brand">{t('prayerVisibilityPastor')}</b>
-                        {t('secretPrayerHintAfter')}
-                      </span>
-                    </button>
-                  )}
-                </div>
-
-                {/* 오늘의 마음 */}
-                <div className="px-5 lg:px-0 pt-4 lg:pt-8">
-                  <div className="flex items-baseline justify-between mb-2.5 lg:mb-3.5">
-                    <label className="text-[12.5px] lg:text-[17px] font-bold tracking-[-0.01em] text-ink-strong">
-                      {ko ? '지금 마음은 어떠세요?' : 'How is your heart?'}
-                    </label>
-                    <span className="text-[11px] lg:text-[14px] text-ink-muted">
-                      {ko ? '골라도 되고 안 골라도 돼요' : 'optional'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1.5 lg:gap-3">
-                    {EMOTIONS.map((item) => {
-                      const active = emotion === item.key
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => setEmotion(active ? null : item.key)}
-                          aria-pressed={active}
-                          className="group flex flex-col items-center gap-1 lg:gap-2 py-2.5 lg:py-4 rounded-2xl border transition-all active:scale-95 lg:[&_svg]:w-[34px] lg:[&_svg]:h-[34px]"
-                          style={
-                            active
-                              ? {
-                                  borderColor: `color-mix(in srgb, ${item.hue} 55%, transparent)`,
-                                  background: `color-mix(in srgb, ${item.hue} 14%, transparent)`,
-                                  boxShadow: `0 6px 16px color-mix(in srgb, ${item.hue} 22%, transparent)`,
-                                }
-                              : {
-                                  borderColor: 'var(--card-border)',
-                                  background: 'var(--surface-inset)',
-                                }
-                          }
-                        >
-                          <span
-                            className={`inline-flex leading-none transition-all ${
-                              active ? 'thanks-pop' : 'opacity-55 group-hover:opacity-100'
-                            }`}
-                            style={{ color: active ? item.hue : 'var(--text-muted)' }}
-                          >
-                            <EmotionGlyph emotion={item.key} fallback={item.emoji} size={24} />
-                          </span>
-                          <span
-                            className="text-[10.5px] lg:text-[15.5px] font-bold"
-                            style={{ color: active ? item.hue : 'var(--text-muted)' }}
-                          >
-                            {ko ? item.label : item.labelEn}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  <p
-                    key={emotion ?? 'none'}
-                    className="thanks-swap mt-2 lg:mt-3 text-[12px] lg:text-[15px] leading-snug"
-                    style={{ color: meta ? accent : 'var(--text-muted)' }}
-                  >
-                    {meta
-                      ? ko
-                        ? meta.hint
-                        : meta.hintEn
-                      : ko
-                        ? '골라두면 주간 기도 스토리에 마음의 흐름이 담겨요'
-                        : 'Pick one — it shapes your weekly prayer story'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="lg:min-w-0 lg:order-1 lg:flex lg:flex-col">
-                {/* 기도 내용 — PC에선 남는 높이를 전부 채운다 */}
-                <div className="px-5 lg:px-0 pt-4 lg:pt-0 lg:flex-1 lg:flex lg:flex-col">
-                  {/* 쓰다 만 기도 — 이어 쓸지 묻는다. 새로 쓰기 시작하면 조용히 내려간다 */}
-                  {pendingDraft && (
-                    <div
-                      className="thanks-swap mb-2.5 lg:mb-3 flex items-center gap-2 lg:gap-3 rounded-xl px-3 py-2 lg:px-4 lg:py-3 border border-dashed"
-                      style={{ borderColor: 'color-mix(in srgb, var(--brand) 45%, transparent)', background: 'color-mix(in srgb, var(--brand) 6%, var(--surface-inset))' }}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11.5px] lg:text-[14.5px] font-bold text-brand">
-                          {ko ? '쓰다 만 기도가 있어요' : 'You left a prayer unfinished'}
-                        </p>
-                        <p className="truncate text-[11.5px] lg:text-[14px] text-ink-muted">
-                          {pendingDraft.content.replace(/\s+/g, ' ').trim()}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={restoreDraft}
-                        className="shrink-0 px-2.5 py-1.5 lg:px-4 lg:py-2 rounded-full bg-brand text-[var(--on-brand)] text-[11.5px] lg:text-[14.5px] font-bold active:scale-95 transition-transform"
-                      >
-                        {ko ? '이어 쓰기' : 'Continue'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={discardDraft}
-                        aria-label={ko ? '초안 지우기' : 'Discard draft'}
-                        className="shrink-0 w-7 h-7 lg:w-9 lg:h-9 flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
-                      >
-                        <span className="material-icons-outlined text-[16px] lg:text-[20px]">close</span>
-                      </button>
-                    </div>
-                  )}
-                  <div
-                    className="rounded-2xl border px-4 pt-3.5 pb-2.5 lg:px-7 lg:pt-5 lg:pb-4 lg:flex-1 lg:flex lg:flex-col transition-colors focus-within:border-brand lg:focus-within:shadow-[0_0_0_3px_var(--brand-soft)]"
-                    style={{ background: 'var(--surface-inset)', borderColor: 'var(--card-border)' }}
-                  >
-                    {/* 제목은 선택 — 기본은 숨기고 칩으로 필요할 때만 펼친다 */}
-                    {showTitle ? (
-                      <div className="flex items-center gap-1.5 mb-2 pb-2 lg:mb-3 lg:pb-3 border-b border-[var(--card-border)] lg:[&>button]:w-10 lg:[&>button]:h-10 lg:[&_.material-icons-outlined]:text-[22px]">
-                        <input
-                          type="text"
-                          value={title}
-                          onChange={handleManualTitleChange}
-                          placeholder={t('prayerComposerTitlePlaceholder')}
-                          maxLength={TITLE_MAX}
-                          autoFocus
-                          className={`flex-1 min-w-0 bg-transparent outline-none text-[15.5px] lg:text-[21px] font-bold tracking-[-0.015em] text-ink-strong placeholder:text-[13px] lg:placeholder:text-[17px] placeholder:font-normal placeholder:text-ink-muted ${
-                            titleVoice.isListening ? 'animate-pulse' : ''
-                          }`}
-                        />
-                        {titleVoice.isSupported && (
-                          <button
-                            type="button"
-                            onClick={toggleTitleVoice}
-                            aria-label={
-                              titleVoice.isListening ? t('stopVoiceInput') : t('startVoiceInput')
-                            }
-                            className={`shrink-0 w-7 h-7 flex items-center justify-center rounded-full transition-colors ${
-                              titleVoice.isListening
-                                ? 'text-red-500 bg-red-500/10 animate-pulse'
-                                : 'text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)]'
-                            }`}
-                          >
-                            <span className="material-icons-outlined text-[16px]">
-                              {titleVoice.isListening ? 'stop_circle' : 'mic'}
-                            </span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleRemoveTitle}
-                          aria-label={t('prayerComposerRemoveTitle')}
-                          className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
-                        >
-                          <span className="material-icons-outlined text-[16px]">close</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setShowTitle(true)}
-                        className="self-start inline-flex items-center gap-0.5 lg:gap-1 mb-1 lg:mb-2 -ml-1 lg:-ml-2 px-2 py-1 lg:px-3 lg:py-2 rounded-full text-[11.5px] lg:text-[15.5px] font-semibold text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors"
-                      >
-                        <span className="material-icons-outlined text-[13px] lg:text-[19px]">add</span>
-                        {t('prayerComposerAddTitle')} {t('prayerComposerTitleOptional')}
-                      </button>
-                    )}
-
-                    <textarea
-                      ref={textareaRef}
-                      value={content}
-                      onChange={handleManualContentChange}
-                      onKeyDown={handleContentKeyDown}
-                      onSelect={syncCaret}
-                      onClick={syncCaret}
-                      rows={4}
-                      maxLength={MAX_LEN}
-                      placeholder={placeholder}
-                      className={`w-full bg-transparent resize-none outline-none text-[15px] lg:text-[20px] leading-[1.65] lg:leading-[1.8] text-ink-strong placeholder:text-[13.5px] lg:placeholder:text-[17px] placeholder:text-ink-muted lg:flex-1 lg:min-h-[260px] ${
-                        contentVoice.isListening ? 'animate-pulse' : ''
-                      }`}
-                    />
-
-                    {slash && (
-                      <VerseSlashPanel
-                        state={slash}
-                        ko={ko}
-                        onInsert={insertSlashVerse}
-                        onDismiss={() => slashMatch && setSlashDismissedAt(slashMatch.start)}
-                      />
-                    )}
-
-                    <div className="flex items-center justify-between pt-1 lg:pt-3">
-                      <div className="flex items-center gap-0.5 lg:gap-2 -ml-1">
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={startVerseSlash}
-                        title={ko ? '본문에 / 를 치고 창 1:1 처럼 적어도 돼요' : 'Or type / then a reference like 창 1:1'}
-                        className="inline-flex items-center gap-1 lg:gap-1.5 px-2 py-1 lg:px-4 lg:py-2.5 rounded-full text-[11.5px] lg:text-[16px] font-semibold transition-colors lg:border lg:border-[var(--card-border)] text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)]"
-                      >
-                        <span className="material-icons-outlined text-[15px] lg:text-[21px]">menu_book</span>
-                        {ko ? '말씀 넣기' : 'Add verse'}
-                      </button>
-                      {contentVoice.isSupported ? (
-                        <button
-                          type="button"
-                          onClick={toggleVoice}
-                          className={`inline-flex items-center gap-1 lg:gap-1.5 px-2 py-1 lg:px-4 lg:py-2.5 rounded-full text-[11.5px] lg:text-[16px] font-semibold transition-colors lg:border lg:border-[var(--card-border)] ${
-                            contentVoice.isListening
-                              ? 'text-red-500 bg-red-500/10 animate-pulse'
-                              : 'text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)]'
-                          }`}
-                        >
-                          <span className="material-icons-outlined text-[15px] lg:text-[21px]">
-                            {contentVoice.isListening ? 'stop_circle' : 'mic'}
-                          </span>
-                          {contentVoice.isListening
-                            ? ko
-                              ? '듣고 있어요…'
-                              : 'Listening…'
+                        ? t('privatePrayerNotice')
+                        : selectedGroupId
+                          ? ko
+                            ? '이 모임 식구들에게만 보여요'
+                            : 'Visible to this group only'
+                          : isAnonymous
+                            ? t('anonymousNotice')
                             : ko
-                              ? '말로 하기'
-                              : 'Speak'}
-                        </button>
-                      ) : (
-                        <span className="hidden sm:inline text-[11.5px] lg:text-[15px] text-ink-muted">
-                          {ko ? '길게 써도, 한 줄만 써도 돼요' : 'Long or short — both are fine'}
-                        </span>
-                      )}
-                      </div>
-                      <div className="flex items-center gap-1.5 lg:gap-2 lg:[&>svg]:w-7 lg:[&>svg]:h-7">
-                        {/* 최소 글자 수는 버튼을 눌러 알게 하지 않고 미리 알려 준다 */}
-                        {charsToGo > 0 && (
-                          <span key={charsToGo} className="thanks-swap text-[11px] lg:text-[14.5px] font-semibold text-brand tabular-nums">
-                            {ko ? `${charsToGo}자만 더 적어주세요` : `${charsToGo} more to go`}
-                          </span>
-                        )}
-                        <span
-                          className="text-[11px] lg:text-[14.5px] font-bold tabular-nums"
-                          style={{ color: nearLimit ? 'var(--amber)' : 'var(--text-muted)' }}
-                        >
-                          {content.length}/{MAX_LEN}
-                        </span>
-                        <svg width="22" height="22" viewBox="0 0 22 22" className="-rotate-90">
-                          <circle
-                            cx="11"
-                            cy="11"
-                            r={RING_R}
-                            fill="none"
-                            strokeWidth="2.5"
-                            stroke="var(--card-border)"
-                          />
-                          <circle
-                            cx="11"
-                            cy="11"
-                            r={RING_R}
-                            fill="none"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            stroke={nearLimit ? 'var(--amber-icon)' : 'var(--brand)'}
-                            strokeDasharray={RING_C}
-                            strokeDashoffset={RING_C * (1 - ratio)}
-                            style={{ transition: 'stroke-dashoffset 0.2s ease-out' }}
-                          />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
+                              ? '참빛 성도 누구나 보고 함께 기도해요'
+                              : 'Everyone at Chambit can see it and pray'}
+                  </p>
                 </div>
 
-                {/* 기도 씨앗 — 첫 문장 도우미 */}
-                <div className="px-5 lg:px-0 pt-4 lg:pt-6 lg:shrink-0">
-                  <div className="flex items-center justify-between mb-2 lg:mb-3">
-                    <span className="text-[12px] lg:text-[17px] font-bold text-ink-strong">
-                      {ko ? '막막할 땐, 이렇게 시작해봐요' : 'Stuck? Start like this'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={rollSeeds}
-                      className="flex items-center gap-1 lg:gap-1.5 px-2 py-1 lg:px-3.5 lg:py-2 rounded-full text-[11.5px] lg:text-[15px] font-semibold text-ink-muted hover:text-brand hover:bg-[var(--brand-soft)] transition-colors lg:[&_svg]:w-[19px] lg:[&_svg]:h-[19px]"
-                    >
-                      <span className={rolling ? 'thanks-roll inline-flex' : 'inline-flex'}>
-                        <DiceIcon size={14} />
-                      </span>
-                      {ko ? '다른 문장' : 'Shuffle'}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 lg:gap-2.5">
-                    {seeds.map((seed) => (
+                {/* 고르기 */}
+                <div className="min-w-0 pt-6 lg:pt-0 pb-2">
+                  <p className="pc-jua text-[14px] lg:text-[16px] text-ink-muted">{t('prayerVisibilityLabel')}</p>
+                  <div className="mt-1 lg:mt-2 flex flex-col" role="radiogroup" aria-label={t('prayerVisibilityLabel')}>
+                    {audienceOptions.map((opt) => (
                       <button
-                        key={seed}
+                        key={opt.key}
                         type="button"
-                        onClick={() => applySeed(seed)}
-                        className="px-3 py-1.5 lg:px-5 lg:py-3 rounded-full border border-dashed text-[12.5px] lg:text-[16.5px] text-ink hover:text-brand hover:border-brand active:scale-95 transition-all"
-                        style={{ borderColor: 'var(--card-border)', background: 'transparent' }}
+                        role="radio"
+                        aria-checked={opt.active}
+                        onClick={opt.pick}
+                        className={`pc2-aud${opt.active ? ' on' : ''}`}
                       >
-                        {seed.trim()}
+                        <b className="pc-jua">{opt.label}</b>
+                        <small className="pc-jua">{opt.sub}</small>
                       </button>
                     ))}
                   </div>
+
+                  {/* 이름 숨기기 — 남에게 보이는 기도일 때만(목사님께도 가릴 수 있다). 지금 상태를 글로 함께 보여 준다 */}
+                  {isLoggedIn && !onlyMe ? (
+                    <label className="pc2-anon">
+                      <span className="min-w-0 flex-1">
+                        <b className="pc-jua">{ko ? '이름 숨기기' : 'Hide my name'}</b>
+                        <small key={String(isAnonymous)} className="thanks-swap pc-jua">
+                          {isAnonymous
+                            ? sharedWithPastor
+                              ? ko ? '목사님께도 이름이 가려져요' : 'Hidden even from the pastor'
+                              : ko ? "지금은 '골방 기도자'로 올라가요" : `Posting as "${anonymousName}"`
+                            : sharedWithPastor
+                              ? ko ? '목사님께는 내 이름이 보여요' : 'The pastor will see your name'
+                              : ko ? '지금은 내 이름이 보여요' : 'Your name is shown'}
+                        </small>
+                      </span>
+                      <em className={`pc-jua${isAnonymous ? ' on' : ''}`}>
+                        {isAnonymous ? (ko ? '숨김' : 'Hidden') : (ko ? '보임' : 'Shown')}
+                      </em>
+                      <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
+                      <i className="pc2-switch" aria-hidden="true" />
+                    </label>
+                  ) : onlyMe ? (
+                    <p className="pc2-skip pc-jua">
+                      {ko ? '나만 보는 기도라 이름은 따로 정하지 않아도 돼요' : 'Only you can see this, so no name needed'}
+                    </p>
+                  ) : null}
+
+                  {/* 지금 마음 — 낱말 한 줄. 고르면 그 마음 색 글씨로 */}
+                  <div className="mt-5 lg:mt-7 flex items-baseline justify-between">
+                    <p className="pc-jua text-[14px] lg:text-[16px] text-ink-muted">{ko ? '지금 마음' : 'Your heart now'}</p>
+                    <p className="text-[12px] lg:text-[14px] text-ink-muted">{ko ? '골라도 되고 안 골라도 돼요' : 'optional'}</p>
+                  </div>
+                  <div className="pc2-moods mt-2">
+                    {EMOTIONS.map((item, i) => {
+                      const active = emotion === item.key
+                      return (
+                        <span key={item.key}>
+                          {i > 0 && <i aria-hidden="true">·</i>}
+                          <button
+                            type="button"
+                            onClick={() => setEmotion(active ? null : item.key)}
+                            aria-pressed={active}
+                            className={`pc-jua${active ? ' on' : ''}`}
+                            style={{ '--hue': item.hue } as CSSProperties}
+                          >
+                            {ko ? item.label : item.labelEn}
+                          </button>
+                        </span>
+                      )
+                    })}
+                  </div>
+                  <p
+                    key={emotion ?? 'none'}
+                    className="thanks-swap mt-2 text-[12.5px] lg:text-[15px] leading-snug"
+                    style={{ color: meta ? accent : 'var(--text-muted)' }}
+                  >
+                    {meta
+                      ? ko ? meta.hint : meta.hintEn
+                      : ko ? '골라두면 주간 기도 스토리에 마음의 흐름이 담겨요' : 'Pick one — it shapes your weekly prayer story'}
+                  </p>
                 </div>
-              </div>
-            </div>
+              </section>
+            )}
 
             {/* 에러 */}
-            {error && (
-              <div className="px-5 lg:px-10 pt-3 lg:pt-5">
+            {error && step === 2 && (
+              <div className="px-5 lg:px-14 pt-3">
                 <div className="p-3 lg:p-4 rounded-xl bg-red-500/10 border border-red-500/25">
                   <p className="text-[12.5px] lg:text-[16px] leading-snug text-red-500">{error}</p>
                 </div>
@@ -972,45 +818,46 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
 
             {/* 액션 */}
             <div
-              className="sticky bottom-0 mt-5 lg:mt-7 px-5 lg:px-10 pt-3 lg:pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-6 flex gap-2 lg:gap-3 lg:justify-end border-t border-[var(--card-border)]"
+              className="sticky bottom-0 mt-3 lg:mt-4 px-5 lg:px-14 pt-3 lg:pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:pb-7 flex gap-2 lg:gap-3 lg:justify-end"
               style={{ background: 'var(--surface-container)' }}
             >
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isCreating}
-                className="px-5 py-3 lg:px-8 lg:py-4 rounded-2xl text-[14px] lg:text-[17px] font-semibold text-ink border border-[var(--card-border)] hover:text-brand hover:border-brand transition-colors disabled:opacity-50"
-              >
-                {ko ? '다음에' : 'Later'}
-              </button>
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className="flex-1 lg:flex-none lg:min-w-[340px] lg:px-12 py-3 lg:py-4 rounded-2xl bg-brand text-[var(--on-brand)] text-[15px] lg:text-[19px] font-extrabold tracking-[-0.01em] shadow-[0_8px_20px_var(--brand-glow)] hover:bg-brand-dim active:scale-[0.98] transition-all disabled:opacity-40 disabled:shadow-none disabled:active:scale-100 flex items-center justify-center gap-1.5 lg:gap-2 lg:[&_svg]:w-[22px] lg:[&_svg]:h-[22px]"
-              >
-                <span className="inline-flex leading-none">
-                  {meta ? (
-                    <EmotionGlyph emotion={meta.key} fallback={meta.emoji} size={17} />
-                  ) : (
-                    <PrayIcon size={17} />
-                  )}
-                </span>
-                {sharedWithPastor
-                  ? isCreating || celebrating
-                    ? t('pastorPrayerSubmitting')
-                    : t('pastorPrayerSubmit')
-                  : onlyMe
-                  ? isCreating || celebrating
-                    ? t('privatePrayerSubmitting')
-                    : t('privatePrayerSubmit')
-                  : isCreating || celebrating
-                    ? ko
-                      ? '나누는 중…'
-                      : 'Sharing…'
-                    : ko
-                      ? '기도 나누기'
-                      : 'Share prayer'}
-              </button>
+              {step === 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="pc-jua px-5 py-3.5 lg:px-8 lg:py-4 rounded-2xl text-[16px] lg:text-[19px] text-ink-body border border-[var(--card-border)] hover:text-brand hover:border-brand transition-colors"
+                  >
+                    {ko ? '다음에' : 'Later'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    disabled={!canNext}
+                    className="pc-jua flex-1 lg:flex-none lg:min-w-[260px] py-3.5 lg:py-4 rounded-2xl bg-brand text-[var(--on-brand)] text-[17px] lg:text-[20px] shadow-[0_8px_20px_var(--brand-glow)] hover:bg-brand-dim active:scale-[0.98] transition-all disabled:opacity-40 disabled:shadow-none disabled:active:scale-100"
+                  >
+                    {ko ? '다음' : 'Next'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!canSubmit}
+                  className="pc-jua flex-1 lg:flex-none lg:w-[460px] py-3.5 lg:py-4 rounded-2xl bg-brand text-[var(--on-brand)] text-[17px] lg:text-[20px] shadow-[0_8px_20px_var(--brand-glow)] hover:bg-brand-dim active:scale-[0.98] transition-all disabled:opacity-40 disabled:shadow-none disabled:active:scale-100"
+                >
+                  {sharedWithPastor
+                    ? isCreating || celebrating
+                      ? t('pastorPrayerSubmitting')
+                      : t('pastorPrayerSubmit')
+                    : onlyMe
+                      ? isCreating || celebrating
+                        ? t('privatePrayerSubmitting')
+                        : t('privatePrayerSubmit')
+                      : isCreating || celebrating
+                        ? ko ? '나누는 중…' : 'Sharing…'
+                        : ko ? '기도 나누기' : 'Share prayer'}
+                </button>
+              )}
             </div>
           </form>
         </div>

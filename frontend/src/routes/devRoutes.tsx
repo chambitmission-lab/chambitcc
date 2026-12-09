@@ -196,6 +196,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['visit-xmas', () => import('../pages/dev/VisitXmasPreview')],
       // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
+      // 기도제목 나누기(PrayerComposer) 전면 개편 시안 — ?v=a|b|c|d
+      ['prayer-composer', () => import('../pages/dev/PrayerComposerLab')],
     ]
   : []
 
