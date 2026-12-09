@@ -91,12 +91,17 @@ export interface CurrentWeather {
 }
 
 /* WMO 날씨 코드 → 하늘 상태. 애매한 코드는 맑음으로 떨어뜨려
- * 잘못된 비 연출이 뜨는 쪽보다 조용한 쪽을 택한다. */
+ * 잘못된 비 연출이 뜨는 쪽보다 조용한 쪽을 택한다.
+ *
+ * 가랑비는 '약한 이슬비'(51)와 '약한 어는 이슬비'(56)만이다. Open-Meteo 는 부천의 비 대부분을
+ * 이슬비 계열 코드로 내보낸다 — 2026-12-10 시간당 1.1mm 비가 55(강한 이슬비)였고, 최근 30일 비
+ * 온 시간의 3/4 이 51·53·55 였다. 51~57 을 통째로 가랑비로 두면 얼마나 오든 늘 '가랑비'였다. */
 const classifyWeatherCode = (code: number): WeatherCondition => {
   if (code === 0 || code === 1) return 'clear'
   if (code === 2 || code === 3) return 'cloudy'
   if (code === 45 || code === 48) return 'fog'
-  if (code >= 51 && code <= 57) return 'drizzle'
+  if (code === 51 || code === 56) return 'drizzle'
+  if (code >= 53 && code <= 57) return 'rain'
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'rain'
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow'
   if (code === 95 || code === 96 || code === 99) return 'thunder'
@@ -135,7 +140,8 @@ const DIRECT_HEDGE_MS = 1_500
  * 뒤에서 최신값으로 바뀐다. 1시간을 넘긴 값은 버려 낡은 기온이 남지 않게 한다. */
 /* v2 — 낡은 스냅샷이 '방금 받은 값'으로 적혀 있던 옛 저장분을 버린다(2026-11-15) */
 /* v3 — 비가 오는데 '구름 조금'으로 적힌 저장분을 버린다(2026-11-17, confirmDry 참고) */
-const LAST_WEATHER_KEY = 'chambit.weather.last.v3'
+/* v4 — 이슬비 계열(53·55·57)을 전부 '가랑비'로 적은 저장분을 버린다(2026-12-10) */
+const LAST_WEATHER_KEY = 'chambit.weather.last.v4'
 const LAST_WEATHER_MAX_AGE_MS = 1000 * 60 * 60
 
 interface SavedWeather {
@@ -179,7 +185,8 @@ const toCurrentWeather = (raw: RawWeather): CurrentWeather => {
     isPrecipitating: raw.precipitation > 0,
     isHeavySnow: raw.code === 75 || raw.code === 86,
     isHeavyRain: raw.code === 65 || raw.code === 82,
-    isLightRain: raw.code === 61 || raw.code === 80,
+    /* 보통 이슬비(53)도 비 장면에선 약한 비 — 먼 번쩍임 없이 */
+    isLightRain: raw.code === 53 || raw.code === 61 || raw.code === 80,
   }
 }
 
