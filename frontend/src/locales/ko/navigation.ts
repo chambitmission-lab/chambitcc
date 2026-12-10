@@ -82,6 +82,11 @@ export const navigation = {
   navPastorHome: '목회자 홈',
   navPastorHomeDesc: '맡겨진 기도 · 돌봄이 필요한 성도 · 이번 주 교회',
   navChatbotToggle: '참비 버튼',
+  // 의견 보내기(/feedback) — 전체 메뉴 띠·내 정보 행
+  navFeedback: '의견 보내기',
+  navFeedbackDesc: '안 되는 것 · 불편한 것 · 바라는 것',
+  navFeedbackCampaign: '불편한 점·고칠 점 알려주기',
+  navFeedbackCampaignDesc: '한 달 동안 앱을 함께 다듬어 가요',
   // PC 메가 메뉴 — 자주 찾는 카드 · 메뉴 안 검색
   navMenuFeatured: '자주 찾는',
   navMenuPinHint: '목록에서 ☆을 눌러 바꿀 수 있어요',
@@ -157,6 +162,7 @@ export const navigation = {
   adminNavNotice: '공지 팝업·알림',
   adminNavPush: '푸시 알림',
   adminNavChatbot: '챗봇',
+  adminNavFeedback: '의견 데스크',
   adminNavEvent: '일정',
   adminNavCulture: '문화교실',
   adminNavSurvey: '설문조사',
@@ -212,6 +218,7 @@ export const navigation = {
   adminNavNoticeDesc: '앱 첫 화면 팝업 공지',
   adminNavPushDesc: '전체 · 그룹에 알림 보내기',
   adminNavChatbotDesc: '참비 답변 사전 · 미답변함',
+  adminNavFeedbackDesc: '성도 의견 · 오류 제보 처리',
   adminNavEventDesc: '교회 캘린더 · 참석 신청',
   adminNavCultureDesc: '강좌 · 신청자',
   adminNavSurveyDesc: '설문 만들기 · 결과',

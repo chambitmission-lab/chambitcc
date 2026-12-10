@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { safeStorage } from '../../utils/safeStorage'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { feedbackHref } from '../../utils/feedbackContext'
 import { Sparkle, Check } from '../icons/phosphor'
 import { chatViewerKey, getChatbotGreeting, prefetchChatbotGreeting, sendChatbotFeedback, sendChatbotMessage } from '../../api/chatbot'
 import { tryGlossaryReply } from './localGlossary'
@@ -359,22 +360,24 @@ const ChatbotWidget = () => {
     async (a: ChatAction) => {
       if (a.type === 'link') {
         if (linkPendingRef.current) return
+        // 의견 보내기는 참비를 연 화면을 함께 싣는다 — "어느 화면에서 그랬는지"를 성도가 적지 않아도 되게
+        const to = a.value === '/feedback' ? feedbackHref(location.pathname, location.search) : a.value
         linkPendingRef.current = true
         try {
-          if (!isRoutePreloaded(a.value)) await preloadRoute(a.value)
+          if (!isRoutePreloaded(to)) await preloadRoute(to)
         } finally {
           linkPendingRef.current = false
         }
         // 패널이 쌓아 둔 뒤로가기 엔트리(같은 화면)를 목적지로 바꿔 끼운다 — push 하면 그 엔트리가
         // 고아로 남아 목적지에서 뒤로가기를 두 번 눌러야 원래 화면으로 돌아간다
         const replace = window.history.state?.modalBack != null
-        navigate(a.value, { replace })
+        navigate(to, { replace })
         closePanel()
       } else {
         void send(a.value)
       }
     },
-    [navigate, send, closePanel],
+    [navigate, send, closePanel, location.pathname, location.search],
   )
 
   if (hidden) return null

@@ -78,6 +78,7 @@ export const adminRouteLoaders = {
   '/admin/education': () => import('../pages/Admin/EducationManagement'),
   '/admin/offering': () => import('../pages/Admin/OfferingManagement'),
   '/admin/council': () => import('../pages/Admin/CouncilManagement'),
+  '/admin/feedback': () => import('../pages/Admin/FeedbackManagement'),
   '/admin/bible-engagement': () => import('../pages/Admin/BibleEngagementManagement'),
   '/admin/weekly-prayers': () => import('../pages/Admin/WeeklyPrayerManagement'),
 } satisfies Record<string, RouteLoader>
@@ -128,6 +129,7 @@ export const menuRouteLoaders: Record<string, RouteLoader> = {
   '/answered-prayers': () => import('../pages/Prayer/AnsweredPrayers'),
   '/intercession': () => import('../pages/Intercession/Intercession'),
   '/account': () => import('../pages/Account/AccountSettings'),
+  '/feedback': () => import('../pages/Feedback/Feedback'),
   '/profile': () => import('../pages/Profile/Profile'),
   '/prayer-focus': () => import('../pages/PrayerFocus'),
   // PC 좌측 레일 "신앙 여정"

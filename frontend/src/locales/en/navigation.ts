@@ -82,6 +82,11 @@ export const navigation = {
   navPastorHome: 'Pastor Home',
   navPastorHomeDesc: 'Entrusted prayers · members needing care · this week',
   navChatbotToggle: 'Chambi button',
+  // Send feedback (/feedback) — menu band · account row
+  navFeedback: 'Send feedback',
+  navFeedbackDesc: "What's broken · inconvenient · wished for",
+  navFeedbackCampaign: 'Tell us what to fix',
+  navFeedbackCampaignDesc: "Let's polish the app together this month",
   // PC mega menu — featured cards · in-menu search
   navMenuFeatured: 'My shortcuts',
   navMenuPinHint: 'Click ☆ in the list to change these',
@@ -156,6 +161,7 @@ export const navigation = {
   adminNavNotice: 'Popups & Alerts',
   adminNavPush: 'Push',
   adminNavChatbot: 'Chatbot',
+  adminNavFeedback: 'Feedback Desk',
   adminNavEvent: 'Events',
   adminNavCulture: 'Culture',
   adminNavSurvey: 'Surveys',
@@ -211,6 +217,7 @@ export const navigation = {
   adminNavNoticeDesc: 'Popup notice on launch',
   adminNavPushDesc: 'Send to all or groups',
   adminNavChatbotDesc: 'Chambi answers · unanswered',
+  adminNavFeedbackDesc: 'Member feedback · bug reports',
   adminNavEventDesc: 'Church calendar · RSVP',
   adminNavCultureDesc: 'Classes · applicants',
   adminNavSurveyDesc: 'Create surveys · results',

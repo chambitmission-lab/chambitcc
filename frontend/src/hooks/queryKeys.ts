@@ -255,6 +255,13 @@ export const cultureKeys = {
 }
 
 /** 내 일정 — /events 달력에 직접 적어 둔 한 줄 (본인만 보는 데이터라 main.tsx 에서 persist 제외) */
+/** 의견 보내기 — 내가 보낸 의견(/feedback) · 의견 데스크(/admin/feedback) */
+export const feedbackKeys = {
+  all: ['feedback'] as const,
+  mine: () => [...feedbackKeys.all, 'mine'] as const,
+  admin: () => [...feedbackKeys.all, 'admin'] as const,
+}
+
 export const personalEventKeys = {
   all: ['personal-events'] as const,
   range: (startDate: string, endDate: string) => [...personalEventKeys.all, startDate, endDate] as const,

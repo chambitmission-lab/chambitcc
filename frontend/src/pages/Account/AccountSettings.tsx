@@ -710,6 +710,20 @@ const AccountSettings = () => {
               </div>
             </section>
 
+            {/* 의견 보내기 — 앱을 쓰다 막힌 것·불편한 것을 교회에 바로 알린다 */}
+            <button
+              type="button"
+              onClick={() => navigate('/feedback')}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] shadow-sm text-left hover:border-brand transition-colors"
+            >
+              <RowTile Icon={MailIcon} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-bold text-ink-strong">{t('navFeedback')}</span>
+                <span className="block mt-0.5 text-[13px] text-gray-500 dark:text-white/55">{t('navFeedbackDesc')}</span>
+              </span>
+              <ChevronIcon size={18} className="-rotate-90 text-gray-400 dark:text-white/40" />
+            </button>
+
             {/* 로그아웃 — 한 번 더 확인 */}
             <div className="pt-1">
               {logoutConfirm ? (

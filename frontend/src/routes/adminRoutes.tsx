@@ -32,6 +32,7 @@ const PeopleManagement = lazy(adminRouteLoaders['/admin/people'])
 const EducationManagement = lazy(adminRouteLoaders['/admin/education'])
 const OfferingManagement = lazy(adminRouteLoaders['/admin/offering'])
 const CouncilManagement = lazy(adminRouteLoaders['/admin/council'])
+const FeedbackManagement = lazy(adminRouteLoaders['/admin/feedback'])
 const BibleEngagementManagement = lazy(adminRouteLoaders['/admin/bible-engagement'])
 const WeeklyPrayerManagement = lazy(adminRouteLoaders['/admin/weekly-prayers'])
 
@@ -65,6 +66,7 @@ export const adminRoutes = (
     <Route path="/admin/education" element={<EducationManagement />} />
     <Route path="/admin/offering" element={<OfferingManagement />} />
     <Route path="/admin/council" element={<CouncilManagement />} />
+    <Route path="/admin/feedback" element={<FeedbackManagement />} />
     <Route path="/admin/bible-engagement" element={<BibleEngagementManagement />} />
     <Route path="/admin/weekly-prayers" element={<WeeklyPrayerManagement />} />
   </>

@@ -214,6 +214,15 @@ const IconChatBot = (p: IconProps) => (
   </Svg>
 )
 
+/* 의견 데스크 — 말풍선 안의 느낌표(성도가 알려 준 것) */
+const IconFeedback = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4.2 3.3c-.5.4-.8.2-.8-.4V6.5Z" />
+    <path d="M12 7.6v3.6" />
+    <circle cx="12" cy="13.9" r="0.9" fill="currentColor" stroke="none" />
+  </Svg>
+)
+
 /* 섹션 헤더 — 관리 권한 방패 */
 export const IconShield = (p: IconProps) => (
   <Svg {...p}>
@@ -308,6 +317,7 @@ export const ADMIN_ICONS = {
   adminNavNotice: IconMegaphone,
   adminNavPush: IconBell,
   adminNavChatbot: IconChatBot,
+  adminNavFeedback: IconFeedback,
   adminNavSurvey: IconSurveyBoard,
   adminNavHandwriting: IconPenSparkle,
   adminNavIntercession: IconCandle,

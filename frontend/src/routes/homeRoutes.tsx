@@ -17,6 +17,8 @@ const Register = lazy(() => import('../pages/Auth/Register'))
 const KakaoCallback = lazy(loadKakaoCallback)
 const Profile = lazy(menuRouteLoaders['/profile'])
 const AccountSettings = lazy(menuRouteLoaders['/account'])
+// 의견 보내기 — 전체 메뉴 띠·내 정보·참비에서 들어온다(로그인 필요)
+const Feedback = lazy(menuRouteLoaders['/feedback'])
 
 export const homeRoutes = (
   <>
@@ -32,5 +34,6 @@ export const homeRoutes = (
     <Route path="/oauth/kakao" element={<KakaoCallback />} />
     <Route path="/profile" element={<Profile />} />
     <Route path="/account" element={<AccountSettings />} />
+    <Route path="/feedback" element={<Feedback />} />
   </>
 )
