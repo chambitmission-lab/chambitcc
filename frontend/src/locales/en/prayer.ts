@@ -399,6 +399,8 @@ export const prayer = {
   pdStatsFirst: 'Be the first to pray',
   pdPrayed: 'Prayed together',
   pdPray: 'Pray together',
+  pdPrayUndo: 'Undo',
+  pdPrayedAria: 'You prayed together. Tap again to undo',
   pdGoToComments: 'Go to comments',
   pdGoToCommentsN: 'Go to {n} comments',
   pdComments: 'Comments',

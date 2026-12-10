@@ -60,7 +60,8 @@
 
 /* ── 2026-11-18 D안: 작성자 머리 + 하단 한 줄 ──────────────────────────────
    골드는 '기도 순간' 하나에만 — 상세 화면에서 골드는 이 버튼뿐이다.
-   누르기 전: 골드 채움 / 누른 뒤: 옅은 골드 바탕 + 골드 글씨(조용히 '했어요') */
+   누르기 전: 골드 채움 / 누른 뒤: 흰 바탕 + 골드 테두리 + 체크 원 + 오른쪽 '취소'
+   (2026-12-10: 옅은 골드 바탕만으론 눌렀는지 헷갈려 다시 누르는 일이 잦아 모양으로 구분) */
 .pd-pray[aria-pressed='false'] {
   background-image: linear-gradient(180deg, #f2b84f, #dd982a);
   color: #fff;
@@ -70,8 +71,36 @@
   background-image: linear-gradient(180deg, #f0b142, #d38f22);
 }
 .pd-pray[aria-pressed='true'] {
-  background-color: #fff6e3;
-  color: #b97a12;
+  background-color: #fffaf0;
+  color: #a86c0c;
+  box-shadow: inset 0 0 0 1.5px #e9b453;
+}
+.pd-pray-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #dd982a;
+  color: #fff;
+  flex-shrink: 0;
+}
+.pd-pray-undo {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: #8b8f98;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 1024px) {
+  .pd-pray-check { width: calc(26px * var(--fs, 1)); height: calc(26px * var(--fs, 1)); }
+  .pd-pray-check svg { width: calc(16px * var(--fs, 1)); height: calc(16px * var(--fs, 1)); }
+  .pd-pray-undo { font-size: calc(14px * var(--fs, 1)); }
 }
 [data-theme='dark'] .pd-pray[aria-pressed='false'] {
   background-image: linear-gradient(180deg, #e6ab45, #c98a26);
@@ -79,9 +108,12 @@
   box-shadow: none;
 }
 [data-theme='dark'] .pd-pray[aria-pressed='true'] {
-  background-color: rgba(240, 180, 76, 0.12);
+  background-color: rgba(240, 180, 76, 0.08);
   color: #f0b44c;
+  box-shadow: inset 0 0 0 1.5px rgba(240, 180, 76, 0.55);
 }
+[data-theme='dark'] .pd-pray-check { background: #e6ab45; color: #1a1815; }
+[data-theme='dark'] .pd-pray-undo { color: rgba(255, 255, 255, 0.5); }
 
 @media (min-width: 1024px) {
   /* PC 2단: 머리·본문·기도 바는 흰 종이, 댓글 칸만 옅은 회색 — 회색 두 겹이 탁하다는 피드백 */

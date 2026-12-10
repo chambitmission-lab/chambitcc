@@ -37,15 +37,35 @@ const PrayerActions = ({
         onClick={handlePrayerToggle}
         disabled={isToggling}
         aria-pressed={isPrayed}
+        aria-label={isPrayed ? t('pdPrayedAria') : undefined}
         // 골드는 '기도 순간'에만 — 이 버튼이 상세 화면의 유일한 골드 (prayerPaper.css .pd-pray)
-        className="pd-pray flex-1 flex items-center justify-center gap-2 py-3.5 lg:py-4 rounded-2xl font-bold text-[15px] lg:text-[length:calc(17px*var(--fs,1))] lg:[&>svg]:w-[calc(22px*var(--fs,1))] lg:[&>svg]:h-[calc(22px*var(--fs,1))] transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97] disabled:opacity-60"
+        className="pd-pray relative flex-1 flex items-center justify-center gap-2 py-3.5 lg:py-4 rounded-2xl font-bold text-[15px] lg:text-[length:calc(17px*var(--fs,1))] lg:[&>svg]:w-[calc(22px*var(--fs,1))] lg:[&>svg]:h-[calc(22px*var(--fs,1))] transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97] disabled:opacity-60"
       >
-        <HandHeartIcon
-          size={20}
-          filled={isPrayed}
-          style={isPopping ? { animation: 'pray-pop-detail 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' } : undefined}
-        />
-        <span>{isPrayed ? t('pdPrayed') : t('pdPray')}</span>
+        {/* 누른 뒤엔 색이 아니라 모양으로 알린다 — 체크 원 + "했어요" + 오른쪽 '취소'.
+            옅은 골드만으로는 눌렀는지 헷갈려 성도분들이 눌렀다 다시 누르는 일이 잦았다(2026-12-10) */}
+        {isPrayed ? (
+          <>
+            <span
+              className="pd-pray-check"
+              style={isPopping ? { animation: 'pray-pop-detail 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' } : undefined}
+              aria-hidden
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+                <path d="m3.5 8.4 2.9 2.8 6-6.4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span>{t('pdPrayed')}</span>
+            <span className="pd-pray-undo" aria-hidden>{t('pdPrayUndo')}</span>
+          </>
+        ) : (
+          <>
+            <HandHeartIcon
+              size={20}
+              style={isPopping ? { animation: 'pray-pop-detail 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' } : undefined}
+            />
+            <span>{t('pdPray')}</span>
+          </>
+        )}
       </button>
 
       {/* 댓글 바로가기 — 섹션은 항상 펼쳐져 있으므로 스크롤 이동만 담당.

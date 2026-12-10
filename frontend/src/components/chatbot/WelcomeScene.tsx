@@ -3,6 +3,7 @@ import type { ChatAction, ChatReply } from '../../types/chatbot'
 import avatarJoy from './img/joy.webp'
 import { useDailyVerse } from '../../hooks/useDailyVerse'
 import './chatbot.css'
+import { stripEmoji } from './stripEmoji'
 import { useCurrentWeeklyPrayer } from '../../hooks/useWeeklyPrayer'
 import ChatBriefList from './ChatBriefList'
 import LetterSeasonFx from '../../pages/Ministry/LetterSeasonFx'
@@ -213,7 +214,7 @@ const FALLBACK: Preset = {
 const presetFor = (label: string) => PRESETS.find((p) => p.match.test(label)) ?? FALLBACK
 
 /** 라벨 앞의 이모지·기호를 떼어 카드 제목으로 쓴다 */
-const cleanLabel = (label: string) => label.replace(/^[^\p{L}\p{N}]+/u, '').trim() || label
+const cleanLabel = (label: string) => stripEmoji(label).replace(/^[^\p{L}\p{N}]+/u, '').trim() || label
 
 
 /**
@@ -221,8 +222,8 @@ const cleanLabel = (label: string) => label.replace(/^[^\p{L}\p{N}]+/u, '').trim
  * 형식이 다르면 첫 줄 전체를 헤드라인으로, 나머지 줄은 보조 문구로 쓴다.
  */
 const splitGreeting = (text: string) => {
-  const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean)
-  const first = lines[0] ?? '안녕하세요 😊 저는 참비예요.'
+  const lines = stripEmoji(text).split('\n').map((l) => l.trim()).filter(Boolean)
+  const first = lines[0] ?? '안녕하세요. 저는 참비예요.'
   const m = first.match(/^(.*?)\s*저는\s*참비예요[.!]?$/)
   return {
     hello: m ? m[1] : first,
@@ -275,7 +276,7 @@ const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
       <section className="cb-sw-greet">
         <span className="cb-sw-date">{sceneDateLine()}</span>
         <h2 className="cb-sw-hello m-0">
-          {/* "돌아온탕자님, 안녕하세요 😊" → 쉼표에서 두 줄 */}
+          {/* "돌아온탕자님, 안녕하세요" → 쉼표에서 두 줄 (이모지는 splitGreeting 에서 뗀다) */}
           {g.hello.includes(', ') ? (
             <>
               {g.hello.slice(0, g.hello.indexOf(', ') + 1)}

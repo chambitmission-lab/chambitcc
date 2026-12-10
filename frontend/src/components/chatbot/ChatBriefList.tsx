@@ -1,4 +1,5 @@
 import type { ChatAction, ChatBriefItem } from '../../types/chatbot'
+import { stripEmoji } from './stripEmoji'
 import {
   BookOpen,
   Confetti,
@@ -45,7 +46,7 @@ const ChatBriefList = ({ items, onAction, variant }: Props) => {
             <span className={`cb-brief-icon is-${b.icon}`}>
               <IconCmp size={variant === 'welcome' ? 18 : 16} weight="duotone" />
             </span>
-            <span className="cb-brief-text">{b.text}</span>
+            <span className="cb-brief-text">{stripEmoji(b.text)}</span>
             {b.link && (
               <svg width="7" height="11" viewBox="0 0 8 12" fill="none" aria-hidden className="cb-brief-chev">
                 <path d="m2 1.5 4 4.5-4 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

@@ -1,7 +1,7 @@
 // 참비 대화 말풍선 조각 — 봇 답변 본문 파서·말풍선·대기 표시·첫 오픈 스켈레톤.
 // 상태 없는 표시 전용이라 ChatbotWidget 본체에서 분리했다.
 import { useState } from 'react'
-import { EmojiText } from '../common/EmojiText'
+import { stripEmoji } from './stripEmoji'
 import type { ChatAction, ChatReply } from '../../types/chatbot'
 import { nextQuip } from './waitQuips'
 import ChatCommentaryBlock from './ChatCommentaryBlock'
@@ -86,15 +86,15 @@ const parseBotText = (text: string): Block[] => {
 const BotText = ({ text }: { text: string }) => (
   <>
     {parseBotText(text).map((b, i) => {
-      if (b.t === 'title') return <p key={i} className="cb-msg-title m-0"><EmojiText text={b.text} size={18} /></p>
-      if (b.t === 'section') return <p key={i} className="cb-msg-section m-0">{b.text}</p>
+      if (b.t === 'title') return <p key={i} className="cb-msg-title m-0">{stripEmoji(b.text)}</p>
+      if (b.t === 'section') return <p key={i} className="cb-msg-section m-0">{stripEmoji(b.text)}</p>
       if (b.t === 'rows')
         return (
           <div key={i} className="cb-msg-table">
             {b.rows.map((r, j) => (
               <div key={j} className="cb-msg-row">
                 <span className="cb-msg-dot" aria-hidden />
-                <span className="cb-msg-name">{r.name}</span>
+                <span className="cb-msg-name">{stripEmoji(r.name)}</span>
                 <span className="cb-msg-time">{r.time}</span>
                 {r.loc && <span className="cb-msg-loc">({r.loc})</span>}
               </div>
@@ -107,15 +107,27 @@ const BotText = ({ text }: { text: string }) => (
             {b.people.map((p, j) => (
               <div key={j} className="cb-msg-person">
                 <span className="cb-msg-dot" aria-hidden />
-                <span className="cb-person-name">{p.name}</span>
-                {p.desc && <span className="cb-person-desc">{p.desc}</span>}
+                <span className="cb-person-name">{stripEmoji(p.name)}</span>
+                {p.desc && <span className="cb-person-desc">{stripEmoji(p.desc)}</span>}
               </div>
             ))}
           </div>
         )
-      return <p key={i} className="cb-msg-para m-0"><EmojiText text={b.text} /></p>
+      return <p key={i} className="cb-msg-para m-0">{stripEmoji(b.text)}</p>
     })}
   </>
+)
+
+// 답변 평가 엄지 — 이모지 대신 라인 아이콘
+const ThumbIcon = ({ down = false }: { down?: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden style={down ? { transform: 'scaleY(-1)' } : undefined}>
+    <path
+      d="M7 10.5v9.5H4.5a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1Zm0 0 3.6-6.6a1.6 1.6 0 0 1 2.9 1.2L12.8 9h5.6a2 2 0 0 1 2 2.3l-1.1 7a2 2 0 0 1-2 1.7H7"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+    />
+  </svg>
 )
 
 const BotAvatar = ({ src }: { src: string }) => (
@@ -170,7 +182,6 @@ export const BotBubble = ({
         {reply.kind !== 'greeting' && reply.kind !== 'help' && reply.kind !== 'fallback' && (
           <div className="cb-msg-foot">
             <span className="cb-msg-foot-text" aria-live="polite">
-              <EmojiText text="💜" size={14} />{' '}
               {rated === 'up'
                 ? '도움이 되었다니 기뻐요'
                 : rated === 'down'
@@ -180,10 +191,10 @@ export const BotBubble = ({
             {onRate && !rated && (
               <span className="cb-rate">
                 <button type="button" className="cb-rate-btn" onClick={() => rate(true)} aria-label="도움이 됐어요">
-                  <EmojiText text="👍" size={15} />
+                  <ThumbIcon />
                 </button>
                 <button type="button" className="cb-rate-btn" onClick={() => rate(false)} aria-label="답이 아쉬워요">
-                  <EmojiText text="👎" size={15} />
+                  <ThumbIcon down />
                 </button>
               </span>
             )}
@@ -194,7 +205,7 @@ export const BotBubble = ({
         <div className="flex flex-wrap gap-2">
           {reply.actions.map((a) => (
             <button key={a.label} type="button" onClick={() => onAction(a)} className="cb-action">
-              <EmojiText text={a.label} size={16} />
+              {stripEmoji(a.label)}
             </button>
           ))}
         </div>

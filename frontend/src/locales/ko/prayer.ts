@@ -400,6 +400,8 @@ export const prayer = {
   pdStatsFirst: '가장 먼저 함께 기도해 보세요',
   pdPrayed: '함께 기도했어요',
   pdPray: '함께 기도하기',
+  pdPrayUndo: '취소',
+  pdPrayedAria: '함께 기도했어요. 다시 누르면 취소돼요',
   pdGoToComments: '댓글로 이동',
   pdGoToCommentsN: '댓글 {n}개로 이동',
   pdComments: '댓글',
