@@ -4,12 +4,19 @@ import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { SheetGrabber } from '../../../components/common/SheetGrabber'
 import type { EducationCategory, EducationProgram } from '../../../types/education'
 import { categoryText, programText } from '../../../types/education'
-import { EduGlyph } from '../EduIcons'
-import { cleanDescription, nextSession, programStaffLine, programStage, programTeachers, stripStage, whenLabel } from '../eduSchedule'
-import { CalendarGlyph, TeacherStack } from './EduBits'
-import { toneVars, type Lang } from './eduTone'
+import {
+  cleanDescription,
+  formatTime,
+  programSessions,
+  programStaffLine,
+  programStage,
+  programTeachers,
+  programWeeks,
+  stripStage,
+} from '../eduSchedule'
+import { minutesUntil, soonLabel, type Lang } from '../eduFinder'
 
-// ── 과정 상세 하단 시트 ────────────────────────────────
+// ── 과정 상세 하단 시트 — "언제 / 어디서 / 누가"를 큰 글씨 줄로 ──────────
 export interface Labels {
   time: string
   leader: string
@@ -18,10 +25,12 @@ export interface Labels {
   pending: string
 }
 
+const DAY_KO = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
+const DAY_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
 export const ProgramSheet = ({
   program,
   category,
-  tone,
   now,
   language,
   labels,
@@ -29,7 +38,6 @@ export const ProgramSheet = ({
 }: {
   program: EducationProgram
   category: EducationCategory | null
-  tone: number
   now: Date
   language: Lang
   labels: Labels
@@ -39,21 +47,25 @@ export const ProgramSheet = ({
   useEscapeKey(onClose)
 
   const ko = language === 'ko'
+  const days = ko ? DAY_KO : DAY_EN
   const stage = programStage(program)
-  const rows = [
-    [labels.target, programText(program, 'target', language)],
-    [labels.time, programText(program, 'meeting_time', language)],
-    [labels.leader, programText(program, 'leader', language)],
-    [labels.location, programText(program, 'location', language)],
-  ].filter(([, v]) => v.trim().length > 0)
+  const sessions = programSessions(program)
+  const target = programText(program, 'target', language)
+  const weeks = programWeeks(program)
+  const meetingText = programText(program, 'meeting_time', language)
+  const location = programText(program, 'location', language)
+  const leader = programText(program, 'leader', language)
   const description = cleanDescription(programText(program, 'description', language))
   const notice = programText(program, 'notice', language)
   const teachers = programTeachers(program)
   const staff = programStaffLine(program)
   const linkUrl = program.link_url?.trim() ?? ''
   const linkLabel = programText(program, 'link_label', language) || (ko ? '바로가기' : 'Open')
-  const when = whenLabel(nextSession(program, now), ko)
-  const hasDetails = rows.length > 0 || description.length > 0 || notice.length > 0 || linkUrl.length > 0
+  const next = sessions.length ? Math.min(...sessions.map((s) => minutesUntil(s, now))) : null
+  const hasDetails = !!(meetingText || location || leader || description || notice || linkUrl)
+
+  const endText = (min: number | null) =>
+    min == null ? '' : ` ~ ${formatTime(Math.floor(min / 60), min % 60, ko).replace(/^(오전|오후) /, '')}`
 
   return createPortal(
     <div
@@ -64,11 +76,9 @@ export const ProgramSheet = ({
         role="dialog"
         aria-modal="true"
         aria-label={stripStage(programText(program, 'name', language))}
-        className="pc-scale-sheet relative w-full sm:max-w-lg sheet-rise max-h-[88dvh] bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl overflow-hidden border border-black/[0.04] dark:border-white/[0.08] shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.5),0_8px_28px_var(--brand-glow)] flex flex-col"
-        style={toneVars(tone)}
+        className="pc-scale-sheet relative w-full sm:max-w-lg sheet-rise max-h-[88dvh] bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl overflow-hidden border border-black/[0.04] dark:border-white/[0.08] shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="hidden dark:block absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/[0.05] to-transparent pointer-events-none" />
         <SheetGrabber onClose={onClose} className="sm:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-white/20" />
         <button
           type="button"
@@ -81,89 +91,85 @@ export const ProgramSheet = ({
           </svg>
         </button>
 
-        <div className="relative overflow-y-auto px-5 pt-4 pb-7 sm:pt-6 lg:px-7">
-          <div className="flex items-center gap-3 pr-10">
-            <span className="edu-sheet-glyph" aria-hidden="true">
-              <EduGlyph emoji={category?.emoji} size={26} />
-            </span>
-            <div className="min-w-0">
-              {category && (
-                <p className="text-[12.5px] lg:text-[14px] font-bold text-[var(--chip-b)] dark:text-[var(--chip-a)]">
-                  {categoryText(category, 'name', language)}
-                  {stage ? ` · ${ko ? `${stage}단계` : `Step ${stage}`}` : ''}
-                </p>
-              )}
-              <h3 className="text-[20px] lg:text-[23px] font-bold leading-[1.3] tracking-[-0.02em] text-ink-strong">
-                {stripStage(programText(program, 'name', language))}
-              </h3>
-            </div>
-          </div>
+        <div className="relative overflow-y-auto px-6 pt-5 pb-8 sm:pt-7 lg:px-8">
+          {category && (
+            <p className="text-[14px] lg:text-[15px] font-bold text-brand pr-10">
+              {categoryText(category, 'name', language)}
+              {stage ? ` · ${ko ? `${stage}단계` : `Step ${stage}`}` : ''}
+            </p>
+          )}
+          <h3 className="mt-1 pr-10 text-[26px] lg:text-[30px] font-extrabold leading-[1.22] tracking-[-0.04em] text-ink-strong break-keep">
+            {stripStage(programText(program, 'name', language))}
+          </h3>
 
-          {when && (
-            <div className="edu-next">
-              <CalendarGlyph />
-              <div className="min-w-0">
-                <b>{when.big}</b>
-                <small>
-                  {when.small}
-                  {!when.live && (ko ? ' · 다음 모임' : ' · next meeting')}
-                </small>
-              </div>
-              {when.live && (
-                <span className="edu-pill is-live ml-auto">
-                  <i className="edu-live-dot" aria-hidden="true" />
-                  LIVE
-                </span>
-              )}
+          {(target || weeks || next !== null) && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {target && <span className="edu-pill">{target}</span>}
+              {weeks && !target.includes(String(weeks)) && <span className="edu-pill">{ko ? `${weeks}주 과정` : `${weeks} weeks`}</span>}
+              {next !== null && <span className="edu-pill is-brand">{soonLabel(next, now, ko)}</span>}
             </div>
           )}
 
-          {rows.length > 0 && (
-            <dl className="mt-4 space-y-2">
-              {rows.map(([label, value]) => (
-                <div key={label} className="flex items-start gap-2.5">
-                  <dt className="edu-row-label mt-[1px]">{label}</dt>
-                  <dd className="text-[14.5px] lg:text-[16.5px] font-medium text-ink-strong min-w-0">{value}</dd>
+          {(meetingText || sessions.length > 0 || location || leader) && (
+            <dl className="edu-sheet-rows">
+              {(meetingText || sessions.length > 0) && (
+                <div>
+                  <dt>{labels.time}</dt>
+                  <dd>
+                    {sessions.length > 0
+                      ? sessions.map((s) => (
+                          <span key={s.key} className="block">
+                            {s.ban ? `${s.ban} · ` : ''}
+                            {days[s.day]} {formatTime(s.h, s.mi, ko)}
+                            {endText(s.endMin)}
+                          </span>
+                        ))
+                      : meetingText}
+                  </dd>
                 </div>
-              ))}
+              )}
+              {location && (
+                <div>
+                  <dt>{labels.location}</dt>
+                  <dd>{location}</dd>
+                </div>
+              )}
+              {leader && (
+                <div>
+                  <dt>{labels.leader}</dt>
+                  <dd>
+                    {leader}
+                    {staff && <span className="edu-sheet-sub">{staff}</span>}
+                  </dd>
+                </div>
+              )}
             </dl>
           )}
 
-          {teachers.length > 0 && (
-            <div className="mt-4 flex items-center gap-2.5">
-              <TeacherStack names={teachers} max={6} />
-              <span className="text-[13px] lg:text-[15px] text-[var(--text-muted)]">
-                {ko ? `선생님 ${teachers.length}명이 함께해요` : `${teachers.length} teachers`}
-              </span>
-            </div>
-          )}
-
           {description && (
-            <p className="mt-4 text-[14.5px] lg:text-[16.5px] leading-[1.75] text-[var(--text-body)] whitespace-pre-line">{description}</p>
+            <p className="mt-5 text-[16px] lg:text-[17px] leading-[1.75] text-[var(--text-body)] whitespace-pre-line break-keep">{description}</p>
           )}
 
           {notice && (
-            <p className="mt-4 text-[14px] lg:text-[16px] leading-[1.6] font-semibold text-ink-strong bg-[var(--brand-soft)] rounded-2xl px-4 py-3">
+            <p className="mt-4 text-[15px] lg:text-[16px] leading-[1.6] font-semibold text-ink-strong bg-[var(--brand-soft)] rounded-2xl px-4 py-3">
               {notice}
             </p>
           )}
 
           {teachers.length > 0 && (
-            <p className="mt-3 text-[13px] lg:text-[15px] leading-[1.7] text-[var(--text-body)] rounded-2xl px-4 py-3 bg-black/[0.03] dark:bg-white/[0.04]">
-              {staff && <span className="block font-semibold text-ink-strong mb-1">{staff}</span>}
-              {(ko ? '교사: ' : 'Teachers: ') + teachers.join(' ')}
-            </p>
+            <details className="edu-sheet-teachers">
+              <summary>{ko ? `함께하는 선생님 ${teachers.length}명` : `${teachers.length} teachers`}</summary>
+              <p>{teachers.join(' · ')}</p>
+            </details>
           )}
-          {teachers.length === 0 && staff && (
-            <p className="mt-3 text-[13px] lg:text-[15px] text-[var(--text-body)]">{staff}</p>
-          )}
+          {!leader && staff && <p className="mt-3 text-[15px] text-[var(--text-body)]">{staff}</p>}
 
           {linkUrl && (
             <a
               href={linkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-1.5 h-11 px-5 lg:h-12 lg:text-[15.5px] rounded-full bg-brand hover:bg-brand-dim text-white text-[14px] font-bold shadow-[0_6px_18px_-6px_var(--brand-glow)] transition-colors"
+              className="mt-5 inline-flex items-center gap-1.5 h-12 px-5 lg:text-[15.5px] rounded-full bg-brand hover:bg-brand-dim text-white text-[15px] font-bold transition-colors"
             >
               {linkLabel}
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -172,7 +178,7 @@ export const ProgramSheet = ({
             </a>
           )}
 
-          {!hasDetails && <p className="mt-4 text-[13px] lg:text-[15px] text-[var(--text-muted)]">{labels.pending}</p>}
+          {!hasDetails && <p className="mt-4 text-[15px] text-[var(--text-muted)]">{labels.pending}</p>}
         </div>
       </div>
     </div>,

@@ -240,51 +240,55 @@ export const TypingDots = () => {
   )
 }
 
-// 첫 오픈 스켈레톤 — 인사 API·WelcomeScene 청크가 오는 동안 웰컴 화면과 같은 골격(히어로·3열 카드·스트립)을
-// 먼저 그린다. 전에는 이 구간이 빈 패널 + 점 세 개라 실제보다 훨씬 길게 느껴졌다.
-export const WelcomeSkeleton = () => {
+// 첫 오픈 뼈대 — 인사 API·WelcomeScene 청크가 오는 동안 "창가 풍경" 틀 안을 채운다.
+// 그림·인사 틀·시트 틀은 위젯이 첫 프레임부터 그리므로 여기는 그 안의 내용만(실제 내용과 같은 자리·크기).
+
+/** 인사 자리 — "참비를 깨우는 중" 상황극. 400ms 뒤에야 떠올라 빨리 채워지면 보이기 전에 끝난다 */
+export const WelcomeWakeGreet = () => {
   const [quip] = useState(() => nextQuip('wake'))
   return (
-  <div className="cb-welcome cb-welcome-skel" aria-busy="true" aria-label="참비가 준비하고 있어요">
-    {/* 히어로 — 회색 블록 대신 "참비를 깨우는 중" 상황극(A안). 인사 두 줄 자리에 라벨+문구, 참비 원판 자리에 자는 참비 */}
-    <section className="cb-hero">
-      <div className="cb-hero-copy cb-wake" aria-hidden>
-        <span className="cb-wake-label">참비를 깨우는 중</span>
-        <p className="cb-wake-text">{quip}</p>
+    <div className="cb-sw-wake" aria-hidden>
+      <h2 className="cb-sw-hello m-0">
+        참비를
+        <br />
+        깨우는 중
         <span className="cb-wake-dots">
           <i />
           <i />
           <i />
         </span>
-      </div>
-      <div className="cb-hero-art" aria-hidden>
-        <span className="cb-orb" />
-        <img src={avatarThinking} alt="" className="cb-chambi cb-chambi-asleep" draggable={false} />
-        <span className="cb-zz">
-          <i>z</i>
-          <i>z</i>
-          <i>Z</i>
-        </span>
-      </div>
-      <span className="cb-skel cb-skel-pill" />
-    </section>
-    <span className="cb-skel mt-4 mb-2.5 h-3.5 w-[44%]" />
-    <div className="cb-grid" aria-hidden>
+      </h2>
+      <p className="cb-sw-line m-0">{quip}</p>
+    </div>
+  )
+}
+
+/** 시트 자리 — 자는 참비(실제 화면의 깨어난 참비와 같은 자리) + 말씀 카드·타일 골격 */
+export const WelcomeSheetSkeleton = () => (
+  <>
+    <div className="cb-sw-chambi" aria-hidden>
+      <img src={avatarThinking} alt="" className="cb-chambi-asleep" draggable={false} />
+      <span className="cb-zz">
+        <i>z</i>
+        <i>z</i>
+        <i>Z</i>
+      </span>
+    </div>
+    <div className="cb-sw-verse pointer-events-none" aria-hidden>
+      <span className="cb-skel h-3.5 w-[30%]" />
+      <span className="cb-skel h-4 w-[92%]" />
+      <span className="cb-skel h-4 w-[64%]" />
+      <span className="cb-skel h-3 w-[26%]" />
+    </div>
+    <span className="cb-skel mt-1.5 h-[18px] w-[46%]" aria-hidden />
+    <div className="cb-sw-grid" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="cb-card pointer-events-none">
-          <span className="cb-skel h-[38px] w-[38px] !rounded-[12px]" />
-          <span className="cb-skel mt-2.5 h-3 w-[70%]" />
-          <span className="cb-skel mt-1.5 h-2.5 w-[88%]" />
+        <div key={i} className="cb-sw-tile pointer-events-none">
+          <span className="cb-skel mb-1.5 h-[46px] w-[46px] !rounded-[14px]" />
+          <span className="cb-skel h-3.5 w-[70%]" />
+          <span className="cb-skel mt-1 h-3 w-[88%]" />
         </div>
       ))}
     </div>
-    <div className="cb-together pointer-events-none" aria-hidden>
-      <span className="cb-skel h-9 w-9 !rounded-full" />
-      <span className="flex flex-1 flex-col gap-1.5">
-        <span className="cb-skel h-3 w-[38%]" />
-        <span className="cb-skel h-2.5 w-[74%]" />
-      </span>
-    </div>
-  </div>
-  )
-}
+  </>
+)

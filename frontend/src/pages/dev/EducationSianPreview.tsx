@@ -27,9 +27,15 @@ import './educationSianPreview.css'
  * 데이터는 운영 API(없으면 2026-12-10 스냅숏) 그대로 — 지어낸 과정·시간 없음.
  */
 
-type VKey = 'a' | 'b' | 'c' | 'd'
+type VKey = 'c5' | 'a' | 'b' | 'c' | 'c1' | 'c2' | 'c3' | 'c4' | 'd'
 
 const VARIANTS: { key: VKey; label: string; idea: string; note: string }[] = [
+  {
+    key: 'c5',
+    label: '최종 · C3 + C4 정돈과 실용',
+    idea: '왼쪽은 고를 말이 다 보이는 문장, 오른쪽은 "오늘 / 내일 / 이번 주 / 언제든" 가까운 순서',
+    note: 'C3의 세로 선택지(팝업 없이 전부 보임, 고른 말만 크게 파랑 + "이고,"가 바로 붙어 문장이 됨)를 왼쪽에, C4의 가까운 순서 결과를 오른쪽에. 오른쪽 맨 위에 지금 고른 문장을 따옴표로 다시 보여주고 숫자가 굴러간다. 오늘 묶음은 날짜까지 써서 파란 띠로, 오늘·내일은 파란 알약, 그 뒤는 회색 알약. 고르지 않은 말도 흐리게 지우지 않고 읽히는 잉크색(모바일 17px 이상). 맨 아래 "조건 없이 전체 보기".',
+  },
   {
     key: 'a',
     label: 'A 큰 글자 목차',
@@ -49,10 +55,34 @@ const VARIANTS: { key: VKey; label: string; idea: string; note: string }[] = [
     note: '27개 과정을 다 보여주지 않고 문장 속 밑줄 단어 두 개만 바꾸게 한다. 단어가 바뀔 때 글자가 위로 넘어가며 바뀌고, 아래 "딱 맞는 자리 N곳" 숫자가 굴러간다. 처음 온 분·부모·청년 누구든 질문 하나에 답하는 느낌. 맨 아래 "전체 보기"로 목록도 열 수 있다.',
   },
   {
+    key: 'c1',
+    label: 'C1 대답도 문장으로',
+    idea: '내가 문장으로 물으면, 교회도 문장으로 대답한다',
+    note: '결과가 카드 목록이 아니라 대답 문장으로 한 줄씩 써 내려간다 — "주일 오후 2:40 · B1층 오르엘홀 / 2청년부로 오세요 [3일 뒤] / 최요한 목사님이 기다리고 있어요". 과정 이름이 가장 크고, 시간·장소가 바로 위에 붙어 "언제 어디로"가 한 번에 읽힌다. 대답 줄은 하나씩 차례로 떠오른다.',
+  },
+  {
+    key: 'c2',
+    label: 'C2 슬롯처럼 굴리기',
+    idea: '밑줄 단어가 슬롯머신처럼 위아래로 굴러간다',
+    note: '단어를 누를 때마다 다음 말로 굴러 넘어가고(▲▼로 앞뒤), 단어 폭도 부드럽게 늘었다 줄어든다. "아무 문장이나 굴려 보기"를 누르면 두 단어가 한꺼번에 굴러 우연한 조합을 보여준다 — 젊은 층이 장난처럼 눌러 보며 둘러보게 하는 장치. 결과 카드엔 "오늘 · 5시간 뒤 / 3일 뒤" 알약.',
+  },
+  {
+    key: 'c3',
+    label: 'C3 단어가 다 보이는 문장',
+    idea: '고를 수 있는 말이 문장 속에 세로로 다 놓여 있다',
+    note: '팝업 없이 선택지 전부가 문장 안에 세로로 서 있고, 고른 말만 진한 파랑 + 밑줄. 무엇을 고를 수 있는지 처음부터 다 보여서 어르신도 헤매지 않는다(덜 고른 말도 흐리게 지우지 않고 읽히는 잉크색). 결과는 표처럼 "이름 | 언제 | 어디서 | 며칠 뒤" 한 줄씩.',
+  },
+  {
+    key: 'c4',
+    label: 'C4 문장 + 가까운 순서',
+    idea: 'PC 2단 — 왼쪽은 문장과 자주 하는 질문, 오른쪽은 "오늘 / 내일 / 이번 주 / 언제든" 순서',
+    note: '왼쪽에 문장, 그 아래 "처음 왔는데 뭐부터 하죠?" "퇴근하고 평일 저녁에 말씀 공부" 같은 질문 문장을 누르면 두 단어가 한 번에 채워진다. 오른쪽 결과는 가까운 때부터 "오늘 · 내일 · 이번 주 안에 · 정해진 때 없이"로 묶어 언제 가면 되는지가 먼저 보인다. 모바일에선 위아래로.',
+  },
+  {
     key: 'd',
     label: 'D 다음 모임까지',
     idea: '시간이 주인공 — 큰 카운트다운 + 오늘부터 7일 보드',
-    note: '첫 화면은 "다음 모임까지 5시간 12분" 큰 숫자 하나. 아래는 오늘부터 7일을 세로 칸으로 나눈 보드라 언제 뭐가 있는지 한눈에. 주일 11:20처럼 같은 시각에 몰린 6개 부서는 "주일학교 6개 부서" 한 줄로 묶어 어수선함을 줄였다. 시간 정해지지 않은 것(바이블 키·QT·킹덤 스토리)은 맨 아래 "언제든" 칸.',
+    note: '첫 화면은 "다음 모임까지 5시간 12분" 큰 숫자 하나. 아래는 오늘부터 7일을 세로 칸으로 나눈 보드라 언제 뭐가 있는지 한눈에. 주일 11:20처럼 같은 시각에 몰린 5개 부서는 "주일학교 5개 부서" 한 줄로 묶어 어수선함을 줄였다. 시간 정해지지 않은 것(바이블 키·QT·킹덤 스토리)은 맨 아래 "언제든" 칸.',
   },
 ]
 
@@ -585,6 +615,505 @@ const VariantC = ({ programs, now, mobile, open }: VProps) => {
   )
 }
 
+// ── C 발전형 공용 ───────────────────────────────────────
+
+const findHits = (programs: P[], who: Who, when: When) =>
+  programs.filter((p) => !p.reading && who.match(p) && (when.key === 'any' || p.sessions.length === 0 || p.sessions.some(when.match)))
+
+const sessionsFor = (p: P, when: When) => p.sessions.filter((s) => when.key === 'any' || when.match(s))
+
+/** 이 과정의 (조건에 맞는) 가장 가까운 모임 — 몇 분 뒤 */
+const soonest = (p: P, when: When, now: Date) => {
+  const ss = sessionsFor(p, when)
+  if (!ss.length) return null
+  return ss.map((s) => ({ s, m: minutesUntil(s, now) })).sort((a, b) => a.m - b.m)[0]
+}
+
+/** "지금 모이는 중" / "오늘 저녁" / "내일" / "3일 뒤" */
+const soonLabel = (m: number, now: Date) => {
+  if (m === 0) return '지금 모이는 중'
+  const off = Math.floor((now.getHours() * 60 + now.getMinutes() + m) / 1440)
+  if (off === 0) return m < 60 ? `${m}분 뒤` : `오늘 · ${Math.floor(m / 60)}시간 뒤`
+  if (off === 1) return '내일'
+  return `${off}일 뒤`
+}
+
+/** 사람이 고른 조합 그대로 시작하는 문장 몇 개 (C4) */
+const PRESETS: { label: string; who: string; when: string }[] = [
+  { label: '처음 왔는데 뭐부터 하죠?', who: 'new', when: 'any' },
+  { label: '아이 데리고 주일 오전에', who: 'parent', when: 'sunAm' },
+  { label: '청년부는 어디로 가요?', who: 'youth', when: 'any' },
+  { label: '퇴근하고 평일 저녁에 말씀 공부', who: 'deep', when: 'eveW' },
+  { label: '평일 낮에 시간이 나요', who: 'deep', when: 'dayW' },
+]
+
+const useFinder = (initWho = 'youth', initWhen = 'any') => {
+  const [whoKey, setWhoKey] = useState(initWho)
+  const [whenKey, setWhenKey] = useState(initWhen)
+  const who = WHO.find((x) => x.key === whoKey) ?? WHO[3]
+  const when = WHEN.find((x) => x.key === whenKey) ?? WHEN[0]
+  return { who, when, setWhoKey, setWhenKey }
+}
+
+const josaRo = (w: string) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00
+  const jong = c >= 0 ? c % 28 : 0
+  return jong === 0 || jong === 8 ? '로' : '으로'
+}
+
+const josaE = (w: string) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00
+  return c >= 0 && c % 28 === 0 ? '' : '이'
+}
+
+// ── C1 대답도 문장으로 ─────────────────────────────────
+
+const VariantC1 = ({ programs, now, mobile, open }: VProps) => {
+  const { who, when, setWhoKey, setWhenKey } = useFinder()
+  const [editing, setEditing] = useState<'who' | 'when' | null>(null)
+  const hits = findHits(programs, who, when)
+  return (
+    <div className={`eds-c eds-c1 ${mobile ? 'is-m' : ''}`}>
+      <p className="eds-kicker">교육과 훈련 · 나에게 맞는 자리 찾기</p>
+      <h2 className="eds-c-sentence">
+        저는 <Slot word={who.word} active={editing === 'who'} onClick={() => setEditing(editing === 'who' ? null : 'who')} />
+        {josaE(who.word)}고,
+        <br />
+        <Slot word={when.word} active={editing === 'when'} onClick={() => setEditing(editing === 'when' ? null : 'when')} />
+        {when.key === 'any' ? ' 시간이 돼요.' : '에 시간이 돼요.'}
+      </h2>
+      {editing && (
+        <div className="eds-c-choices" key={editing}>
+          {(editing === 'who' ? WHO : WHEN).map((x) => {
+            const on = x.key === (editing === 'who' ? who.key : when.key)
+            return (
+              <button
+                key={x.key}
+                type="button"
+                className={on ? 'is-on' : ''}
+                onClick={() => {
+                  ;(editing === 'who' ? setWhoKey : setWhenKey)(x.key)
+                  setEditing(null)
+                }}
+              >
+                {x.word}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="eds-c1-reply" key={who.key + when.key}>
+        <p className="eds-c1-lead">
+          {hits.length === 0 ? (
+            <>
+              {when.word}엔 맞는 자리가 없어요.{' '}
+              <button type="button" onClick={() => setWhenKey('any')}>
+                언제든으로 바꿔 볼까요?
+              </button>
+            </>
+          ) : (
+            <>
+              그렇다면, 이런 자리가 <b className="text-brand"><Roll value={hits.length} />곳</b> 있어요
+            </>
+          )}
+        </p>
+        {hits.map((p, i) => {
+          const near = soonest(p, when, now)
+          const s = near?.s
+          return (
+            <button key={p.id} type="button" className="eds-c1-line" style={{ animationDelay: `${120 + i * 110}ms` }} onClick={() => open(p)}>
+              <span className="eds-c1-when">
+                {s ? `${DAY_FULL[s.day]} ${formatTime(s.h, s.mi, true)}` : (p.meeting_time_ko ?? '').trim() || '때마다 안내'}
+                {p.location_ko ? ` · ${p.location_ko}` : ''}
+              </span>
+              <span className="eds-c1-name">
+                <b>{name(p)}</b>
+                {s ? `${josaRo(name(p))} 오세요` : '부터 시작해 보세요'}
+                {near && <em className="eds-pill is-brand">{soonLabel(near.m, now)}</em>}
+              </span>
+              {p.leader_ko && (
+                <span className="eds-c1-who">
+                  {/(목사|전도사|강도사)$/.test(p.leader_ko) ? `${p.leader_ko}님이 기다리고 있어요` : `담당 · ${p.leader_ko}`}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ── C2 슬롯처럼 굴리기 ─────────────────────────────────
+
+const Wheel = ({ words, index, onStep, spin }: { words: string[]; index: number; onStep: (d: number) => void; spin: boolean }) => {
+  const [w, setW] = useState<number | null>(null)
+  const stripRef = (el: HTMLSpanElement | null) => {
+    if (!el) return
+    const cur = el.children[index] as HTMLElement | undefined
+    if (cur && cur.offsetWidth !== w) setW(cur.offsetWidth)
+  }
+  return (
+    <span className="eds-wheel">
+      <button type="button" className="eds-wheel-win" onClick={() => onStep(1)} style={{ width: w ?? undefined }} aria-label={`${words[index]} — 눌러서 다음`}>
+        <span ref={stripRef} className={`eds-wheel-strip ${spin ? 'is-spin' : ''}`} style={{ transform: `translateY(${-index * 1.38}em)` }}>
+          {words.map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+        </span>
+      </button>
+      <span className="eds-wheel-arrows">
+        <button type="button" onClick={() => onStep(-1)} aria-label="이전">▲</button>
+        <button type="button" onClick={() => onStep(1)} aria-label="다음">▼</button>
+      </span>
+    </span>
+  )
+}
+
+const VariantC2 = ({ programs, now, mobile, open }: VProps) => {
+  const [wi, setWi] = useState(3)
+  const [ti, setTi] = useState(0)
+  const [spin, setSpin] = useState(false)
+  const who = WHO[wi]
+  const when = WHEN[ti]
+  const hits = findHits(programs, who, when)
+  const step = (len: number, set: (f: (i: number) => number) => void) => (d: number) => {
+    setSpin(false)
+    set((i) => (i + d + len) % len)
+  }
+  const shuffle = () => {
+    setSpin(true)
+    setWi((i) => (i + 1 + Math.floor(Math.random() * (WHO.length - 1))) % WHO.length)
+    setTi((i) => (i + 1 + Math.floor(Math.random() * (WHEN.length - 1))) % WHEN.length)
+  }
+  return (
+    <div className={`eds-c eds-c2 ${mobile ? 'is-m' : ''}`}>
+      <p className="eds-kicker">교육과 훈련 · 단어를 눌러 굴려 보세요</p>
+      <h2 className="eds-c-sentence eds-c2-sentence">
+        저는 <Wheel words={WHO.map((x) => x.word)} index={wi} onStep={step(WHO.length, setWi)} spin={spin} />
+        {josaE(who.word)}고,
+        <br />
+        <Wheel words={WHEN.map((x) => x.word)} index={ti} onStep={step(WHEN.length, setTi)} spin={spin} />
+        {when.key === 'any' ? ' 시간이 돼요.' : '에 시간이 돼요.'}
+      </h2>
+      <button type="button" className="eds-c2-shuffle" onClick={shuffle}>
+        <span aria-hidden="true">↻</span> 아무 문장이나 굴려 보기
+      </button>
+
+      <div className="eds-c-result">
+        <p className="eds-c-count">
+          딱 맞는 자리 <Roll value={hits.length} className="text-brand" />곳
+        </p>
+        {hits.length === 0 ? (
+          <p className="eds-c-empty">이 문장엔 맞는 모임이 없어요. 아래 ▼를 눌러 다른 때를 골라 보세요.</p>
+        ) : (
+          <div className="eds-c-list" key={`${wi}-${ti}`}>
+            {hits.map((p, i) => {
+              const near = soonest(p, when, now)
+              return (
+                <button key={p.id} type="button" className="eds-c-card" style={{ animationDelay: `${i * 60}ms` }} onClick={() => open(p)}>
+                  <span className="eds-c-time">
+                    {near ? (
+                      <>
+                        <small>{DAY_FULL[near.s.day]}</small>
+                        {formatTime(near.s.h, near.s.mi, true)}
+                      </>
+                    ) : (
+                      <>
+                        <small>시간</small>
+                        {(p.meeting_time_ko ?? '').trim() || '안내 예정'}
+                      </>
+                    )}
+                  </span>
+                  <span className="eds-c-body">
+                    <b>{name(p)}</b>
+                    <span>{[p.location_ko, p.leader_ko].filter(Boolean).join(' · ') || p.target_ko}</span>
+                  </span>
+                  {near && <em className="eds-pill is-brand shrink-0">{soonLabel(near.m, now)}</em>}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── C3 단어가 다 보이는 문장 ───────────────────────────
+
+// 고른 말 바로 뒤에 꼬리말("이고," / "에 시간이 돼요.")이 붙어 문장으로 읽힌다
+const WordColumn = ({ list, cur, set, tail }: { list: { key: string; word: string }[]; cur: string; set: (k: string) => void; tail: (w: string, k: string) => string }) => (
+  <span className="eds-c3-col" role="radiogroup">
+    {list.map((x) => (
+      <button key={x.key} type="button" role="radio" aria-checked={x.key === cur} className={x.key === cur ? 'is-on' : ''} onClick={() => set(x.key)}>
+        <span className="eds-c3-w">{x.word}</span>
+        {x.key === cur && <span key={x.key} className="eds-c3-tail">{tail(x.word, x.key)}</span>}
+      </button>
+    ))}
+  </span>
+)
+
+
+const VariantC3 = ({ programs, now, mobile, open }: VProps) => {
+  const { who, when, setWhoKey, setWhenKey } = useFinder()
+  const hits = findHits(programs, who, when)
+  return (
+    <div className={`eds-c eds-c3 ${mobile ? 'is-m' : ''}`}>
+      <p className="eds-kicker">교육과 훈련 · 나에게 맞는 말을 눌러 주세요</p>
+      <div className="eds-c3-sentence">
+        <div className="eds-c3-part">
+          <span className="eds-c3-fixed">저는</span>
+          <WordColumn list={WHO} cur={who.key} set={setWhoKey} tail={(w) => `${josaE(w)}고,`} />
+        </div>
+        <div className="eds-c3-part">
+          <WordColumn list={WHEN} cur={when.key} set={setWhenKey} tail={(_, k) => (k === 'any' ? ' 시간이 돼요.' : '에 시간이 돼요.')} />
+        </div>
+      </div>
+
+      <div className="eds-c-result">
+        <p className="eds-c-count">
+          “{who.word}{josaE(who.word)}고, {when.word}{when.key === 'any' ? '' : '에'}” — <Roll value={hits.length} className="text-brand" />곳
+        </p>
+        {hits.length === 0 ? (
+          <p className="eds-c-empty">이 조합엔 맞는 모임이 없어요. 시간을 ‘언제든’으로 바꿔 보세요.</p>
+        ) : (
+          <div className="eds-c3-list" key={who.key + when.key}>
+            {hits.map((p, i) => {
+              const near = soonest(p, when, now)
+              return (
+                <button key={p.id} type="button" style={{ animationDelay: `${i * 60}ms` }} onClick={() => open(p)}>
+                  <b>{name(p)}</b>
+                  <span className="eds-c3-when">
+                    {near ? `${DAY_FULL[near.s.day]} ${formatTime(near.s.h, near.s.mi, true)}` : (p.meeting_time_ko ?? '').trim() || '때마다 안내'}
+                  </span>
+                  <span className="eds-c3-where">{p.location_ko || p.target_ko}</span>
+                  {near && <em className="eds-pill is-brand">{soonLabel(near.m, now)}</em>}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── C4 문장 왼쪽, 언제 가면 되는지 오른쪽 ──────────────
+
+const VariantC4 = ({ programs, now, mobile, open }: VProps) => {
+  const { who, when, setWhoKey, setWhenKey } = useFinder()
+  const [editing, setEditing] = useState<'who' | 'when' | null>(null)
+  const hits = findHits(programs, who, when)
+  const groups: { title: string; items: { p: P; m: number | null }[] }[] = [
+    { title: '오늘', items: [] },
+    { title: '내일', items: [] },
+    { title: '이번 주 안에', items: [] },
+    { title: '정해진 때 없이', items: [] },
+  ]
+  for (const p of hits) {
+    const near = soonest(p, when, now)
+    if (!near) {
+      groups[3].items.push({ p, m: null })
+      continue
+    }
+    const off = Math.floor((now.getHours() * 60 + now.getMinutes() + near.m) / 1440)
+    groups[off === 0 ? 0 : off === 1 ? 1 : 2].items.push({ p, m: near.m })
+  }
+  for (const g of groups) g.items.sort((a, b) => (a.m ?? 0) - (b.m ?? 0))
+  const preset = PRESETS.find((x) => x.who === who.key && x.when === when.key)
+
+  return (
+    <div className={`eds-c eds-c4 ${mobile ? 'is-m' : ''}`}>
+      <div className="eds-c4-left">
+        <p className="eds-kicker">교육과 훈련 · 나에게 맞는 자리 찾기</p>
+        <h2 className="eds-c-sentence">
+          저는 <Slot word={who.word} active={editing === 'who'} onClick={() => setEditing(editing === 'who' ? null : 'who')} />
+          {josaE(who.word)}고,{' '}
+          <Slot word={when.word} active={editing === 'when'} onClick={() => setEditing(editing === 'when' ? null : 'when')} />
+          {when.key === 'any' ? ' 시간이 돼요.' : '에 시간이 돼요.'}
+        </h2>
+        {editing && (
+          <div className="eds-c-choices" key={editing}>
+            {(editing === 'who' ? WHO : WHEN).map((x) => (
+              <button
+                key={x.key}
+                type="button"
+                className={x.key === (editing === 'who' ? who.key : when.key) ? 'is-on' : ''}
+                onClick={() => {
+                  ;(editing === 'who' ? setWhoKey : setWhenKey)(x.key)
+                  setEditing(null)
+                }}
+              >
+                {x.word}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="eds-c4-presets-label">이런 질문도 많이 해요</p>
+        <div className="eds-c4-presets">
+          {PRESETS.map((x) => (
+            <button
+              key={x.label}
+              type="button"
+              className={preset === x ? 'is-on' : ''}
+              onClick={() => {
+                setWhoKey(x.who)
+                setWhenKey(x.when)
+                setEditing(null)
+              }}
+            >
+              “{x.label}”
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="eds-c4-right" key={who.key + when.key}>
+        <p className="eds-c-count">
+          <Roll value={hits.length} className="text-brand" />곳, 가까운 순서로
+        </p>
+        {hits.length === 0 && <p className="eds-c-empty">이 문장엔 맞는 모임이 없어요. 시간을 ‘언제든’으로 바꿔 보세요.</p>}
+        {groups
+          .filter((g) => g.items.length)
+          .map((g, gi) => (
+            <section key={g.title} className="eds-c4-group" style={{ animationDelay: `${gi * 90}ms` }}>
+              <h3>{g.title}</h3>
+              {g.items.map(({ p, m }) => {
+                const near = soonest(p, when, now)
+                return (
+                  <button key={p.id} type="button" onClick={() => open(p)}>
+                    <span className="eds-c4-time">
+                      {near ? (
+                        <>
+                          <small>{g.title === '이번 주 안에' ? DAY_FULL[near.s.day] : ' '}</small>
+                          {formatTime(near.s.h, near.s.mi, true)}
+                        </>
+                      ) : (
+                        <small>{(p.meeting_time_ko ?? '').trim() || '때마다'}</small>
+                      )}
+                    </span>
+                    <span className="eds-c-body">
+                      <b>{name(p)}</b>
+                      <span>{[p.location_ko, p.leader_ko].filter(Boolean).join(' · ') || p.target_ko}</span>
+                    </span>
+                    {m !== null && <em className="eds-pill is-brand shrink-0">{soonLabel(m, now)}</em>}
+                  </button>
+                )
+              })}
+            </section>
+          ))}
+      </div>
+    </div>
+  )
+}
+
+// ── C5 최종 — C3 다 보이는 선택지 + C4 가까운 순서 ─────
+
+/** 결과를 가까운 때부터 오늘 / 내일 / 이번 주 안에 / 정해진 때 없이 로 묶는다 */
+const groupByNear = (hits: P[], when: When, now: Date) => {
+  const groups: { title: string; items: { p: P; near: ReturnType<typeof soonest> }[] }[] = [
+    { title: '오늘', items: [] },
+    { title: '내일', items: [] },
+    { title: '이번 주 안에', items: [] },
+    { title: '다음 주', items: [] },
+    { title: '정해진 때 없이', items: [] },
+  ]
+  for (const p of hits) {
+    const near = soonest(p, when, now)
+    if (!near) groups[4].items.push({ p, near })
+    else {
+      const off = Math.floor((now.getHours() * 60 + now.getMinutes() + near.m) / 1440)
+      groups[off === 0 ? 0 : off === 1 ? 1 : off >= 7 ? 3 : 2].items.push({ p, near })
+    }
+  }
+  for (const g of groups) g.items.sort((a, b) => (a.near?.m ?? 0) - (b.near?.m ?? 0))
+  return groups.filter((g) => g.items.length)
+}
+
+const VariantC5 = ({ programs, now, mobile, open }: VProps) => {
+  const { who, when, setWhoKey, setWhenKey } = useFinder()
+  const hits = findHits(programs, who, when)
+  const groups = groupByNear(hits, when, now)
+  const total = programs.filter((p) => !p.reading).length
+  const [all, setAll] = useState(false)
+  return (
+    <div className={`eds-c eds-c5 ${mobile ? 'is-m' : ''}`}>
+      <div className="eds-c5-left">
+        <p className="eds-kicker">교육과 훈련 · 나에게 맞는 말을 눌러 주세요</p>
+        <div className="eds-c3-sentence">
+          <div className="eds-c3-part">
+            <span className="eds-c3-fixed">저는</span>
+            <WordColumn list={WHO} cur={who.key} set={setWhoKey} tail={(w) => `${josaE(w)}고,`} />
+          </div>
+          <div className="eds-c3-part">
+            <WordColumn list={WHEN} cur={when.key} set={setWhenKey} tail={(_, k) => (k === 'any' ? ' 시간이 돼요.' : '에 시간이 돼요.')} />
+          </div>
+        </div>
+      </div>
+
+      <div className="eds-c5-right">
+        <p className="eds-c5-echo" key={`echo-${who.key}-${when.key}`}>
+          “{who.word}{josaE(who.word)}고, {when.word}{when.key === 'any' ? '' : '에'}”
+        </p>
+        <p className="eds-c-count">
+          <Roll value={hits.length} className="text-brand" />곳, 가까운 순서로
+        </p>
+        {hits.length === 0 && (
+          <p className="eds-c-empty">
+            {when.word}엔 맞는 모임이 없어요.{' '}
+            <button type="button" onClick={() => setWhenKey('any')}>
+              언제든으로 바꿔 보기
+            </button>
+          </p>
+        )}
+        <div key={`list-${who.key}-${when.key}`}>
+          {groups.map((g, gi) => (
+            <section key={g.title} className={`eds-c4-group ${g.title === '오늘' ? 'is-today' : ''}`} style={{ animationDelay: `${gi * 90}ms` }}>
+              <h3>{g.title === '오늘' ? `오늘 · ${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY_FULL[now.getDay()]}` : g.title}</h3>
+              {g.items.map(({ p, near }) => (
+                <button key={p.id} type="button" onClick={() => open(p)}>
+                  <span className="eds-c4-time">
+                    {near ? (
+                      <>
+                        <small>{g.title === '오늘' ? ' ' : DAY_FULL[near.s.day]}</small>
+                        {formatTime(near.s.h, near.s.mi, true)}
+                      </>
+                    ) : (
+                      <small className="eds-c5-free">{(p.meeting_time_ko ?? '').trim() || '때마다 안내'}</small>
+                    )}
+                  </span>
+                  <span className="eds-c-body">
+                    <b>{name(p)}</b>
+                    <span>{[p.location_ko, p.leader_ko].filter(Boolean).join(' · ') || p.target_ko}</span>
+                  </span>
+                  {near && <em className={`eds-pill shrink-0 ${near.m < 1440 ? 'is-brand' : 'is-quiet'}`}>{soonLabel(near.m, now).replace('오늘 · ', '')}</em>}
+                </button>
+              ))}
+            </section>
+          ))}
+        </div>
+        <button type="button" className="eds-c-all" onClick={() => setAll(!all)}>
+          {all ? '전체 목록 접기' : `조건 없이 전체 ${total}개 과정 보기`}
+        </button>
+        {all && (
+          <div className="eds-c-alllist">
+            {programs
+              .filter((p) => !p.reading)
+              .map((p) => (
+                <button key={p.id} type="button" onClick={() => open(p)}>
+                  <span>{p.cat.short}</span>
+                  {name(p)}
+                </button>
+              ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ── D 다음 모임까지 ─────────────────────────────────────
 
 const VariantD = ({ programs, now, mobile, open }: VProps) => {
@@ -730,7 +1259,7 @@ const VariantD = ({ programs, now, mobile, open }: VProps) => {
 const EducationSianPreview = () => {
   const [params, setParams] = useSearchParams()
   const { theme, toggleTheme } = useTheme()
-  const v = (params.get('v') as VKey) || 'a'
+  const v = (params.get('v') as VKey) || 'c5'
   const mobile = params.get('m') === '1'
   const meta = VARIANTS.find((x) => x.key === v) ?? VARIANTS[0]
   const { cats, programs } = useData()
@@ -743,7 +1272,7 @@ const EducationSianPreview = () => {
   }
   const props: VProps = { cats, programs, now, mobile, open: setDetail }
   const body: ReactNode =
-    meta.key === 'a' ? <VariantA {...props} /> : meta.key === 'b' ? <VariantB {...props} /> : meta.key === 'c' ? <VariantC {...props} /> : <VariantD {...props} />
+    meta.key === 'a' ? <VariantA {...props} /> : meta.key === 'b' ? <VariantB {...props} /> : meta.key === 'c' ? <VariantC {...props} /> : meta.key === 'c1' ? <VariantC1 {...props} /> : meta.key === 'c2' ? <VariantC2 {...props} /> : meta.key === 'c3' ? <VariantC3 {...props} /> : meta.key === 'c4' ? <VariantC4 {...props} /> : meta.key === 'c5' ? <VariantC5 {...props} /> : <VariantD {...props} />
 
   const pill = (on: boolean) =>
     `h-9 px-3.5 rounded-full text-[13px] font-bold border transition-colors ${

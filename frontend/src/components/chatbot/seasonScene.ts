@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { getNaturalSeason, type NaturalSeason } from '../../utils/naturalSeason'
 import { computeAdventStart, getCurrentSeason } from '../../utils/churchCalendar'
 
@@ -31,6 +32,54 @@ export const SCENE_IMAGE: Record<NaturalSeason, { day: string; night: string }> 
   summer: { day: gSummerDay, night: gSummerNight },
   autumn: { day: gAutumnDay, night: gAutumnNight },
   winter: { day: gWinterDay, night: gWinterNight },
+}
+
+// ── 그림 미리 받기 ──────────────────────────────────────────────
+// 그림(1918×820, 약 200KB)을 패널이 뜬 뒤에 받기 시작하면 바탕이 한 박자 늦게 붙는다.
+// 버튼에 손이 갈 때 받아 디코드까지 끝내 두고(held 로 붙잡아 디코드 캐시 유지), 패널은 준비 여부만 묻는다.
+const sceneLoaded = new Set<string>()
+const scenePending = new Map<string, Promise<void>>()
+const held: HTMLImageElement[] = []
+
+export const preloadScene = (url: string): Promise<void> => {
+  if (sceneLoaded.has(url)) return Promise.resolve()
+  let p = scenePending.get(url)
+  if (!p) {
+    const img = new Image()
+    img.src = url
+    const done =
+      typeof img.decode === 'function'
+        ? img.decode()
+        : new Promise<void>((resolve) => {
+            img.onload = () => resolve()
+            img.onerror = () => resolve()
+          })
+    p = done
+      .catch(() => undefined) // 못 받아도 화면은 그대로 뜬다(땅빛 바탕)
+      .then(() => {
+        sceneLoaded.add(url)
+        scenePending.delete(url)
+        held.push(img)
+      })
+    scenePending.set(url, p)
+  }
+  return p
+}
+
+/** 그림이 바로 그릴 수 있는 상태인지 — enabled(패널 열림)일 때만 받기 시작한다. 이미 받아 뒀으면 첫 렌더부터 true */
+export const useSceneReady = (url: string, enabled: boolean): boolean => {
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!enabled || sceneLoaded.has(url)) return
+    let alive = true
+    void preloadScene(url).then(() => {
+      if (alive) setLoadedUrl(url)
+    })
+    return () => {
+      alive = false
+    }
+  }, [url, enabled])
+  return sceneLoaded.has(url) || loadedUrl === url
 }
 
 /** 인사 아래 계절 한 줄 — 날짜에 묶이지 않는 말만 */

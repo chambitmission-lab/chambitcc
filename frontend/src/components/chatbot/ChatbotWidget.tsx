@@ -14,9 +14,10 @@ import { OPEN_CHATBOT_EVENT } from '../command/commandEvents'
 // 다만 import 는 인사 API 응답을 기다리지 않고 버튼에 손이 갈 때(hover/pointerdown)·여는 즉시 시작한다 —
 // 첫 오픈이 "인사 왕복 → 청크 왕복" 직렬이라 두 배로 길었다. 같은 모듈 promise 라 lazy 가 그대로 받아 쓴다.
 const loadWelcomeScene = () => import('./WelcomeScene')
-const WelcomeScene = lazy(loadWelcomeScene)
+const WelcomeGreet = lazy(() => loadWelcomeScene().then((m) => ({ default: m.WelcomeGreet })))
+const WelcomeSheet = lazy(() => loadWelcomeScene().then((m) => ({ default: m.WelcomeSheet })))
 import { RECOMMENDED } from './recommended'
-import { SCENE_IMAGE, SEASON_TONE, currentNaturalSeason } from './seasonScene'
+import { SCENE_IMAGE, SEASON_TONE, currentNaturalSeason, preloadScene, sceneDateLine, useSceneReady } from './seasonScene'
 import { useTheme } from '../../contexts/ThemeContext'
 import { useChatbotHidden, hideChatbot, hideChatbotForever, showChatbot } from './chatbotVisibility'
 import './chatbot.css'
@@ -26,7 +27,7 @@ import { FEED_TEXT_SCALES, setFeedTextScale, useFeedTextScale, type FeedTextScal
 // 손글씨 서체는 이 화면이 쓸 때만 받는다 (src/utils/deferredFonts.ts)
 ensureFontFamily('nanumPen')
 import avatarDefault from './img/default.webp'
-import { BotBubble, TypingDots, WelcomeSkeleton } from './ChatBubbles'
+import { BotBubble, TypingDots, WelcomeSheetSkeleton, WelcomeWakeGreet } from './ChatBubbles'
 
 // 규칙 기반 교회 챗봇 "참빛 말씀비서" — 전역 플로팅 위젯.
 // 대화 상태는 이 컴포넌트(항상 마운트)에 남아 패널을 닫아도 유지된다.
@@ -110,6 +111,17 @@ const ChatbotWidget = () => {
     })
   }, [])
 
+  // 창가 풍경 그림 — 버튼에 손이 갈 때(hover/pointerdown) 청크와 함께 미리 받아 디코드해 둔다.
+  // 패널이 뜬 뒤에 받기 시작하면 바탕이 한 박자 늦게 붙어 이질감이 났다. 계절별 색은 chatbot.css .cb-panel[data-cb-season]
+  const { theme } = useTheme()
+  const sceneSeason = currentNaturalSeason()
+  const sceneUrl = SCENE_IMAGE[sceneSeason][theme === 'dark' ? 'night' : 'day']
+  const sceneReady = useSceneReady(sceneUrl, open)
+  const warmWelcome = useCallback(() => {
+    void loadWelcomeScene()
+    void preloadScene(sceneUrl)
+  }, [sceneUrl])
+
   // 인증 화면, 명단 투표(로그인 없이 쓰는 화면)에서는 위젯을 숨긴다
   const hidden = ['/login', '/register', '/oauth/kakao'].includes(location.pathname) || location.pathname.startsWith('/vote')
 
@@ -159,7 +171,7 @@ const ChatbotWidget = () => {
   const loadGreeting = useCallback(() => {
     greetedRef.current = true
     greetedWhoRef.current = chatViewerKey()
-    void loadWelcomeScene()
+    warmWelcome()
     setLoading(true)
     getChatbotGreeting()
       .then((res) => appendReplies(res.replies))
@@ -175,7 +187,7 @@ const ChatbotWidget = () => {
         ]),
       )
       .finally(() => setLoading(false))
-  }, [appendReplies])
+  }, [appendReplies, warmWelcome])
 
   useEffect(() => {
     if (!open || greetedRef.current) return
@@ -243,14 +255,14 @@ const ChatbotWidget = () => {
   const startPress = useCallback(() => {
     if (!greetedRef.current) {
       prefetchChatbotGreeting()
-      void loadWelcomeScene()
     }
+    warmWelcome()
     longPressedRef.current = false
     pressRef.current = window.setTimeout(() => {
       longPressedRef.current = true
       setPeek(true)
     }, 450)
-  }, [])
+  }, [warmWelcome])
   const endPress = useCallback(() => {
     if (pressRef.current) window.clearTimeout(pressRef.current)
     pressRef.current = null
@@ -282,19 +294,17 @@ const ChatbotWidget = () => {
     msgs.length === 1 && msgs[0].role === 'bot' && msgs[0].reply.actions.length >= 2
       ? msgs[0].reply
       : null
-  // 첫 인사를 기다리는 중 — 웰컴 화면 자리에 스켈레톤을 두고 크롬도 웰컴 모양으로 맞춘다
-  const welcomePending = loading && msgs.length === 0
-  // 창가 풍경 바탕 톤 — 계절별 색은 chatbot.css .cb-panel[data-cb-season]
-  const sceneSeason = currentNaturalSeason()
-  const { theme } = useTheme()
-  const [ambReady, setAmbReady] = useState(false)
+  // 첫 인사를 기다리는 중 — 대화가 비어 있는 동안은(여는 첫 프레임 포함, loading 이 켜지기 전에도) 웰컴 틀을 그린다.
+  // 전에는 loading 을 함께 봐서 첫 프레임이 대화 크롬 → 뼈대 → 창가 풍경으로 세 번 바뀌었다
+  const welcomePending = msgs.length === 0
+  // 창가 풍경 틀(계절 바탕·투명 헤더·그림)은 인사를 기다리는 동안에도 같은 모양 — 응답이 와도 바탕이 다시 깔리지 않는다
   const welcomeChrome = welcomeReply !== null || welcomePending
 
   // 새 메시지·로딩 변화 시 맨 아래로 (환영 화면은 씬이 보이도록 맨 위)
   useEffect(() => {
     const el = listRef.current
-    if (el) el.scrollTop = welcomeReply ? 0 : el.scrollHeight
-  }, [msgs, loading, open, welcomeReply, wide])
+    if (el) el.scrollTop = welcomeChrome ? 0 : el.scrollHeight
+  }, [msgs, loading, open, welcomeChrome, wide])
 
   // PC 는 열자마자 바로 타이핑할 수 있게 입력창에 포커스 (모바일은 키보드가 화면을 덮으니 하지 않는다)
   useEffect(() => {
@@ -411,10 +421,9 @@ const ChatbotWidget = () => {
             }}
             onPointerDown={startPress}
             onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse' && !greetedRef.current) {
-                prefetchChatbotGreeting()
-                void loadWelcomeScene()
-              }
+              if (e.pointerType !== 'mouse') return
+              if (!greetedRef.current) prefetchChatbotGreeting()
+              warmWelcome()
             }}
             onPointerUp={endPress}
             onPointerLeave={endPress}
@@ -493,20 +502,14 @@ const ChatbotWidget = () => {
           onAnimationEnd={(e) => {
             if (closing && e.target === e.currentTarget) finishClose()
           }}
-          data-cb-season={welcomeReply ? sceneSeason : undefined}
-          className={`cb-panel ${wide ? 'is-wide' : ''} ${closing ? 'is-closing' : ''} ${welcomeReply ? `is-season is-tone-${SEASON_TONE}` : ''} fixed z-[103] left-2 right-2 sm:left-auto sm:right-4 lg:right-6 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] lg:bottom-6 sm:w-[380px] h-[min(600px,calc(100dvh-8.5rem))] flex flex-col overflow-hidden rounded-2xl border border-border-light dark:border-border-dark bg-surface shadow-2xl animate-pop-in motion-reduce:animate-none`}
+          data-cb-season={welcomeChrome ? sceneSeason : undefined}
+          className={`cb-panel ${wide ? 'is-wide' : ''} ${closing ? 'is-closing' : ''} ${welcomeChrome ? `is-season is-tone-${SEASON_TONE}` : ''} fixed z-[103] left-2 right-2 sm:left-auto sm:right-4 lg:right-6 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] lg:bottom-6 sm:w-[380px] h-[min(600px,calc(100dvh-8.5rem))] flex flex-col overflow-hidden rounded-2xl border border-border-light dark:border-border-dark bg-surface shadow-2xl animate-pop-in motion-reduce:animate-none`}
         >
           {/* 창가 풍경 '그림 비침' 톤 — 디지털 주보 히어로(bulletinShelf .bsf-amb)와 같은 Apple Music 문법:
-              그림을 크게 흐려 채도를 올려 깔고, 다 받은 뒤에 서서히 켠다(그 전엔 그림 땅빛 바탕) */}
-          {welcomeReply && SEASON_TONE === 'blur' && (
-            <img
-              src={SCENE_IMAGE[sceneSeason][theme === 'dark' ? 'night' : 'day']}
-              alt=""
-              aria-hidden
-              decoding="async"
-              className={`cb-panel-amb ${ambReady ? 'is-ready' : ''}`}
-              onLoad={() => setAmbReady(true)}
-            />
+              그림을 크게 흐려 채도를 올려 깔고, 다 받은 뒤에 서서히 켠다(그 전엔 그림 땅빛 바탕).
+              미리 받아 둔 그림이면(sceneReady) 첫 프레임부터 켜진 채로 뜬다 */}
+          {welcomeChrome && SEASON_TONE === 'blur' && (
+            <img src={sceneUrl} alt="" aria-hidden className={`cb-panel-amb ${sceneReady ? 'is-ready' : ''}`} />
           )}
           {/* 헤더 — 웰컴 화면에선 배경과 한 덩어리(투명), 대화 중엔 흰 크롬 */}
           <div
@@ -573,12 +576,35 @@ const ChatbotWidget = () => {
             ref={listRef}
             className={`flex-1 overflow-y-auto flex flex-col ${welcomeChrome ? '' : 'cb-chat gap-3.5 px-3.5 py-4'}`}
           >
-            {welcomePending ? (
-              <WelcomeSkeleton />
-            ) : welcomeReply ? (
-              <Suspense fallback={<WelcomeSkeleton />}>
-                <WelcomeScene reply={welcomeReply} onAction={onAction} onAsk={(q) => void send(q)} />
-              </Suspense>
+            {welcomeChrome ? (
+              // 창가 풍경 틀 — 그림·인사 자리·시트는 인사를 기다리는 동안에도 같은 DOM 이라 등장 연출이 한 번만 돈다.
+              // 응답·청크가 오면 틀 안의 내용만 바뀐다(자는 참비 → 깨어난 참비)
+              <div className="cb-welcome cb-sw" aria-busy={welcomeReply ? undefined : true}>
+                <div
+                  className={`cb-sw-scene ${sceneReady ? 'is-ready' : ''}`}
+                  style={{ backgroundImage: `url(${sceneUrl})` }}
+                  aria-hidden
+                />
+                <section className="cb-sw-greet">
+                  <span className="cb-sw-date">{sceneDateLine()}</span>
+                  {welcomeReply ? (
+                    <Suspense fallback={<WelcomeWakeGreet />}>
+                      <WelcomeGreet reply={welcomeReply} />
+                    </Suspense>
+                  ) : (
+                    <WelcomeWakeGreet />
+                  )}
+                </section>
+                <div className="cb-sw-sheet">
+                  {welcomeReply ? (
+                    <Suspense fallback={<WelcomeSheetSkeleton />}>
+                      <WelcomeSheet reply={welcomeReply} onAction={onAction} onAsk={(q) => void send(q)} />
+                    </Suspense>
+                  ) : (
+                    <WelcomeSheetSkeleton />
+                  )}
+                </div>
+              </div>
             ) : (
               msgs.map((m) =>
                 m.role === 'user' ? (

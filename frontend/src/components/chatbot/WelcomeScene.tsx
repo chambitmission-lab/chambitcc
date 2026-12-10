@@ -9,7 +9,7 @@ import ChatBriefList from './ChatBriefList'
 import LetterSeasonFx from '../../pages/Ministry/LetterSeasonFx'
 import { useTheme } from '../../contexts/ThemeContext'
 import { Quotes } from '../icons/phosphor'
-import { SCENE_FX_AMOUNT, SCENE_IMAGE, SEASON_LINE, currentNaturalSeason, sceneDateLine } from './seasonScene'
+import { SCENE_FX_AMOUNT, SEASON_LINE, currentNaturalSeason } from './seasonScene'
 
 /**
  * 챗봇을 처음 열었을 때의 환영 화면 — "창가 풍경"(2026-12-10 시안 A 채택).
@@ -238,6 +238,8 @@ const isNightNow = () => {
   return h >= 18 || h < 6
 }
 
+// 그림·인사 틀(.cb-sw-greet)·시트 틀(.cb-sw-sheet)은 위젯이 첫 프레임부터 그린다(ChatbotWidget) —
+// 여기서는 그 안에 들어갈 내용만 낸다. 틀이 그대로라 뼈대→실제 내용으로 바뀔 때 바탕이 다시 깔리지 않는다.
 type Props = {
   reply: ChatReply
   onAction: (a: ChatAction) => void
@@ -255,8 +257,32 @@ const IconPeople = (
   </svg>
 )
 
-const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
+/** 창 위 인사 — 그림 하늘 위에 흰 글씨 (.cb-sw-greet 안) */
+export const WelcomeGreet = ({ reply }: { reply: ChatReply }) => {
   const g = splitGreeting(reply.text ?? '')
+  const season = currentNaturalSeason()
+  return (
+    <div className="cb-sw-greet-in">
+      <h2 className="cb-sw-hello m-0">
+        {/* "돌아온탕자님, 안녕하세요" → 쉼표에서 두 줄 (이모지는 splitGreeting 에서 뗀다) */}
+        {g.hello.includes(', ') ? (
+          <>
+            {g.hello.slice(0, g.hello.indexOf(', ') + 1)}
+            <br />
+            {g.hello.slice(g.hello.indexOf(', ') + 2)}
+          </>
+        ) : (
+          g.hello
+        )}
+      </h2>
+      {/* 그림은 테마(다크=밤 그림)를 따르지만, 문구는 실제 시각을 따른다 — 다크 테마 오후에 "겨울밤이에요"가 뜨던 문제 */}
+      <p className="cb-sw-line m-0">{SEASON_LINE[season][isNightNow() ? 'night' : 'day']}</p>
+    </div>
+  )
+}
+
+/** 시트 내용 (.cb-sw-sheet 안) */
+export const WelcomeSheet = ({ reply, onAction, onAsk }: Props) => {
   const { data: verse } = useDailyVerse()
   const verseAction = reply.actions.find((a) => /말씀|묵상/.test(a.label))
   // 오늘의 말씀은 히어로 필이 맡으니 카드 그리드에선 뺀다
@@ -269,35 +295,12 @@ const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
   const { theme } = useTheme()
   const tod = theme === 'dark' ? 'night' : 'day'
   const season = currentNaturalSeason()
-  const scene = SCENE_IMAGE[season][tod]
   // 계절 입자 판(창 영역)과 내려앉는 자리(시트 윗가장자리 = 창턱)
   const fxBoxRef = useRef<HTMLDivElement>(null)
   const sillRef = useRef<HTMLSpanElement>(null)
 
   return (
-    <div className="cb-welcome cb-sw">
-      <div className="cb-sw-scene" style={{ backgroundImage: `url(${scene})` }} aria-hidden />
-
-      {/* 창 위 인사 — 그림 하늘 위에 흰 글씨 */}
-      <section className="cb-sw-greet">
-        <span className="cb-sw-date">{sceneDateLine()}</span>
-        <h2 className="cb-sw-hello m-0">
-          {/* "돌아온탕자님, 안녕하세요" → 쉼표에서 두 줄 (이모지는 splitGreeting 에서 뗀다) */}
-          {g.hello.includes(', ') ? (
-            <>
-              {g.hello.slice(0, g.hello.indexOf(', ') + 1)}
-              <br />
-              {g.hello.slice(g.hello.indexOf(', ') + 2)}
-            </>
-          ) : (
-            g.hello
-          )}
-        </h2>
-        {/* 그림은 테마(다크=밤 그림)를 따르지만, 문구는 실제 시각을 따른다 — 다크 테마 오후에 "겨울밤이에요"가 뜨던 문제 */}
-        <p className="cb-sw-line m-0">{SEASON_LINE[season][isNightNow() ? 'night' : 'day']}</p>
-      </section>
-
-      <div className="cb-sw-sheet">
+    <>
         {/* 창 안에 내리는 계절 입자 — /visit 과 같은 LetterSeasonFx. 일부는 시트 윗가장자리(창턱)에 내려앉아 녹는다 */}
         <div ref={fxBoxRef} className="cb-sw-fx" aria-hidden>
           <LetterSeasonFx key={`${season}-${tod}`} season={season} boxRef={fxBoxRef} targetRef={sillRef} amount={SCENE_FX_AMOUNT} />
@@ -377,9 +380,6 @@ const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
             </span>
           </button>
         )}
-      </div>
-    </div>
+    </>
   )
 }
-
-export default WelcomeScene

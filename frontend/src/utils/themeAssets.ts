@@ -245,11 +245,6 @@ export const PHOTO_VERSE_INTRO: ThemePair = {
 }
 /** 양 종탑 삽화 — 옛 /worship 히어로. 지금은 주보 스토리(BulletinStory)가 쓴다 */
 export const WORSHIP_HERO: ThemePair = { light: '/images/worship/hero-light.webp', dark: '/images/worship/hero-dark.webp' }
-/** /education 히어로 (education.css --edu-hero-art) */
-export const EDUCATION_HERO: ThemePair = {
-  light: '/images/education/hero-light.webp',
-  dark: '/images/education/hero-dark.webp',
-}
 /** /groups/:id 히어로 (groupDetail.css) */
 export const GROUP_DETAIL_HERO: ThemePair = { light: '/images/groups/hero-light.webp', dark: '/images/groups/hero-dark.webp' }
 /** /culture 히어로 (culture-hero.css) */
@@ -454,7 +449,6 @@ const ROUTE_ASSETS: RouteAssets[] = [
   { match: /^\/worship$/, pairs: [VISIT_SCENE_PAIR] },
   { match: /^\/mission$/, pairs: [MISSION_HERO] },
   { match: /^\/pastor\/studio$/, pairs: [STUDIO_HERO] },
-  { match: /^\/education$/, pairs: [EDUCATION_HERO] },
   { match: /^\/culture$/, pairs: [CULTURE_HERO] },
   { match: /^\/news$/, pairs: [NEWS_HERO.news] },
   { match: /^\/survey$/, pairs: [SURVEY_HERO] },

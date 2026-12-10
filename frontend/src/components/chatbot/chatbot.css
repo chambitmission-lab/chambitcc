@@ -1346,7 +1346,11 @@ html.dark .cb-panel.is-season .cb-header-welcome .cb-scale { background: rgba(20
   /* 건물을 왼쪽으로 당겨 '참빛교회' 간판이 다 보이게 */
   background-position: 97% 40%;
   animation: cb-sw-scene-in 1.6s ease both;
+  /* 그림을 다 받기 전엔 숨겼다가 서서히 — 미리 받아 둔 그림이면 is-ready 가 첫 프레임부터 붙어 바로 보인다 */
+  opacity: 0;
+  transition: opacity 0.45s ease;
 }
+.cb-sw-scene.is-ready { opacity: 1; }
 .cb-sw-scene::before {
   content: '';
   position: absolute;
@@ -1433,6 +1437,16 @@ html.dark .cb-sw-fx > canvas { filter: none; }
   from { transform: translateY(12px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+
+/* 인사를 기다리는 동안 — "참비를 깨우는 중". 자리는 차지하고 400ms 뒤에야 떠올라 빨리 채워지면 보이지 않는다 */
+.cb-sw-wake > * { opacity: 0; animation: cb-wake-in 0.32s ease 0.4s forwards; }
+.cb-sw-wake > .cb-sw-line { animation-delay: 0.5s; }
+.cb-sw-wake .cb-wake-dots { margin: 0 0 0 8px; vertical-align: middle; }
+.cb-sw-wake .cb-wake-dots i { background: #fff; opacity: 0.5; }
+/* 실제 인사가 뼈대 자리에 들어올 때 */
+.cb-sw-greet-in { animation: cb-sw-fade 0.35s ease both; }
+@keyframes cb-sw-fade { from { opacity: 0; } to { opacity: 1; } }
+.cb-sw-chambi .cb-zz { right: 4px; bottom: 96%; }
 
 /* 시트 가장자리에 걸터앉은 참비 */
 .cb-sw-chambi {
@@ -1549,5 +1563,7 @@ html.dark .cb-sw-tile-icon { background: var(--cb-bg-d); border-color: transpare
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cb-sw-scene, .cb-sw-greet, .cb-sw-sheet, .cb-sw-bubble { animation: none; }
+  .cb-sw-scene, .cb-sw-greet, .cb-sw-sheet, .cb-sw-bubble, .cb-sw-greet-in { animation: none; }
+  .cb-sw-scene { transition: none; }
+  .cb-sw-wake > * { animation: none; opacity: 1; }
 }
