@@ -1,11 +1,10 @@
 import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { fetchEvents } from '../../../api/event'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { fetchMyGroupEvents } from '../../../api/event'
 import type { PersonalEvent } from '../../../api/personalEvent'
 import { getSeatEvents } from '../../../api/seatEvent'
 import { useTodayReadings } from '../../../hooks/useBiblePlan'
 import { eventKeys } from '../../../hooks/useEvents'
-import { useMyGroups } from '../../../hooks/useGroups'
 import { usePersonalEvents } from '../../../hooks/usePersonalEvents'
 import { seatKeys } from '../../../hooks/useSeatEvents'
 import { useMyCapsules } from '../../../hooks/useTimeCapsule'
@@ -64,22 +63,7 @@ export const MY_KIND_LABEL: Record<MyKind, string> = {
 
 // 한 날에 여럿이면 이 순서로 — 칸에는 맨 앞 하나만 적힌다
 const KIND_ORDER: MyKind[] = ['memo', 'seat', 'rsvp', 'group', 'capsule', 'plan']
-/** 소그룹이 아주 많은 사람도 요청이 끝없이 늘지 않게 */
-const MAX_GROUPS = 8
-const GROUP_PAGE = 100
-/** 한 그룹에서 이어받는 페이지 한도 — 500건이면 두 달치로는 넘칠 일이 없다 */
-const MAX_GROUP_PAGES = 5
-
-/** 한 소그룹의 기간 내 모임 전부 — 100건을 넘으면 이어받는다(안 그러면 뒤 모임이 조용히 빠진다) */
-const fetchAllGroupEvents = async (startDate: string, endDate: string, gid: number): Promise<Event[]> => {
-  const all: Event[] = []
-  for (let page = 0; page < MAX_GROUP_PAGES; page++) {
-    const { items } = (await fetchEvents(startDate, endDate, undefined, page * GROUP_PAGE, GROUP_PAGE, gid)).data
-    all.push(...items)
-    if (items.length < GROUP_PAGE) break
-  }
-  return all
-}
+const NO_EVENTS: Event[] = []
 
 const dateKeyOf = (iso: string): string => calendarDateKey(toKstCalendarDate(iso))
 
@@ -92,21 +76,15 @@ export const formatClock = (hhmm: string): string => {
 export const useMySchedule = (events: Event[], startDate: string, endDate: string): MySchedule => {
   const enabled = isAuthenticated()
 
-  const { data: myGroups } = useMyGroups(enabled)
-  const groupIds = useMemo(
-    () => (myGroups?.data?.items ?? []).slice(0, MAX_GROUPS).map((g) => g.id),
-    [myGroups],
-  )
-  // 소그룹 전용 모임은 공개 목록에 없다 — 내 그룹마다 같은 기간으로 따로 받는다.
-  // 키를 일정 목록 접두사 아래에 두어, 일정이 바뀌면(lists 무효화) 함께 새로 받는다
-  const groupEvents = useQueries({
-    queries: groupIds.map((gid) => ({
-      queryKey: [...eventKeys.lists(), 'mine', startDate, endDate, gid] as const,
-      queryFn: () => fetchAllGroupEvents(startDate, endDate, gid),
-      enabled,
-      staleTime: 1000 * 60 * 5,
-    })),
-    combine: (results) => results.flatMap((r) => r.data ?? []),
+  // 소그룹 전용 모임은 공개 목록에 없다 — 내가 속한 모든 그룹 것을 한 번에 받는다.
+  // (예전엔 내 그룹 목록 → 그룹마다 따로 조회라 소그룹 수만큼 요청이 나갔고 8개까지만 받았다)
+  const { data: groupEvents = NO_EVENTS } = useQuery({
+    queryKey: eventKeys.mine(startDate, endDate),
+    queryFn: () => fetchMyGroupEvents(startDate, endDate),
+    enabled,
+    staleTime: 1000 * 60 * 5,
+    // 달을 넘길 때 새 달 것을 받는 동안 직전 달의 손글씨가 사라졌다 돌아오지 않게
+    placeholderData: keepPreviousData,
   })
 
   const { data: seatEvents } = useQuery({

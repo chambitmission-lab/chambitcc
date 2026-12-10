@@ -8,6 +8,7 @@ import type {
   CreateCommentRequest,
   ApiResponse,
   EventCategory,
+  Event,
 } from '../types/event'
 import { request, type UntypedJson } from './utils/request'
 
@@ -52,6 +53,16 @@ export const fetchEvents = async (
   
   // 백엔드가 객체로 감싸서 반환하는 경우
   return data
+}
+
+// 내가 속한 모든 소그룹의 기간 내 모임 (로그인 필요) — 달력(/events) '내 일정' 층.
+// 그룹마다 group_id 로 따로 받던 것을 한 번에 받는다. 전체 공개 일정은 여기 없다
+export const fetchMyGroupEvents = (startDate: string, endDate: string): Promise<Event[]> => {
+  const params = new URLSearchParams({ start_date: startDate, end_date: endDate })
+  return request<Event[]>(`/events/mine?${params}`, {
+    auth: 'required',
+    errorMessage: '소그룹 모임을 불러오는데 실패했습니다',
+  })
 }
 
 // 이벤트 상세 조회 (공개)

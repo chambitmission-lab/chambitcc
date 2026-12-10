@@ -37,6 +37,8 @@ export const eventKeys = {
       groupId ?? 'public',
       ...(pageSize === EVENT_PAGE_SIZE ? [] : [`size-${pageSize}`]),
     ] as const,
+  /** 내 소그룹 모임(달력 '내 일정' 층) — 목록 접두사 아래라 일정이 바뀌면(lists 무효화) 함께 새로 받는다 */
+  mine: (startDate: string, endDate: string) => [...eventKeys.lists(), 'mine', startDate, endDate] as const,
   details: () => [...eventKeys.all, 'detail'] as const,
   detail: (eventId: number) => [...eventKeys.details(), eventId] as const,
 }
