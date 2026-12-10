@@ -13,10 +13,12 @@ import { useThemeArt } from '../../../hooks/useThemeArt'
 import { CAPSULE_HERO, CAPSULE_HOME_BANNER, warmPair } from '../../../utils/themeAssets'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../../utils/idlePreload'
 import { preloadRoute } from '../../../utils/routePreload'
+import { useLanguage } from '../../../contexts/LanguageContext'
 import './TimeCapsuleCard.css'
 
 const TimeCapsuleCard = () => {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const { data } = useMyCapsules(isAuthenticated())
 
   // 브라우저는 지금 매칭되는 한 장만 받는다(.tc-card__art / html:not(.dark) .tc-card__art).
@@ -48,7 +50,7 @@ const TimeCapsuleCard = () => {
     status = (
       <span className="tc-card__status tc-card__status--arrived">
         <span>
-          기다리는 편지<strong className="tc-card__num">{unopened}</strong>통
+          {t('homeCapsuleWaitingPre')}<strong className="tc-card__num">{unopened}</strong>{t('homeCapsuleWaitingPost')}
         </span>
       </span>
     )
@@ -58,10 +60,10 @@ const TimeCapsuleCard = () => {
       <span className="tc-card__status tc-card__status--sealed">
         {days > 0 ? (
           <span>
-            열리기까지<strong className="tc-card__num">{days}</strong>일
+            {t('homeCapsuleDaysPre')}<strong className="tc-card__num">{days}</strong>{t('homeCapsuleDaysPost')}
           </span>
         ) : (
-          <span>오늘 열려요</span>
+          <span>{t('homeCapsuleOpensToday')}</span>
         )}
         {nextSealed.open_label ? (
           <span className="tc-card__when">· {nextSealed.open_label}</span>
@@ -69,7 +71,7 @@ const TimeCapsuleCard = () => {
       </span>
     )
   } else {
-    status = <span className="tc-card__status">아직 봉인한 편지가 없어요</span>
+    status = <span className="tc-card__status">{t('homeCapsuleEmpty')}</span>
   }
 
   return (
@@ -87,12 +89,12 @@ const TimeCapsuleCard = () => {
         {/* 삽화 — 별 레이어 위, 본문 아래. 오른쪽 끝은 화살표 버튼 자리로 비어 있다 */}
         <span className="tc-card__art" aria-hidden />
         <span className="tc-card__body">
-          <span className="tc-card__label">타임캡슐</span>
+          <span className="tc-card__label">{t('homeCapsuleLabel')}</span>
           <span className="tc-card__title">
-            시간을 건너,
+            {t('homeCapsuleTitle1')}
             <br />
             <span className="tc-card__title-main">
-              그날 <em>도착하는 편지</em>
+              {t('homeCapsuleTitle2Pre')}<em>{t('homeCapsuleTitle2Em')}</em>
             </span>
           </span>
           {status}

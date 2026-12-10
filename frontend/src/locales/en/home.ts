@@ -129,4 +129,17 @@ export const home = {
   homeQuickCapsule: 'Time Capsule',
   homeQuickVerse: 'Verse of the Year',
   homeQuickCapsuleArrived: '{n} arrived',
+  // Home time capsule card — the number sits big between pre/post pieces
+  homeCapsuleLabel: 'Time Capsule',
+  homeCapsuleTitle1: 'Across time,',
+  homeCapsuleTitle2Pre: 'a letter that ',
+  homeCapsuleTitle2Em: 'arrives that day',
+  homeCapsuleWaitingPre: 'Letters waiting',
+  homeCapsuleWaitingPost: '',
+  homeCapsuleDaysPre: 'Opens in',
+  homeCapsuleDaysPost: ' days',
+  homeCapsuleOpensToday: 'Opens today',
+  homeCapsuleEmpty: 'No sealed letters yet',
+  // PC feed 'back to top' pill
+  homeBackToTop: 'Back to top',
 } as const

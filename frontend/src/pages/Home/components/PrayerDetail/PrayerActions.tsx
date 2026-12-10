@@ -2,6 +2,7 @@
 // 같은 폭 버튼 두 개가 나란히 붙어 답답하다는 피드백으로, 주행동 하나만 넓게 남기고
 // 댓글은 인라인 섹션으로 항상 펼쳐두되 여기서는 스크롤 바로가기만 제공한다.
 import { useState } from 'react'
+import { useLanguage } from '../../../../contexts/LanguageContext'
 import { HandHeartIcon, CommentIcon } from '../../../../components/icons/ActionIcons'
 
 interface PrayerActionsProps {
@@ -19,6 +20,7 @@ const PrayerActions = ({
   onPrayerToggle,
   onCommentClick,
 }: PrayerActionsProps) => {
+  const { t } = useLanguage()
   const [isPopping, setIsPopping] = useState(false)
 
   const handlePrayerToggle = () => {
@@ -43,14 +45,18 @@ const PrayerActions = ({
           filled={isPrayed}
           style={isPopping ? { animation: 'pray-pop-detail 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' } : undefined}
         />
-        <span>{isPrayed ? '함께 기도했어요' : '함께 기도하기'}</span>
+        <span>{isPrayed ? t('pdPrayed') : t('pdPray')}</span>
       </button>
 
       {/* 댓글 바로가기 — 섹션은 항상 펼쳐져 있으므로 스크롤 이동만 담당.
           PC 2단에선 댓글이 옆 칸에 늘 보이므로 숨긴다 */}
       <button
         onClick={onCommentClick}
-        aria-label={`댓글${replyCount > 0 ? ` ${replyCount}개` : ''}로 이동`}
+        aria-label={
+          replyCount > 0
+            ? t('pdGoToCommentsN').replace('{n}', String(replyCount))
+            : t('pdGoToComments')
+        }
         className="rd-ghost relative shrink-0 flex lg:hidden items-center justify-center w-[52px] h-[52px] lg:w-[calc(56px*var(--fs,1))] lg:h-[calc(56px*var(--fs,1))] lg:[&>svg]:w-[calc(24px*var(--fs,1))] lg:[&>svg]:h-[calc(24px*var(--fs,1))] rounded-2xl bg-surface-light dark:bg-white/[0.05] border border-transparent dark:border-white/[0.08] text-ink-strong hover:bg-[var(--brand-soft)] dark:hover:bg-white/[0.08] transition-all duration-200 active:scale-[0.97]"
       >
         <CommentIcon size={22} />

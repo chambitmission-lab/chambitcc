@@ -1,6 +1,7 @@
 // 기도 응답 모달 - 간증 작성/수정
 import { useEffect, useState } from 'react'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
+import { useLanguage } from '../../contexts/LanguageContext'
 
 interface AnswerModalProps {
   isOpen: boolean
@@ -21,6 +22,7 @@ const AnswerModal = ({
   initialTestimony,
   isSubmitting = false,
 }: AnswerModalProps) => {
+  const { t } = useLanguage()
   const isEditMode = !!initialTestimony
   const [testimony, setTestimony] = useState(initialTestimony ?? '')
 
@@ -73,13 +75,13 @@ const AnswerModal = ({
               auto_awesome
             </span>
             <h2 className="text-[18px] lg:text-[20px] font-bold tracking-[-0.015em]" style={{ color: 'var(--text-strong)' }}>
-              {isEditMode ? '간증 수정' : '기도 응답 간증'}
+              {isEditMode ? t('answerModalEditTitle') : t('answerModalTitle')}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={t('close')}
             className="w-9 h-9 flex items-center justify-center rounded-full transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)]"
             style={{ color: 'var(--text-muted)' }}
           >
@@ -95,7 +97,7 @@ const AnswerModal = ({
                 className="block text-[13px] lg:text-[14px] font-semibold mb-2 tracking-[-0.01em]"
                 style={{ color: 'var(--text-muted)' }}
               >
-                기도 제목
+                {t('answerModalPrayerTitle')}
               </label>
               <div
                 className="px-3.5 py-3 lg:px-4 lg:py-3.5 rounded-xl text-[14px] lg:text-[16px] leading-[1.5]"
@@ -116,7 +118,7 @@ const AnswerModal = ({
               style={{ color: 'var(--text-muted)' }}
             >
               <span>
-                간증 내용 <span style={{ color: 'var(--brand)' }}>*</span>
+                {t('answerModalTestimony')} <span style={{ color: 'var(--brand)' }}>*</span>
               </span>
               <span className="text-[11px] lg:text-[13px] font-normal tabular-nums" style={{ color: 'var(--text-muted)' }}>
                 {testimony.length} / 500
@@ -125,7 +127,7 @@ const AnswerModal = ({
             <textarea
               value={testimony}
               onChange={(e) => setTestimony(e.target.value)}
-              placeholder={'하나님께서 어떻게 응답하셨는지 나눠주세요.\n\n· 구체적으로 어떤 일이 일어났나요?\n· 언제 응답을 받으셨나요?\n· 어떤 마음이 드셨나요?'}
+              placeholder={t('answerModalPlaceholder')}
               rows={8}
               maxLength={500}
               className="w-full px-3.5 py-3 lg:px-5 lg:py-4 rounded-xl text-[14px] lg:text-[17px] leading-[1.6] lg:leading-[1.75] lg:min-h-[360px] lg:resize-y resize-none transition-colors focus:outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-glow)] placeholder:text-[var(--text-muted)]"
@@ -144,7 +146,7 @@ const AnswerModal = ({
               className="flex-1 px-4 py-2.5 lg:py-3.5 bg-transparent font-semibold text-[14px] lg:text-[16px] rounded-full transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] hover:border-[var(--brand)]"
               style={{ color: 'var(--text-body)', border: '1px solid var(--card-border)' }}
             >
-              취소
+              {t('cancel')}
             </button>
             <button
               type="button"
@@ -158,7 +160,7 @@ const AnswerModal = ({
               }}
             >
               <span className="material-icons-round text-[16px]">auto_awesome</span>
-              {isSubmitting ? '저장 중...' : isEditMode ? '간증 수정' : '응답 등록'}
+              {isSubmitting ? t('answerModalSaving') : isEditMode ? t('answerModalEditSubmit') : t('answerModalSubmit')}
             </button>
           </div>
         </div>

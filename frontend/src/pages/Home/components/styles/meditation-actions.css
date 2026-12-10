@@ -92,3 +92,19 @@
   transform: translateX(2px);
 }
 
+
+/* 글자 칸 — 영어처럼 문구가 칸보다 길면 버튼 밖으로 넘치지 않고 두 줄로 접힌다.
+   (버튼 자체는 nowrap 이라 예전엔 글자가 옆 버튼 위까지 삐져나왔다)
+   한국어 짧은 문구는 한 줄 그대로다. 아이콘은 줄어들지 않게 고정 */
+.meditation-cta-label {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.meditation-cta .material-icons-round {
+  flex-shrink: 0;
+}

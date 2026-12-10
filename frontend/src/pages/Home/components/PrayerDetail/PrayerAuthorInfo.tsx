@@ -105,7 +105,7 @@ const PrayerAuthorInfo = ({
               </span>
             ) : isOwner && (
               <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[var(--brand-soft-strong)] text-[10px] lg:text-[length:calc(12px*var(--fs,1))] lg:px-2 lg:py-1 font-bold leading-none text-[var(--brand)]">
-                내 기도
+                {t('pdMyPrayer')}
               </span>
             )}
             {emotionLabel && (
@@ -123,11 +123,11 @@ const PrayerAuthorInfo = ({
           onClick={onTranslationToggle}
           className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-light dark:bg-white/[0.05] border border-border-light dark:border-white/[0.08] rounded-full text-xs lg:text-[length:calc(14px*var(--fs,1))] lg:px-3.5 lg:py-2 font-semibold text-gray-700 dark:text-gray-300 hover:bg-[var(--brand-soft)] transition-colors duration-300"
           aria-label={
-            showTranslation ? '원문 보기' : `${getLanguageName(nextLanguage)}로 번역`
+            showTranslation ? t('pdShowOriginal') : t('pdTranslateTo').replace('{lang}', getLanguageName(nextLanguage))
           }
         >
           <LangFlag code={nextLanguage} className="rounded-[2px]" />
-          <span>{showTranslation ? '원문 보기' : '번역'}</span>
+          <span>{showTranslation ? t('pdShowOriginal') : t('pdTranslate')}</span>
         </button>
       )}
     </div>

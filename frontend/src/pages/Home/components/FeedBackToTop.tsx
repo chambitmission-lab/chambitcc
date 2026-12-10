@@ -6,6 +6,7 @@
 // 이 앱은 실제 스크롤 컨테이너가 body 인 환경이 있어 sticky·IntersectionObserver 를 못 쓴다.
 // HomeQuickStrip 과 같은 문법으로 캡처 단계 scroll 리스너 + getBoundingClientRect 로 판정한다.
 import { useEffect, useState, type RefObject } from 'react'
+import { useLanguage } from '../../../contexts/LanguageContext'
 
 /** 이만큼 내려가면 알약이 뜬다 */
 const SHOW_AFTER = 700
@@ -18,6 +19,7 @@ interface Props {
 }
 
 const FeedBackToTop = ({ feedColumnRef, onScrollToTop }: Props) => {
+  const { t } = useLanguage()
   const [isLg, setIsLg] = useState(
     () => typeof window !== 'undefined' && window.matchMedia(LG_QUERY).matches,
   )
@@ -75,7 +77,7 @@ const FeedBackToTop = ({ feedColumnRef, onScrollToTop }: Props) => {
         type="button"
         onClick={onScrollToTop}
         className="feed-card h-[42px] rounded-full px-5 flex items-center gap-2 text-[13px] font-bold text-ink-strong shadow-[0_10px_30px_-8px_rgba(24,26,40,0.28)] hover:border-[var(--brand-glow)] active:scale-[0.97] transition-[border-color,transform] duration-150"
-        aria-label="맨 위로"
+        aria-label={t('homeBackToTop')}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
           <path
@@ -86,7 +88,7 @@ const FeedBackToTop = ({ feedColumnRef, onScrollToTop }: Props) => {
             strokeLinejoin="round"
           />
         </svg>
-        맨 위로
+        {t('homeBackToTop')}
       </button>
     </div>
   )

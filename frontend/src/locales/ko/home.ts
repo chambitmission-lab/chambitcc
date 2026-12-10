@@ -129,4 +129,17 @@ export const home = {
   homeQuickCapsule: '타임캡슐',
   homeQuickVerse: '올해의 말씀',
   homeQuickCapsuleArrived: '{n}개 도착',
+  // 홈 타임캡슐 카드 — 숫자는 앞/뒤 조각 사이에 크게 끼운다
+  homeCapsuleLabel: '타임캡슐',
+  homeCapsuleTitle1: '시간을 건너,',
+  homeCapsuleTitle2Pre: '그날 ',
+  homeCapsuleTitle2Em: '도착하는 편지',
+  homeCapsuleWaitingPre: '기다리는 편지',
+  homeCapsuleWaitingPost: '통',
+  homeCapsuleDaysPre: '열리기까지',
+  homeCapsuleDaysPost: '일',
+  homeCapsuleOpensToday: '오늘 열려요',
+  homeCapsuleEmpty: '아직 봉인한 편지가 없어요',
+  // PC 피드 '맨 위로' 알약
+  homeBackToTop: '맨 위로',
 } as const

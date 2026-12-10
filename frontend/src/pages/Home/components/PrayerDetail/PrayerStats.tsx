@@ -3,6 +3,7 @@
 // 얼굴은 이름 없이 사진/첫 글자만(서버 prayed_by). 내가 막 기도하면 서버 응답을 기다리지 않고
 // 내 얼굴을 맨 앞에 붙이고, 취소하면 뺀다.
 import { useMemo } from 'react'
+import { useLanguage } from '../../../../contexts/LanguageContext'
 import type { PrayedByUser } from '../../../../types/prayer'
 import { useMyIdentity } from '../../../../hooks/useProfile'
 
@@ -23,6 +24,7 @@ const TONES = [
 ]
 
 const PrayerStats = ({ prayerCount, prayedBy, isPrayed = false }: PrayerStatsProps) => {
+  const { t } = useLanguage()
   const { avatarUrl, displayName } = useMyIdentity()
 
   const faces = useMemo(() => {
@@ -78,11 +80,13 @@ const PrayerStats = ({ prayerCount, prayedBy, isPrayed = false }: PrayerStatsPro
       {prayerCount > 0 ? (
         // 얼굴이 앞에 서면 "성도가"는 군더더기 — 한 줄에 들어가게 짧게
         <span className="min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">
-          <span className="font-semibold text-ink-strong">{prayerCount}명</span>
-          {faces.length > 0 ? '이 함께 기도해요' : '의 성도가 함께 기도하고 있어요'}
+          <span className="font-semibold text-ink-strong">
+            {t(prayerCount === 1 ? 'pdStatsCountOne' : 'pdStatsCount').replace('{n}', String(prayerCount))}
+          </span>
+          {faces.length > 0 ? t('pdStatsWithFaces') : t('pdStatsNoFaces')}
         </span>
       ) : (
-        <span>가장 먼저 함께 기도해 보세요</span>
+        <span>{t('pdStatsFirst')}</span>
       )}
     </div>
   )

@@ -36,7 +36,7 @@ interface PrayerDetailProps {
 }
 
 // 한 번 눌러 남기는 짧은 말 (D안) — 골방 기도자로 바로 등록
-const QUICK_REPLIES = ['아멘', '함께 기도해요', '평안을 빌어요']
+const QUICK_REPLY_KEYS = ['pdQuickAmen', 'pdQuickPraying', 'pdQuickPeace'] as const
 
 const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, initialOpenReplies = false }: PrayerDetailProps) => {
   const { t } = useLanguage()
@@ -89,8 +89,8 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
       onDelete?.()
     },
     feedback: toastFeedback<{ message?: string }, number>({
-      success: (data) => data.message || '기도 요청이 삭제되었습니다.',
-      error: '기도 요청 삭제에 실패했습니다.',
+      success: (data) => data.message || t('pdDeleted'),
+      error: t('pdDeleteFailed'),
     }),
   })
 
@@ -107,10 +107,10 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
     isFetchingNextPage,
   } = useReplies({ prayerId })
 
-  const { createReply, isCreating } = useCreateReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: '댓글 등록에 실패했습니다' }) })
+  const { createReply, isCreating } = useCreateReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: t('pdReplyCreateFailed') }) })
 
-  const { updateReply, isUpdating } = useUpdateReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: '댓글 수정에 실패했습니다' }) })
-  const { deleteReply } = useDeleteReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: '댓글 삭제에 실패했습니다' }) })
+  const { updateReply, isUpdating } = useUpdateReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: t('pdReplyUpdateFailed') }) })
+  const { deleteReply } = useDeleteReply({ prayerId, feedback: toastFeedback<{ message?: string }>({ success: (response) => response.message, error: t('pdReplyDeleteFailed') }) })
 
   const handleReplySubmit = (content: string, displayName: string) => {
     createReply({ content, display_name: displayName })
@@ -161,7 +161,7 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
 
   // 에러 상태
   if (error || !prayer) {
-    return <ErrorState error={error || '기도 요청을 찾을 수 없습니다'} onClose={onClose} />
+    return <ErrorState error={error || t('pdNotFound')} onClose={onClose} />
   }
 
   // 관리자는 부적절한 글을 즉시 정리할 수 있도록 남의 글에도 삭제 버튼 노출 (백엔드도 is_admin 허용)
@@ -314,7 +314,7 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
                 <p className="-mt-2 mb-4 text-[12px] lg:text-[length:calc(14px*var(--fs,1))] font-medium text-brand">{t('pastorReplySectionHint')}</p>
               ) : undefined}
               // 목양 기도는 한 사람에게 가는 답글이라 짧은 말 칩을 두지 않는다
-              quickReplies={sharedWithPastor ? undefined : QUICK_REPLIES}
+              quickReplies={sharedWithPastor ? undefined : QUICK_REPLY_KEYS.map((k) => t(k))}
             />
           </div>
           )}

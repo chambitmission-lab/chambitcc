@@ -79,7 +79,7 @@ const ReplyComposer = ({ onSubmit, isSubmitting, onExpandedChange }: ReplyCompos
     }
 
     if (!isLoggedIn) {
-      showToast('로그인이 필요합니다', 'error')
+      showToast(t('pdLoginRequired'), 'error')
       return
     }
 
@@ -121,8 +121,8 @@ const ReplyComposer = ({ onSubmit, isSubmitting, onExpandedChange }: ReplyCompos
           className="reply-composer-input flex-1 text-left px-4 py-2.5 rounded-full text-sm bg-surface-light dark:bg-white/[0.05] border border-border-light dark:border-border-dark text-gray-500 dark:text-gray-400 hover:bg-[var(--brand-soft)] dark:hover:bg-white/[0.08] transition-colors"
         >
           {isLoggedIn
-            ? '함께 기도하는 마음을 전해주세요...'
-            : '로그인 후 댓글을 작성할 수 있습니다'}
+            ? t('replyPlaceholder')
+            : t('replyLoginPlaceholder')}
         </button>
       </div>
     )
@@ -138,7 +138,7 @@ const ReplyComposer = ({ onSubmit, isSubmitting, onExpandedChange }: ReplyCompos
             ref={textareaRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={isLoggedIn ? "함께 기도하는 마음을 전해주세요..." : "로그인 후 댓글을 작성할 수 있습니다"}
+            placeholder={isLoggedIn ? t('replyPlaceholder') : t('replyLoginPlaceholder')}
             className="reply-composer-input w-full px-4 py-4 border border-border-light dark:border-border-dark rounded-xl bg-surface-light dark:bg-surface-dark text-ink-strong placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] resize-none disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             rows={3}
             disabled={isSubmitting || !isLoggedIn}
@@ -157,7 +157,7 @@ const ReplyComposer = ({ onSubmit, isSubmitting, onExpandedChange }: ReplyCompos
           <div className="flex items-center justify-between gap-4 mt-4">
             <button
               type="button"
-              aria-label="움직이는 이모티콘"
+              aria-label={t('replyStickers')}
               aria-expanded={showStickers}
               disabled={isSubmitting || !isLoggedIn}
               onClick={() => setShowStickers((v) => !v)}
@@ -202,7 +202,7 @@ const ReplyComposer = ({ onSubmit, isSubmitting, onExpandedChange }: ReplyCompos
               disabled={!content.trim() || isSubmitting || !isLoggedIn}
               className="reply-composer-submit flex-shrink-0 px-5 py-2 text-sm brand-gradient font-semibold rounded-full shadow-[0_4px_14px_-4px_var(--brand-glow)] hover:shadow-[0_6px_18px_-4px_var(--brand-glow)] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? '작성중...' : isLoggedIn ? '댓글 작성' : '로그인이 필요합니다'}
+              {isSubmitting ? t('replySubmitting') : isLoggedIn ? t('replySubmit') : t('pdLoginRequired')}
             </button>
           </div>
         </div>

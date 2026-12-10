@@ -601,11 +601,13 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
             {isDone ? (
               <>
                 <span className="material-icons-round" aria-hidden>check_circle</span>
-                {t('homePassageDone')}
+                <span className="meditation-cta-label">{t('homePassageDone')}</span>
               </>
             ) : (
               <>
-                {inProgress ? t('homeContinueReading') : t('homeReadPassage')}
+                <span className="meditation-cta-label">
+                  {inProgress ? t('homeContinueReading') : t('homeReadPassage')}
+                </span>
                 <span
                   className="material-icons-round meditation-cta-arrow"
                   aria-hidden
@@ -621,8 +623,8 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
               className="meditation-cta"
               onClick={onWriteMeditation}
             >
-              <span className="material-icons-round">edit_note</span>
-              {t('homeShareMeditation')}
+              <span className="material-icons-round" aria-hidden>edit_note</span>
+              <span className="meditation-cta-label">{t('homeShareMeditation')}</span>
             </button>
           )}
         </div>
