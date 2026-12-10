@@ -262,6 +262,12 @@ export const feedbackKeys = {
   admin: () => [...feedbackKeys.all, 'admin'] as const,
 }
 
+/** 화면 건강 — 성도 기기에서 난 오류 묶음(/admin/client-errors) */
+export const clientErrorKeys = {
+  all: ['clientErrors'] as const,
+  admin: (days: number) => [...clientErrorKeys.all, 'admin', days] as const,
+}
+
 export const personalEventKeys = {
   all: ['personal-events'] as const,
   range: (startDate: string, endDate: string) => [...personalEventKeys.all, startDate, endDate] as const,

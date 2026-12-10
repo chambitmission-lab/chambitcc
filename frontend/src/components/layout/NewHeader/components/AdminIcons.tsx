@@ -223,6 +223,15 @@ const IconFeedback = (p: IconProps) => (
   </Svg>
 )
 
+/* 화면 건강 — 휴대폰 화면 위 심박선 */
+const IconScreenPulse = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6" y="2.8" width="12" height="18.4" rx="2.6" />
+    <path d="M8.6 12h1.8l1.2-2.6 1.6 5 1.2-2.4h1.1" />
+    <path d="M10.6 18.2h2.8" />
+  </Svg>
+)
+
 /* 섹션 헤더 — 관리 권한 방패 */
 export const IconShield = (p: IconProps) => (
   <Svg {...p}>
@@ -318,6 +327,7 @@ export const ADMIN_ICONS = {
   adminNavPush: IconBell,
   adminNavChatbot: IconChatBot,
   adminNavFeedback: IconFeedback,
+  adminNavClientErrors: IconScreenPulse,
   adminNavSurvey: IconSurveyBoard,
   adminNavHandwriting: IconPenSparkle,
   adminNavIntercession: IconCandle,

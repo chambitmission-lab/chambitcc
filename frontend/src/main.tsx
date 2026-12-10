@@ -11,6 +11,7 @@ import { loadKakaoCallback } from './utils/kakaoCallbackChunk'
 import { LanguageProvider } from './contexts/LanguageContext'
 import { loadDeferredFonts } from './utils/deferredFonts'
 import { warmDesktopChrome } from './components/layout/desktopChromeChunks'
+import { installClientErrorReporter } from './utils/clientErrorReporter'
 // 폰트 @font-face 는 index.css 보다 먼저 — 첫 CSSOM 에 폰트 선언이 있어야
 // index.html 의 preload 와 곧바로 매칭된다 (Pretendard 핵심 조각·아이콘 폰트)
 import './styles/pretendard.css'
@@ -21,6 +22,10 @@ import './index.css'
 import './styles/theme.css'
 import './styles/common.css'
 import App from './App.tsx'
+
+// 화면 오류 보내기 — 성도 기기에서 난 오류를 '화면 건강'(관리자)으로 모은다. 다른 무엇보다 먼저 붙여야
+// 시작 중에 난 오류도 잡힌다. 개발 서버는 HMR 이 오류를 쏟아 내므로 운영 빌드에서만.
+if (import.meta.env.PROD) installClientErrorReporter()
 
 // 공유 링크(/b/ 말씀·/w/ 주보)로 들어온 사람 — Pages Function 이 앱 셸을 바로 내려주므로
 // 라우터가 읽을 수 있게 해시 주소로 바꿔 끼운다 (라우터 생성 전에, 인앱 탈출의 href 에도 반영되도록 먼저)

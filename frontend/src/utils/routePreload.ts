@@ -79,6 +79,7 @@ export const adminRouteLoaders = {
   '/admin/offering': () => import('../pages/Admin/OfferingManagement'),
   '/admin/council': () => import('../pages/Admin/CouncilManagement'),
   '/admin/feedback': () => import('../pages/Admin/FeedbackManagement'),
+  '/admin/client-errors': () => import('../pages/Admin/ClientErrorManagement'),
   '/admin/bible-engagement': () => import('../pages/Admin/BibleEngagementManagement'),
   '/admin/weekly-prayers': () => import('../pages/Admin/WeeklyPrayerManagement'),
 } satisfies Record<string, RouteLoader>

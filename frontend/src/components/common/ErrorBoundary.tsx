@@ -1,5 +1,6 @@
 // Error Boundary 컴포넌트
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { reportClientError } from '../../utils/clientErrorReporter'
 
 interface Props {
   children: ReactNode
@@ -23,6 +24,8 @@ class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught:', error, errorInfo)
+    // 성도는 이 화면을 봐도 알려주지 않는다 — 앱이 대신 '화면 건강'으로 보낸다
+    reportClientError('render', error, errorInfo.componentStack?.slice(0, 1500) ?? null)
   }
 
   render() {
