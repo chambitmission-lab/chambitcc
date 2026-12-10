@@ -1330,6 +1330,9 @@ html.dark .cb-panel.is-season .cb-header-welcome .cb-scale { background: rgba(20
   padding: 0;
   background: transparent;
   overflow: hidden;
+  /* overflow:hidden 이면 flex 자식의 min-height:auto 가 0 으로 풀려, 스크롤 목록(flex-col) 안에서
+     내용 높이 대신 목록 높이로 쪼그라든다 → 타일 아래가 잘리고 스크롤도 안 생겼다. 줄어들지 않게 고정 */
+  flex-shrink: 0;
 }
 .cb-panel:not(.is-tone-blur) .cb-welcome.cb-sw { background: var(--cb-sw-tint); }
 .cb-panel[data-cb-scale] .cb-welcome.cb-sw,
