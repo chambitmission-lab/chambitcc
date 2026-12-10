@@ -198,6 +198,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
       // 기도제목 나누기(PrayerComposer) 전면 개편 시안 — ?v=a|b|c|d
       ['prayer-composer', () => import('../pages/dev/PrayerComposerLab')],
+      // 참비 첫 화면 전면 개편 + 사계절 테마 시안 — ?v=all|a|b|c|d &s=spring|summer|autumn|winter &t=day|night &device=pc &fx=once|gentle|off
+      ['chatbot-season', () => import('../pages/dev/ChatbotSeasonLab')],
     ]
   : []
 

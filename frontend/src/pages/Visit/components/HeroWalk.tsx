@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { StoreIcon, SubwayIcon } from '../icons'
+import { markMeteorStart } from './meteorSignal'
 
 /**
  * 히어로 걷는 길(PC 만) — 길찾기 버튼 옆 역에서 내려와 바닥을 따라 골목을 지나 1층 입구로 옆에서 들어간다.
@@ -297,7 +298,13 @@ const HeroWalk = ({ goal, sceneAspect, snow = false, station, line, alley, time 
             </defs>
             <path d={meteor.d} pathLength={1} fill="none" stroke={`url(#${meteorId})`} strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-          <span className="visit-hero-meteor-head" />
+          {/* 실제로 떨어지기 시작하면(다크에서만 보임) 성탄 트리에 알린다 — 충돌 순간 트리에 지지직 불이 들어온다 */}
+          <span
+            className="visit-hero-meteor-head"
+            onAnimationStart={(e) => {
+              if (e.animationName === 'visit-meteor-fall') markMeteorStart()
+            }}
+          />
           <span className="visit-hero-meteor-flash" />
           <span className="visit-hero-meteor-ring" />
           {SPARKS.map(({ dx, up, t, d, size }, i) => (

@@ -16,6 +16,8 @@ import { OPEN_CHATBOT_EVENT } from '../command/commandEvents'
 const loadWelcomeScene = () => import('./WelcomeScene')
 const WelcomeScene = lazy(loadWelcomeScene)
 import { RECOMMENDED } from './recommended'
+import { SCENE_IMAGE, SEASON_TONE, currentNaturalSeason } from './seasonScene'
+import { useTheme } from '../../contexts/ThemeContext'
 import { useChatbotHidden, hideChatbot, hideChatbotForever, showChatbot } from './chatbotVisibility'
 import './chatbot.css'
 import { ensureFontFamily } from '../../utils/deferredFonts'
@@ -282,6 +284,10 @@ const ChatbotWidget = () => {
       : null
   // 첫 인사를 기다리는 중 — 웰컴 화면 자리에 스켈레톤을 두고 크롬도 웰컴 모양으로 맞춘다
   const welcomePending = loading && msgs.length === 0
+  // 창가 풍경 바탕 톤 — 계절별 색은 chatbot.css .cb-panel[data-cb-season]
+  const sceneSeason = currentNaturalSeason()
+  const { theme } = useTheme()
+  const [ambReady, setAmbReady] = useState(false)
   const welcomeChrome = welcomeReply !== null || welcomePending
 
   // 새 메시지·로딩 변화 시 맨 아래로 (환영 화면은 씬이 보이도록 맨 위)
@@ -487,8 +493,21 @@ const ChatbotWidget = () => {
           onAnimationEnd={(e) => {
             if (closing && e.target === e.currentTarget) finishClose()
           }}
-          className={`cb-panel ${wide ? 'is-wide' : ''} ${closing ? 'is-closing' : ''} fixed z-[103] left-2 right-2 sm:left-auto sm:right-4 lg:right-6 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] lg:bottom-6 sm:w-[380px] h-[min(600px,calc(100dvh-8.5rem))] flex flex-col overflow-hidden rounded-2xl border border-border-light dark:border-border-dark bg-surface shadow-2xl animate-pop-in motion-reduce:animate-none`}
+          data-cb-season={welcomeReply ? sceneSeason : undefined}
+          className={`cb-panel ${wide ? 'is-wide' : ''} ${closing ? 'is-closing' : ''} ${welcomeReply ? `is-season is-tone-${SEASON_TONE}` : ''} fixed z-[103] left-2 right-2 sm:left-auto sm:right-4 lg:right-6 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] lg:bottom-6 sm:w-[380px] h-[min(600px,calc(100dvh-8.5rem))] flex flex-col overflow-hidden rounded-2xl border border-border-light dark:border-border-dark bg-surface shadow-2xl animate-pop-in motion-reduce:animate-none`}
         >
+          {/* 창가 풍경 '그림 비침' 톤 — 디지털 주보 히어로(bulletinShelf .bsf-amb)와 같은 Apple Music 문법:
+              그림을 크게 흐려 채도를 올려 깔고, 다 받은 뒤에 서서히 켠다(그 전엔 그림 땅빛 바탕) */}
+          {welcomeReply && SEASON_TONE === 'blur' && (
+            <img
+              src={SCENE_IMAGE[sceneSeason][theme === 'dark' ? 'night' : 'day']}
+              alt=""
+              aria-hidden
+              decoding="async"
+              className={`cb-panel-amb ${ambReady ? 'is-ready' : ''}`}
+              onLoad={() => setAmbReady(true)}
+            />
+          )}
           {/* 헤더 — 웰컴 화면에선 배경과 한 덩어리(투명), 대화 중엔 흰 크롬 */}
           <div
             className={`flex items-center justify-between px-3.5 py-3 ${

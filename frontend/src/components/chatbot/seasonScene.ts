@@ -1,0 +1,76 @@
+import { getNaturalSeason, type NaturalSeason } from '../../utils/naturalSeason'
+import { computeAdventStart, getCurrentSeason } from '../../utils/churchCalendar'
+
+import gSpringDay from '../../assets/hero/greeting-spring-day.webp'
+import gSpringNight from '../../assets/hero/greeting-spring-night.webp'
+import gSummerDay from '../../assets/hero/greeting-summer-day.webp'
+import gSummerNight from '../../assets/hero/greeting-summer-night.webp'
+import gAutumnDay from '../../assets/hero/greeting-autumn-day.webp'
+import gAutumnNight from '../../assets/hero/greeting-autumn-night.webp'
+import gWinterDay from '../../assets/hero/greeting-winter-day.webp'
+import gWinterNight from '../../assets/hero/greeting-winter-night.webp'
+
+/**
+ * 참비 웰컴 "창가 풍경" — 계절 교회 그림(/greeting 히어로와 같은 8장) + 계절 입자 + 바탕 톤.
+ * 계절 입자는 /visit·/worship 과 같은 LetterSeasonFx(깊이별 눈·바람·내려앉아 녹기) — SCENE_FX_AMOUNT 로 양을 덜어 낸다.
+ * 라이트=낮 그림, 다크=밤 그림(/greeting 과 같은 규칙). 계절은 자연 계절(월 기준).
+ *
+ * 바탕 톤(SEASON_TONE) — 시안 /#/dev/chatbot-season?v=a4 에서 비교한 네 가지:
+ *   ground 그림 땅빛 · sky 하늘빛 · blur 그림 비침 · plain 담백한 흰 바탕
+ * 색 값은 chatbot.css `.cb-panel[data-cb-season]` 블록에 있다(그림에서 뽑은 평균색을 옅게 섞음).
+ */
+
+export type SceneTone = 'ground' | 'sky' | 'blur' | 'plain'
+export const SEASON_TONE: SceneTone = 'blur'
+
+/** 창 안 계절 입자 양 — LetterSeasonFx 기본(겨울 64개, 모바일은 그 절반)의 몇 배. 패널 창이 작아 0.4 */
+export const SCENE_FX_AMOUNT = 0.4
+
+export const SCENE_IMAGE: Record<NaturalSeason, { day: string; night: string }> = {
+  spring: { day: gSpringDay, night: gSpringNight },
+  summer: { day: gSummerDay, night: gSummerNight },
+  autumn: { day: gAutumnDay, night: gAutumnNight },
+  winter: { day: gWinterDay, night: gWinterNight },
+}
+
+/** 인사 아래 계절 한 줄 — 날짜에 묶이지 않는 말만 */
+export const SEASON_LINE: Record<NaturalSeason, { day: string; night: string }> = {
+  spring: { day: '교회 앞 벚꽃 길이 활짝 열렸어요.', night: '꽃내음이 남아 있는 봄밤이에요.' },
+  summer: { day: '초록이 짙은 여름, 시원한 물 한 잔 챙기세요.', night: '반딧불이 날아다니는 여름밤이에요.' },
+  autumn: { day: '교회 마당에 단풍이 곱게 들었어요.', night: '선선한 가을밤, 감사가 깊어지는 계절이에요.' },
+  winter: { day: '눈 소식이 기다려지는 겨울이에요.', night: '고요하고 포근한 겨울밤이에요.' },
+}
+
+export const currentNaturalSeason = (): NaturalSeason => getNaturalSeason(new Date())
+
+const WEEKDAY = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
+const ORDINAL = ['첫째', '둘째', '셋째', '넷째']
+const DAY_MS = 86_400_000
+
+/** "12월 10일 목요일 · 대림절 둘째 주" — 교회력이 연중이면 날짜만 */
+export const sceneDateLine = (now = new Date()): string => {
+  const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAY[now.getDay()]}`
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  let church = ''
+  switch (getCurrentSeason(now)) {
+    case 'advent': {
+      const start = computeAdventStart(now.getFullYear())
+      const week = Math.floor((today.getTime() - start.getTime()) / (7 * DAY_MS))
+      church = `대림절 ${ORDINAL[Math.min(3, Math.max(0, week))]} 주`
+      break
+    }
+    case 'christmas':
+      church = '성탄 절기'
+      break
+    case 'epiphany':
+      church = '주현절'
+      break
+    case 'lent':
+      church = '사순절'
+      break
+    case 'easter':
+      church = '부활 절기'
+      break
+  }
+  return church ? `${date} · ${church}` : date
+}

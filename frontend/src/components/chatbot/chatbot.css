@@ -1246,3 +1246,305 @@ html.dark .cb-skel::after { background: linear-gradient(90deg, transparent, rgba
   .cb-wake-dots i, .cb-chambi-asleep, .cb-zz i, .cb-chambi-wake { animation: none; }
   .cb-zz i { opacity: 0.7; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   웰컴 "창가 풍경"(2026-12-10 채택) — WelcomeScene .cb-sw
+   계절 교회 그림이 창처럼 위를 채우고, 헤더는 그 위에 투명하게 뜨고, 시트가 올라온다.
+   바탕 톤은 그림에서 뽑은 평균색(땅·하늘)을 옅게 섞는다 — 계절마다 정한 틴트는 "인위적"이라 반려됨.
+   톤 선택: seasonScene.ts SEASON_TONE (ground·sky·blur·plain) → 패널 .is-tone-*
+   ══════════════════════════════════════════════════════════════════ */
+.cb-panel[data-cb-season='spring'] { --sw-ground: #b4937c; --sw-sky: #5ba7fa; }
+.cb-panel[data-cb-season='summer'] { --sw-ground: #81846d; --sw-sky: #4696ee; }
+.cb-panel[data-cb-season='autumn'] { --sw-ground: #be8357; --sw-sky: #77b7f9; }
+.cb-panel[data-cb-season='winter'] { --sw-ground: #bcc3de; --sw-sky: #7cb7f9; }
+html.dark .cb-panel[data-cb-season='spring'] { --sw-ground: #6d4f53; --sw-sky: #0c2d71; }
+html.dark .cb-panel[data-cb-season='summer'] { --sw-ground: #3c4c56; --sw-sky: #042772; }
+html.dark .cb-panel[data-cb-season='autumn'] { --sw-ground: #763b25; --sw-sky: #1b336b; }
+html.dark .cb-panel[data-cb-season='winter'] { --sw-ground: #566494; --sw-sky: #04255c; }
+
+.cb-panel.is-tone-ground { --cb-sw-tint: color-mix(in srgb, var(--sw-ground) 9%, #fcfcfa); }
+.cb-panel.is-tone-sky { --cb-sw-tint: color-mix(in srgb, var(--sw-sky) 6%, #fdfdfe); }
+.cb-panel.is-tone-plain { --cb-sw-tint: #f6f7f9; }
+.cb-panel.is-tone-blur { --cb-sw-tint: rgba(255, 255, 255, 0.58); --cb-sw-foot: rgba(255, 255, 255, 0.8); }
+html.dark .cb-panel.is-tone-ground { --cb-sw-tint: color-mix(in srgb, var(--sw-ground) 16%, #131313); }
+html.dark .cb-panel.is-tone-sky { --cb-sw-tint: color-mix(in srgb, var(--sw-sky) 22%, #131313); }
+html.dark .cb-panel.is-tone-plain { --cb-sw-tint: #131313; }
+html.dark .cb-panel.is-tone-blur { --cb-sw-tint: rgba(16, 16, 18, 0.55); --cb-sw-foot: rgba(16, 16, 18, 0.78); }
+
+/* '그림 비침' — 디지털 주보 히어로(.bsf-amb)와 같은 문법: 그림을 크게 흐리고 채도를 올려 깐다.
+   1차(blur 40·채도 1.15·흰 막 72%)는 회색빛으로 탁해 "살짝 어색" → 채도를 주보처럼 올리고 흰 막은 옅게,
+   위(창 쪽)는 그림이 더 비치고 아래(입력창 쪽)로 갈수록 밝게. 다 받기 전엔 그림 땅빛 바탕. */
+.cb-panel.is-season.is-tone-blur {
+  background: color-mix(in srgb, var(--sw-ground) 16%, #fbfbfa);
+}
+html.dark .cb-panel.is-season.is-tone-blur { background: color-mix(in srgb, var(--sw-ground) 24%, #131313); }
+.cb-panel-amb {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 80% 70%;
+  filter: blur(56px) saturate(1.5);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.cb-panel-amb.is-ready { opacity: 1; }
+html.dark .cb-panel-amb { filter: blur(56px) saturate(1.4) brightness(0.7); }
+.cb-panel.is-season > * { position: relative; z-index: 1; }
+.cb-panel.is-season > .cb-panel-amb { position: absolute; z-index: 0; }
+
+/* 헤더 — 그림 위에 투명하게 뜬다 */
+.cb-panel.is-season > .cb-header-welcome {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 6;
+  background: transparent;
+}
+.cb-panel.is-season .cb-header-welcome .cb-title { color: #fff; text-shadow: 0 1px 6px rgba(10, 25, 50, 0.4); }
+.cb-panel.is-season .cb-header-welcome .cb-spark,
+.cb-panel.is-season .cb-header-welcome .cb-online,
+.cb-panel.is-season .cb-header-welcome .cb-hbtn {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: transparent;
+  color: #1a2333;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.cb-panel.is-season .cb-header-welcome .cb-spark { color: var(--brand); }
+.cb-panel.is-season .cb-header-welcome .cb-scale { background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html.dark .cb-panel.is-season .cb-header-welcome .cb-spark,
+html.dark .cb-panel.is-season .cb-header-welcome .cb-online,
+html.dark .cb-panel.is-season .cb-header-welcome .cb-hbtn { background: rgba(20, 24, 34, 0.7); color: #eef1f6; }
+html.dark .cb-panel.is-season .cb-header-welcome .cb-scale { background: rgba(20, 24, 34, 0.55); }
+
+/* 입력창·추천 칩 — 시트와 같은 바탕 */
+.cb-panel.is-season .cb-inputbar,
+.cb-panel.is-season .cb-chips { background: var(--cb-sw-foot, var(--cb-sw-tint)); }
+
+/* 본체 */
+.cb-welcome.cb-sw {
+  position: relative;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.cb-panel:not(.is-tone-blur) .cb-welcome.cb-sw { background: var(--cb-sw-tint); }
+.cb-panel[data-cb-scale] .cb-welcome.cb-sw,
+.cb-panel.is-wide .cb-welcome.cb-sw { padding: 0 !important; }
+.cb-sw-scene {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 380px;
+  z-index: 0;
+  background-size: cover;
+  /* 건물을 왼쪽으로 당겨 '참빛교회' 간판이 다 보이게 */
+  background-position: 97% 40%;
+  animation: cb-sw-scene-in 1.6s ease both;
+}
+.cb-sw-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* 건물이 인사 글자 뒤에 걸리므로 왼쪽 위에 부드러운 그늘 */
+  background:
+    linear-gradient(rgba(12, 28, 60, 0.36), transparent 55%),
+    linear-gradient(100deg, rgba(12, 28, 60, 0.4) 0%, rgba(12, 28, 60, 0.18) 50%, transparent 72%);
+}
+/* 아래 끝은 색을 덮지 않고 그림 자체를 투명하게 지운다 — 반투명 톤(그림 비침)에서도 경계선이 생기지 않게 */
+.cb-sw-scene {
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 58%, transparent 100%);
+}
+@keyframes cb-sw-scene-in {
+  from { transform: scale(1.05); filter: brightness(0.92); }
+  to { transform: none; filter: none; }
+}
+
+.cb-sw-greet {
+  position: relative;
+  z-index: 2;
+  padding: 66px 20px 0;
+  color: #fff;
+  text-shadow: 0 1px 10px rgba(10, 25, 55, 0.45);
+  animation: cb-sw-rise 0.9s 0.25s ease both;
+}
+.cb-sw-date {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  text-shadow: none;
+}
+.cb-sw-hello { margin-top: 12px !important; font-size: 25px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
+.cb-sw-line { margin-top: 6px !important; font-size: 15px; font-weight: 600; word-break: keep-all; }
+
+.cb-sw-sheet {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  margin-top: 132px;
+  padding: 24px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--cb-sw-tint);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -6px 20px rgba(10, 25, 55, 0.06);
+  animation: cb-sw-sheet-up 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cb-panel.is-tone-blur .cb-sw-sheet { background: linear-gradient(180deg, var(--cb-sw-tint) 0%, var(--cb-sw-foot) 100%); }
+
+/* 창 안 계절 입자(LetterSeasonFx) — 시트 바로 위 창 영역, 입자 일부는 시트 윗가장자리(창턱)에 내려앉는다 */
+.cb-sw-fx {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 360px;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* 옅은 하늘·눈밭 위 흰 눈이 묻히지 않게 /visit 과 같은 푸른 회색 윤곽 */
+.cb-sw-fx > canvas { filter: drop-shadow(0 0.5px 1.5px rgba(70, 100, 150, 0.45)); }
+html.dark .cb-sw-fx > canvas { filter: none; }
+.cb-sw-sill {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 10px;
+}
+.cb-sw-sheet > * { flex-shrink: 0; }
+@keyframes cb-sw-sheet-up {
+  from { transform: translateY(60px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes cb-sw-rise {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* 시트 가장자리에 걸터앉은 참비 */
+.cb-sw-chambi {
+  position: absolute;
+  right: 14px;
+  top: -48px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.cb-sw-chambi img {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 4px solid #fff;
+  box-shadow: 0 6px 18px rgba(10, 25, 55, 0.2);
+}
+html.dark .cb-sw-chambi img { border-color: #232323; }
+.cb-sw-bubble {
+  margin-top: 6px;
+  font-family: 'Nanum Pen Script', cursive;
+  font-size: 22px;
+  line-height: 1;
+  padding: 8px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 4px 14px rgba(10, 25, 55, 0.12);
+  white-space: nowrap;
+  text-shadow: none;
+  animation: cb-sw-rise 0.5s 1.2s ease both;
+}
+html.dark .cb-sw-bubble { background: #232323; }
+
+/* 오늘의 말씀 — 본문까지 */
+.cb-sw-verse {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 14px;
+  text-align: left;
+  border-radius: 20px;
+  border: 1px solid var(--cb-line);
+  background: var(--cb-card);
+  color: var(--cb-ink);
+  transition: border-color 0.15s ease;
+}
+.cb-sw-verse:hover { border-color: var(--brand); }
+.cb-sw-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--brand); }
+.cb-sw-verse-text { font-size: 16.5px; font-weight: 600; line-height: 1.6; word-break: keep-all; }
+.cb-sw-verse-ref { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--cb-ink-2); }
+
+.cb-sw .cb-brief--welcome,
+.cb-panel[data-cb-scale] .cb-sw .cb-brief--welcome { margin-top: 0 !important; }
+.cb-sw .cb-together,
+.cb-panel[data-cb-scale] .cb-sw .cb-together { margin-top: 0; }
+
+.cb-sw-title { margin: 6px 2px 0 !important; font-size: 18px; font-weight: 800; color: var(--cb-ink); letter-spacing: -0.02em; }
+.cb-sw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cb-sw-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px;
+  text-align: left;
+  border-radius: 20px;
+  border: 1px solid var(--cb-line);
+  background: var(--cb-card);
+  color: var(--cb-ink);
+  transition: border-color 0.15s ease;
+}
+.cb-sw-tile:hover { border-color: var(--cb-fg); }
+html.dark .cb-sw-tile:hover { border-color: var(--cb-fg-d); }
+.cb-sw-tile-icon {
+  width: 46px; height: 46px;
+  margin-bottom: 6px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: var(--cb-bg);
+  border: 1px solid var(--cb-bd);
+}
+html.dark .cb-sw-tile-icon { background: var(--cb-bg-d); border-color: transparent; }
+.cb-sw-tile-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; word-break: keep-all; }
+.cb-sw-tile-desc { font-size: 13px; line-height: 1.4; color: var(--cb-ink-2); word-break: keep-all; }
+
+/* PC — 글씨 배율(--cbs) 따라 키우고, 넓게 보기에선 가운데 열 + 3열 타일 */
+@media (min-width: 1024px) {
+  .cb-panel[data-cb-scale] .cb-sw-scene { height: calc(400px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-greet { padding: 76px 22px 0; }
+  .cb-panel[data-cb-scale] .cb-sw-date { font-size: calc(14px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-hello { font-size: calc(28px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-line { font-size: calc(16.5px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-sheet { margin-top: calc(140px * var(--cbs)); padding: 28px 18px 18px; gap: 14px; }
+  .cb-panel[data-cb-scale] .cb-sw-chambi img { width: calc(92px * var(--cbs)); height: calc(92px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-chambi { top: calc(-58px * var(--cbs)); right: 18px; }
+  .cb-panel[data-cb-scale] .cb-sw-bubble { font-size: calc(24px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-verse { margin-top: calc(34px * var(--cbs)); padding: 18px 20px 16px; }
+  .cb-panel[data-cb-scale] .cb-sw-kicker { font-size: calc(14.5px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-verse-text { font-size: calc(18px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-verse-ref { font-size: calc(14.5px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-title { font-size: calc(20px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-tile { padding: 16px; }
+  .cb-panel[data-cb-scale] .cb-sw-tile-title { font-size: calc(17.5px * var(--cbs)); }
+  .cb-panel[data-cb-scale] .cb-sw-tile-desc { font-size: calc(14px * var(--cbs)); }
+
+  .cb-panel.is-wide .cb-sw-scene { height: 460px; background-position: 80% 42%; }
+  .cb-panel.is-wide .cb-sw-greet,
+  .cb-panel.is-wide .cb-sw-sheet { padding-inline: max(24px, calc((100% - var(--cb-col)) / 2)); }
+  .cb-panel.is-wide .cb-sw-sheet { margin-top: 190px; }
+  .cb-panel.is-wide .cb-sw-chambi { right: max(24px, calc((100% - var(--cb-col)) / 2)); }
+  .cb-panel.is-wide .cb-sw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-sw-scene, .cb-sw-greet, .cb-sw-sheet, .cb-sw-bubble { animation: none; }
+}

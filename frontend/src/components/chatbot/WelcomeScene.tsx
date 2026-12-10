@@ -1,14 +1,20 @@
-import type { CSSProperties, ReactElement } from 'react'
+import { useRef, type CSSProperties, type ReactElement } from 'react'
 import type { ChatAction, ChatReply } from '../../types/chatbot'
 import avatarJoy from './img/joy.webp'
 import { useDailyVerse } from '../../hooks/useDailyVerse'
 import './chatbot.css'
 import { useCurrentWeeklyPrayer } from '../../hooks/useWeeklyPrayer'
 import ChatBriefList from './ChatBriefList'
+import LetterSeasonFx from '../../pages/Ministry/LetterSeasonFx'
+import { useTheme } from '../../contexts/ThemeContext'
+import { Quotes } from '../icons/phosphor'
+import { SCENE_FX_AMOUNT, SCENE_IMAGE, SEASON_LINE, currentNaturalSeason, sceneDateLine } from './seasonScene'
 
 /**
- * 챗봇을 처음 열었을 때의 환영 화면 — 브랜드 블루 안개 배경 위
- * 흰 히어로 카드(인사 + 오늘의 말씀 필 + 참비) → (로그인 시) 오늘 챙길 것 → "참비가 도와드릴게요" 3열 카드 → 함께하는 우리 스트립.
+ * 챗봇을 처음 열었을 때의 환영 화면 — "창가 풍경"(2026-12-10 시안 A 채택).
+ * 계절 교회 그림이 창처럼 위를 채우고(헤더는 그 위에 투명하게 뜬다 — 위젯 .cb-panel.is-season),
+ * 아래에서 시트가 올라온다: 오늘의 말씀(본문까지) → (로그인 시) 오늘 챙길 것 → "무엇을 도와드릴까요?" 2열(넓게 3열) 타일 → 함께하는 우리.
+ * 계절 입자는 /visit 과 같은 LetterSeasonFx 를 창 영역에만 적게(SCENE_FX_AMOUNT) 내린다. 그림·톤은 seasonScene.ts.
  * 추천 질문 칩(RECOMMENDED)은 위젯 입력창 아래에서 그린다.
  * 백엔드 인사(reply.actions)를 그대로 받아 메뉴 카드 그리드로 그린다 —
  * 라벨 키워드로 시각 프리셋을 고르므로 관리자가 메뉴를 늘려도 기본 카드로 안전하게 떨어진다.
@@ -225,14 +231,6 @@ const splitGreeting = (text: string) => {
   }
 }
 
-const IconGift = (
-  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden>
-    <rect x="2.5" y="7" width="15" height="10" rx="2" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M2.5 10.5h15M10 7v10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M10 7c-2.6 0-4.2-1.2-4.2-2.6S7.5 2.2 10 7c2.5-4.8 4.2-3.6 4.2-2.2S12.6 7 10 7Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-)
-
 type Props = {
   reply: ChatReply
   onAction: (a: ChatAction) => void
@@ -241,13 +239,6 @@ type Props = {
 
 /** 웰컴 그리드에 올릴 카드 수 — 3열 × 2줄. 나머지는 대화 중 도움말 칩으로 계속 노출된다 */
 const GRID_MAX = 6
-
-const IconSparkSmall = (
-  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden>
-    <path d="M10 2.5 11.8 8.2 17.5 10l-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8Z" fill="currentColor" />
-    <path d="M16 2.2l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7Z" fill="currentColor" opacity="0.7" />
-  </svg>
-)
 
 const IconPeople = (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
@@ -268,117 +259,117 @@ const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
   const { data: weekly } = useCurrentWeeklyPrayer()
   const prayedCount = weekly?.prayed_user_count ?? 0
 
+  const { theme } = useTheme()
+  const tod = theme === 'dark' ? 'night' : 'day'
+  const season = currentNaturalSeason()
+  const scene = SCENE_IMAGE[season][tod]
+  // 계절 입자 판(창 영역)과 내려앉는 자리(시트 윗가장자리 = 창턱)
+  const fxBoxRef = useRef<HTMLDivElement>(null)
+  const sillRef = useRef<HTMLSpanElement>(null)
+
   return (
-    <div className="cb-welcome">
-      {/* 히어로 카드 — 인사 + 오늘의 말씀 필 + 참비 */}
-      <section className="cb-hero">
-        <div className="cb-hero-copy">
-          <h2 className="cb-headline m-0">
-            {g.hello}
-            {g.intro && (
-              <>
-                <br />
-                저는 <em>참비</em>예요!
-              </>
-            )}
-          </h2>
-          <p className="cb-sub m-0">
-            {g.rest.length > 0 ? g.rest.join('\n') : '예배, 말씀, 위로가 필요할 때\n참비가 함께할게요.'}
-          </p>
+    <div className="cb-welcome cb-sw">
+      <div className="cb-sw-scene" style={{ backgroundImage: `url(${scene})` }} aria-hidden />
+
+      {/* 창 위 인사 — 그림 하늘 위에 흰 글씨 */}
+      <section className="cb-sw-greet">
+        <span className="cb-sw-date">{sceneDateLine()}</span>
+        <h2 className="cb-sw-hello m-0">
+          {/* "돌아온탕자님, 안녕하세요 😊" → 쉼표에서 두 줄 */}
+          {g.hello.includes(', ') ? (
+            <>
+              {g.hello.slice(0, g.hello.indexOf(', ') + 1)}
+              <br />
+              {g.hello.slice(g.hello.indexOf(', ') + 2)}
+            </>
+          ) : (
+            g.hello
+          )}
+        </h2>
+        <p className="cb-sw-line m-0">{SEASON_LINE[season][tod]}</p>
+      </section>
+
+      <div className="cb-sw-sheet">
+        {/* 창 안에 내리는 계절 입자 — /visit 과 같은 LetterSeasonFx. 일부는 시트 윗가장자리(창턱)에 내려앉아 녹는다 */}
+        <div ref={fxBoxRef} className="cb-sw-fx" aria-hidden>
+          <LetterSeasonFx key={`${season}-${tod}`} season={season} boxRef={fxBoxRef} targetRef={sillRef} amount={SCENE_FX_AMOUNT} />
+          <span ref={sillRef} className="cb-sw-sill" />
+        </div>
+        {/* 시트 가장자리에 걸터앉은 참비 — 스켈레톤의 자는 참비 다음 "깨어남" 한 컷 */}
+        <div className="cb-sw-chambi">
+          <span className="cb-sw-bubble">필요한 걸 물어보세요!</span>
+          <img src={avatarJoy} alt="" className="cb-chambi-wake" draggable={false} />
         </div>
 
-        <div className="cb-hero-art">
-          <span className="cb-bubble">
-            필요한 걸
-            <br />
-            물어보세요!
-          </span>
-          <span className="cb-orb" aria-hidden />
-          {/* 스켈레톤의 자는 참비 자리에 그대로 들어오며 "깨어남" 한 컷(살짝 통통) — chatbot.css cb-chambi-wake */}
-          <img src={avatarJoy} alt="" className="cb-chambi cb-chambi-wake" draggable={false} />
-        </div>
-
-        {/* 오늘의 말씀 필 — 카드 아래 줄, 참비 원판 앞에서 끝난다 */}
         {verse && (
           <button
             type="button"
-            className="cb-verse-pill"
+            className="cb-sw-verse"
             onClick={() => (verseAction ? onAction(verseAction) : onAsk('오늘의 말씀 알려줘'))}
           >
-            <span className="cb-verse-pill-icon">{IconGift}</span>
-            <span className="cb-verse-pill-label">오늘의 말씀</span>
-            <span className="cb-verse-pill-ref">{verse.verse_reference}</span>
-            <svg width="8" height="12" viewBox="0 0 8 12" fill="none" aria-hidden className="ml-auto shrink-0">
-              <path d="m2 1.5 4 4.5-4 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <span className="cb-sw-kicker">
+              <Quotes size={16} weight="fill" /> 오늘의 말씀
+            </span>
+            <span className="cb-sw-verse-text">{verse.verse_text}</span>
+            <span className="cb-sw-verse-ref">
+              {verse.verse_reference}
+              <svg width="7" height="11" viewBox="0 0 8 12" fill="none" aria-hidden>
+                <path d="m2 1.5 4 4.5-4 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
           </button>
         )}
-      </section>
 
-      {/* 오늘 챙길 것 — 로그인 성도에게만 백엔드가 채운다(플랜·편지·캡슐·연속 읽기…). 히어로 보조 문구가 제목 역할 */}
-      {reply.brief && reply.brief.length > 0 && (
-        <ChatBriefList items={reply.brief} onAction={onAction} variant="welcome" />
-      )}
+        {/* 오늘 챙길 것 — 로그인 성도에게만 백엔드가 채운다(플랜·편지·캡슐·연속 읽기…) */}
+        {reply.brief && reply.brief.length > 0 && (
+          <ChatBriefList items={reply.brief} onAction={onAction} variant="welcome" />
+        )}
 
-      {/* 메뉴 카드 */}
-      <h3 className="cb-section-title m-0">
-        <span className="cb-section-spark">{IconSparkSmall}</span>
-        참비가 도와드릴게요
-      </h3>
-      <div className="cb-grid">
-        {cards.map((a) => {
-          const p = presetFor(a.label)
-          return (
-            <button
-              key={a.label}
-              type="button"
-              onClick={() => onAction(a)}
-              className="cb-card"
-              style={
-                {
-                  '--cb-bg': p.bg,
-                  '--cb-bd': p.bd,
-                  '--cb-fg': p.fg,
-                  '--cb-bg-d': p.bgDark,
-                  '--cb-fg-d': p.fgDark,
-                } as CSSProperties
-              }
-            >
-              <span className="cb-card-icon">{p.icon}</span>
-              <span className="cb-card-title">{cleanLabel(a.label)}</span>
-              <p className="cb-card-desc m-0">{p.desc}</p>
-              <span className="cb-chev" aria-hidden>
-                <svg width="10" height="10" viewBox="0 0 8 8" fill="none">
-                  <path
-                    d="M3 1.5 5.5 4 3 6.5"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-            </button>
-          )
-        })}
+        <h3 className="cb-sw-title m-0">무엇을 도와드릴까요?</h3>
+        <div className="cb-sw-grid">
+          {cards.map((a) => {
+            const p = presetFor(a.label)
+            return (
+              <button
+                key={a.label}
+                type="button"
+                onClick={() => onAction(a)}
+                className="cb-sw-tile"
+                style={
+                  {
+                    '--cb-bg': p.bg,
+                    '--cb-bd': p.bd,
+                    '--cb-fg': p.fg,
+                    '--cb-bg-d': p.bgDark,
+                    '--cb-fg-d': p.fgDark,
+                  } as CSSProperties
+                }
+              >
+                <span className="cb-sw-tile-icon">{p.icon}</span>
+                <span className="cb-sw-tile-title">{cleanLabel(a.label)}</span>
+                <span className="cb-sw-tile-desc">{p.desc}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* 함께하는 우리 — 이번 주 함께 기도한 인원 (0명이면 숨긴다) */}
+        {prayedCount > 0 && (
+          <button type="button" className="cb-together" onClick={() => onAsk('이번 주 기도제목')}>
+            <span className="cb-together-icon">{IconPeople}</span>
+            <span className="cb-together-copy">
+              <span className="cb-together-title">함께하는 우리</span>
+              <span className="cb-together-sub">이번 주 {prayedCount}명이 참비와 함께 기도하고 있어요</span>
+            </span>
+            <span className="cb-together-stack" aria-hidden>
+              <span className="cb-together-dot" />
+              <span className="cb-together-dot" />
+              <span className="cb-together-dot" />
+              <span className="cb-together-count">+{prayedCount}</span>
+            </span>
+          </button>
+        )}
       </div>
-
-      {/* 함께하는 우리 — 이번 주 함께 기도한 인원 (0명이면 숨긴다) */}
-      {prayedCount > 0 && (
-        <button type="button" className="cb-together" onClick={() => onAsk('이번 주 기도제목')}>
-          <span className="cb-together-icon">{IconPeople}</span>
-          <span className="cb-together-copy">
-            <span className="cb-together-title">함께하는 우리</span>
-            <span className="cb-together-sub">이번 주 {prayedCount}명이 참비와 함께 기도하고 있어요</span>
-          </span>
-          <span className="cb-together-stack" aria-hidden>
-            <span className="cb-together-dot" />
-            <span className="cb-together-dot" />
-            <span className="cb-together-dot" />
-            <span className="cb-together-count">+{prayedCount}</span>
-          </span>
-        </button>
-      )}
     </div>
   )
 }

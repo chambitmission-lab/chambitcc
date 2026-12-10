@@ -4,7 +4,9 @@
 // 낮(라이트) = 전구를 끄고 별 틀·와이어 뼈대만 — 햇빛 아래 빛점은 스티커처럼 떠 보여 반려됨.
 // 별은 금빛 판이 아니라 LED 튜브로 휜 이중 별 틀(판 모양은 "가짜 같다" 피드백).
 // 앞의 눈 나무는 occ-*.png(사진 영역 마스크)로 전구를 가린다. 시안: /#/dev/visit-xmas?v=d2
+// 밤엔 처음에 꺼져 있다가 별똥별(HeroWalk)이 문 앞에 떨어지는 순간 별부터 지지직 → 위에서 아래로 줄마다 불이 붙는다.
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { METEOR_IMPACT_MS, lastMeteorStart, onMeteorStart } from '../components/meteorSignal'
 import occDayUrl from './occ-day.png'
 import occNightUrl from './occ-night.png'
 import './heroXmas.css'
@@ -129,6 +131,18 @@ function intensity(b: Bulb, t: number): number {
   return 0.35 + 0.65 * smooth(0.15, 0.85, on)
 }
 
+/** 전원이 들어오는 순간(le = 이 부분이 켜지기 시작한 뒤 초) — 0~0.75s 끊겼다 붙었다 지지직, 살짝 밝게 튀었다가 자리 잡는다.
+ *  seed 가 같은 무리(줄 띠)는 같이 깜빡여 전선 한 줄이 통째로 붙었다 끊기는 느낌 */
+const SURGE = 0.75
+function surge(le: number, seed: number): number {
+  if (le <= 0) return 0
+  if (le < SURGE) {
+    const tick = Math.floor(le * 22)
+    return rand(seed * 31 + tick) < 0.2 + le ? 0.35 + 0.65 * rand(seed * 7 + tick * 13) : 0.03
+  }
+  return 1 + 0.18 * Math.exp(-(le - SURGE) * 5)
+}
+
 // 나무 가림 마스크 — 청크를 받는 순간 낮·밤 둘 다 받아 디코드해 둔다.
 // 테마를 처음 바꿀 때 반대쪽 마스크를 그제야 받느라 트리가 한 박자 늦게 뜨던 것을 없앤다.
 const OCC_SRC: Record<Tod, string> = { day: occDayUrl, night: occNightUrl }
@@ -195,6 +209,25 @@ export default function HeroXmasTree({ theme }: Props) {
     io.observe(cv)
     const night = tod === 'night'
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // 밤 — 별똥별이 문 앞에 닿는 시각(performance.now ms)에 불이 들어온다. null = 아직 꺼짐.
+    // 별똥별이 방금(6s 안) 떨어졌으면 그 박자에, 아니면 곧 올 시작 신호를 기다린다(테마를 다크로 바꾸면 별똥별도 다시 떨어진다).
+    // 신호가 끝내 없으면(별똥별이 안 그려지는 화면) 1.5s 뒤 그냥 켠다.
+    let powerAt: number | null = null
+    let fallback = 0
+    let unsub = () => {}
+    if (night && !still) {
+      const s = lastMeteorStart()
+      if (s != null && performance.now() - s < 6000) powerAt = s + METEOR_IMPACT_MS
+      else
+        fallback = window.setTimeout(() => {
+          if (powerAt == null) powerAt = performance.now()
+        }, 1500)
+      unsub = onMeteorStart((at) => {
+        powerAt = at + METEOR_IMPACT_MS
+        clearTimeout(fallback)
+      })
+    }
 
     const start = (occ: HTMLImageElement) => {
       if (!alive) return
@@ -281,6 +314,11 @@ export default function HeroXmasTree({ theme }: Props) {
         wallPath()
         ctx.clip()
 
+        // 전원 — e = 불 들어온 뒤 초(아직이면 음수). 낮·움직임 줄이기는 늘 켜진 그림
+        const e = night && !still ? (powerAt == null ? -1 : (performance.now() - powerAt) / 1000) : 99
+        const [, apexY] = map(apex[0], apex[1])
+        const [, baseY] = map(g.x0, g.baseY)
+
         let avg = 0
         if (night) {
           // 트리 안쪽 온기
@@ -291,12 +329,14 @@ export default function HeroXmasTree({ theme }: Props) {
           tg.addColorStop(0, 'rgba(255,210,130,0.17)')
           tg.addColorStop(1, 'rgba(255,190,110,0.065)')
           ctx.fillStyle = tg
+          ctx.globalAlpha = Math.min(1, surge(e - 0.3, 5))
           ctx.beginPath()
           ctx.moveTo(ax, ay)
           ctx.lineTo(rx, ry)
           ctx.lineTo(lx, ly)
           ctx.closePath()
           ctx.fill()
+          ctx.globalAlpha = 1
 
           ctx.lineWidth = 0.8
           ctx.strokeStyle = 'rgba(255,235,200,0.08)'
@@ -305,9 +345,13 @@ export default function HeroXmasTree({ theme }: Props) {
           ctx.globalCompositeOperation = 'lighter'
           let sum = 0
           for (const b of bulbs) {
-            const k = intensity(b, t)
-            sum += k
             const [x, y] = map(b.x, b.y)
+            // 별 바로 밑부터 아래로 0.55s 에 걸쳐 번지며 붙는다. 줄 띠(7단)마다 따로 지지직
+            const v = Math.min(1, Math.max(0, (y - apexY) / (baseY - apexY)))
+            const p = e >= 99 ? 1 : surge(e - 0.18 - v * 0.55, Math.floor(v * 7) + (b.swag ? 50 : 0))
+            if (p <= 0) continue
+            const k = intensity(b, t) * p
+            sum += k
             const s = 16 * (b.swag ? 1.25 : 1) * (0.6 + 0.4 * k) * (b.color === 2 || b.color === 4 ? 1.25 : 1)
             ctx.globalAlpha = Math.min(1, k)
             ctx.drawImage(sprites[b.color], x - s / 2, y - s / 2, s, s)
@@ -327,7 +371,30 @@ export default function HeroXmasTree({ theme }: Props) {
         }
         ctx.restore()
 
-        if (night) {
+        // 별 — 충돌 순간 맨 먼저 지지직. 꺼진 동안엔 어둠 속 흰 튜브 틀만 희미하게
+        const ps = night ? Math.min(1, surge(e, 3)) : 1
+        if (night && ps < 1) {
+          ctx.lineWidth = 1.1 * SCALE
+          ctx.strokeStyle = `rgba(200,200,192,${0.3 * (1 - ps)})`
+          starFrame(0, 0)
+        }
+        // 불 붙는 동안 별 둘레로 튀는 불꽃(지지직)
+        if (night && e > 0 && e < 0.55) {
+          const tick = Math.floor(e * 22)
+          ctx.globalCompositeOperation = 'lighter'
+          for (let k = 0; k < 3; k++) {
+            if (rand(tick * 5 + k) > 0.55) continue
+            const a = rand(tick * 9 + k * 3) * Math.PI * 2
+            const d = (6 + rand(tick * 3 + k * 7) * 14) * SCALE
+            const sz = (5 + rand(tick + k * 11) * 7) * SCALE
+            ctx.globalAlpha = 0.9 - e
+            ctx.drawImage(sprites[3], cx + Math.cos(a) * d - sz / 2, cy + Math.sin(a) * d - sz / 2, sz, sz)
+          }
+          ctx.globalAlpha = 1
+          ctx.globalCompositeOperation = 'source-over'
+        }
+        if (night && ps > 0) {
+          ctx.globalAlpha = ps
           const R = 34 * SCALE
           const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R)
           halo.addColorStop(0, 'rgba(255,232,180,0.42)')
@@ -345,7 +412,8 @@ export default function HeroXmasTree({ theme }: Props) {
           ctx.lineWidth = 1.1 * SCALE
           ctx.strokeStyle = 'rgba(255,246,220,0.95)'
           starFrame(0, 0)
-        } else {
+          ctx.globalAlpha = 1
+        } else if (!night) {
           ctx.lineWidth = 1.5 * SCALE
           ctx.strokeStyle = 'rgba(40,45,55,0.13)'
           starFrame(1.08 * SCALE, 1.44 * SCALE)
@@ -401,6 +469,8 @@ export default function HeroXmasTree({ theme }: Props) {
     return () => {
       alive = false
       cancelAnimationFrame(raf)
+      clearTimeout(fallback)
+      unsub()
       io.disconnect()
     }
   }, [tod])
