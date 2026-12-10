@@ -32,25 +32,24 @@ const FeedbackMenuLink = ({ tapOnly = false }: { tapOnly?: boolean }) => {
     )
   }
 
+  /* C2 한 줄 알약 — 질문 한 줄 + 파란 '알려주기'. 메뉴 폭을 다 채우지 않고 내용만큼만(inline-flex).
+     알약 전체가 하나의 링크라 '알려주기'는 버튼 모양의 span(링크 안 button 금지). */
   return (
     <div className="px-4 lg:px-5 pt-3 pb-1">
       <NavLinkEl
         to={to}
         {...warm}
-        className="w-full text-left flex items-center gap-3 px-4 py-3 lg:py-2.5 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] hover:border-brand transition-colors"
+        className="group max-w-full inline-flex items-center gap-2.5 lg:gap-3 p-1.5 pl-2 rounded-[28px] bg-white dark:bg-white/[0.06] border border-[#d6e6fd] dark:border-white/[0.12] shadow-[0_2px_10px_rgba(49,130,246,0.08)] dark:shadow-none hover:border-brand dark:hover:border-brand transition-colors"
       >
-        <span className="shrink-0 w-10 h-10 lg:w-9 lg:h-9 rounded-xl bg-brand text-white grid place-items-center">
-          <BubbleIcon className="w-[21px] h-[21px]" />
+        <span className="shrink-0 w-9 h-9 rounded-full bg-[var(--brand-soft-strong)] text-brand grid place-items-center">
+          <BubbleIcon className="w-5 h-5" />
         </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-[15px] lg:text-[length:calc(15px*var(--mm,1))] font-bold text-ink-strong">
-            {t('navFeedbackCampaign')}
-          </span>
-          <span className="block text-[12.5px] lg:text-[length:calc(13px*var(--mm,1))] text-gray-600 dark:text-white/60">
-            {t('navFeedbackCampaignDesc')}
-          </span>
+        <span className="min-w-0 text-[15px] lg:text-[length:calc(16px*var(--mm,1))] font-bold tracking-[-0.3px] leading-snug text-ink-strong">
+          {t('navFeedbackCampaign')}
         </span>
-        <span className="material-icons-outlined text-[18px] text-gray-400 dark:text-white/40">chevron_right</span>
+        <span className="shrink-0 inline-flex items-center min-h-[44px] px-4 lg:px-5 rounded-full bg-brand text-white text-[15px] lg:text-[length:calc(15px*var(--mm,1))] font-bold group-hover:brightness-110 transition-[filter]">
+          {t('navFeedbackCampaignCta')}
+        </span>
       </NavLinkEl>
     </div>
   )

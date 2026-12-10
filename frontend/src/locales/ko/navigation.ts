@@ -85,8 +85,8 @@ export const navigation = {
   // 의견 보내기(/feedback) — 전체 메뉴 띠·내 정보 행
   navFeedback: '의견 보내기',
   navFeedbackDesc: '안 되는 것 · 불편한 것 · 바라는 것',
-  navFeedbackCampaign: '불편한 점·고칠 점 알려주기',
-  navFeedbackCampaignDesc: '한 달 동안 앱을 함께 다듬어 가요',
+  navFeedbackCampaign: '앱 쓰다 불편한 점 있으셨어요?',
+  navFeedbackCampaignCta: '알려주기',
   // 메뉴 검색에서 '닉네임'·'비밀번호'·'카카오'로 찾을 때 붙는 내 정보 행
   navAccountSearchDesc: '이름 · 비밀번호 · 카카오 연결 · 로그아웃',
   // PC 메가 메뉴 — 자주 찾는 카드 · 메뉴 안 검색

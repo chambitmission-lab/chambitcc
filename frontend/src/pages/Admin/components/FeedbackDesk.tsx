@@ -479,7 +479,7 @@ const FeedbackDesk = ({ items, loading, onBack, initialId, weeklyFixedCount, onA
                 </p>
                 {!filtering && (
                   <p className="mt-1 px-6 text-[13.5px] text-gray-500 dark:text-white/55 break-keep">
-                    성도들이 전체 메뉴의 "불편한 점·고칠 점 알려주기"로 보내면 여기에 쌓여요
+                    성도들이 전체 메뉴의 "알려주기"로 보내면 여기에 쌓여요
                   </p>
                 )}
                 {filtering && (

@@ -34,7 +34,7 @@ export const buildWeeklyDraft = (picked: FeedbackAdminItem[], now = new Date()) 
     ...lines,
     '',
     '앱을 한 번 닫았다 다시 열면 바뀐 모습으로 보여요.',
-    '쓰시다 불편한 점이 있으면 전체 메뉴의 "불편한 점·고칠 점 알려주기"로 언제든 알려 주세요. 고맙습니다!',
+    '쓰시다 불편한 점이 있으면 전체 메뉴의 "알려주기"로 언제든 알려 주세요. 고맙습니다!',
   ].join('\n')
   return { title, content }
 }

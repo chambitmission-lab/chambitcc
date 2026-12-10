@@ -85,8 +85,8 @@ export const navigation = {
   // Send feedback (/feedback) — menu band · account row
   navFeedback: 'Send feedback',
   navFeedbackDesc: "What's broken · inconvenient · wished for",
-  navFeedbackCampaign: 'Tell us what to fix',
-  navFeedbackCampaignDesc: "Let's polish the app together this month",
+  navFeedbackCampaign: 'Anything bothering you in the app?',
+  navFeedbackCampaignCta: 'Tell us',
   // Account row shown when menu search hits 'nickname' / 'password' / 'kakao'
   navAccountSearchDesc: 'Name · password · Kakao login · log out',
   // PC mega menu — featured cards · in-menu search
