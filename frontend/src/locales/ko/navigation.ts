@@ -87,6 +87,8 @@ export const navigation = {
   navFeedbackDesc: '안 되는 것 · 불편한 것 · 바라는 것',
   navFeedbackCampaign: '불편한 점·고칠 점 알려주기',
   navFeedbackCampaignDesc: '한 달 동안 앱을 함께 다듬어 가요',
+  // 메뉴 검색에서 '닉네임'·'비밀번호'·'카카오'로 찾을 때 붙는 내 정보 행
+  navAccountSearchDesc: '이름 · 비밀번호 · 카카오 연결 · 로그아웃',
   // PC 메가 메뉴 — 자주 찾는 카드 · 메뉴 안 검색
   navMenuFeatured: '자주 찾는',
   navMenuPinHint: '목록에서 ☆을 눌러 바꿀 수 있어요',

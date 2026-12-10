@@ -1,13 +1,14 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../../../contexts/LanguageContext'
-import { NAV_ICONS, Svg } from './NavIcons'
+import { NAV_ICONS, Svg, IconPerson } from './NavIcons'
 import { useIntercessionSummary } from '../../../../hooks/useIntercession'
 import type { Translation } from '../../../../locales'
 import { NAV_CATALOG, navEntries, type NavEntry } from '../../navCatalog'
 import { openCommandPalette, preloadCommandPalette } from '../../../command/commandEvents'
 import { preloadRoute } from '../../../../utils/routePreload'
-import { sessionStore } from '../../../../utils/tokenStore'
+import { sessionStore, tokenStore } from '../../../../utils/tokenStore'
+import { ACCOUNT_KEYWORDS, matchesKeywords } from '../../../command/accountSearch'
 import { safeStorage } from '../../../../utils/safeStorage'
 import MenuTapLink from './MenuTapLink'
 
@@ -245,6 +246,27 @@ const DesktopItem = ({
   )
 }
 
+/* 내 정보 검색 행 — /account 는 메뉴 카탈로그 밖이라 SearchResultItem(핀 고정) 대신 따로 그린다 */
+const AccountSearchItem = ({ label, desc, active, onHover }: { label: string; desc: string; active: boolean; onHover: () => void }) => (
+  <div className="group relative" onMouseEnter={onHover}>
+    <Link
+      to="/account"
+      {...warmOnTouch('/account')}
+      className={`flex items-center gap-3 rounded-xl pl-3 pr-3 py-2.5 transition-[background-color,box-shadow] ${active ? 'bg-white shadow-[0_1px_3px_rgba(20,30,50,0.08)] dark:bg-white/[0.07] dark:shadow-none' : 'hover:bg-white hover:shadow-[0_1px_3px_rgba(20,30,50,0.08)] dark:hover:bg-white/[0.07] dark:hover:shadow-none'}`}
+    >
+      <span className={`flex items-center justify-center w-[calc(36px*var(--mm,1))] h-[calc(36px*var(--mm,1))] rounded-lg shrink-0 bg-surface-high ${active ? 'text-brand' : 'text-ink'}`}>
+        <IconPerson className="w-[calc(19px*var(--mm,1))] h-[calc(19px*var(--mm,1))]" />
+      </span>
+      <span className="min-w-0">
+        <span className={`block text-[length:calc(15.5px*var(--mm,1))] font-semibold leading-tight ${active ? 'text-brand' : 'text-ink-strong'}`}>
+          {label}
+        </span>
+        <span className="block mt-0.5 text-[length:calc(13px*var(--mm,1))] text-ink-muted truncate">{desc}</span>
+      </span>
+    </Link>
+  </div>
+)
+
 /* 검색 결과 행 — 찾을 땐 설명까지 보여야 맞는 항목인지 안다 */
 const SearchResultItem = ({
   item, label, desc, active, onHover, pin,
@@ -285,19 +307,27 @@ const DesktopMegaMenu = ({ visible, searchLeading }: { visible: (item: NavEntry)
     ? NAV_CATALOG.filter(visible).filter(item =>
       norm(t(item.labelKey)).includes(q) || norm(t(item.descKey)).includes(q))
     : []
+  // 내 정보(/account)는 카탈로그 밖 — "닉네임"·"비밀번호"·"카카오"로 찾으면 맨 앞에 붙인다(로그인했을 때만).
+  // 예전엔 프로필 → 사진 → '이름 바꾸기'를 거쳐야 그 화면이 있는 줄 알았다
+  const accountHit = !!q && !!tokenStore.getAccess()
+    && (matchesKeywords(ACCOUNT_KEYWORDS, query) || norm(t('accountTitle')).includes(q))
+  const offset = accountHit ? 1 : 0
+  const total = results.length + offset
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // 한글 조합 중 Enter 는 조합 확정용 — 이동으로 먹으면 마지막 글자가 빠진다
     if (e.nativeEvent.isComposing) return
-    if (e.key === 'ArrowDown' && results.length) {
+    if (e.key === 'ArrowDown' && total) {
       e.preventDefault()
-      setCursor(c => (c + 1) % results.length)
-    } else if (e.key === 'ArrowUp' && results.length) {
+      setCursor(c => (c + 1) % total)
+    } else if (e.key === 'ArrowUp' && total) {
       e.preventDefault()
-      setCursor(c => (c - 1 + results.length) % results.length)
+      setCursor(c => (c - 1 + total) % total)
     } else if (e.key === 'Enter' && q) {
       e.preventDefault()
-      const hit = results[Math.min(cursor, results.length - 1)]
+      const at = Math.min(cursor, total - 1)
+      if (accountHit && at === 0) { navigate('/account'); return }
+      const hit = results[at - offset]
       if (hit) navigate(hit.path)
       else openCommandPalette(query.trim())
     } else if (e.key === 'Escape' && query) {
@@ -328,16 +358,24 @@ const DesktopMegaMenu = ({ visible, searchLeading }: { visible: (item: NavEntry)
 
       {q ? (
         <div className="mt-3 min-h-[calc(220px*var(--mm,1))]">
-          {results.length > 0 ? (
+          {total > 0 ? (
             <div className="grid grid-cols-3 gap-1">
+              {accountHit && (
+                <AccountSearchItem
+                  label={t('accountTitle')}
+                  desc={t('navAccountSearchDesc')}
+                  active={cursor === 0}
+                  onHover={() => setCursor(0)}
+                />
+              )}
               {results.map((item, i) => (
                 <SearchResultItem
                   key={item.path}
                   item={item}
                   label={t(item.labelKey)}
                   desc={t(item.descKey)}
-                  active={i === cursor}
-                  onHover={() => setCursor(i)}
+                  active={i + offset === cursor}
+                  onHover={() => setCursor(i + offset)}
                   pin={pinOf(item.path)}
                 />
               ))}

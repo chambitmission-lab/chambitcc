@@ -87,6 +87,8 @@ export const navigation = {
   navFeedbackDesc: "What's broken · inconvenient · wished for",
   navFeedbackCampaign: 'Tell us what to fix',
   navFeedbackCampaignDesc: "Let's polish the app together this month",
+  // Account row shown when menu search hits 'nickname' / 'password' / 'kakao'
+  navAccountSearchDesc: 'Name · password · Kakao login · log out',
   // PC mega menu — featured cards · in-menu search
   navMenuFeatured: 'My shortcuts',
   navMenuPinHint: 'Click ☆ in the list to change these',

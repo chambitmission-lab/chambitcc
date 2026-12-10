@@ -8,10 +8,12 @@ import {
   ChatCircleText,
   Files,
   Flower,
+  GearSix,
   HandsPraying,
   Hourglass,
   ImageSquare,
   Key,
+  Megaphone,
   PencilLine,
   Plant,
   Scroll,
@@ -20,6 +22,7 @@ import {
   UserCircle,
   type Icon,
 } from '../icons/phosphor'
+import { ACCOUNT_KEYWORDS, FEEDBACK_KEYWORDS } from './accountSearch'
 
 // ⌘K 팔레트의 정적 페이지 색인 — 메뉴에 있는 페이지는 layout/navCatalog.ts 의 이름·설명·아이콘을
 // 그대로 쓰고(헤더·메가 메뉴와 같은 말), 여기엔 검색 키워드·빠른 이동·회원 전용 같은 팔레트 사정만 적는다.
@@ -90,7 +93,10 @@ const EXTRA_PAGES: PageEntry[] = [
   { to: '/today', label: { ko: '오늘의 교회', en: 'Today at Church' }, desc: { ko: '작년 오늘의 나 · 어제 우리 교회', en: 'You a year ago · our church yesterday' }, glyph: EnvelopeSimple, keywords: ['오늘', '작년', '1년 전', '추억', '어제', '교회', '통계', 'today', 'memory'], memberOnly: true },
   { to: '/growth', label: { ko: '신앙 여정', en: 'Faith Journey' }, desc: { ko: '타임라인 · 스트릭 · 통계', en: 'Timeline · streaks · stats' }, glyph: Thermometer, keywords: ['여정', '성장', '온도', '스트릭', 'journey', 'growth'], memberOnly: true },
   { to: '/capsule', label: { ko: '타임캡슐', en: 'Time Capsule' }, desc: { ko: '미래의 나에게 봉인 편지', en: 'A sealed letter to future you' }, glyph: Hourglass, keywords: ['타임캡슐', '캡슐', '편지', 'capsule', 'letter'], memberOnly: true },
-  { to: '/profile', label: { ko: '내 프로필', en: 'My Profile' }, desc: { ko: '프로필 · 칭호 · 설정', en: 'Profile · titles · settings' }, glyph: UserCircle, keywords: ['프로필', '내정보', '설정', 'profile', 'settings'], memberOnly: true },
+  // 내 정보 — 이름·비밀번호·카카오 연결이 다 여기 있다. 프로필보다 먼저 두어 "설정"·"계정"이 이리로 온다
+  { to: '/account', label: { ko: '내 정보', en: 'My Account' }, desc: { ko: '이름 · 비밀번호 · 카카오 연결 · 로그아웃', en: 'Name · password · Kakao login · log out' }, glyph: GearSix, keywords: ACCOUNT_KEYWORDS, memberOnly: true },
+  { to: '/feedback', label: { ko: '의견 보내기', en: 'Send Feedback' }, desc: { ko: '불편한 점 · 오류 알리기', en: 'Report a problem or idea' }, glyph: Megaphone, keywords: FEEDBACK_KEYWORDS, memberOnly: true },
+  { to: '/profile', label: { ko: '내 프로필', en: 'My Profile' }, desc: { ko: '프로필 · 칭호 · 기록', en: 'Profile · titles · records' }, glyph: UserCircle, keywords: ['프로필', 'profile'], memberOnly: true },
   { to: '/login', label: { ko: '로그인', en: 'Log in' }, desc: { ko: '교인 로그인', en: 'Member login' }, glyph: Key, keywords: ['로그인', 'login', 'sign in'] },
   { to: '/register', label: { ko: '처음 오셨나요? 회원가입', en: 'New here? Sign up' }, desc: { ko: '1분이면 끝나요', en: 'Takes a minute' }, glyph: Sparkle, keywords: ['회원가입', '가입', '처음', 'register', 'sign up', 'join'] },
 ]
