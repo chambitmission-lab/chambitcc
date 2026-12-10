@@ -264,6 +264,11 @@ const routeDataPrefetchers: Record<string, (run: Run) => Promise<void>> = {
     ),
   // 설교 — 목록 첫 페이지 + 최신 설교 인용절. 청크만 받아 두면 진입 시 목록 → 인용절 두 왕복이 직렬로 남았다
   '/sermon': (run) => import('../pages/Sermon/prefetch').then((m) => run(() => m.prefetchSermonPage())),
+  // 일정 달력 — 목록(한 번에 200건)과 히어로 사진. 사진은 100KB 안팎이라 절약 모드·느린 망의 예열에선 뺀다
+  '/events': (run) =>
+    import('../pages/Events/prefetch').then((m) =>
+      run(() => m.prefetchEventsRoute(undefined, { photo: preloadBudget() === 'full' })),
+    ),
 }
 
 const runNow: Run = (fn) => fn()

@@ -1,8 +1,21 @@
 // Event 데이터 관리 커스텀 훅 - React Query 기반
 import { useMemo } from 'react'
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { fetchEvents, fetchEventDetail } from '../api/event'
-import type { EventCategory } from '../types/event'
+import type { Event, EventCategory } from '../types/event'
+
+const EVENT_PAGE_SIZE = 20
+/** /events 달력 — 조회 범위(두 달 남짓)를 한 번에 받는다. 20건씩이면 일정이 20건을 넘는 순간
+ *  뒤 페이지를 직렬로 이어받느라 달력 점·머리말이 한 왕복씩 늦는다 (백엔드 상한 200) */
+export const EVENT_CALENDAR_PAGE_SIZE = 200
+const LIST_STALE = 1000 * 60 * 5 // 5분
 
 // Query Keys
 export const eventKeys = {
@@ -13,6 +26,8 @@ export const eventKeys = {
     endDate?: string,
     category?: EventCategory,
     groupId?: number,
+    // 기본(20)이 아닌 페이지 크기는 키를 가른다 — 같은 기간을 다른 크기로 받은 캐시와 페이지가 섞이지 않게
+    pageSize: number = EVENT_PAGE_SIZE,
   ) =>
     [
       ...eventKeys.lists(),
@@ -20,9 +35,43 @@ export const eventKeys = {
       endDate ?? 'all',
       category ?? 'all',
       groupId ?? 'public',
+      ...(pageSize === EVENT_PAGE_SIZE ? [] : [`size-${pageSize}`]),
     ] as const,
   details: () => [...eventKeys.all, 'detail'] as const,
   detail: (eventId: number) => [...eventKeys.details(), eventId] as const,
+}
+
+type EventListPage = Awaited<ReturnType<typeof fetchEvents>>
+
+/** 목록 조회 옵션 — 훅과 선요청(prefetchEventList)이 같은 key·fn·staleTime 을 쓰게 한 곳에 둔다 */
+const eventListOptions = (
+  startDate?: string,
+  endDate?: string,
+  category?: EventCategory,
+  groupId?: number,
+  pageSize: number = EVENT_PAGE_SIZE,
+) => ({
+  queryKey: eventKeys.list(startDate, endDate, category, groupId, pageSize),
+  queryFn: ({ pageParam }: { pageParam: number }) =>
+    fetchEvents(startDate, endDate, category, pageParam, pageSize, groupId),
+  getNextPageParam: (lastPage: EventListPage, allPages: EventListPage[]) =>
+    lastPage.data.items.length < pageSize ? undefined : allPages.length * pageSize,
+  initialPageParam: 0,
+  staleTime: LIST_STALE,
+})
+
+/** 일정 목록 첫 페이지 선요청 — 화면 청크와 나란히 띄운다. 신선한 캐시가 있으면 요청하지 않는다.
+ *  받은(또는 캐시에 있던) 첫 페이지 일정을 돌려준다 — 실패하면 빈 배열 */
+export const prefetchEventList = async (
+  qc: QueryClient,
+  startDate: string,
+  endDate: string,
+  pageSize: number = EVENT_PAGE_SIZE,
+): Promise<Event[]> => {
+  const options = eventListOptions(startDate, endDate, undefined, undefined, pageSize)
+  await qc.prefetchInfiniteQuery(options)
+  const data = qc.getQueryData<InfiniteData<EventListPage, number>>(options.queryKey)
+  return data?.pages[0]?.data.items ?? []
 }
 
 export const useEvents = (
@@ -34,20 +83,12 @@ export const useEvents = (
   // 켜면 새 조회 동안 스켈레톤 대신 직전 화면이 그대로 보인다. 그룹 상세처럼
   // "다른 대상의 데이터가 잠깐이라도 보이면 안 되는" 화면에서는 끈 채로 둔다.
   keepPrevious = false,
+  pageSize: number = EVENT_PAGE_SIZE,
 ) => {
   const queryClient = useQueryClient()
 
   const query = useInfiniteQuery({
-    queryKey: eventKeys.list(startDate, endDate, category, groupId),
-    queryFn: async ({ pageParam = 0 }) => {
-      return await fetchEvents(startDate, endDate, category, pageParam, 20, groupId)
-    },
-    getNextPageParam: (lastPage, allPages) => {
-      if (lastPage.data.items.length < 20) return undefined
-      return allPages.length * 20
-    },
-    initialPageParam: 0,
-    staleTime: 1000 * 60 * 5, // 5분
+    ...eventListOptions(startDate, endDate, category, groupId, pageSize),
     // refetchOnMount/refetchOnWindowFocus 는 전역 기본을 따른다 — 캐시를 먼저
     // 그리되 stale 이면 백그라운드로 재조회. 여기서 false 로 끄면 캐시(7일 persist)가
     // 한 번 잡힌 뒤 새로 등록된 일정이 사용자 화면에 반영될 계기가 없다.
@@ -69,7 +110,7 @@ export const useEvents = (
     isPlaceholder: query.isPlaceholderData,
     loadMore: () => query.fetchNextPage(),
     refresh: () => queryClient.invalidateQueries({
-      queryKey: eventKeys.list(startDate, endDate, category, groupId),
+      queryKey: eventKeys.list(startDate, endDate, category, groupId, pageSize),
     }),
   }
 }

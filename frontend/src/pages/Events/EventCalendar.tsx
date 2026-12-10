@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
-import { useEvents } from '../../hooks/useEvents'
+import { EVENT_CALENDAR_PAGE_SIZE, useEvents } from '../../hooks/useEvents'
 import { useHolidayMap, yearsForMonthView } from '../../hooks/useHolidays'
 import { translations } from '../../locales'
 import type { EventCategory } from '../../types/event'
@@ -11,7 +11,8 @@ import WallCalendar from './components/WallCalendar'
 import WeekPostcard, { PastPostcards } from './components/WeekPostcard'
 import EmptyState from './components/EmptyState'
 import { getNextEvent } from './utils/dateGrouping'
-import { buildWeekCards, eventDayKey, mondayOf } from './utils/weekPostcards'
+import { buildWeekCards, eventDayKey } from './utils/weekPostcards'
+import { calendarRangeFor, formatYMD, withinList } from './utils/calendarRange'
 import { useMySchedule, type CalendarLayer } from './hooks/useMySchedule'
 import { kstNow } from '../../utils/kstTime'
 import './styles/index.css'
@@ -24,9 +25,6 @@ void ensureFontFamily('nanumPen')
 /** PC 2단(lg) 여부 — 엽서 격자의 빈칸을 지난 일정으로 채울지 정할 때만 쓴다 */
 const isWideScreen = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
-
-const formatYMD = (d: Date): string =>
-  `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`
 
 const EventCalendar = () => {
   const { language } = useLanguage()
@@ -42,30 +40,11 @@ const EventCalendar = () => {
   // 달력 층 — 전체 / 교회 일정만 / 내 일정만 (모바일 달력과 PC 레일 달력이 함께 쓴다)
   const [layer, setLayer] = useState<CalendarLayer>('all')
 
-  // 보이는 달의 1일 ~ (과거 달이면 그 달 말일 / 현재·미래 달이면 다음 달 말일)이 기본 범위.
-  // 받을 때는 앞뒤로 엿새씩 넉넉히 받는다 — 주(월~주일)와 달력 격자는 달 경계를 넘는데, 딱 1일부터 받으면
-  // 경계에 걸린 주의 지난달 쪽 날(예: 11/30 월요일) 일정이 '이번 주' 엽서와 달력의 회색 칸에서 빠진다.
-  // 목록(엽서·히어로·머리말)은 아래 list* 경계로 다시 추린다 — 넉넉히 받은 만큼 옆 달 주가 통째로 끼어들지 않게
-  const { startDate, endDate, monthStartKey, monthEndKey, listStartKey, listEndKey } = useMemo(() => {
-    const now = kstNow()
-    const y = viewDate.getFullYear()
-    const m = viewDate.getMonth()
-    const isPastMonth = y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth())
-
-    const first = new Date(y, m, 1)
-    const monthEnd = new Date(y, m + 1, 0)
-    const rangeEnd = isPastMonth ? monthEnd : new Date(y, m + 2, 0)
-    const shift = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
-    return {
-      startDate: formatYMD(shift(first, -6)),
-      endDate: formatYMD(shift(rangeEnd, 6)),
-      monthStartKey: formatYMD(first),
-      monthEndKey: formatYMD(monthEnd),
-      // 지난 달은 그 달 것만, 현재·미래 달은 1일이 든 주의 월요일 ~ 범위 끝이 든 주의 주일
-      listStartKey: formatYMD(isPastMonth ? first : mondayOf(first)),
-      listEndKey: formatYMD(isPastMonth ? monthEnd : shift(mondayOf(rangeEnd), 6)),
-    }
-  }, [viewDate])
+  // 조회 기간·목록 경계 — 진입 선요청(prefetch.ts)과 같은 계산이라 선요청한 캐시를 그대로 이어받는다
+  const { startDate, endDate, monthStartKey, monthEndKey, listStartKey, listEndKey } = useMemo(
+    () => calendarRangeFor(viewDate),
+    [viewDate],
+  )
 
   // keepPrevious: 달을 넘기면 조회 기간이 바뀌어 새 캐시 키가 되는데, 이때 스켈레톤이
   // 번쩍이지 않도록 직전 달 화면을 유지한 채 뒤에서 교체한다. 인접 달은 조회 범위가
@@ -76,11 +55,12 @@ const EventCalendar = () => {
     selectedCategory,
     undefined,
     true,
+    EVENT_CALENDAR_PAGE_SIZE,
   )
 
   // 달력은 조회 범위의 "전체" 일정이 있어야 날짜 점 표시와 어젠다가 온전하다.
-  // 목록 API 는 20건 페이지라, 남은 페이지가 있으면 자동으로 이어받는다
-  // (안 그러면 일정이 20건을 넘는 달의 뒷 일정이 조용히 누락된다).
+  // 한 번에 200건(백엔드 상한)을 받으므로 보통은 첫 응답으로 끝난다 — 그래도 넘치는 달이면
+  // 남은 페이지를 자동으로 이어받는다(안 그러면 뒷 일정이 조용히 누락된다).
   // placeholder(이전 키의 잔상)를 보는 동안에는 드레인하지 않는다 — 새 키의
   // 첫 페이지가 도착한 뒤에 이어받아야 올바른 페이지가 쌓인다.
   useEffect(() => {
@@ -98,10 +78,7 @@ const EventCalendar = () => {
 
   // 목록에 쓰는 일정 — 달력(회색 칸)용으로 넉넉히 받은 것 중 목록 경계 안쪽만
   const listEvents = useMemo(
-    () => events.filter((e) => {
-      const key = eventDayKey(e)
-      return key >= listStartKey && key <= listEndKey
-    }),
+    () => withinList(events, { listStartKey, listEndKey }, eventDayKey),
     [events, listStartKey, listEndKey],
   )
 

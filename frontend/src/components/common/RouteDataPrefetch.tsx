@@ -90,6 +90,13 @@ const RouteDataPrefetch = () => {
         .then((m) => m.prefetchEventDetail(queryClient, Number(eventDetail[1])))
         .catch(() => undefined)
     }
+    // 일정 달력 — 목록과 히어로 사진을 청크와 나란히. 예전엔 청크 → 목록 → 사진 세 왕복이 직렬이었다
+    // (일정 유틸이 메인 번들에 섞이지 않게 동적 import — 작은 청크라 페이지 청크와 나란히 온다)
+    if (pathname === '/events') {
+      void import('../../pages/Events/prefetch')
+        .then((m) => m.prefetchEventsRoute(queryClient))
+        .catch(() => undefined)
+    }
     // 읽기 플랜 — 목록·오늘의 읽기 묶음을 청크와 나란히. 예전엔 화면이 마운트된 뒤에야 둘이 출발해
     // 청크 왕복 + API 왕복이 직렬이었다 (플랜 훅이 메인 번들에 섞이지 않게 동적 import)
     if (pathname === '/bible/plans') {

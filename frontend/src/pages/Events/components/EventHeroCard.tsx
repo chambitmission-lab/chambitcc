@@ -8,8 +8,8 @@ import { queryClient } from '../../../config/queryClient'
 import { prefetchEventDetail } from '../../../hooks/useEvents'
 import { preloadRoute } from '../../../utils/routePreload'
 import { formatEventStartTime } from '../utils/dateGrouping'
-import { buildWeekCard, dayParts, daysLeftLabel, eventDayKey, mondayOf } from '../utils/weekPostcards'
-import { postcardFrameFor, postcardWideFrameFor } from '../utils/postcardFrames'
+import { dayParts, daysLeftLabel, eventDayKey } from '../utils/weekPostcards'
+import { heroPostcardFor } from '../utils/postcardFrames'
 import '../styles/weekPostcard.css'
 
 /**
@@ -32,12 +32,8 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
   const t = translations[language]
 
   const key = eventDayKey(event)
-  const { m, d, wd, date } = dayParts(key)
-  const week = buildWeekCard(mondayOf(date), [], mondayOf(date))
-  const sunday = dayParts(week.days[6]).date
-  const tone = theme === 'dark' ? 'dark' : 'light'
-  const frame = postcardFrameFor(week.no, sunday, tone)
-  const wide = postcardWideFrameFor(sunday, tone)
+  const { m, d, wd } = dayParts(key)
+  const { no, frame, wide } = heroPostcardFor(key, theme === 'dark' ? 'dark' : 'light')
   const time = formatEventStartTime(event)
   const imprint = `'${key.slice(2, 4)} ${key.slice(5, 7)} ${key.slice(8, 10)}`
 
@@ -80,7 +76,7 @@ const EventHeroCard = ({ event }: EventHeroCardProps) => {
               </span>
             </div>
             <figcaption className="wpc-hand wpc-caption pt-1.5 text-[19px] lg:text-[21px] leading-tight">
-              참빛 풍경 엽서 No.{week.no} — <span className="lg:hidden">{frame.caption}</span>
+              참빛 풍경 엽서 No.{no} — <span className="lg:hidden">{frame.caption}</span>
               <span className="hidden lg:inline">{wide.caption}</span>
             </figcaption>
           </figure>
