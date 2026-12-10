@@ -148,3 +148,45 @@
   .edu-roll-strip { transition: none; }
   .edu-group, .edu-all, .edu-echo, .edu-col-tail { animation: none; }
 }
+
+/* ── 상세 시트 몸통 — 설명이 길면 PC 에서 넓은 2단(왼쪽 핵심 정보 고정 | 오른쪽 설명) ── */
+.edu-sheet-body { position: relative; overflow-y: auto; padding: 1.25rem 1.5rem 2rem; }
+@media (min-width: 640px) { .edu-sheet-body { padding-top: 1.75rem; } }
+@media (min-width: 1024px) {
+  .edu-sheet-body { padding: 1.9rem 2rem 2.25rem; }
+  .edu-sheet-body.is-wide {
+    display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 2.5rem; align-items: start;
+    padding: 2.25rem 2.5rem 2.5rem;
+  }
+  .edu-sheet-body.is-wide .edu-sheet-main { position: sticky; top: 0; }
+  .edu-sheet-body.is-wide .edu-sheet-desc {
+    margin-top: 0; padding: 2.5rem 0 0 2.5rem; border-left: 1px solid var(--card-border); min-height: 100%;
+  }
+}
+.edu-sheet-desc { margin-top: 1.4rem; }
+
+/* 설명 글 — 소제목·점 목록·번호 목록·문단 */
+.edu-desc { font-size: 16px; line-height: 1.75; color: var(--text-body); word-break: keep-all; }
+@media (min-width: 1024px) { .edu-desc { font-size: 17px; } }
+.edu-desc > * + * { margin-top: 0.75rem; }
+.edu-desc h4 {
+  display: flex; align-items: center; gap: 8px; margin-top: 1.6rem;
+  font-size: 15.5px; font-weight: 800; color: var(--text-strong); letter-spacing: -0.01em;
+}
+.edu-desc h4::before { content: ''; width: 4px; height: 1em; border-radius: 2px; background: var(--brand); }
+.edu-desc > h4:first-child { margin-top: 0; }
+.edu-desc h4 + * { margin-top: 0.5rem; }
+.edu-desc p { white-space: pre-line; }
+.edu-desc ul { display: grid; gap: 0.45rem; }
+.edu-desc ul li { position: relative; padding-left: 1rem; white-space: pre-line; }
+.edu-desc ul li::before {
+  content: ''; position: absolute; left: 2px; top: 0.78em; width: 5px; height: 5px; border-radius: 50%;
+  background: color-mix(in srgb, var(--text-strong) 45%, transparent);
+}
+.edu-desc ol { display: grid; gap: 0.6rem; }
+.edu-desc ol li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.5rem; white-space: pre-line; }
+.edu-desc-no {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; margin-top: 0.1em;
+  border-radius: 999px; font-size: 13px; font-weight: 800; background: var(--brand-soft-strong); color: var(--brand);
+}
+.edu-desc ol li b { font-weight: 800; color: var(--text-strong); }

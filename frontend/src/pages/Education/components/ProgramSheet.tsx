@@ -15,6 +15,7 @@ import {
   stripStage,
 } from '../eduSchedule'
 import { minutesUntil, soonLabel, type Lang } from '../eduFinder'
+import { DescriptionBlocks } from './DescriptionBlocks'
 
 // ── 과정 상세 하단 시트 — "언제 / 어디서 / 누가"를 큰 글씨 줄로 ──────────
 export interface Labels {
@@ -62,6 +63,8 @@ export const ProgramSheet = ({
   const linkUrl = program.link_url?.trim() ?? ''
   const linkLabel = programText(program, 'link_label', language) || (ko ? '바로가기' : 'Open')
   const next = sessions.length ? Math.min(...sessions.map((s) => minutesUntil(s, now))) : null
+  // 설명이 길면 PC 에선 넓은 2단(왼쪽 핵심 정보 고정 | 오른쪽 설명) — 좁은 세로 띠로 길게 읽지 않게
+  const wide = description.length > 160
   const hasDetails = !!(meetingText || location || leader || description || notice || linkUrl)
 
   const endText = (min: number | null) =>
@@ -76,7 +79,7 @@ export const ProgramSheet = ({
         role="dialog"
         aria-modal="true"
         aria-label={stripStage(programText(program, 'name', language))}
-        className="pc-scale-sheet relative w-full sm:max-w-lg sheet-rise max-h-[88dvh] bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl overflow-hidden border border-black/[0.04] dark:border-white/[0.08] shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col"
+        className={`pc-scale-sheet relative w-full sm:max-w-lg ${wide ? 'lg:max-w-[960px]' : ''} sheet-rise max-h-[88dvh] bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl overflow-hidden border border-black/[0.04] dark:border-white/[0.08] shadow-[0_-12px_40px_rgba(0,0,0,0.35)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.5)] flex flex-col`}
         onClick={(e) => e.stopPropagation()}
       >
         <SheetGrabber onClose={onClose} className="sm:hidden mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-white/20" />
@@ -91,94 +94,107 @@ export const ProgramSheet = ({
           </svg>
         </button>
 
-        <div className="relative overflow-y-auto px-6 pt-5 pb-8 sm:pt-7 lg:px-8">
-          {category && (
-            <p className="text-[14px] lg:text-[15px] font-bold text-brand pr-10">
-              {categoryText(category, 'name', language)}
-              {stage ? ` · ${ko ? `${stage}단계` : `Step ${stage}`}` : ''}
-            </p>
-          )}
-          <h3 className="mt-1 pr-10 text-[26px] lg:text-[30px] font-extrabold leading-[1.22] tracking-[-0.04em] text-ink-strong break-keep">
-            {stripStage(programText(program, 'name', language))}
-          </h3>
+        <div className={`edu-sheet-body ${wide ? 'is-wide' : ''}`}>
+          <div className="edu-sheet-main">
+            {category && (
+              <p className="text-[14px] lg:text-[15px] font-bold text-brand pr-10">
+                {categoryText(category, 'name', language)}
+                {stage ? ` · ${ko ? `${stage}단계` : `Step ${stage}`}` : ''}
+              </p>
+            )}
+            <h3 className="mt-1 pr-10 text-[26px] lg:text-[30px] font-extrabold leading-[1.22] tracking-[-0.04em] text-ink-strong break-keep">
+              {stripStage(programText(program, 'name', language))}
+            </h3>
 
-          {(target || weeks || next !== null) && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {target && <span className="edu-pill">{target}</span>}
-              {weeks && !target.includes(String(weeks)) && <span className="edu-pill">{ko ? `${weeks}주 과정` : `${weeks} weeks`}</span>}
-              {next !== null && <span className="edu-pill is-brand">{soonLabel(next, now, ko)}</span>}
-            </div>
-          )}
+            {(target || weeks || next !== null) && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {target && <span className="edu-pill">{target}</span>}
+                {weeks && !target.includes(String(weeks)) && <span className="edu-pill">{ko ? `${weeks}주 과정` : `${weeks} weeks`}</span>}
+                {next !== null && <span className="edu-pill is-brand">{soonLabel(next, now, ko)}</span>}
+              </div>
+            )}
 
-          {(meetingText || sessions.length > 0 || location || leader) && (
-            <dl className="edu-sheet-rows">
-              {(meetingText || sessions.length > 0) && (
-                <div>
-                  <dt>{labels.time}</dt>
-                  <dd>
-                    {sessions.length > 0
-                      ? sessions.map((s) => (
-                          <span key={s.key} className="block">
-                            {s.ban ? `${s.ban} · ` : ''}
-                            {days[s.day]} {formatTime(s.h, s.mi, ko)}
-                            {endText(s.endMin)}
-                          </span>
-                        ))
-                      : meetingText}
-                  </dd>
-                </div>
-              )}
-              {location && (
-                <div>
-                  <dt>{labels.location}</dt>
-                  <dd>{location}</dd>
-                </div>
-              )}
-              {leader && (
-                <div>
-                  <dt>{labels.leader}</dt>
-                  <dd>
-                    {leader}
-                    {staff && <span className="edu-sheet-sub">{staff}</span>}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )}
+            {(meetingText || sessions.length > 0 || location || leader) && (
+              <dl className="edu-sheet-rows">
+                {(meetingText || sessions.length > 0) && (
+                  <div>
+                    <dt>{labels.time}</dt>
+                    <dd>
+                      {sessions.length > 0
+                        ? sessions.map((s) => (
+                            <span key={s.key} className="block">
+                              {s.ban ? `${s.ban} · ` : ''}
+                              {days[s.day]} {formatTime(s.h, s.mi, ko)}
+                              {endText(s.endMin)}
+                            </span>
+                          ))
+                        : meetingText}
+                    </dd>
+                  </div>
+                )}
+                {location && (
+                  <div>
+                    <dt>{labels.location}</dt>
+                    <dd>{location}</dd>
+                  </div>
+                )}
+                {leader && (
+                  <div>
+                    <dt>{labels.leader}</dt>
+                    <dd>
+                      {leader}
+                      {staff && <span className="edu-sheet-sub">{staff}</span>}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+
+            {notice && (
+              <p className="mt-4 text-[15px] lg:text-[16px] leading-[1.6] font-semibold text-ink-strong bg-[var(--brand-soft)] rounded-2xl px-4 py-3">
+                {notice}
+              </p>
+            )}
+
+            {teachers.length > 0 && (
+              <details className="edu-sheet-teachers">
+                <summary>{ko ? `함께하는 선생님 ${teachers.length}명` : `${teachers.length} teachers`}</summary>
+                <p>{teachers.join(' · ')}</p>
+              </details>
+            )}
+            {!leader && staff && <p className="mt-3 text-[15px] text-[var(--text-body)]">{staff}</p>}
+
+            {linkUrl && (
+              <a
+                href={linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center gap-1.5 h-12 px-5 lg:text-[15.5px] rounded-full bg-brand hover:bg-brand-dim text-white text-[15px] font-bold transition-colors"
+              >
+                {linkLabel}
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M7 17 17 7M9 7h8v8" />
+                </svg>
+              </a>
+            )}
+
+            {!hasDetails && <p className="mt-4 text-[15px] text-[var(--text-muted)]">{labels.pending}</p>}
+          </div>
 
           {description && (
-            <p className="mt-5 text-[16px] lg:text-[17px] leading-[1.75] text-[var(--text-body)] whitespace-pre-line break-keep">{description}</p>
+            <div className="edu-sheet-desc">
+              <DescriptionBlocks text={description} />
+            </div>
           )}
-
-          {notice && (
-            <p className="mt-4 text-[15px] lg:text-[16px] leading-[1.6] font-semibold text-ink-strong bg-[var(--brand-soft)] rounded-2xl px-4 py-3">
-              {notice}
-            </p>
-          )}
-
-          {teachers.length > 0 && (
-            <details className="edu-sheet-teachers">
-              <summary>{ko ? `함께하는 선생님 ${teachers.length}명` : `${teachers.length} teachers`}</summary>
-              <p>{teachers.join(' · ')}</p>
-            </details>
-          )}
-          {!leader && staff && <p className="mt-3 text-[15px] text-[var(--text-body)]">{staff}</p>}
-
-          {linkUrl && (
-            <a
-              href={linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-1.5 h-12 px-5 lg:text-[15.5px] rounded-full bg-brand hover:bg-brand-dim text-white text-[15px] font-bold transition-colors"
-            >
-              {linkLabel}
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 17 17 7M9 7h8v8" />
-              </svg>
-            </a>
-          )}
-
-          {!hasDetails && <p className="mt-4 text-[15px] text-[var(--text-muted)]">{labels.pending}</p>}
         </div>
       </div>
     </div>,
