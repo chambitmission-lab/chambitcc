@@ -165,6 +165,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['weekly-prayers-admin', () => import('../pages/dev/WeeklyPrayerAdminPreview')],
       // /admin/education 관리 데스크 미리보기 — 표본 4카테고리(채울 곳·숨김 포함)
       ['education-admin', () => import('../pages/dev/EducationAdminPreview')],
+      // /education 전면 개편 시안 — A 큰 글자 목차 · B 이번 주 라인업 · C 문장으로 찾기 · D 다음 모임까지
+      ['education-sian', () => import('../pages/dev/EducationSianPreview')],
       // /admin/notifications 관리 데스크 미리보기 — 팝업 중·끝남·비공개·소식 연결 표본
       ['notifications-admin', () => import('../pages/dev/NotificationAdminPreview')],
       // /admin/daily-verse 관리 데스크 미리보기 — 걸린 말씀 + 보관함(?empty=1 이면 걸린 말씀 없음)

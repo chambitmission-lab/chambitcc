@@ -1,0 +1,419 @@
+{
+ "categories": [
+  {
+   "id": 1,
+   "key": "sunday-school",
+   "name_ko": "주일학교",
+   "tagline_ko": "다음 세대를 말씀으로 세웁니다",
+   "verse_text_ko": "마땅히 행할 길을 아이에게 가르치라 그리하면 늙어도 그것을 떠나지 아니하리라",
+   "verse_ref_ko": "잠언 22:6",
+   "emoji": "🌱",
+   "sort_order": 0,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 1,
+     "category_id": 1,
+     "name_ko": "영유아부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오전 11:20",
+     "leader_ko": "김영숙 전도사",
+     "location_ko": "1층 영유아실",
+     "description_ko": "지도장로 윤영관 · 부장 양순옥 · 부감 감지향\n\n교사: 강선주 권은숙 김명숙 김여화 김소량 김소연E 김용희 김진규 김현미 김형례 류강의 맹정호 문지영 박소연 박혜진 이광덕 이혜인 주현정 한승희",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 2,
+     "category_id": 1,
+     "name_ko": "유치부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오전 11:20",
+     "leader_ko": "문성준 전도사",
+     "location_ko": "1층 유치부실",
+     "description_ko": "지도장로 송용균 · 부장 서명준 · 부감 유혜영\n\n교사: 공성희 공신희 김남길 김동희 김수지 김지혜 박민희 박예림 백정연 이가현 이주하 정소현 정유선 정유진 정한나 천성윤 최유경 한송이 한지훈 황예빈",
+     "sort_order": 1,
+     "is_active": true
+    },
+    {
+     "id": 3,
+     "category_id": 1,
+     "name_ko": "초등1부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오전 11:20",
+     "leader_ko": "김경민 전도사",
+     "location_ko": "2층 소예배실",
+     "description_ko": "지도장로 김주건 · 부장 형재국\n\n교사: 고사빈 김노래 김승주 김아영 김예준 김윤태 김은정 문현석 박미연 서명욱 안가희 양재경 엄수정 유지선 윤지원 이혜련 정원준 조현희 차세미 최문정 허윤영 형주미 황규혁",
+     "sort_order": 2,
+     "is_active": true
+    },
+    {
+     "id": 4,
+     "category_id": 1,
+     "name_ko": "초등2부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오전 11:20",
+     "leader_ko": "김보은 전도사",
+     "location_ko": "교육관 (교회 옆 아름다운프라자 3층)",
+     "description_ko": "지도장로 소상원 · 부장 이연희\n\n교사: 강신혜 강예빈 고승희 김경임 김미령 김보연 김수진 김영서 김유빈 김은수 김은숙 김진희 서현정 손승원 오영 이성연 이진민 박순주 지은경 최진옥 홍미영",
+     "sort_order": 3,
+     "is_active": true
+    },
+    {
+     "id": 19,
+     "category_id": 1,
+     "name_ko": "초등부 BACK",
+     "target_ko": null,
+     "meeting_time_ko": "주일 오후 1:30",
+     "leader_ko": "김경민 전도사",
+     "location_ko": "2층 소예배실",
+     "description_ko": null,
+     "sort_order": 4,
+     "is_active": true
+    },
+    {
+     "id": 5,
+     "category_id": 1,
+     "name_ko": "중고등부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오전 11:20",
+     "leader_ko": "배닛시 목사",
+     "location_ko": "B1층 오르엘홀",
+     "description_ko": "지도장로 김원만 장로 · 부장 정주희A 권사 · 부감 강희돈 집사\n\n교사: 강민서 강봉연 곽예섭 구성종 구해인 김성기 김세훈 김하성 김하준 김현아 민지홍 박성범 박예광 박지현 송승기 송유진 신해선 안명희 엄성식 여준서 육지은 이승우 이시준 이어진 이하영 이현경 이혜린 이화숙 최규호 조형준 황정실",
+     "sort_order": 5,
+     "is_active": true
+    },
+    {
+     "id": 20,
+     "category_id": 1,
+     "name_ko": "부부선교회",
+     "target_ko": null,
+     "meeting_time_ko": "주일 오후 3:00",
+     "leader_ko": "문성준 전도사",
+     "location_ko": "3층 자모실",
+     "description_ko": null,
+     "sort_order": 6,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "key": "youth",
+   "name_ko": "청년부",
+   "tagline_ko": "말씀과 기도로 세워지는 청년 공동체",
+   "verse_text_ko": "너희가 기도할 때에 무엇이든지 믿고 구하는 것은 다 받으리라 하시니라",
+   "verse_ref_ko": "마태복음 21:22",
+   "emoji": "🔥",
+   "sort_order": 1,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 21,
+     "category_id": 2,
+     "name_ko": "청년부 예배 (4부)",
+     "target_ko": null,
+     "meeting_time_ko": "주일 오후 1:30",
+     "leader_ko": "4부 예배 담당 교역자",
+     "location_ko": "3층 본당",
+     "description_ko": null,
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 6,
+     "category_id": 2,
+     "name_ko": "1청년부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오후 2:40",
+     "leader_ko": "안수현 목사",
+     "location_ko": "2층 소예배실",
+     "description_ko": null,
+     "sort_order": 1,
+     "is_active": true
+    },
+    {
+     "id": 7,
+     "category_id": 2,
+     "name_ko": "2청년부",
+     "target_ko": "",
+     "meeting_time_ko": "주일 오후 2:40",
+     "leader_ko": "최요한 목사",
+     "location_ko": "B1층 오르엘홀",
+     "description_ko": null,
+     "sort_order": 2,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "key": "new-family",
+   "name_ko": "새가족 양육",
+   "tagline_ko": "처음 오신 분이 교회에 뿌리내리기까지",
+   "verse_text_ko": null,
+   "verse_ref_ko": null,
+   "emoji": "🤝",
+   "sort_order": 2,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 8,
+     "category_id": 3,
+     "name_ko": "새가족 등록 과정",
+     "target_ko": "처음 오신 분",
+     "meeting_time_ko": "주일 예배 후",
+     "leader_ko": "새가족부",
+     "location_ko": "3층 로비 오른편 새가족실",
+     "description_ko": "1. 예배 시, 새교우를 환영하는 간단한 시간과 축복하는 기도가 있습니다.\n2. 예배 후에는 3층 로비 오른편에 있는 새가족실로 안내를 받아 오시면 됩니다.\n3. 새가족실에서는 담임목사님과의 간단한 상견례와 함께 사진을 찍는 시간을 갖습니다. (새가족의 이름과 얼굴을 잘 기억하기 위함입니다.)\n4. 이후 새가족 담당 목사의 안내 멘트와 다과시간 및 소정의 선물을 받습니다. (3부예배 시간에 등록하신 분은 6층 새가족 식당에서 식사를 합니다.)",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 22,
+     "category_id": 3,
+     "name_ko": "새가족 행복교실 (정착 과정)",
+     "target_ko": "등록 후 4주",
+     "meeting_time_ko": "주일 (4주 과정)",
+     "leader_ko": "새가족부",
+     "location_ko": "",
+     "description_ko": "· 등록 후 4주간에 걸친 새가족 행복교실을 받으셔야 합니다.\n· 4주간(4번)의 교육을 마치면 격월마다 있는 새가족 수료식에 참석하게 됩니다.\n· 등록하신 주간에 교역자와 양육사분들의 연락을 받게 됩니다. 새가족을 잘 섬기기 위한 분들이니 부담없이 안내를 받으시면 됩니다.\n· 특히 새가족과 일대일로 매칭되는 양육사분들을 통해 해당 선교회원들을 포함한 여러 성도들을 소개받게 됩니다. 좋은 교제를 나누시면 정착에 큰 도움이 됩니다.\n· 이후 본 교회에서 다양하게 제공하는 성경 프로그램에 참석하시면 좋습니다.\n· 등록 후, 심방을 받고자 원하시는 분들은 교역자의 안내에 따라 심방일을 잡으시면 됩니다.\n· 봉사를 원하시는 경우, 새가족 수료식을 마치고 등록하신 후 최소 3개월이 지나야 가능합니다. 사역의 영역은 해당 교역자와 논의하시어 지원하시면 됩니다. (단, 특별한 사역은 더 많은 기간을 요할 수 있습니다.)",
+     "sort_order": 1,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "key": "training",
+   "name_ko": "참빛 훈련 과정",
+   "tagline_ko": "제자로 자라가는 단계별 훈련",
+   "verse_text_ko": "그러므로 너희는 가서 모든 민족을 제자로 삼아 아버지와 아들과 성령의 이름으로 세례를 베풀고 내가 너희에게 분부한 모든 것을 가르쳐 지키게 하라 볼지어다 내가 세상 끝날까지 너희와 항상 함께 있으리라 하시니라",
+   "verse_ref_ko": "마태복음 28:19-20",
+   "emoji": "📖",
+   "sort_order": 3,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 9,
+     "category_id": 4,
+     "name_ko": "훈련 프로세스",
+     "target_ko": "",
+     "meeting_time_ko": "",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "[교회 비전 (Vision)]\n1. 예배를 통해 하나님의 강력한 임재를 충만히 누립니다. (Worshiping Church)\n2. 하나님 나라의 비전과 사랑으로 가득찬 가정을 꿈꿉니다. (Home centered Church)\n3. 다음세대를 소중히 여기고 제자로 교육하는 교회입니다. (Discipling Church)\n4. 소그룹(구역)을 통해 생명력 있는 교제를 가집니다. (Oikos Church)\n5. 지역사회를 돕고, 살리는 교회를 지향합니다. (Reaching Out Church)\n6. 전도와 선교를 통해 세상을 살리는 교회입니다. (Life Giving Church)",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 10,
+     "category_id": 4,
+     "name_ko": "바이블 키",
+     "target_ko": "성경을 배우려는 성도",
+     "meeting_time_ko": "매일 한 과 · 1년 과정",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "바이블키 성경대학은 성경을 직접 읽고 배우는 국내 유일의 성경공부 및 제자훈련 프로그램입니다.\n바이블 키 성경 공부를 신청하신 성도님들이 성경을 읽고 공부합니다. 또한 성경을 읽고 삶에 적용한 내용을 함께 나누는 시간을 가지게 됩니다.\n\n[말씀의 생활화 (Bible Key)]\n· 구속사적 성경탐구 — 개혁주의 신학적 기초와 구속사적 성경탐구\n· 체계적인 성경탐구 — 1년 동안의 체계적인 성경탐구\n· 성경전체 연구 — 성경의 숲과 나무를 함께 보는 성경탐구\n· 장로에 따른 성경탐구\n· 다양한 리소스 — 성경탐구를 돕는 다양한 리소스\n· 평신도 리더십 — 삶의 변화와 성숙으로 평신도 리더십을 세우는 성경탐구",
+     "sort_order": 1,
+     "is_active": true
+    },
+    {
+     "id": 11,
+     "category_id": 4,
+     "name_ko": "경서신학원 (직분자 교육)",
+     "target_ko": "피택 장로·집사·권사",
+     "meeting_time_ko": "",
+     "leader_ko": "경인노회 · 서경노회 교역자 20여 명",
+     "location_ko": "참빛교회 교육관 또는 개체 교회",
+     "description_ko": "[설립 취지]\n· 심방 전도사 배출 — 개혁신앙에 기초한 고신 교단의 여전도사 배출\n· 중직자 교육 — 피택 장로, 피택 집사, 피택 권사\n\n[설립 및 운영]\n· 설립시기: 2004년 3월\n· 설립주체: 경인노회 & 서경노회\n· 운영경비: 양 노회 지원금 / 수강료 / 교회후원금 & 개인후원금\n\n[교수진]\n· 경인노회와 서경노회의 수도권 교회 시무 교역자 중 20여 명으로 구성\n\n[교육과정]\n1. 지도자 과정 (2년 4학기 과정)\n   교회의 여전도사 양성과 중직자의 더 깊은 신학 교육을 목적으로 함\n   2년 4학기 과정 (상·하반기 각 3개월씩)\n2. 중직자 직분자 교육 과정\n   · 교육대상자: 피택 장로, 피택 집사, 피택 권사\n     (피택 장로 중 이수자는 노회의 장로고시 필기시험을 면제함)\n   · 기타 각 교회에서 교육을 요청한 자\n   · 교육기간: 1학기 과정 (수강료 있음)\n   · 교육장소: 참빛교회 교육관 또는 개체 교회\n   · 교육과목: 신학기초교육, 청지기론, 소요리문답, 교회정치 & 권징조례\n   · 교육사례: 2004년 이래 2008년~2009년에도 참빛교회 교육장 외에 교육대상 인원이 많은 인천 신정교회, 서울 신광교회, 부천 의성교회 등에 강사가 현지 출장 교육을 실시함",
+     "sort_order": 2,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "key": "cell",
+   "name_ko": "구역공과 · 킹덤 스토리",
+   "tagline_ko": "구역에서 함께 나누는 하나님 나라 이야기",
+   "verse_text_ko": null,
+   "verse_ref_ko": null,
+   "emoji": "🏠",
+   "sort_order": 4,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 12,
+     "category_id": 5,
+     "name_ko": "킹덤 스토리",
+     "target_ko": "온 세대",
+     "meeting_time_ko": "",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "1. 하나님 나라 관점으로 성경을 배우고 나눕니다.\n   왕이신 하나님과 그분이 다스리는 하나님 나라 관점으로 성경 내용을 이해하게 됩니다.\n\n2. 핵심 교리들을 배웁니다.\n   십계명, 주기도문, 사도신경을 배우며, 각 과별로 연결된 교리 주제를 알게 됩니다.\n   그리하여 성경 본문에 기초한 핵심 교리들을 배우게 됩니다.\n\n3. 본문 내용을 바탕으로 삶과 생각을 나눕니다.\n   핵심 내용 정리 질문을 통해 삶과 생각을 나누게 됩니다.\n\n4. 기도와 삶으로 이어집니다.\n   성경 내용을 바탕으로 하나님 나라를 위한 기도 제목을 알게 되며, 나눔과 실천으로 적용합니다.\n   이를 통해 하나님 나라 백성으로 성장하게 됩니다.\n\n5. 같은 본문, 같은 주제로 교육과정이 동일하여 온 세대로 확대됩니다.\n   어린이들이 배우는 성경 내용과 주제를 청·장년이 동일하게 배웁니다.\n   온 세대가 같은 본문, 같은 주제로 나눌 수 있습니다.",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 23,
+     "category_id": 5,
+     "name_ko": "킹덤 스토리 커리큘럼 (3년 과정)",
+     "target_ko": "3년 과정",
+     "meeting_time_ko": "",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "1년차 — 하나님 나라의 시작\n   하나님 나라의 법과 역사\n\n2년차 — 하나님 나라의 역사 2\n   하나님 나라의 예배와 예언\n\n3년차 — 하나님 나라의 왕 예수 그리스도\n   하나님 나라의 확장, 환난, 완성",
+     "sort_order": 1,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "key": "qt",
+   "name_ko": "QT · 복 있는 사람",
+   "tagline_ko": "매일 말씀 앞에 서는 시간",
+   "verse_text_ko": "복 있는 사람은 악인들의 꾀를 따르지 아니하며 죄인들의 길에 서지 아니하며 오만한 자들의 자리에 앉지 아니하고 오직 여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다",
+   "verse_ref_ko": "시편 1:1-2",
+   "emoji": "☀️",
+   "sort_order": 5,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 13,
+     "category_id": 6,
+     "name_ko": "복있는 사람의 특징",
+     "target_ko": "QT를 처음 시작하는 분",
+     "meeting_time_ko": "격월간 발행",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "· 큐티를 처음 접하거나 어려움을 느끼는 사람들이 쉽게 시작할 수 있는 묵상집입니다.\n· 본문의 내용과 가르침을 요약하여(one-point) 한 눈에 파악하도록 돕습니다.\n· 개혁주의 신학과 구속사적 성경해석을 바탕으로 말씀과 삶을 연결시켜 줍니다.\n· 구역별, 기관별, 직장 신우회 모임의 교재로 활용할 수 있습니다.",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 24,
+     "category_id": 6,
+     "name_ko": "추천사",
+     "target_ko": "",
+     "meeting_time_ko": "",
+     "leader_ko": "",
+     "location_ko": "",
+     "description_ko": "\"복있는 사람은 목회현장의 최고 동반자입니다. 특히 본문해설은 정통신앙과 신학이 기초를 이루면서 오늘을 살아가는 그리스도인의 삶의 현장으로 접근하는 아주 탁월한 지침을 제공하고 있습니다.\"\n— 김철봉 목사 / 사직동교회 담임, 복있는 사람 편찬위원장\n\n\"나는 병든 육신을 치유하러 가기 전 매일 나의 영혼을 치유하는 일에 더욱 힘을 쓰고 있습니다. 복있는 사람은 나의 영적인 치유를 위해 때로는 메스로, 때로는 붕대와 같은 역할을 감당합니다.\"\n— 박상은 장로 / 전 한국 누가회 회장, 현 안양 샘 병원장",
+     "sort_order": 1,
+     "is_active": true
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "key": "shepherd",
+   "name_ko": "작은 목자 훈련",
+   "tagline_ko": "말씀을 깊이 배워 섬기는 사람으로",
+   "verse_text_ko": null,
+   "verse_ref_ko": null,
+   "emoji": "🐑",
+   "sort_order": 6,
+   "is_active": true,
+   "programs": [
+    {
+     "id": 25,
+     "category_id": 7,
+     "name_ko": "참빛성경강좌",
+     "target_ko": "10주 과정",
+     "meeting_time_ko": "주일 14:30-16:00",
+     "leader_ko": "남성민 목사",
+     "location_ko": "아름다운프라자 3층 교육관",
+     "description_ko": "바울이 전한 복음을 깊이 있게 공부하는 시간입니다.",
+     "sort_order": 0,
+     "is_active": true
+    },
+    {
+     "id": 26,
+     "category_id": 7,
+     "name_ko": "1단계) 생명의 삶",
+     "target_ko": "8주 과정",
+     "meeting_time_ko": "목요일 11:00-12:10",
+     "leader_ko": "최요한 목사",
+     "location_ko": "청년부실 (2층)",
+     "description_ko": "신앙생활의 기초와 성경의 기본 원리, 복음의 삶을 배우는 시간입니다.",
+     "sort_order": 1,
+     "is_active": true
+    },
+    {
+     "id": 27,
+     "category_id": 7,
+     "name_ko": "2단계) 말씀의 삶",
+     "target_ko": "10주 과정",
+     "meeting_time_ko": "금요일 오전반 · 오후반",
+     "leader_ko": "배닛시 목사",
+     "location_ko": "오르엘홀 (B1)",
+     "description_ko": "하나님 나라의 큰 관점으로 성경 66권 전체를 관통해 보는 시간입니다.\n\n· 오전반: 금요일 11:00-12:00\n· 오후반: 금요일 19:00-20:00",
+     "sort_order": 2,
+     "is_active": true
+    },
+    {
+     "id": 28,
+     "category_id": 7,
+     "name_ko": "3단계) 제자의 삶",
+     "target_ko": "8주 과정",
+     "meeting_time_ko": "주일 14:30-16:00",
+     "leader_ko": "안동철 담임목사",
+     "location_ko": "소예배실 (2층)",
+     "description_ko": "그리스도의 제자로 살아가는 삶을 배우는 시간입니다.",
+     "sort_order": 3,
+     "is_active": true
+    },
+    {
+     "id": 29,
+     "category_id": 7,
+     "name_ko": "예수님의 기도학교",
+     "target_ko": "7주 과정",
+     "meeting_time_ko": "목요일 19:00-20:00",
+     "leader_ko": "김보은 강도사",
+     "location_ko": "청년부실 (2층)",
+     "description_ko": "예수 그리스도께서 가르쳐 주신 주기도를 통해 복음적인 기도의 기초를 배웁니다.",
+     "sort_order": 4,
+     "is_active": true
+    },
+    {
+     "id": 30,
+     "category_id": 7,
+     "name_ko": "누가복음으로 만나는 예수님의 생애와 사역",
+     "target_ko": "6주 과정",
+     "meeting_time_ko": "토요일 14:30-15:30",
+     "leader_ko": "문성준 전도사",
+     "location_ko": "청년부실 (2층)",
+     "description_ko": "예수님의 생애와 사역을 배우면서 우리의 주님 되신 예수님을 더 깊이 알아갑니다.",
+     "sort_order": 5,
+     "is_active": true
+    },
+    {
+     "id": 31,
+     "category_id": 7,
+     "name_ko": "구약 파노라마",
+     "target_ko": "8주 과정",
+     "meeting_time_ko": "목요일 11:00-12:30",
+     "leader_ko": "윤귀자 전도사",
+     "location_ko": "소예배실 (2층)",
+     "description_ko": "구약의 전체 흐름을 핵심 단어로 익히면서 구약을 한눈에 정리하는 시간입니다.",
+     "sort_order": 6,
+     "is_active": true
+    },
+    {
+     "id": 32,
+     "category_id": 7,
+     "name_ko": "신약 파노라마",
+     "target_ko": "10주 과정",
+     "meeting_time_ko": "목요일 저녁반 · 금요일 오전반",
+     "leader_ko": "안수현 목사",
+     "location_ko": "소예배실 (2층)",
+     "description_ko": "신약의 전체 흐름을 핵심 단어로 익히면서 신약을 한눈에 정리하는 시간입니다.\n\n· 저녁반: 목요일 19:00-20:30\n· 오전반: 금요일 11:00-12:30",
+     "sort_order": 7,
+     "is_active": true
+    }
+   ]
+  }
+ ]
+}

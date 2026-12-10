@@ -250,7 +250,8 @@
   --sun-color: color-mix(in srgb, var(--sun-hue) 78%, #131313);
 }
 [data-theme='dark'] .rail-sun.is-veiled {
-  --sun-color: color-mix(in srgb, var(--sun-hue) 52%, #2a2c33);
+  /* 52% 는 농도 낮춤(RailSun)·캔버스 흐린 하늘 덧칠과 겹쳐 얼룩처럼 보였다(2026-12-10) */
+  --sun-color: color-mix(in srgb, var(--sun-hue) 70%, #2a2c33);
 }
 /* ── 달(밤) — 그날 위상의 달 + 엷은 달무리 ──
    ★ 꽉 찬 푸른 원반은 '파란 점'으로, 마스크로 깎은 반듯한 초승달은 '아이콘'으로 읽혀 둘 다 실패(2026-11-14).
