@@ -232,6 +232,12 @@ const splitGreeting = (text: string) => {
   }
 }
 
+/** 실제 밤 시간(저녁 6시~새벽 6시) — 인사 아래 계절 문구용 */
+const isNightNow = () => {
+  const h = new Date().getHours()
+  return h >= 18 || h < 6
+}
+
 type Props = {
   reply: ChatReply
   onAction: (a: ChatAction) => void
@@ -287,7 +293,8 @@ const WelcomeScene = ({ reply, onAction, onAsk }: Props) => {
             g.hello
           )}
         </h2>
-        <p className="cb-sw-line m-0">{SEASON_LINE[season][tod]}</p>
+        {/* 그림은 테마(다크=밤 그림)를 따르지만, 문구는 실제 시각을 따른다 — 다크 테마 오후에 "겨울밤이에요"가 뜨던 문제 */}
+        <p className="cb-sw-line m-0">{SEASON_LINE[season][isNightNow() ? 'night' : 'day']}</p>
       </section>
 
       <div className="cb-sw-sheet">
