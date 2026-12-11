@@ -109,8 +109,6 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['ministry-redesign', () => import('../pages/dev/MinistryRedesignPreview')],
       // /ministry 표지 위 편지지 카드 안쪽 개선 시안 — ?v=now|a|b|c|d
       ['ministry-letter', () => import('../pages/dev/MinistryLetterCardPreview')],
-      // /ministry 편지지 읽은 뒤 '다시 읽기' 자리 시안 — 지금 / A 손글씨 한 줄 / B 소인 도장
-      ['ministry-read-again', () => import('../pages/dev/MinistryReadAgainPreview')],
       // /today '작년 오늘의 나' 개편 시안 비교 — ?v=a|b|c, &data=one(기록 하나)|rich
       ['today-memory', () => import('../pages/dev/TodayMemoryPreview')],
       // /news 주보 탭 '이번 주 주보' 히어로 개선 시안 — ?v=now|a|b|c|d, &device=mobile

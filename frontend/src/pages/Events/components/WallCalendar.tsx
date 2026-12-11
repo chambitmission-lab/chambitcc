@@ -105,7 +105,8 @@ const shortHolidayName = (name: string) => (name.startsWith('대체공휴일') ?
 const shortTitle = (title: string): string => {
   const words = title.trim().split(/\s+/)
   const last = words[words.length - 1]
-  return last.length <= 2 && words.length > 1 ? words.slice(-2).join('') : last
+  // 띄어쓰기는 남겨 둔다 — twoLines가 그 자리에서 줄을 끊는다("중보기도 종강" → 중보기도 / 종강)
+  return last.length <= 2 && words.length > 1 ? words.slice(-2).join(' ') : last
 }
 /** 끝에 붙는 행사 낱말 — 줄을 낱말 경계에서 끊는 데 쓴다(긴 것부터) */
 const LABEL_TAILS = [
@@ -115,8 +116,12 @@ const LABEL_TAILS = [
 ]
 /** 칸 폭(네 글자)에 맞춰 두 줄로 — 낱말 중간에서 끊지 않는다
  *  "학습·세례·입교" → 학습 / 세례·입교, "추수감사주일" → 추수감사 / 주일, "새벽기도회" → 새벽 / 기도회 */
-const twoLines = (label: string): string[] => {
+const twoLines = (spaced: string): string[] => {
+  const label = spaced.replace(/\s+/g, '')
   if (label.length <= 4) return [label]
+  // 0) 띄어 쓴 자리가 있으면 거기서 — 두 줄 다 네 글자 안이면 그대로
+  const words = spaced.trim().split(/\s+/)
+  if (words.length === 2 && words.every((w) => w.length <= 4)) return words
   // 1) 가운뎃점으로 이어진 이름은 점 자리에서 — 두 줄 중 긴 쪽이 가장 짧아지는 곳
   const parts = label.split('·')
   if (parts.length > 1) {
