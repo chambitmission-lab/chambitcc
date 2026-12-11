@@ -139,6 +139,7 @@ export const navigation = {
   cmdkPopularTitle: '많이 찾는',
   cmdkPopularSub: '최근 7일',
   cmdkFrequentTitle: '자주 찾는',
+  cmdkHintTitle: '이렇게도 찾아요',
   cmdkBadgeRecent: '최근',
   cmdkBadgePopular: '많이 찾는 {n}위',
   // 관리자 메뉴 라벨 — 아이콘은 AdminIcons.tsx, 그룹 제목이 맥락을 주므로

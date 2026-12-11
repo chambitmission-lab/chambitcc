@@ -464,6 +464,25 @@ const CommandPalette = () => {
   }
   const twoCol = rows.length > 6
 
+  // 이렇게도 찾아요 — 메뉴 말고도 성구·낱말·궁금한 것으로 찾을 수 있다는 예시. 누르면 검색창에 그대로 들어간다
+  // (목적지가 아니라 검색어라 ↑↓ 행에는 넣지 않는다). 모바일은 위쪽 한 줄, PC 는 첫 화면 맨 아래 띠.
+  const hints = ko ? ['요 3:16', '예배 시간', '바리새인', '사랑', '위로'] : ['John 3:16', 'service time', 'parking', 'love']
+  const hintStrip = (place: string) => (
+    <div className={`${place} items-center gap-2 lg:gap-3 px-4 lg:px-6 py-2.5 lg:py-3.5 border-black/[0.06] dark:border-white/[0.08]`}>
+      <span className="shrink-0 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t('cmdkHintTitle')}</span>
+      <div className="flex-1 min-w-0 flex items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar">
+        {hints.map((h) => (
+          <button key={h} type="button" onClick={() => { setQuery(h); inputRef.current?.focus() }} className="cmdk-hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-3 h-3 lg:w-3.5 lg:h-3.5 shrink-0" aria-hidden>
+              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            </svg>
+            {h}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return createPortal(
     <div className="fixed inset-0 z-[1100] flex items-start justify-center px-3 pt-[12vh] sm:pt-[16vh] lg:pt-[6vh] lg:px-8" role="dialog" aria-modal="true" aria-label={t('cmdkTrigger')}>
       <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={close} />
@@ -516,6 +535,7 @@ const CommandPalette = () => {
               </button>
             </div>
           )}
+          {!debounced && hintStrip('flex lg:hidden border-b')}
           {!debounced && (
             <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
               {/* 많이 찾는 — 최근 7일 연 사람 수. 덜 모였으면 "자주 찾는"(숫자 없이) */}
@@ -574,6 +594,7 @@ const CommandPalette = () => {
               </div>
             </div>
           )}
+          {!debounced && hintStrip('hidden lg:flex border-t mt-2')}
           {/* 검색 결과 — 결과가 많으면 PC 에서 두 단(그룹은 쪼개지 않음, 읽는 순서 = ↑↓ 순서) */}
           {debounced && (
             <div className={twoCol ? 'lg:columns-2 lg:gap-x-3 lg:px-3' : 'lg:px-3'}>
