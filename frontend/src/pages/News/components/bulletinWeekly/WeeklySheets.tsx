@@ -670,11 +670,23 @@ const TodayLine = () => {
 
 /* ── 안내 블록(당회 결정·헌금 계좌·봉사표) ─────────────── */
 
+/** 블록 이름 — 제목 없이 저장된 블록은 줄이 빈 채로 보이므로 내용 첫 줄(없으면 '안내')로 대신한다 */
+export const extraLabel = (block: ExtraBlock, t: (k: 'bwUntitled' | 'bwUntitledTable') => string) => {
+  const title = block.title.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  if (title) return title
+  const firstLine = (block.kind === 'note' ? block.content : block.kind === 'list' ? (block.items[0] ?? '') : '')
+    .split('\n')[0]
+    .replace(/^[\s*※·•\-]+/, '')
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .trim()
+  return firstLine || t(block.kind === 'table' ? 'bwUntitledTable' : 'bwUntitled')
+}
+
 export const ExtraSheet = ({ block, onClose }: { block: ExtraBlock; onClose: () => void }) => {
   const { t } = useLanguage()
   const accounts = block.kind === 'note' ? parseAccounts(block.content) : null
   return (
-    <WeeklySheet title={block.title} onClose={onClose} wide>
+    <WeeklySheet title={block.title.trim() || extraLabel(block, t)} onClose={onClose} wide>
       {block.kind === 'list' && (
         <ol className="bw-xl">
           {block.items.map((x, i) => (

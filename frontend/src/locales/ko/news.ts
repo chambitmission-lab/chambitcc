@@ -520,6 +520,8 @@ export const news = {
   bwNextChip: '다음',
   bwCount: '{n}건',
   bwPlaces: '{n}곳',
+  bwUntitled: '안내',
+  bwUntitledTable: '안내 표',
   bwTapCopy: '눌러서 복사',
   bwReadChapter: '이 장 읽기',
   bwReadChapterOf: '{book} {n}장 읽기',

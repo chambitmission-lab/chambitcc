@@ -516,6 +516,8 @@ export const news = {
   bwNextChip: 'Next',
   bwCount: '{n}',
   bwPlaces: '{n}',
+  bwUntitled: 'Notice',
+  bwUntitledTable: 'Table',
   bwTapCopy: 'Tap to copy',
   bwReadChapter: 'Read this chapter',
   bwReadChapterOf: 'Read {book} {n}',

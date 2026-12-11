@@ -40,6 +40,7 @@ import {
   BulkSheet,
   EventSheet,
   ExtraSheet,
+  extraLabel,
   LockPreview,
   NewsSheet,
   PushCard,
@@ -528,13 +529,13 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
     ...extras.map((b, i) => ({
       key: `x${i}`,
       icon: extraIcon(b),
-      label: b.title.replace(/\s*\([^)]*\)\s*$/, ''),
+      label: extraLabel(b, t),
       value:
         b.kind === 'list'
           ? t('bwCount').replace('{n}', String(b.items.length))
           : b.kind === 'note' && parseAccounts(b.content)
             ? t('bwTapCopy')
-            : b.kind === 'table'
+            : b.kind === 'table' && b.rows.length === 1
               ? t('bwPlaces').replace('{n}', String(b.columns.length))
               : '',
       open: () => setSheet({ k: 'extra', i }),
