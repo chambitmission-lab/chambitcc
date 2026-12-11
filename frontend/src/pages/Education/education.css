@@ -4,17 +4,30 @@
 
 /* ── 셸 ── */
 .edu-shell {
+  position: relative; isolation: isolate;
   max-width: 28rem;
   margin: 0 auto;
-  padding: 1.75rem 1.25rem 4rem;
+  padding: 1.75rem 1.25rem 9rem;
   color: var(--text-strong);
 }
+/* 판 발치의 계절 교회 — 사진을 판 폭에 맞춰(자르지 않고) 아래에 세우고 위로 흰 판에 녹인다.
+   계절마다 사진 비율이 달라(2048×768 / 2172×724) 높이를 cover 로 고정하면 건물·오른쪽 나무가 잘린다 → aspect-ratio 로 받는다 */
+.edu-shell > :not(.edu-scene) { position: relative; z-index: 1; }
+.edu-scene {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none;
+  overflow: hidden; border-radius: inherit; border-top-left-radius: 0; border-top-right-radius: 0;
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.7) 45%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.7) 45%, transparent 100%);
+}
+.edu-scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 1024px) {
   .edu-shell {
     max-width: none;
     margin: 0.5rem 0 0;
-    padding: 2.75rem 3.5rem 3.5rem;
+    padding: 2.75rem 3.5rem 15rem;
     border-radius: 1.75rem;
+    overflow: hidden;
     background: var(--surface-container);
     border: 1px solid var(--card-border);
     box-shadow: var(--card-shadow);

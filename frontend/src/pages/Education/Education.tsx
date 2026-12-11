@@ -16,6 +16,8 @@ import { useEducationTree } from '../../hooks/useEducation'
 import { EditableText } from '../../components/AboutEditor'
 import { categoryText, programText } from '../../types/education'
 import { can } from '../../utils/access'
+import { useTheme } from '../../contexts/ThemeContext'
+import { visitSceneFor } from '../../utils/themeAssets'
 import './education.css'
 import { PencilIcon } from './EduIcons'
 import { stripStage } from './eduSchedule'
@@ -33,6 +35,9 @@ const Education = () => {
   const { tx } = useAboutContent()
   const { categories, isLoading } = useEducationTree()
   const isAdminUser = can('content:manage')
+  const { theme } = useTheme()
+  // 판 아래에 서 있는 이번 계절의 참빛교회(오시는 길과 같은 사진) — 폭에 맞춰 전경 전체를 보인다
+  const scene = visitSceneFor(theme)
   const [params] = useSearchParams()
   // 1분마다 다시 그려 '4시간 뒤'·'오늘' 묶음이 낡지 않게(탭이 숨겨진 동안은 멈춤)
   const nowMs = useTickingNow(60_000)
@@ -81,6 +86,18 @@ const Education = () => {
     <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen page-stage">
       <div className="lg:max-w-[1240px] lg:mx-auto lg:px-5 lg:pt-3 lg:pb-12">
         <div className="edu-shell">
+          {scene && (
+            <div className="edu-scene" aria-hidden="true" style={{ aspectRatio: scene.aspect }}>
+              <img
+                src={scene.src}
+                srcSet={`${scene.src.replace(/\.webp$/, '-m.webp')} 1280w, ${scene.src} 2048w`}
+                sizes="(min-width: 1024px) 1200px, 100vw"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          )}
           <header className="edu-top">
             <h1 className="edu-kicker">
               <EditableText fieldKey="educationBadge" isAdmin={isAdminUser}>

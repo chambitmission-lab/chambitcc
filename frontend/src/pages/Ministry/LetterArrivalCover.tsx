@@ -165,28 +165,42 @@ const LetterArrivalCover = ({ language, column, issueNumber, paused, onOpen }: L
                   {metaLine()}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onOpen(column)
-                }}
-                className={`w-full sm:w-auto h-[52px] lg:h-[54px] px-6 lg:px-7 rounded-full text-[16px] lg:text-[17px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-[filter] ${
-                  read
-                    ? 'border-2 border-[var(--brand)] text-[var(--brand)]'
-                    : 'bg-[var(--brand)] text-white hover:brightness-110'
-                }`}
-              >
-                {read ? (
-                  ko ? '다시 읽기' : 'Read again'
-                ) : (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
-                    {ko ? (loggedIn ? '내 편지 열어 보기' : '편지 열어 보기') : 'Open letter'}
-                    <span className="font-semibold opacity-85">· {minutes}</span>
-                  </>
-                )}
-              </button>
+              {read ? (
+                // 읽은 편지는 버튼 대신 서명과 같은 손글씨 한 줄(추신처럼). 파란 테두리 알약은 "거슬린다"로 반려(2026-12-11 시안 A).
+                // 보이는 건 글씨뿐이지만 누르는 자리는 52px 높이로 넉넉히 잡는다.
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onOpen(column)
+                  }}
+                  className="group ml-auto min-h-[52px] px-2 -mr-2 inline-flex items-center gap-1 text-[26px] lg:text-[30px] leading-none text-[#9a3f0c] dark:text-amber-200 whitespace-nowrap"
+                  style={{ fontFamily: PEN }}
+                >
+                  <span className="relative">
+                    {ko ? '한 번 더 펼쳐 보기' : 'Read it again'}
+                    <svg viewBox="0 0 120 10" preserveAspectRatio="none" className="absolute left-0 -bottom-1.5 w-full h-[8px] opacity-60 group-hover:opacity-100" aria-hidden="true">
+                      <path d="M2 6 C 30 2, 70 8, 118 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                  <span className="text-[22px] lg:text-[26px] translate-y-[1px]" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onOpen(column)
+                  }}
+                  className="w-full sm:w-auto h-[52px] lg:h-[54px] px-6 lg:px-7 rounded-full text-[16px] lg:text-[17px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-[filter] bg-[var(--brand)] text-white hover:brightness-110"
+                >
+                  <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
+                  {ko ? (loggedIn ? '내 편지 열어 보기' : '편지 열어 보기') : 'Open letter'}
+                  <span className="font-semibold opacity-85">· {minutes}</span>
+                </button>
+              )}
             </div>
           </article>
         </div>
