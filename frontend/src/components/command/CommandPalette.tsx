@@ -25,6 +25,7 @@ import './CommandPalette.css'
 import { OPEN_CHATBOT_EVENT, OPEN_SEARCH_EVENT, isMacLike } from './commandEvents'
 import { tokenStore } from '../../utils/tokenStore'
 import { cmdkKeys } from '../../hooks/queryKeys'
+import { isRankedMenu } from './menuVisitPaths'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { formatMonthDay } from '../../utils/date'
 
@@ -179,9 +180,9 @@ const CommandPalette = () => {
   const visible = useMemo(() => getPageIndex().filter((p) => (loggedIn ? p.to !== '/login' && p.to !== '/register' : !p.memberOnly)), [loggedIn, t])
   const pageByTo = useMemo(() => new Map(visible.map((p) => [p.to, p])), [visible])
 
-  // 많이 찾는 — 메뉴 항목은 지금 언어의 이름으로, 볼 수 없는 메뉴(회원 전용·비로그인)는 건너뛴다
+  // 많이 찾는 — 메뉴 항목은 지금 언어의 이름으로, 볼 수 없는 메뉴(회원 전용·비로그인)와 개인 화면(내 프로필 등)은 건너뛴다
   const popular = useMemo(() => {
-    const items = (popularRaw ?? []).filter((x) => x.kind !== 'page' || pageByTo.has(x.key))
+    const items = (popularRaw ?? []).filter((x) => x.kind !== 'page' || (pageByTo.has(x.key) && isRankedMenu(x.key)))
     if (items.length >= MIN_POPULAR) {
       return items.slice(0, POPULAR_LIMIT).map((x, i) => {
         const entry = x.kind === 'page' ? pageByTo.get(x.key) : undefined

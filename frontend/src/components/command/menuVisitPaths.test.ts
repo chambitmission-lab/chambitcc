@@ -15,6 +15,8 @@ describe('많이 찾는 — 방문을 세는 화면', () => {
     expect(menuKeyFor('/bible/43/3', '')).toBeNull()
     expect(menuKeyFor('/', '')).toBeNull()
     expect(menuKeyFor('/login', '')).toBeNull()
+    expect(menuKeyFor('/profile', '')).toBeNull()
+    expect(menuKeyFor('/account', '')).toBeNull()
     expect(menuKeyFor('/admin', '')).toBeNull()
   })
 
