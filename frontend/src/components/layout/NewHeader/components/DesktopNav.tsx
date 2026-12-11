@@ -15,6 +15,8 @@ import {
 } from './desktopNavGroups'
 import { NavChevron } from './DesktopNavFallback'
 import NewsMegaPanel from './NewsMegaPanel'
+import { prefetchBulletinList } from '../../../../hooks/useBulletins'
+import { queryClient } from '../../../../config/queryClient'
 
 // PC(lg+) 전용 헤더 메뉴 — 교회 안내 페이지를 4축(교회 · 예배·말씀 · 함께 · 소식)으로 묶고,
 // 각 축은 호버/클릭 시 "아이콘 + 이름 + 한 줄 설명" 드롭다운을 연다 (Stripe·Linear 문법).
@@ -39,6 +41,13 @@ const FALLBACK_ICONS: Record<string, ReactElement> = {
 }
 
 const HOVER_CLOSE_DELAY = 120
+
+/** 소식 패널이 처음 펼칠 탭(소식 화면 밖에선 주보)의 목록을 미리 받는다.
+ *  소식 화면 안에서는 화면이 이미 그 탭을 받아 두었다. 신선한 캐시가 있으면 요청 없이 끝난다 */
+const prewarmNewsMega = (pathname: string): void => {
+  if (pathname === '/news') return
+  void prefetchBulletinList(queryClient).catch(() => undefined)
+}
 
 // 활성 축 pill — 컴포넌트 안에서 선언하면 렌더마다 새 타입이 돼 React 가 pill 을 리마운트하고
 // layoutId 투영·스프링이 매번 다시 시작한다. 모듈 최상위에 고정한다.
@@ -117,7 +126,11 @@ const DesktopNav = () => {
       aria-label="주요 페이지"
       // 메뉴에 마우스가 올라온 순간 = 곧 이동한다는 신호 → lazy 청크 프리로드
       // (청크를 다 받은 뒤엔 즉시 돌아온다 — 데이터 선요청은 항목 호버 때 그 경로만)
-      onMouseEnter={() => void preloadMenuRoutes()}
+      // 소식 패널이 처음 펼칠 목록도 여기서 출발시킨다 — 소식에 닿기 전에 도착해 스켈레톤 없이 열린다
+      onMouseEnter={() => {
+        void preloadMenuRoutes()
+        prewarmNewsMega(pathname)
+      }}
     >
       {GROUPS.map((group) => {
         const isOpen = open === group.id

@@ -37,8 +37,12 @@ import {
 //
 // 2026-12-11 "이번 주 새 소식"(C1-2): 미리보기 머리에 주일~토 달력 띠를 두고, 최근 사흘(오늘 포함, newsWeek FRESH_DAYS)에
 // 올라온 글이 있는 날짜 모서리에 건수 배지를 단다. 왼쪽 탭 아이콘 모서리에도 같은 배지.
-// 왼쪽 배지는 탭마다 목록이 있어야 셀 수 있다 — 백엔드가 직렬 처리라 한꺼번에 부르지 않고,
-// 패널이 잠깐 머문 뒤(스쳐 지나간 호버 제외) 탭 하나가 끝나면 다음 탭을 부르는 식으로 차례로 센다(FreshProbe).
+// 왼쪽 배지는 탭마다 목록이 있어야 셀 수 있다(FreshProbe).
+// 2026-12-11 속도 개선: 예전엔 350ms 머문 뒤 탭 하나가 끝나야 다음 탭을 불러 배지가 몇 초에 걸쳐 하나씩 떴다.
+//  - 한 번 센 건수는 모듈에 기억해(freshMemo) 다시 열면 요청·대기 없이 바로 그린다.
+//  - 남은 탭은 짧게 머문 뒤 한꺼번에 센다 — 동시 요청 수는 전역 세마포어(requestPriority, 3개)가 조절하므로
+//    여기서 따로 줄을 세우면 왕복 시간만 탭 수만큼 쌓인다. 이때 받은 목록이 캐시에 남아 탭을 옮겨도 스켈레톤이 없다.
+//  - 처음 펼칠 탭의 목록은 헤더 메뉴에 마우스가 들어온 순간 미리 받는다(DesktopNav prewarmNewsMega).
 
 type TabKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'council' | 'offering'
 
@@ -136,20 +140,28 @@ const FEEDS: Record<FeedKey, () => Feed<unknown>> = {
   council: useCouncilFeed,
 }
 
-/** 화면 없이 탭 하나의 이번 주 새 글 수만 세어 올린다 — 끝나야(성공·실패 무관) 다음 탭 차례가 온다 */
-const FreshProbe = ({ tab, index, onDone }: { tab: FeedKey; index: number; onDone: (tab: FeedKey, n: number, index: number) => void }) => {
+const PROBE_TABS = Object.keys(FEEDS) as FeedKey[]
+
+/** 화면 없이 탭 하나의 이번 주 새 글 수만 세어 올린다 */
+const FreshProbe = ({ tab, onDone }: { tab: FeedKey; onDone: (tab: FeedKey, n: number) => void }) => {
   const useFeed = FEEDS[tab]
   const feed = useFeed()
   const done = feed.status !== 'loading'
   const n = feed.dows.filter((d) => d !== null).length
   useEffect(() => {
-    if (done) onDone(tab, n, index)
-  }, [done, n, tab, index, onDone])
+    if (done) onDone(tab, n)
+  }, [done, n, tab, onDone])
   return null
 }
 
-/** 스쳐 지나간 호버는 세지 않는다 */
-const PROBE_DWELL_MS = 350
+/** 스쳐 지나간 호버는 세지 않는다 — 패널이 펼쳐지는 시간(160ms)보다 짧아 기다림이 보이지 않는다 */
+const PROBE_DWELL_MS = 120
+
+type FreshCounts = Partial<Record<TabKey, number>>
+
+/** 마지막으로 센 탭별 새 글 수 — 패널은 호버마다 새로 마운트되므로 모듈에 둔다. 날짜가 바뀌면 버린다 */
+let freshMemo: { day: string; counts: FreshCounts } | null = null
+const memoDay = (week: NewsWeek) => `${week.startKey}:${week.today}`
 
 interface Props {
   pathname: string
@@ -163,26 +175,27 @@ const NewsMegaPanel = ({ pathname, search, go }: Props) => {
   const here = pathname === '/news' ? (TABS.find((x) => x.key === new URLSearchParams(search).get('tab'))?.key ?? 'news') : null
   const current = TABS.find((x) => x.key === active) ?? TABS[0]
 
-  // 처음 펼친 탭부터 센다 — 그 탭은 미리보기가 이미 받아 오는 중이라 추가 요청이 없다
-  const [probeOrder] = useState<FeedKey[]>(() => {
-    const keys = TABS.map((x) => x.key).filter((k): k is FeedKey => k !== 'offering')
-    return active === 'offering' ? keys : [active, ...keys.filter((k) => k !== active)]
-  })
-  const [probeCount, setProbeCount] = useState(0)
-  const [fresh, setFresh] = useState<Partial<Record<TabKey, number>>>({})
+  // 처음 펼친 탭은 바로 센다 — 미리보기가 이미 받아 오는 중이라 추가 요청이 없다. 나머지는 잠깐 머문 뒤 한꺼번에
+  const week = useWeek()
+  const [firstTab] = useState(active)
+  const [probeAll, setProbeAll] = useState(false)
+  const [fresh, setFresh] = useState<FreshCounts>(() => (freshMemo?.day === memoDay(week) ? freshMemo.counts : {}))
   useEffect(() => {
-    const id = window.setTimeout(() => setProbeCount(1), PROBE_DWELL_MS)
+    const id = window.setTimeout(() => setProbeAll(true), PROBE_DWELL_MS)
     return () => window.clearTimeout(id)
   }, [])
-  const onProbe = useCallback((tab: FeedKey, n: number, index: number) => {
-    setFresh((prev) => (prev[tab] === n ? prev : { ...prev, [tab]: n }))
-    setProbeCount((prev) => Math.max(prev, index + 2))
-  }, [])
+  const onProbe = useCallback((tab: FeedKey, n: number) => {
+    setFresh((prev) => {
+      const next = prev[tab] === n ? prev : { ...prev, [tab]: n }
+      freshMemo = { day: memoDay(week), counts: next }
+      return next
+    })
+  }, [week])
 
   return (
     <div className="w-[calc(800px*var(--hd,1))] grid grid-cols-[calc(240px*var(--hd,1))_1fr] gap-1.5 rounded-2xl p-2 bg-white dark:bg-[#1c1c1e] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.35)]">
-      {probeOrder.slice(0, probeCount).map((key, i) => (
-        <FreshProbe key={key} tab={key} index={i} onDone={onProbe} />
+      {PROBE_TABS.filter((key) => probeAll || key === firstTab).map((key) => (
+        <FreshProbe key={key} tab={key} onDone={onProbe} />
       ))}
       <div>
         {TABS.map((tab) => {
@@ -483,7 +496,7 @@ const ThumbGrid = ({ items }: { items: ThumbItem[] }) => {
       {items.map((it) => (
         <button key={it.id} type="button" onClick={it.onClick} className={`min-w-0 text-left group ${anyFresh && !it.fresh ? 'opacity-60 hover:opacity-100 transition-opacity' : ''}`}>
           <span className="block aspect-[4/3] rounded-xl overflow-hidden bg-black/[0.05] dark:bg-white/[0.06]">
-            {it.src && <img src={it.src} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+            {it.src && <img src={it.src} alt="" decoding="async" className="w-full h-full object-cover" />}
           </span>
           <span className="block mt-1.5 text-[length:calc(14px*var(--hd,1))] font-semibold text-ink-strong truncate group-hover:text-brand transition-colors">{it.title}</span>
           <span className="block text-[length:calc(12.5px*var(--hd,1))] text-ink-muted truncate">{it.sub}</span>
@@ -562,7 +575,7 @@ const BulletinPreview = ({ go }: { go: (to: string) => void }) => {
             <div className="mt-3.5 flex gap-4">
               <button type="button" onClick={() => open(latest.id)} className="shrink-0">
                 <span className="block w-[calc(104px*var(--hd,1))] aspect-[3/4] rounded-md overflow-hidden bg-black/[0.05] dark:bg-white/[0.06] ring-1 ring-black/[0.06] dark:ring-white/[0.08] shadow-[0_12px_24px_-12px_rgba(20,40,80,0.5)]">
-                  {latest.thumbnail_url && <img src={latest.thumbnail_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                  {latest.thumbnail_url && <img src={latest.thumbnail_url} alt="" fetchPriority="high" decoding="async" className="w-full h-full object-cover" />}
                 </span>
               </button>
               <div className="min-w-0 flex-1">
