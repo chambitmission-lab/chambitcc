@@ -140,15 +140,27 @@ const CrossRefSheet = ({ links, initialIndex = 0, onClose }: CrossRefSheetProps)
             </div>
           )}
 
-          {link.label && (
-            <p className="mt-3 text-[13px] lg:text-[length:calc(15px*var(--text-mul,1))] font-semibold text-ink-muted break-keep">
-              {link.kind === 'parallel' ? link.label : `“${link.label}”`}
+          {/* 여럿을 넘길 땐 문구 줄을 늘 한 줄로 잡아 둔다 — 있다 없다 하면 시트 높이가 출렁인다 */}
+          {(link.label || many) && (
+            <p
+              className={`mt-3 text-[13px] lg:text-[length:calc(15px*var(--text-mul,1))] font-semibold text-ink-muted break-keep ${
+                many ? 'truncate' : ''
+              }`}
+              title={many ? link.label : undefined}
+            >
+              {link.label ? (link.kind === 'parallel' ? link.label : `“${link.label}”`) : '\u00a0'}
             </p>
           )}
 
           {/* 대상 본문 — 길면(평행 본문은 10절 넘기도) 시트 안에서만 스크롤. 여럿이면 좌우로 밀어 넘긴다 */}
           <div
-            className="mt-3 max-h-[min(45dvh,22rem)] overflow-y-auto rounded-xl bg-[var(--ig-secondary-background)] px-4 py-3"
+            key={index /* 넘길 때마다 칸 스크롤을 맨 위로 */}
+            className={`mt-3 overflow-y-auto rounded-xl bg-[var(--ig-secondary-background)] px-4 py-3 ${
+              // 여럿이면 본문 칸 높이를 고정 — 구절마다 길이가 달라도 시트가 들락날락하지 않게(넘치면 칸 안에서 스크롤)
+              many
+                ? 'h-[min(32dvh,calc(11rem*var(--text-mul,1)))] lg:h-[min(38dvh,calc(13rem*var(--text-mul,1)))]'
+                : 'max-h-[min(45dvh,22rem)]'
+            }`}
             onTouchStart={many ? (e) => (touchX.current = e.touches[0].clientX) : undefined}
             onTouchEnd={
               many
