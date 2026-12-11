@@ -32,6 +32,7 @@ import { isAuthenticated, getCurrentUser } from './utils/auth'
 import { useFeedTextScale } from './utils/feedTextScale'
 import { usePageZoomRequest, zoomsWithTextScale } from './utils/textScaleRoutes'
 import RouteDataPrefetch from './components/common/RouteDataPrefetch'
+import MenuVisitTracker from './components/common/MenuVisitTracker'
 import { sessionStore } from './utils/tokenStore'
 
 // 라우트는 영역별 파일(routes/*)에 lazy 선언과 함께 모아 둔다 — 새 화면은 해당 영역 파일에만 추가
@@ -167,6 +168,8 @@ function App() {
         <OpenFromQuery />
         {/* lazy 청크와 나란히 라우트 데이터를 미리 받는다 (Suspense 바깥이라 청크를 기다리지 않는다) */}
         <RouteDataPrefetch />
+        {/* 메뉴 방문 횟수(많이 찾는 순위) — 담기만 하고, 보내기는 모아서 한 묶음 */}
+        <MenuVisitTracker />
         <div className="app">
           <NewHeader />
           {/* PC 전용 전역 좌측 내비 레일 (lg+) — 몰입형·인증 화면에선 스스로 숨는다.

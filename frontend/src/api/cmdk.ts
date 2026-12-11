@@ -1,6 +1,7 @@
-// ⌘K 메뉴 찾기 — "지금 참빛에서 많이 찾는" 순위와, 팔레트에서 연 항목 보내기.
-// 보내기는 이동과 동시에 일어나 응답을 기다리지 않는다(keepalive) — 토큰 갱신·재시도 대기열도 타지 않는다.
-// 사람 수만 세려고 기기마다 임의 값 하나를 둔다(계정은 붙이지 않는다).
+// "지금 참빛에서 많이 찾는" 순위와, 그 재료인 메뉴 방문 횟수 보내기.
+// 순위는 최근 7일 동안 들어간 횟수다(같은 사람이 여러 번 들어가도 다 센다).
+// 서버가 하나라 들어갈 때마다 보내지 않는다 — 브라우저에 횟수를 모아 두었다가 몇 분에 한 번,
+// 또는 앱을 닫거나 뒤로 보낼 때 한 묶음으로 보낸다. 누가 들어갔는지는 보내지 않는다(횟수만).
 import { API_V1 } from '../config/api'
 import { safeStorage } from '../utils/safeStorage'
 import { request } from './utils/request'
@@ -12,37 +13,101 @@ export interface CmdkPopularItem {
   key: string
   kind: CmdkKind
   label: string
-  people: number
+  /** 최근 7일 동안 들어간 횟수 */
+  count: number
   trend: 'up' | 'down' | 'same' | 'new'
   delta: number
 }
 
 const BASE = `${API_V1}/cmdk`
-const VISITOR_KEY = 'chambit:cmdk-visitor'
-
-const visitorId = (): string => {
-  const saved = safeStorage.get(VISITOR_KEY)
-  if (saved) return saved
-  const id =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
-  safeStorage.set(VISITOR_KEY, id)
-  return id
-}
 
 export const fetchCmdkPopular = async (): Promise<CmdkPopularItem[]> =>
   (await request<{ items: CmdkPopularItem[] }>(`${BASE}/popular`, { auth: false })).items ?? []
 
-export const sendCmdkOpen = (item: { key: string; kind: CmdkKind; label: string }) => {
+// ── 방문 횟수 모으기 ─────────────────────────────────────────────
+// 숫자는 서버 schemas/cmdk.py 와 맞춘다(한 묶음 40항목 · 항목당 50회)
+const BUFFER_KEY = 'chambit:menu-visits'
+const FLUSH_AFTER_MS = 1000 * 60 * 5
+const MAX_ITEMS = 40
+const MAX_COUNT = 50
+// 같은 항목에 곧바로 다시 들어온 건 세지 않는다 — 뒤로가기 왕복·연타로 순위가 부풀지 않게
+const REPEAT_GAP_MS = 5000
+
+type Pending = Record<string, { n: number; kind: CmdkKind; label: string }>
+
+// 저장소가 막힌 웹뷰에서만 메모리에 모은다. 평소엔 저장소가 하나뿐인 바구니라 탭이 여럿이어도 두 번 보내지 않는다
+let storageOk = true
+let memory: Pending = {}
+let timer: ReturnType<typeof setTimeout> | null = null
+let listening = false
+const lastCounted = new Map<string, number>()
+
+const readPending = (): Pending => {
+  if (!storageOk) return memory
+  const saved = safeStorage.getJson(BUFFER_KEY)
+  return saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Pending) : {}
+}
+
+const writePending = (pending: Pending) => {
+  storageOk = safeStorage.setJson(BUFFER_KEY, pending)
+  if (!storageOk) memory = pending
+}
+
+const add = (pending: Pending, key: string, kind: CmdkKind, label: string, n: number) => {
+  const prev = pending[key]
+  const total = (typeof prev?.n === 'number' ? prev.n : 0) + n
+  pending[key] = { n: Math.min(total, MAX_COUNT), kind, label }
+}
+
+/** 모아 둔 횟수를 한 묶음으로 보낸다 — 응답을 기다리지 않는다(keepalive: 닫히는 중에도 나간다) */
+export const flushMenuVisits = () => {
+  if (timer) {
+    clearTimeout(timer)
+    timer = null
+  }
+  const pending = readPending()
+  const items = Object.entries(pending)
+    .filter(([key, v]) => key.startsWith('/') && v && typeof v.n === 'number' && v.n > 0)
+    .slice(0, MAX_ITEMS)
+    .map(([key, v]) => ({ key, kind: v.kind, label: String(v.label || key).slice(0, 120), count: Math.min(Math.floor(v.n), MAX_COUNT) }))
+  if (storageOk) safeStorage.remove(BUFFER_KEY)
+  memory = {}
+  if (items.length === 0) return
   try {
-    void fetch(`${BASE}/opens`, {
+    void fetch(`${BASE}/visits`, {
       method: 'POST',
       keepalive: true,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...item, label: item.label.slice(0, 120), visitor: visitorId() }),
-    }).catch(() => {})
+      body: JSON.stringify({ items }),
+    }).catch(() => {
+      // 못 나갔으면(오프라인) 도로 담아 다음 묶음에 싣는다. 순위 재료일 뿐 — 성도 화면엔 아무 일 없다
+      const again = readPending()
+      items.forEach((x) => add(again, x.key, x.kind, x.label, x.count))
+      writePending(again)
+    })
   } catch {
-    // 순위 재료일 뿐 — 실패해도 성도 화면엔 아무 일 없다
+    // fetch 자체가 없는 환경 — 버린다
   }
+}
+
+const listen = () => {
+  if (listening || typeof window === 'undefined') return
+  listening = true
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushMenuVisits()
+  })
+  window.addEventListener('pagehide', flushMenuVisits)
+}
+
+/** 항목에 한 번 들어갔다 — 바구니에 담기만 한다(네트워크 없음) */
+export const countMenuVisit = (item: { key: string; kind: CmdkKind; label: string }) => {
+  const now = Date.now()
+  const last = lastCounted.get(item.key)
+  if (last !== undefined && now - last < REPEAT_GAP_MS) return
+  lastCounted.set(item.key, now)
+  const pending = readPending()
+  add(pending, item.key, item.kind, item.label, 1)
+  writePending(pending)
+  listen()
+  if (!timer) timer = setTimeout(flushMenuVisits, FLUSH_AFTER_MS)
 }

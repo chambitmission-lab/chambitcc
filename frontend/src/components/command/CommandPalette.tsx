@@ -6,7 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { searchBible } from '../../api/bible'
 import { useBibleBooks } from '../../hooks/useBible'
 import { searchSermons } from '../../api/sermon'
-import { fetchCmdkPopular, sendCmdkOpen, type CmdkKind } from '../../api/cmdk'
+import { countMenuVisit, fetchCmdkPopular, type CmdkKind } from '../../api/cmdk'
 import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
 import { formatReference, matchBibleBooks, parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
 import { DESKTOP_MENU_SECTIONS } from '../layout/navCatalog'
@@ -165,7 +165,7 @@ const CommandPalette = () => {
     retry: false,
   })
 
-  // ── 첫 화면(빈 검색창) — 많이 찾는 순위는 서버가 5분마다 다시 센다 ──
+  // ── 첫 화면(빈 검색창) — 많이 찾는 순위(최근 7일 들어간 횟수)는 서버가 5분마다 다시 센다 ──
   const { data: popularRaw } = useQuery({
     queryKey: cmdkKeys.popular(),
     queryFn: fetchCmdkPopular,
@@ -281,27 +281,27 @@ const CommandPalette = () => {
       window.dispatchEvent(new CustomEvent(OPEN_CHATBOT_EVENT, { detail: { message: row.message } }))
       return
     }
-    // 연 것을 최근 항목으로 + 많이 찾는 순위 재료로 보낸다(메뉴는 언어와 상관없이 한국어 이름으로 센다)
+    // 연 것을 최근 항목으로. 많이 찾는 순위의 재료는 — 메뉴는 화면에 들어설 때 MenuVisitTracker 가 세고
+    // (헤더·레일·홈 어디로 들어가든 같은 한 번), 메뉴가 아닌 구절·설교만 여기서 센다
     const pageItem = (entry: PageEntry) => {
       pushRecent({ id: `page:${entry.to}`, kind: 'page', label: ko ? entry.label.ko : entry.label.en, desc: ko ? entry.desc.ko : entry.desc.en, to: entry.to })
-      sendCmdkOpen({ key: entry.to, kind: 'page', label: entry.label.ko })
     }
     if (row.kind === 'page' || row.kind === 'menu') pageItem(row.entry)
     else if (row.kind === 'popular') {
       if (row.entry) pageItem(row.entry)
       else {
         pushRecent({ id: `${row.itemKind}:${row.to}`, kind: row.itemKind, label: row.label, desc: '', to: row.to })
-        sendCmdkOpen({ key: row.to, kind: row.itemKind, label: row.label })
+        countMenuVisit({ key: row.to, kind: row.itemKind, label: row.label })
       }
     } else if (row.kind === 'ref' || row.kind === 'verse' || row.kind === 'sermon') {
       pushRecent({ id: row.id, kind: row.kind, label: row.label, desc: row.desc, to: row.to })
-      sendCmdkOpen({ key: row.to, kind: row.kind, label: row.label })
+      countMenuVisit({ key: row.to, kind: row.kind, label: row.label })
     } else if (row.kind === 'recent') {
       const entry = row.item.kind === 'page' ? pageByTo.get(row.item.to) : undefined
       if (entry) pageItem(entry)
       else {
         pushRecent({ id: row.item.id, kind: row.item.kind, label: row.item.label, desc: row.item.desc, to: row.item.to })
-        sendCmdkOpen({ key: row.item.to, kind: row.item.kind, label: row.item.label })
+        countMenuVisit({ key: row.item.to, kind: row.item.kind, label: row.item.label })
       }
     }
     close()
