@@ -190,6 +190,7 @@ const FAILURE_TEXT: Record<ProofreadFailure, [string, string]> = {
   ],
   timeout: ['점검 응답이 너무 늦어 멈췄어요. 잠시 후 다시 시도해 주세요.', 'The check took too long. Please try again shortly.'],
   network: ['인터넷 연결이 끊긴 것 같아요. 연결을 확인한 뒤 다시 시도해 주세요.', 'You seem to be offline. Check your connection and try again.'],
+  server: ['점검 서버와 연결하지 못했어요. 인터넷은 괜찮으니 잠시 후 다시 시도해 주세요.', 'Could not reach the server. Your connection is fine — please try again shortly.'],
   failed: ['점검하는 중에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.', 'Something went wrong while checking. Please try again shortly.'],
 }
 

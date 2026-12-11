@@ -229,14 +229,19 @@ export const ColumnProofread = Extension.create({
 
 /**
  * limit: 무료 한도·요청 간격 소진(서버 503·429) — 잠시 뒤 또는 내일
- * timeout: 응답이 너무 늦음 / network: 인터넷 끊김 / failed: 그 밖(AI 오류·응답을 못 읽음 502 등)
+ * timeout: 응답이 너무 늦음 / network: 이 기기의 인터넷이 끊김
+ * server: 인터넷은 되는데 서버 응답을 받지 못함(서버 재시작·내부 오류로 응답이 막힘 등)
+ * failed: 그 밖(AI 오류·응답을 못 읽음 502 등)
  */
-export type ProofreadFailure = 'limit' | 'timeout' | 'network' | 'failed'
+export type ProofreadFailure = 'limit' | 'timeout' | 'network' | 'server' | 'failed'
 
 export const proofreadFailureOf = (error: unknown): ProofreadFailure => {
   if (isApiError(error, 503) || isApiError(error, 429)) return 'limit'
   if (isApiError(error, 504)) return 'timeout'
   if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) return 'timeout'
-  if (error instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine)) return 'network'
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return 'network'
+  // fetch 가 던지는 TypeError(Failed to fetch · NetworkError · Load failed) — 온라인인데 응답을 못 받은 것이라
+  // "인터넷이 끊겼다"고 하면 틀린 안내다. 그 밖의 TypeError 는 우리 코드 오류이니 failed 로 둔다.
+  if (error instanceof TypeError) return /fetch|network|load failed/i.test(error.message) ? 'server' : 'failed'
   return 'failed'
 }

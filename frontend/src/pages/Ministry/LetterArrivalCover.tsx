@@ -106,7 +106,7 @@ const LetterArrivalCover = ({ language, column, issueNumber, paused, onOpen }: L
               </div>
             )}
             <h2
-              className="text-[28px] lg:text-[42px] font-semibold leading-[1.25] text-ink-strong mt-1 tracking-[-0.02em] break-keep"
+              className="text-[28px] lg:text-[42px] font-semibold leading-[1.25] text-ink-strong mt-1 tracking-[-0.02em] break-keep text-balance"
               style={{ fontFamily: SERIF }}
             >
               {column.title}
