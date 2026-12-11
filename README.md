@@ -1,95 +1,54 @@
-# 참빛교회 웹사이트
+# 참빛교회 웹사이트 (프론트엔드)
 
-현대적이고 반응형인 교회 웹사이트 프로젝트
+참빛교회 웹사이트의 프론트엔드 저장소입니다. 백엔드(FastAPI)는 별도 저장소에서 관리합니다.
 
-## 프로젝트 구조
+## 저장소 구조
 
 ```
-chambit/
-├── frontend/          # React + Vite + TypeScript + Tailwind CSS
-└── backend/           # FastAPI + SQLAlchemy + MariaDB
+chambitcc-main/
+├── frontend/                    # React + Vite + TypeScript + Tailwind CSS
+│   ├── src/                     # 앱 코드
+│   ├── public/                  # 정적 파일 (sw.js, 이미지, 서체)
+│   ├── functions/               # Cloudflare Pages Functions (공유 링크·R2 프록시)
+│   ├── scripts/                 # 빌드·생성 스크립트 (SEO 프리렌더, 아이콘·서체 서브셋 등)
+│   └── docs/                    # 삽화 생성 프롬프트와 후처리 스크립트
+├── workers/cloudtype-keepalive/ # 백엔드 깨우기 Cloudflare Worker (5분 간격)
+├── .github/workflows/           # 백엔드 깨우기 보조 워크플로
+└── samples/                     # 업로드 양식 견본
 ```
 
 ## 기술 스택
 
-### Frontend
-- React 18
-- Vite
-- TypeScript
-- Tailwind CSS
-- React Router
-- Zustand (상태 관리)
-- Axios (API 통신)
+- React 19, TypeScript, Vite 7
+- Tailwind CSS 3
+- React Router 7 (HashRouter)
+- TanStack Query (서버 상태 + persist)
+- Vitest, ESLint
 
-### Backend
-- FastAPI
-- SQLAlchemy
-- MariaDB (PyMySQL)
-- Pydantic
-- JWT 인증
-- Python 3.9+
-
-## 주요 기능
-
-- 교회 소개
-- 참빛TV (설교 영상)
-- 교육과 훈련
-- 선교과 전도
-- 사역과 섬김
-- 교회 소식
-- 나눔과 참여
-- 온라인콘텐츠
-- 문화교실
-- 관리자 페이지
-
-## 설치 및 실행
-
-### Frontend
+## 실행
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
 ```
 
-프론트엔드: http://localhost:5173
+라우터가 HashRouter라 로컬에서 화면을 열 때는 `http://localhost:5173/#/경로` 형태로 엽니다.
 
-### Backend
+| 명령 | 하는 일 |
+|---|---|
+| `npm run dev` | 개발 서버 (`.env.development` 사용) |
+| `npm run build` | 타입체크 + 빌드 + SEO 프리렌더 (`.env.production` 사용) |
+| `npm run test` | Vitest 단위 테스트 |
+| `npm run lint` | ESLint |
 
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate  # Mac/Linux
-pip install -r requirements.txt
-./start.sh
-```
-
-백엔드: http://localhost:8000
-API 문서: http://localhost:8000/api/v1/docs
-
-## 환경 설정
-
-### Backend .env
-
-```
-DATABASE_URL=mysql+pymysql://user:password@localhost:3306/church_db
-SECRET_KEY=your-secret-key
-FRONTEND_URL=http://localhost:5173
-```
+타입체크만 할 때는 `npx tsc -p tsconfig.app.json --noEmit` 을 씁니다.
 
 ## 배포
 
-- Frontend: Cloudflare Pages (main 푸시 시 자동 배포, chambitcc.kro.kr)
-- Backend: 클라우드타입
-- Database: 클라우드타입 MariaDB
-
-## 개발 원칙
-
-- SOLID 원칙 준수
-- 파일당 200라인 이하
-- JavaScript/CSS 완전 분리
-- 컴포넌트 기반 설계
-- 확장 가능한 구조
+- 프론트엔드: Cloudflare Pages (main 푸시 시 자동 배포, chambitcc.kro.kr)
+- 백엔드: 클라우드타입 (별도 저장소)
+- 데이터베이스: 클라우드타입 MariaDB
 
 ## 라이선스
 

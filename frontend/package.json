@@ -10,7 +10,6 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "check-env": "node check-env.js",
     "gen:icons": "node scripts/gen-phosphor-icons.mjs",
     "gen:story-toc": "node scripts/gen-story-toc.mjs",
     "gen:material-icons": "python3 scripts/gen-material-icons.py",
