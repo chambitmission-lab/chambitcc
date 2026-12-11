@@ -173,12 +173,20 @@
 .edu-desc > * + * { margin-top: 0.75rem; }
 /* 관리자가 넣은 줄 하나 = 한 덩어리. 끝줄에 한두 글자만 남지 않게 고르게 나눈다 */
 .edu-desc-line { display: block; text-wrap: pretty; }
-/* 눈여겨볼 말 — 글자 아래 절반에 옅은 파란 형광 밑줄 + 또렷한 잉크색 */
+/* 눈여겨볼 말 — 글자 아래 절반에 진한 파란 형광 띠 + 맨 아래 또렷한 펜 선 + 또렷한 잉크색 */
 .edu-desc mark {
-  padding: 0 2px; margin: 0 -1px; border-radius: 2px;
-  background: linear-gradient(transparent 58%, var(--brand-soft-strong) 58%);
-  color: var(--text-strong); font-weight: 700;
+  --edu-mark-band: color-mix(in srgb, var(--brand) 28%, transparent);
+  padding: 0 3px 1px; margin: 0 -1px; border-radius: 2px;
+  background:
+    linear-gradient(var(--brand), var(--brand)) left bottom / 100% 2px no-repeat,
+    linear-gradient(transparent 48%, var(--edu-mark-band) 48%);
+  color: var(--text-strong); font-weight: 800;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+/* 다크 — 어두운 바탕에서 묻히지 않게 띠를 더 진하게, 글자는 흰색 */
+[data-theme="dark"] .edu-desc mark {
+  --edu-mark-band: color-mix(in srgb, var(--brand) 40%, transparent);
+  color: #fff;
 }
 .edu-desc h4 {
   display: flex; align-items: center; gap: 8px; margin-top: 1.6rem;

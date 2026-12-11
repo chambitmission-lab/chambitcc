@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { showToast } from '../../utils/toast'
-import { deleteColumn, getColumn } from '../../api/column'
+import { deleteColumn, getColumn, markColumnRead } from '../../api/column'
+import { isAuthenticated } from '../../utils/auth'
 import type { Column } from '../../types/column'
 import { useColumnAmen, useColumns } from './useColumns'
 import MinistryHeader from './MinistryHeader'
@@ -44,6 +45,17 @@ const Ministry = () => {
   const { columns, allColumns, loading, syncColumnsCache, patchColumnCache } = useColumns(appliedQuery)
 
   const handleAmen = useColumnAmen(patchColumnCache, language)
+
+  // 편지를 열어 보면 읽음을 남긴다(로그인만, 서버가 멱등) — 표지의 '읽으셨어요'·'먼저 읽은 성도 N명'이 이 값을 쓴다.
+  // 실패해도 읽기엔 지장이 없으니 조용히 넘긴다
+  const openedId = selectedColumn?.id
+  useEffect(() => {
+    if (openedId == null || selectedColumn?.is_read || !isAuthenticated()) return
+    markColumnRead(openedId)
+      .then((res) => patchColumnCache(openedId, { is_read: res.is_read, read_count: res.read_count }))
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openedId])
 
   // 공유 엽서 링크(/c/{id} → #/ministry?c={id})로 들어오면 그 편지를 바로 연다.
   // 목록이 오면 거기서 찾고, 목록 밖(오래된 편지)이면 한 편만 따로 받는다

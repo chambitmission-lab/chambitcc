@@ -2,13 +2,15 @@
 // 편지 날짜의 계절 교회 사진(라이트 낮 / 다크 밤) 위에 편지지 한 장이 내려앉고,
 // 소인 도장(날짜·절기)이 찍히고 목사님 서명이 써진다. 계절 입자가 편지 쪽으로 떨어진다.
 // 움직임은 들어올 때 한 번 + 입자뿐(어르신 화면 — 사진·카드는 제자리).
+// 편지지 안쪽은 '내 앞으로 온 편지'(2026-12-11, 시안 D + 고운바탕): 로그인한 성도의 이름을 불러 주고,
+// 열어 보기 전/후에 아래 한 줄과 버튼이 달라진다. 날짜는 소인 도장이 말한다.
 
 import { useRef } from 'react'
 import type { Column } from '../../types/column'
-import andongProfile from '../../assets/andong.webp'
 import signature from '../../assets/signature-andongcheol.png'
 import { columnPlainText } from './blockFormat'
-import { PEN, SERIF, formatLetterDate, isThisWeek, readingLabel } from './letterFormat'
+import { BATANG, PEN, SERIF, formatLetterDate, readingLabel } from './letterFormat'
+import { getCurrentUser, isAuthenticated } from '../../utils/auth'
 import { letterSeasonOf, seasonScene } from './letterSeason'
 import LetterPostmark from './LetterPostmark'
 import LetterSeasonFx from './LetterSeasonFx'
@@ -30,6 +32,40 @@ const LetterArrivalCover = ({ language, column, issueNumber, paused, onOpen }: L
   const letterRef = useRef<HTMLDivElement>(null)
   const season = letterSeasonOf(column.date)
   const amen = column.amen_count ?? 0
+  const readers = column.read_count ?? 0
+  const read = !!column.is_read
+  const loggedIn = isAuthenticated()
+  const myName = loggedIn ? (getCurrentUser().fullName ?? '').trim() : ''
+  const minutes = readingLabel(column.content, language, true)
+
+  // 아래 한 줄 — 읽었으면 그 사실을, 아니면 먼저 읽은 성도·아멘 수를. 아무 숫자도 없으면 날짜
+  const metaLine = () => {
+    if (read) {
+      return (
+        <>
+          <b className="font-bold text-ink-strong">{ko ? '읽으셨어요.' : 'You read this.'}</b>
+          {readers > 1 && (ko ? ` 함께 읽은 성도 ${readers}명` : ` ${readers} readers so far`)}
+        </>
+      )
+    }
+    if (readers === 0 && amen === 0) return formatLetterDate(column.date, language)
+    return (
+      <>
+        {readers > 0 &&
+          (ko ? (
+            <>
+              먼저 읽은 성도 <b className="font-bold text-ink-strong">{readers}명</b>
+            </>
+          ) : (
+            <>
+              <b className="font-bold text-ink-strong">{readers}</b> have read this
+            </>
+          ))}
+        {readers > 0 && amen > 0 && <span className="mx-1.5 opacity-60">·</span>}
+        {amen > 0 && (ko ? `아멘 ${amen}` : `Amen ${amen}`)}
+      </>
+    )
+  }
 
   return (
     <section
@@ -83,50 +119,51 @@ const LetterArrivalCover = ({ language, column, issueNumber, paused, onOpen }: L
               language={language}
               className="lc-stamp absolute -top-9 right-3 lg:-top-10 lg:right-4 w-[92px] h-[92px] lg:w-[108px] lg:h-[108px] text-[#c2410c]/85 dark:text-amber-300/85 pointer-events-none"
             />
-            <div className="pr-20 lg:pr-24 text-[13px] lg:text-[14px] leading-snug">
-              <span className="font-bold text-[var(--brand)]">
-                {isThisWeek(column.date)
-                  ? ko
-                    ? '이번 주 편지가 도착했어요'
-                    : "This week's letter has arrived"
-                  : ko
-                    ? '가장 최근 편지'
-                    : 'Latest letter'}
-              </span>
-              <div className="text-gray-500 dark:text-gray-400 mt-0.5">
-                {formatLetterDate(column.date, language)}
-                <span className="mx-1.5 opacity-60">·</span>
-                {readingLabel(column.content, language, true)}
-              </div>
-            </div>
-
             {ko && (
-              <div className="text-[24px] lg:text-[28px] text-gray-600 dark:text-gray-300 mt-3" style={{ fontFamily: PEN }}>
-                사랑하는 참빛 성도님께,
+              <div
+                className="lc-write pr-[76px] lg:pr-24 text-[24px] sm:text-[30px] lg:text-[40px] leading-[1.1] text-ink-strong break-keep"
+                style={{ fontFamily: PEN }}
+              >
+                사랑하는{' '}
+                {myName ? (
+                  <span className="relative inline-block text-[var(--brand)]">
+                    {myName}
+                    <svg viewBox="0 0 120 10" preserveAspectRatio="none" className="absolute left-0 -bottom-1.5 w-full h-[9px]" aria-hidden="true">
+                      <path className="lc-draw" d="M2 6 C 30 1, 60 9, 118 4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                ) : (
+                  '참빛'
+                )}{' '}
+                성도님께,
               </div>
             )}
             <h2
-              className="text-[28px] lg:text-[42px] font-semibold leading-[1.25] text-ink-strong mt-1 tracking-[-0.02em] break-keep text-balance"
-              style={{ fontFamily: SERIF }}
+              className={`text-[26px] lg:text-[37px] font-bold leading-[1.3] text-ink-strong tracking-[-0.01em] break-keep text-balance ${ko ? 'mt-4' : 'pr-20 lg:pr-24'}`}
+              style={{ fontFamily: BATANG }}
             >
               {column.title}
             </h2>
             <p
-              className="text-[16px] lg:text-[18px] leading-[1.85] text-gray-600 dark:text-gray-300 mt-2.5 lg:mt-4 line-clamp-2 lg:line-clamp-3 break-keep"
-              style={{ fontFamily: SERIF }}
+              className="text-[16px] lg:text-[18px] leading-[1.85] text-ink-strong/80 mt-3 line-clamp-2 break-keep"
+              style={{ fontFamily: BATANG }}
             >
               {columnPlainText(column.content)}
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 lg:mt-6 pt-4 lg:pt-5 border-t border-dashed border-gray-200 dark:border-white/10">
-              <div className="flex items-center gap-3 min-w-0">
-                <img src={andongProfile} alt="" className="w-10 h-10 lg:w-11 lg:h-11 rounded-full object-cover flex-shrink-0" />
-                <img src={signature} alt={column.author} className="lc-sign h-8 lg:h-9 dark:invert" />
-                {amen > 0 && (
-                  <span className="text-[13px] lg:text-[14px] text-[var(--brand)] font-semibold whitespace-nowrap">
-                    {ko ? `아멘 ${amen}` : `Amen ${amen}`}
-                  </span>
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
+              <div className="min-w-0">
+                <div className="flex items-end gap-2">
+                  <img src={signature} alt={column.author} className="lc-sign h-9 lg:h-10 dark:invert" />
+                  {ko && (
+                    <span className="text-[30px] lg:text-[34px] leading-none text-ink-strong/80 pb-0.5" style={{ fontFamily: PEN }}>
+                      드림
+                    </span>
+                  )}
+                </div>
+                <div className="text-[14px] lg:text-[16px] text-ink-strong/80 mt-2" style={{ fontFamily: BATANG }}>
+                  {metaLine()}
+                </div>
               </div>
               <button
                 type="button"
@@ -134,9 +171,21 @@ const LetterArrivalCover = ({ language, column, issueNumber, paused, onOpen }: L
                   e.stopPropagation()
                   onOpen(column)
                 }}
-                className="w-full sm:w-auto h-[50px] lg:h-[54px] px-6 lg:px-7 rounded-full bg-[var(--brand)] text-white text-[16px] lg:text-[17px] font-bold whitespace-nowrap hover:brightness-110 transition-[filter]"
+                className={`w-full sm:w-auto h-[52px] lg:h-[54px] px-6 lg:px-7 rounded-full text-[16px] lg:text-[17px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-[filter] ${
+                  read
+                    ? 'border-2 border-[var(--brand)] text-[var(--brand)]'
+                    : 'bg-[var(--brand)] text-white hover:brightness-110'
+                }`}
               >
-                {ko ? '편지 읽기' : 'Read letter'}
+                {read ? (
+                  ko ? '다시 읽기' : 'Read again'
+                ) : (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-white" aria-hidden="true" />
+                    {ko ? (loggedIn ? '내 편지 열어 보기' : '편지 열어 보기') : 'Open letter'}
+                    <span className="font-semibold opacity-85">· {minutes}</span>
+                  </>
+                )}
               </button>
             </div>
           </article>

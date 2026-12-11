@@ -10,10 +10,13 @@ import { formatMonthDay } from '../../utils/date'
 
 // 손글씨 서체는 이 화면이 쓸 때만 받는다 (src/utils/deferredFonts.ts)
 ensureFontFamily('nanumPen')
+// 표지 편지지의 제목·본문 — 붓끝이 살아 있는 부드러운 명조(2026-12-11, 본명조가 딱딱하다는 피드백)
+ensureFontFamily('gowunBatang')
 
 // 편지·에세이 톤의 서체 — 성경 읽기 설정과 동일한 스택(이미 index.html에서 로드됨)
 // Noto Serif KR은 400/600만 로드되어 있으므로 굵기는 font-semibold(600)까지만 사용
 export const SERIF = "'Noto Serif KR', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif"
+export const BATANG = "'Gowun Batang', 'Noto Serif KR', 'Nanum Myeongjo', serif"
 export const PEN = "'Nanum Pen Script', 'Pretendard Variable', cursive"
 
 // 정규식 메타문자 이스케이프

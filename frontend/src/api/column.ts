@@ -27,6 +27,11 @@ export const toggleColumnAmen = async (id: number): Promise<ColumnEngagement> =>
   return request<ColumnEngagement>(`/columns/${id}/amen`, { method: 'POST', errorMessage: 'Failed to toggle amen' })
 }
 
+// 읽음 기록 (로그인 필요, 멱등) — 편지를 열어 보면 남긴다
+export const markColumnRead = async (id: number): Promise<ColumnEngagement> => {
+  return request<ColumnEngagement>(`/columns/${id}/read`, { method: 'POST', errorMessage: 'Failed to mark column read' })
+}
+
 // 목양컬럼 생성 (관리자)
 export const createColumn = async (data: CreateColumnRequest): Promise<Column> => {
   return request<Column>('/columns', {
