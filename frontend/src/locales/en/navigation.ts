@@ -139,6 +139,11 @@ export const navigation = {
   cmdkPopularSub: 'Last 7 days',
   cmdkFrequentTitle: 'Frequently visited',
   cmdkHintTitle: 'Also try',
+  cmdkHintVerse: 'Verse',
+  cmdkHintWord: 'Word',
+  cmdkHintAsk: 'Questions',
+  cmdkOffMenuTitle: 'Not in the menu',
+  cmdkOffMenuSub: 'Hidden features',
   cmdkBadgeRecent: 'Recent',
   cmdkBadgePopular: 'Popular #{n}',
   // Admin menu labels — icons live in AdminIcons.tsx and the group title

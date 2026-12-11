@@ -9,7 +9,7 @@ import { searchSermons } from '../../api/sermon'
 import { countMenuVisit, fetchCmdkPopular, type CmdkKind } from '../../api/cmdk'
 import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
 import { formatReference, matchBibleBooks, parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
-import { DESKTOP_MENU_SECTIONS } from '../layout/navCatalog'
+import { NAV_CATALOG } from '../layout/navCatalog'
 import { preloadMenuRoutes, preloadRoute } from '../../utils/routePreload'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { NAV_ICONS } from '../layout/NewHeader/components/NavIcons'
@@ -25,11 +25,13 @@ import './CommandPalette.css'
 import { OPEN_CHATBOT_EVENT, OPEN_SEARCH_EVENT, isMacLike } from './commandEvents'
 import { tokenStore } from '../../utils/tokenStore'
 import { cmdkKeys } from '../../hooks/queryKeys'
-import { isRankedMenu } from './menuVisitPaths'
+import { NOT_COUNTED, isRankedMenu } from './menuVisitPaths'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { formatMonthDay } from '../../utils/date'
 
-// 첫 화면(빈 검색창) = 최근 칩 한 줄 + 많이 찾는 순위 + 전체 메뉴(PC 4칸 묶음). 검색하면 결과 목록.
+// 첫 화면(빈 검색창) = 최근 칩 한 줄 + 많이 찾는 순위 + 메뉴에 없는 곳 + 이렇게도 찾아요. 검색하면 결과 목록.
+// 전체 메뉴는 여기 두지 않는다 — 헤더(PC 메가 메뉴·모바일 전체 메뉴)에 이미 있고, 이름은 치면 나온다.
+// 이 화면은 헤더가 못 보여주는 것만: 교회가 많이 찾는 곳, 메뉴에 없는 화면, 메뉴 말고도 찾을 수 있는 것들.
 type Row =
   | { kind: 'recent'; id: string; item: RecentItem }
   | { kind: 'popular'; id: string; rank: number; label: string; to: string; itemKind: CmdkKind; trend: 'up' | 'down' | 'same' | 'new'; delta: number; entry?: PageEntry }
@@ -55,6 +57,7 @@ const rowTarget = (row: Row): string =>
 const MIN_POPULAR = 3
 const FREQUENT_FALLBACK = ['/worship', '/news?tab=bulletin', '/visit', '/sermon', '/bible', '/events', '/feed']
 const POPULAR_LIMIT = 10
+const CATALOG_PATHS = new Set(NAV_CATALOG.map((e) => e.path))
 
 const CommandPalette = () => {
   const { language, t } = useLanguage()
@@ -197,11 +200,9 @@ const CommandPalette = () => {
   const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
   const recentTos = useMemo(() => new Set(recent.map((x) => x.to)), [recent])
 
-  // 전체 메뉴 — PC 메가 메뉴와 같은 4칸 묶음·순서
-  const menuSections = useMemo(
-    () => DESKTOP_MENU_SECTIONS.map((sec) => ({ titleKey: sec.titleKey, items: sec.paths.flatMap((to) => pageByTo.get(to) ?? []) })).filter((sec) => sec.items.length > 0),
-    [pageByTo],
-  )
+  // 메뉴에 없는 곳 — 헤더 메뉴(카탈로그)엔 없고 팔레트 색인에만 있는 화면(성경 플랜·말씀 카드·타임캡슐…).
+  // 개인 화면(내 프로필·내 정보)과 로그인은 뺀다. 색인에 화면을 더하면 여기에도 저절로 나온다
+  const offMenu = useMemo(() => visible.filter((p) => !CATALOG_PATHS.has(p.to) && !NOT_COUNTED.includes(p.to)), [visible])
 
   const pages = useMemo(() => {
     if (!debounced) return []
@@ -218,7 +219,7 @@ const CommandPalette = () => {
     if (!debounced) {
       recent.forEach((item) => out.push({ kind: 'recent', id: `recent:${item.id}`, item }))
       popular.forEach((p) => out.push({ kind: 'popular', id: `popular:${p.to}`, ...p }))
-      menuSections.forEach((sec) => sec.items.forEach((entry) => out.push({ kind: 'menu', id: `menu:${entry.to}`, entry })))
+      offMenu.forEach((entry) => out.push({ kind: 'menu', id: `menu:${entry.to}`, entry }))
     }
     if (ref) {
       const to = `/bible/${ref.bookNumber}/${ref.chapter}${ref.verse ? `?verse=${ref.verse}` : ''}`
@@ -265,7 +266,7 @@ const CommandPalette = () => {
     }
     if (debounced) out.push({ kind: 'ask', id: 'ask', message: debounced })
     return out
-  }, [ref, bookHits, pages, verses, sermons, debounced, ko, t, bookName, popular, menuSections, recent, glossaryReady])
+  }, [ref, bookHits, pages, verses, sermons, debounced, ko, t, bookName, popular, offMenu, recent, glossaryReady])
 
   const rowsKey = rows.map((r) => r.id).join('|')
   const cursor = cursorState.key === rowsKey ? cursorState.idx : 0
@@ -451,7 +452,7 @@ const CommandPalette = () => {
   const indexed = rows.map((row, idx) => ({ row, idx }))
   const recentRows = indexed.filter((x) => x.row.kind === 'recent')
   const popularRows = indexed.filter((x) => x.row.kind === 'popular')
-  const menuIdx = new Map(indexed.filter((x) => x.row.kind === 'menu').map((x) => [x.row.id, x]))
+  const menuRows = indexed.filter((x) => x.row.kind === 'menu')
   const ranked = popular.length > 0 && popular[0].rank > 0
   // 검색 결과 — 같은 그룹이 이어지는 구간을 블록으로 묶는다(PC 에선 두 단으로 흘림)
   const groups: { label: string; items: typeof indexed }[] = []
@@ -465,29 +466,39 @@ const CommandPalette = () => {
   }
   const twoCol = rows.length > 6
 
-  // 이렇게도 찾아요 — 메뉴 말고도 성구·낱말·궁금한 것으로 찾을 수 있다는 예시. 누르면 검색창에 그대로 들어간다
-  // (목적지가 아니라 검색어라 ↑↓ 행에는 넣지 않는다). 모바일은 위쪽 한 줄, PC 는 첫 화면 맨 아래 띠.
-  const hints = ko ? ['요 3:16', '예배 시간', '바리새인', '사랑', '위로'] : ['John 3:16', 'service time', 'parking', 'love']
-  const hintStrip = (place: string) => (
-    <div className={`${place} items-center gap-2 lg:gap-3 px-4 lg:px-6 py-2.5 lg:py-3.5 border-black/[0.06] dark:border-white/[0.08]`}>
-      <span className="shrink-0 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t('cmdkHintTitle')}</span>
-      <div className="flex-1 min-w-0 flex items-center gap-1.5 lg:gap-2 overflow-x-auto no-scrollbar">
-        {hints.map((h) => (
-          <button key={h} type="button" onClick={() => { setQuery(h); inputRef.current?.focus() }} className="cmdk-hint">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-3 h-3 lg:w-3.5 lg:h-3.5 shrink-0" aria-hidden>
-              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-            </svg>
-            {h}
-          </button>
-        ))}
-      </div>
-    </div>
+  // 이렇게도 찾아요 — 메뉴 말고도 성구·낱말·사전·궁금한 것으로 찾을 수 있다는 예시. 누르면 검색창에 그대로 들어간다
+  // (목적지가 아니라 검색어라 ↑↓ 행에는 넣지 않는다). PC 는 종류별로 풀어서, 모바일은 위쪽 한 줄로.
+  const hintGroups: { label: string; words: string[] }[] = ko
+    ? [
+        { label: t('cmdkHintVerse'), words: ['요 3:16', '창 1:1'] },
+        { label: t('cmdkHintWord'), words: ['사랑', '위로'] },
+        { label: t('cmdkGroupGlossary'), words: ['바리새인', '유월절'] },
+        { label: t('cmdkHintAsk'), words: ['예배 시간', '주차'] },
+      ]
+    : [
+        { label: t('cmdkHintVerse'), words: ['John 3:16'] },
+        { label: t('cmdkHintWord'), words: ['love'] },
+        { label: t('cmdkHintAsk'), words: ['service time', 'parking'] },
+      ]
+  const hintChip = (h: string) => (
+    <button key={h} type="button" onClick={() => { setQuery(h); inputRef.current?.focus() }} className="cmdk-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-3 h-3 lg:w-3.5 lg:h-3.5 shrink-0" aria-hidden>
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      {h}
+    </button>
+  )
+  const paneTitle = (title: string, sub?: string) => (
+    <p className="flex items-baseline gap-2 px-2 pb-1.5 lg:pb-2">
+      <span className="text-[14px] lg:text-[17px] font-extrabold text-ink-strong">{title}</span>
+      {sub && <span className="text-[11.5px] lg:text-[13px] text-ink-muted">{sub}</span>}
+    </p>
   )
 
   return createPortal(
     <div className="fixed inset-0 z-[1100] flex items-start justify-center px-3 pt-[12vh] sm:pt-[16vh] lg:pt-[6vh] lg:px-8" role="dialog" aria-modal="true" aria-label={t('cmdkTrigger')}>
       <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={close} />
-      <div className="cmdk-panel relative w-full max-w-[640px] lg:max-w-[1120px] rounded-2xl lg:rounded-[22px] overflow-hidden bg-white dark:bg-[#1b1b1d] ring-1 ring-black/[0.08] dark:ring-white/[0.1] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]">
+      <div className="cmdk-panel relative w-full max-w-[640px] lg:max-w-[960px] rounded-2xl lg:rounded-[22px] overflow-hidden bg-white dark:bg-[#1b1b1d] ring-1 ring-black/[0.08] dark:ring-white/[0.1] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)]">
         {/* 입력 */}
         <div className="flex items-center gap-3 lg:gap-4 px-4 lg:px-6 h-14 lg:h-[72px] border-b border-black/[0.06] dark:border-white/[0.08]">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="w-5 h-5 lg:w-6 lg:h-6 text-ink-muted shrink-0" aria-hidden>
@@ -509,7 +520,7 @@ const CommandPalette = () => {
 
         {/* 결과 */}
         <div ref={listRef} className="max-h-[min(64dvh,560px)] lg:max-h-[calc(94dvh-6dvh-120px)] overflow-y-auto py-2 lg:py-3">
-          {/* ── 첫 화면: 최근 칩 한 줄 → (PC) 왼쪽 많이 찾는 순위 | 오른쪽 전체 메뉴 4칸 ── */}
+          {/* ── 첫 화면: 최근 칩 한 줄 → (PC) 왼쪽 많이 찾는 순위 | 오른쪽 메뉴에 없는 곳 + 이렇게도 찾아요 ── */}
           {!debounced && recentRows.length > 0 && (
             <div className="flex items-center gap-2 px-4 lg:px-6 pb-3 lg:pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
               <span className="shrink-0 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t('cmdkBadgeRecent')}</span>
@@ -536,15 +547,20 @@ const CommandPalette = () => {
               </button>
             </div>
           )}
-          {!debounced && hintStrip('flex lg:hidden border-b')}
+          {/* 모바일 — 이렇게도 찾아요 한 줄(가로로 넘김). PC 는 오른쪽 칸 아래에 종류별로 */}
+          {!debounced && (
+            <div className="flex lg:hidden items-center gap-2 px-4 py-2.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <span className="shrink-0 text-[12.5px] font-bold text-ink-muted">{t('cmdkHintTitle')}</span>
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {hintGroups.flatMap((g) => g.words.slice(0, 1)).concat(hintGroups.flatMap((g) => g.words.slice(1))).map(hintChip)}
+              </div>
+            </div>
+          )}
           {!debounced && (
             <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
               {/* 많이 찾는 — 최근 7일 연 사람 수. 덜 모였으면 "자주 찾는"(숫자 없이) */}
-              <div className="px-2 lg:px-4 pt-3 lg:pt-4 pb-2 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
-                <p className="flex items-baseline gap-2 px-2 pb-1.5 lg:pb-2">
-                  <span className="text-[14px] lg:text-[17px] font-extrabold text-ink-strong">{ranked ? t('cmdkPopularTitle') : t('cmdkFrequentTitle')}</span>
-                  {ranked && <span className="text-[11.5px] lg:text-[13px] text-ink-muted">{t('cmdkPopularSub')}</span>}
-                </p>
+              <div className="min-w-0 px-2 lg:px-4 pt-3 lg:pt-4 pb-2 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
+                {paneTitle(ranked ? t('cmdkPopularTitle') : t('cmdkFrequentTitle'), ranked ? t('cmdkPopularSub') : undefined)}
                 <div className="grid grid-cols-2 lg:grid-cols-1 gap-x-1">
                   {popularRows.map(({ row, idx }) => {
                     if (row.kind !== 'popular') return null
@@ -568,34 +584,45 @@ const CommandPalette = () => {
                   })}
                 </div>
               </div>
-              {/* 전체 메뉴 — PC 메가 메뉴와 같은 4칸 묶음. 이름만(설명은 검색 결과에) */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 lg:gap-x-3 gap-y-3 px-2 lg:px-4 pt-3 lg:pt-4 pb-2 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]">
-                {menuSections.map((sec) => (
-                  <div key={sec.titleKey} className="min-w-0">
-                    <p className="px-2 pb-1 lg:pb-1.5 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t(sec.titleKey)}</p>
-                    {sec.items.map((entry) => {
-                      const x = menuIdx.get(`menu:${entry.to}`)
-                      if (!x) return null
-                      return (
-                        <button
-                          key={entry.to}
-                          type="button"
-                          data-idx={x.idx}
-                          onMouseEnter={() => hover(x.row, x.idx)}
-                          onClick={() => run(x.row)}
-                          className={`cmdk-menu${x.idx === cursor ? ' is-active' : ''}`}
-                        >
-                          <span className="cmdk-menu-icon">{entryIcon(entry, 'w-[18px] h-[18px] lg:w-5 lg:h-5')}</span>
-                          <span className="min-w-0 truncate">{ko ? entry.label.ko : entry.label.en}</span>
-                        </button>
-                      )
-                    })}
+              {/* 오른쪽 — 메뉴에 없는 곳(이름+한 줄 설명) 그리고 PC 에선 그 아래 이렇게도 찾아요 */}
+              <div className="min-w-0 px-2 lg:px-4 pt-3 lg:pt-4 pb-2 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]">
+                {paneTitle(t('cmdkOffMenuTitle'), t('cmdkOffMenuSub'))}
+                <div className="grid grid-cols-2 gap-x-1 lg:gap-x-2">
+                  {menuRows.map(({ row, idx }) => {
+                    if (row.kind !== 'menu') return null
+                    const entry = row.entry
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        data-idx={idx}
+                        onMouseEnter={() => hover(row, idx)}
+                        onClick={() => run(row)}
+                        className={`cmdk-menu${idx === cursor ? ' is-active' : ''}`}
+                      >
+                        <span className="cmdk-menu-icon">{entryIcon(entry, 'w-[18px] h-[18px] lg:w-5 lg:h-5')}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{ko ? entry.label.ko : entry.label.en}</span>
+                          <span className="cmdk-menu-desc hidden lg:block truncate">{ko ? entry.desc.ko : entry.desc.en}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="hidden lg:block mt-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                  {paneTitle(t('cmdkHintTitle'))}
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 px-2 pb-1">
+                    {hintGroups.map((g) => (
+                      <div key={g.label} className="flex items-center gap-2.5 min-w-0">
+                        <span className="shrink-0 w-[68px] text-[13px] font-bold text-ink-muted">{g.label}</span>
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">{g.words.map(hintChip)}</div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             </div>
           )}
-          {!debounced && hintStrip('hidden lg:flex border-t mt-2')}
           {/* 검색 결과 — 결과가 많으면 PC 에서 두 단(그룹은 쪼개지 않음, 읽는 순서 = ↑↓ 순서) */}
           {debounced && (
             <div className={twoCol ? 'lg:columns-2 lg:gap-x-3 lg:px-3' : 'lg:px-3'}>

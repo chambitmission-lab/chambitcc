@@ -49,7 +49,7 @@ button.cmdk-kbd:hover {
     0 1px 2px -1px rgba(15, 23, 42, 0.18);
 }
 
-/* ── 첫 화면: 최근 칩 · 많이 찾는 순위 · 전체 메뉴 ─────────────────
+/* ── 첫 화면: 최근 칩 · 많이 찾는 순위 · 메뉴에 없는 곳 · 이렇게도 찾아요 ─────────────────
    열 때 한 번만 차례로 떠오른다(무한 반복 없음). 색은 theme.css 토큰만 */
 @keyframes cmdk-rise {
   0% { opacity: 0; transform: translateY(-6px); }
@@ -146,6 +146,8 @@ button.cmdk-kbd:hover {
 
 .cmdk-menu { gap: 9px; padding: 7px 8px; font-size: 14px; font-weight: 600; color: var(--text-body); }
 .cmdk-menu-icon { display: inline-flex; flex-shrink: 0; color: var(--brand); }
+/* 메뉴에 없는 곳 — 이름 아래 한 줄 설명(PC). 낯선 화면이라 무엇인지 알려 준다 */
+.cmdk-menu-desc { margin-top: 1px; font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
 .cmdk-menu:hover,
 .cmdk-menu.is-active { background: var(--brand-soft); color: var(--brand); }
 
