@@ -28,7 +28,8 @@ interface VerseSheetsProps {
   glossaryEntry: GlossaryEntry | null
   onCloseGlossary: () => void
 
-  crossLink: CrossLink | null
+  /** 연결 구절 시트 — 넘겨 볼 묶음과 시작 위치 */
+  crossLink: { links: CrossLink[]; index: number } | null
   onCloseCrossLink: () => void
 
   /** 약속과 성취 — 열려 있으면 이 절에 달린 약속들, 닫혀 있으면 null */
@@ -91,7 +92,9 @@ const VerseSheets = ({
     {glossaryEntry && <GlossarySheet entry={glossaryEntry} onClose={onCloseGlossary} />}
 
     {/* 연결 구절 시트 — 구약 인용·평행 본문 칩을 탭했을 때 */}
-    {crossLink && <CrossRefSheet link={crossLink} onClose={onCloseCrossLink} />}
+    {crossLink && (
+      <CrossRefSheet links={crossLink.links} initialIndex={crossLink.index} onClose={onCloseCrossLink} />
+    )}
 
     {/* 약속과 성취 시트 — 금빛·푸른빛 배지를 탭했을 때 */}
     {messiahHits && messiahHits.length > 0 && (

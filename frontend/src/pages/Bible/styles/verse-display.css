@@ -1133,6 +1133,101 @@
   background: var(--brand-soft);
 }
 
+/* 종류 아이콘 (묶음 머리표·요약 칩) */
+.verse-crosslink__icon {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--brand);
+}
+
+/* 2곳 — 머리표 한 번 + 책별 칩. 한 줄을 통째로 쓴다 */
+.verse-crosslink-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  flex-basis: 100%;
+}
+
+.verse-crosslink-group__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ig-secondary-text);
+}
+
+.verse-crosslink-group__count {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--brand-soft-strong);
+  color: var(--brand);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.verse-crosslink__book {
+  color: var(--ig-primary-text, inherit);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* 같은 책 여러 곳 — 칩 안 장:절마다 따로 누른다 */
+span.verse-crosslink--book {
+  cursor: default;
+}
+span.verse-crosslink--book:hover {
+  background: transparent;
+}
+.verse-crosslink__seg {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.verse-crosslink__dot {
+  color: var(--ig-secondary-text);
+  opacity: 0.6;
+}
+button.verse-crosslink__ref {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.verse-crosslink__ref:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 3곳 이상 — 요약 칩 하나로 접는다 */
+.verse-crosslink--summary {
+  align-items: center;
+  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+  border-color: var(--brand-soft-strong);
+  background: var(--brand-soft);
+  font-size: 0.8125rem;
+}
+.verse-crosslink--summary:hover {
+  background: var(--brand-soft-strong);
+}
+.verse-crosslink__summary {
+  color: var(--brand);
+  font-weight: 700;
+}
+.verse-crosslink__more {
+  color: var(--ig-secondary-text);
+  font-size: 0.75rem;
+}
+.verse-crosslink__chev {
+  font-size: 1rem;
+  color: var(--ig-secondary-text);
+}
+
 /* 이어읽기 — 절 끝 작은 고리 아이콘 하나 (문단을 칩으로 끊지 않는다) */
 .verse-crosslink-inline {
   display: inline-flex;

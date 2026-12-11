@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { BibleVerse } from '../../../types/bible'
 import type { WordNote } from '../../../api/bibleWordNote'
 import type { VerseBookmark } from '../../../api/bibleBookmark'
@@ -101,7 +101,8 @@ const VerseItem = ({
   // 인물·지명 사전 칩을 탭하면 열리는 한 줄 설명 시트
   const [glossaryEntry, setGlossaryEntry] = useState<GlossaryEntry | null>(null)
   // 연결 구절(구약 인용·평행 본문) 칩을 탭하면 열리는 본문 미리보기 시트
-  const [crossLink, setCrossLink] = useState<CrossLink | null>(null)
+  const [crossLink, setCrossLink] = useState<{ links: CrossLink[]; index: number } | null>(null)
+  const openCrossLinks = useCallback((links: CrossLink[], index: number) => setCrossLink({ links, index }), [])
   // 약속과 성취 배지를 탭하면 열리는 구약 약속 ↔ 신약 성취 시트
   const [messiahOpen, setMessiahOpen] = useState(false)
   // 선택 모드에선 액션바가 뜨지 않는다 (탭은 선택 토글에 쓰인다)
@@ -381,7 +382,7 @@ const VerseItem = ({
           {!selectionMode && (
             <VerseTogetherChip reflectionCount={reflectionCount} inline onOpen={openReflections} />
           )}
-          {!selectionMode && <VerseCrossLinks links={crossLinks} inline onOpen={setCrossLink} />}
+          {!selectionMode && <VerseCrossLinks links={crossLinks} inline onOpen={openCrossLinks} />}
           {!selectionMode && <VersePromiseNote hits={messiahHits} inline onOpen={() => setMessiahOpen(true)} />}
         </span>
         {/* 묵상 노트 — 문단을 어지럽히지 않게 아이콘 칩만, 누르면 읽기 시트 */}
@@ -585,7 +586,7 @@ const VerseItem = ({
       {!selectionMode && <VersePromiseNote hits={messiahHits} onOpen={() => setMessiahOpen(true)} />}
 
       {/* 연결 구절 칩 — 구약 인용·신약의 인용·같은 이야기를 담은 다른 복음서 */}
-      {!selectionMode && <VerseCrossLinks links={crossLinks} onOpen={setCrossLink} />}
+      {!selectionMode && <VerseCrossLinks links={crossLinks} onOpen={openCrossLinks} />}
 
       {/* 액션 메뉴 — 절 아래 인라인(in-flow)으로 펼쳐진다 (다른 절을 탭하면 부모가 닫는다) */}
       {popoverEl}

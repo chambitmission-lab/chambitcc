@@ -34,6 +34,20 @@ export const parseRef = (s: string): PassageRef => {
 export const formatRef = (r: PassageRef): string =>
   `${canonicalBookName(r.b)} ${r.c}:${r.v}${r.to > r.v ? `-${r.to}` : ''}`
 
+/** 같은 책끼리 묶는다 — "마태복음 5:43 · 19:19 · 22:39" (묶음 안 인덱스도 함께) */
+export const groupByBook = (links: CrossLink[]) => {
+  const books: { book: number; name: string; items: { link: CrossLink; index: number }[] }[] = []
+  links.forEach((link, index) => {
+    const same = books.find((b) => b.book === link.target.b)
+    if (same) same.items.push({ link, index })
+    else books.push({ book: link.target.b, name: canonicalBookName(link.target.b), items: [{ link, index }] })
+  })
+  return books
+}
+
+/** "5:43" / "4:35-41" — 책 이름을 뺀 장:절 */
+export const chapterVerse = ({ target: r }: CrossLink): string => `${r.c}:${r.v}${r.to > r.v ? `-${r.to}` : ''}`
+
 // "책:장" → 절 → 연결 목록. 인용·평행 데이터는 합쳐 30KB 남짓이라 한 번에 받아 색인한다
 // (구약 쪽 역방향 인용 칩도 같은 색인에서 나오므로 책별로 나눌 수 없다).
 let index: Map<string, Map<number, CrossLink[]>> | null = null
