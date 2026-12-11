@@ -107,6 +107,7 @@ export const worshipKeys = {
 /** ⌘K 커맨드 팔레트 검색 — main.tsx 가 'cmdk' 루트를 persist 에서 제외한다 */
 export const cmdkKeys = {
   all: ['cmdk'] as const,
+  popular: () => [...cmdkKeys.all, 'popular'] as const,
   bible: (q: string) => [...cmdkKeys.all, 'bible', q] as const,
   sermon: (q: string) => [...cmdkKeys.all, 'sermon', q] as const,
 }

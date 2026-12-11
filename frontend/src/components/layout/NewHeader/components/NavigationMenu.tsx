@@ -4,7 +4,7 @@ import { useLanguage } from '../../../../contexts/LanguageContext'
 import { NAV_ICONS, Svg, IconPerson } from './NavIcons'
 import { useIntercessionSummary } from '../../../../hooks/useIntercession'
 import type { Translation } from '../../../../locales'
-import { NAV_CATALOG, navEntries, type NavEntry } from '../../navCatalog'
+import { DESKTOP_MENU_SECTIONS, NAV_CATALOG, navEntries, type NavEntry } from '../../navCatalog'
 import { openCommandPalette, preloadCommandPalette } from '../../../command/commandEvents'
 import { preloadRoute } from '../../../../utils/routePreload'
 import { sessionStore, tokenStore } from '../../../../utils/tokenStore'
@@ -54,12 +54,7 @@ const DEFAULT_FEATURED = ['/worship', '/bible', '/events']
 /* 카드 칸이 4칸 목록보다 길어지지 않을 만큼. 4장부터는 설명 줄을 접은 낮은 카드로 그린다 */
 const FEATURED_MAX = 6
 
-const DESKTOP_SECTIONS: NavSection[] = [
-  { titleKey: 'navTopChurch', items: navEntries(['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history']) },
-  { titleKey: 'navTopWord', items: navEntries(['/worship', '/bible', '/sermon', '/ministry', '/education']) },
-  { titleKey: 'navTopTogether', items: navEntries(['/news', '/events', '/seats', '/culture', '/serve', '/mission', '/survey']) },
-  { titleKey: 'navGroupMyFaith', items: navEntries(['/today', '/companion', '/groups', '/classes', '/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession']) },
-]
+const DESKTOP_SECTIONS: NavSection[] = DESKTOP_MENU_SECTIONS.map((s) => ({ titleKey: s.titleKey, items: navEntries(s.paths) }))
 
 const IconSearch = ({ className }: { className?: string }) => (
   <Svg className={className}>

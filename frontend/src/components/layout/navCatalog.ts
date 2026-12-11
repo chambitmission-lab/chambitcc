@@ -77,6 +77,14 @@ export const navEntry = (path: string): NavEntry => {
 /** 화면이 고른 순서대로 카탈로그 항목을 뽑는다 */
 export const navEntries = (paths: string[]): NavEntry[] => paths.map(navEntry)
 
+/** PC 4칸 묶음 — PC 메가 메뉴 목록과 ⌘K 팔레트 "전체 메뉴"가 같은 묶음·순서를 쓴다(손이 위치를 외우게) */
+export const DESKTOP_MENU_SECTIONS: { titleKey: keyof Translation; paths: string[] }[] = [
+  { titleKey: 'navTopChurch', paths: ['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history'] },
+  { titleKey: 'navTopWord', paths: ['/worship', '/bible', '/sermon', '/ministry', '/education'] },
+  { titleKey: 'navTopTogether', paths: ['/news', '/events', '/seats', '/culture', '/serve', '/mission', '/survey'] },
+  { titleKey: 'navGroupMyFaith', paths: ['/today', '/companion', '/groups', '/classes', '/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession'] },
+]
+
 // 현재 위치가 이 항목과 일치하는지 — 쿼리 딥링크는 pathname+search 로, 일반 경로는 하위 경로까지
 export const navEntryMatches = (entry: Pick<NavEntry, 'path'>, pathname: string, search: string): boolean => {
   if (entry.path.includes('?')) return `${pathname}${search}`.startsWith(entry.path)

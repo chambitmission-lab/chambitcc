@@ -49,108 +49,97 @@ button.cmdk-kbd:hover {
     0 1px 2px -1px rgba(15, 23, 42, 0.18);
 }
 
-/* ── 커맨드 센터 첫 화면: 퀵 액션 벤토 ─────────────────────────
-   3열 타일(모바일 2열). 첫 타일(지난 주일 설교)은 브랜드 반전으로 시선을 잡고,
-   키보드 커서(is-active)도 같은 브랜드 링으로 표시한다 */
-.cmdk-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+/* ── 첫 화면: 최근 칩 · 많이 찾는 순위 · 전체 메뉴 ─────────────────
+   열 때 한 번만 차례로 떠오른다(무한 반복 없음). 색은 theme.css 토큰만 */
+@keyframes cmdk-rise {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: none; }
 }
-@media (max-width: 480px) {
-  .cmdk-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+.cmdk-chip,
+.cmdk-rank { animation: cmdk-rise 0.32s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .cmdk-chip, .cmdk-rank { animation: none; } }
 
-.cmdk-action {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 92px;
-  padding: 10px 11px 10px;
-  border-radius: 14px;
-  border: 1px solid var(--card-border);
+.cmdk-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
   background: var(--surface-container);
-  text-align: left;
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
-.cmdk-action:hover,
-.cmdk-action.is-active {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-soft);
-  transform: translateY(-1px);
+.cmdk-chip:hover,
+.cmdk-chip.is-active { background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand-soft-strong); }
+.cmdk-chip-label {
+  padding: 6px 4px 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-body);
+  white-space: nowrap;
 }
-.cmdk-action-icon {
+.cmdk-chip.is-active .cmdk-chip-label,
+.cmdk-chip:hover .cmdk-chip-label { color: var(--brand); }
+.cmdk-chip-x {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 4px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-.cmdk-action-label {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text-strong);
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.cmdk-action-desc {
-  font-size: 11.5px;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 999px;
   color: var(--text-muted);
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
+.cmdk-chip-x:hover { background: rgba(0, 0, 0, 0.06); color: var(--text-strong); }
+[data-theme="dark"] .cmdk-chip-x:hover { background: rgba(255, 255, 255, 0.1); }
 
-/* 브랜드 반전 타일 — 인장 문법(흰 링 + 점선 압인) */
-.cmdk-action--accent {
-  color: #fff;
-  border-color: transparent;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.22), transparent 42%),
-    linear-gradient(150deg, #4593fc, #2b78ee 70%, #1b6ef3);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 8px 18px -8px var(--brand-glow);
+.cmdk-rank,
+.cmdk-menu {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  text-align: left;
+  color: var(--text-strong);
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.cmdk-action--accent::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 10px;
-  border: 1px dashed rgba(255, 255, 255, 0.32);
-  pointer-events: none;
+.cmdk-rank { gap: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; }
+.cmdk-rank:hover,
+.cmdk-rank.is-active { background: var(--surface-container); }
+.cmdk-rank.is-active { box-shadow: inset 0 0 0 1px var(--brand-soft-strong); }
+.cmdk-rank-no {
+  display: inline-flex;
+  justify-content: center;
+  width: 18px;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-body);
 }
-.cmdk-action--accent .cmdk-action-icon {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-}
-.cmdk-action--accent .cmdk-action-label {
-  color: #fff;
-}
-.cmdk-action--accent .cmdk-action-desc {
-  color: rgba(255, 255, 255, 0.82);
-}
-.cmdk-action--accent:hover,
-.cmdk-action--accent.is-active {
-  border-color: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 0 3px var(--brand-soft-strong), 0 12px 24px -8px var(--brand-glow);
-}
+.cmdk-rank-no.is-top { color: var(--brand); }
+.cmdk-trend { flex-shrink: 0; font-size: 11px; font-weight: 800; color: var(--text-muted); }
+/* 오르면 빨강·내리면 파랑 — 순위표의 익숙한 약속 */
+.cmdk-trend--up { color: #f04452; }
+.cmdk-trend--down { color: var(--brand); }
 
-/* ── PC(lg) 노안 패스 — 모바일은 그대로, 넓은 화면에서만 글자·타일·키캡을 한 단계 키운다 ── */
+.cmdk-menu { gap: 9px; padding: 7px 8px; font-size: 14px; font-weight: 600; color: var(--text-body); }
+.cmdk-menu-icon { display: inline-flex; flex-shrink: 0; color: var(--brand); }
+.cmdk-menu:hover,
+.cmdk-menu.is-active { background: var(--brand-soft); color: var(--brand); }
+
+/* 검색 결과 배지 — 최근 연 것 · 많이 찾는 N위 */
+.cmdk-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-body);
+  background: var(--surface-container);
+  white-space: nowrap;
+}
+.cmdk-badge--hot { color: var(--brand); background: var(--brand-soft); }
+
+/* ── PC(lg) 노안 패스 — 모바일은 그대로, 넓은 화면에서만 글자·키캡을 한 단계 키운다 ── */
 @media (min-width: 1024px) {
   .cmdk-kbd {
     min-width: 24px;
@@ -159,36 +148,11 @@ button.cmdk-kbd:hover {
     border-radius: 6px;
     font-size: 13px;
   }
-  .cmdk-actions {
-    gap: 12px;
-  }
-}
-/* 넓은 PC 는 바로 하기 6개를 한 줄로 — 세로 공간을 아래 목록에 돌려준다 */
-@media (min-width: 1280px) {
-  .cmdk-actions {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .cmdk-action {
-    gap: 4px;
-    min-height: 124px;
-    padding: 14px 16px;
-    border-radius: 18px;
-  }
-  .cmdk-action--accent::after {
-    border-radius: 14px;
-  }
-  .cmdk-action-icon {
-    width: 42px;
-    height: 42px;
-    margin-bottom: 8px;
-    border-radius: 13px;
-  }
-  .cmdk-action-label {
-    font-size: 17px;
-  }
-  .cmdk-action-desc {
-    font-size: 14.5px;
-  }
+  .cmdk-chip-label { padding: 8px 6px 8px 14px; font-size: 15px; }
+  .cmdk-chip-x { width: 26px; height: 26px; }
+  .cmdk-rank { gap: 12px; padding: 9px 10px; font-size: 16px; }
+  .cmdk-rank-no { width: 22px; font-size: 18px; }
+  .cmdk-trend { font-size: 12px; }
+  .cmdk-menu { gap: 10px; padding: 8px 10px; font-size: 15.5px; }
+  .cmdk-badge { padding: 3px 9px; font-size: 12px; }
 }

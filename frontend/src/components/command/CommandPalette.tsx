@@ -5,11 +5,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { searchBible } from '../../api/bible'
 import { useBibleBooks } from '../../hooks/useBible'
-import { getSermons, searchSermons } from '../../api/sermon'
-import { getTodayVerse } from '../../api/dailyVerse'
-import { DAY_CHARS, soonestService } from '../../utils/worshipSchedule'
-import { pushRecent, readRecent, clearRecent, type RecentItem } from './commandRecent'
-import { formatReference, matchBibleBooks, parseBibleReference, resolveBookNumber } from '../../pages/Sermon/utils/sermonMeta'
+import { searchSermons } from '../../api/sermon'
+import { fetchCmdkPopular, sendCmdkOpen, type CmdkKind } from '../../api/cmdk'
+import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
+import { formatReference, matchBibleBooks, parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
+import { DESKTOP_MENU_SECTIONS } from '../layout/navCatalog'
 import { preloadMenuRoutes, preloadRoute } from '../../utils/routePreload'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { NAV_ICONS } from '../layout/NewHeader/components/NavIcons'
@@ -24,14 +24,15 @@ import './CommandPalette.css'
 
 import { OPEN_CHATBOT_EVENT, OPEN_SEARCH_EVENT, isMacLike } from './commandEvents'
 import { tokenStore } from '../../utils/tokenStore'
-import { sermonKeys, dailyVerseKeys, cmdkKeys } from '../../hooks/queryKeys'
-import { useWorshipServices } from '../../hooks/useWorshipServices'
+import { cmdkKeys } from '../../hooks/queryKeys'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { formatMonthDay, kstNow } from '../../utils/date'
+import { formatMonthDay } from '../../utils/date'
 
+// 첫 화면(빈 검색창) = 최근 칩 한 줄 + 많이 찾는 순위 + 전체 메뉴(PC 4칸 묶음). 검색하면 결과 목록.
 type Row =
-  | { kind: 'action'; id: string; label: string; desc: string; icon: keyof typeof NAV_ICONS | 'chambi'; to?: string; ask?: boolean; accent?: boolean }
   | { kind: 'recent'; id: string; item: RecentItem }
+  | { kind: 'popular'; id: string; rank: number; label: string; to: string; itemKind: CmdkKind; trend: 'up' | 'down' | 'same' | 'new'; delta: number; entry?: PageEntry }
+  | { kind: 'menu'; id: string; entry: PageEntry }
   | { kind: 'page'; id: string; entry: PageEntry }
   | { kind: 'ref'; id: string; label: string; desc: string; to: string }
   | { kind: 'verse'; id: string; label: string; desc: string; to: string }
@@ -44,11 +45,15 @@ const MAX_PAGES = 5
 
 // 행의 이동 목적지 — run(이동)과 hover(청크 프리로드)가 같은 규칙을 쓴다
 const rowTarget = (row: Row): string =>
-  row.kind === 'page' ? row.entry.to
+  row.kind === 'page' || row.kind === 'menu' ? row.entry.to
   : row.kind === 'recent' ? row.item.to
-  : row.kind === 'action' ? (row.to ?? '/')
   : row.kind === 'ask' ? '/'
   : row.to
+
+// "많이 찾는"이 아직 덜 모였을 때(첫 주) 대신 보여줄 자주 찾는 곳 — 숫자·오르내림 없이
+const MIN_POPULAR = 3
+const FREQUENT_FALLBACK = ['/worship', '/news?tab=bulletin', '/visit', '/sermon', '/bible', '/events', '/feed']
+const POPULAR_LIMIT = 10
 
 const CommandPalette = () => {
   const { language, t } = useLanguage()
@@ -160,89 +165,59 @@ const CommandPalette = () => {
     retry: false,
   })
 
-  // ── 커맨드 센터 첫 화면(빈 검색창) 데이터 — 다른 화면과 같은 캐시 키라 대부분 즉시 ──
-  const home = open && !debounced
-  const { data: recentSermons } = useQuery({
-    queryKey: sermonKeys.list(0, 8, false),
-    queryFn: () => getSermons(0, 8, false),
-    enabled: home,
+  // ── 첫 화면(빈 검색창) — 많이 찾는 순위는 서버가 5분마다 다시 센다 ──
+  const { data: popularRaw } = useQuery({
+    queryKey: cmdkKeys.popular(),
+    queryFn: fetchCmdkPopular,
+    enabled: open,
     staleTime: 1000 * 60 * 5,
     retry: false,
   })
-  const lastSunday =
-    recentSermons?.find((x) => /3\s*부/.test(x.title)) ??
-    recentSermons?.find((x) => /주일|성수/.test(x.title)) ??
-    recentSermons?.[0]
-  const { data: services } = useWorshipServices({ enabled: home })
-  const nextService = useMemo(() => {
-    if (!services) return null
-    const seoulNow = kstNow()
-    const next = soonestService(services, seoulNow)
-    if (!next) return null
-    const h = Math.floor(next.occ.startMin / 60)
-    const m = next.occ.startMin % 60
-    const clock = ko
-      ? `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`
-      : `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
-    const day =
-      next.occ.dayOffset === 0 ? (ko ? '오늘' : 'Today')
-      : next.occ.dayOffset === 1 ? (ko ? '내일' : 'Tomorrow')
-      : ko ? `${DAY_CHARS[(seoulNow.getDay() + next.occ.dayOffset) % 7]}요일`
-      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(seoulNow.getDay() + next.occ.dayOffset) % 7]
-    return { name: ko ? next.service.name : next.service.name_en || next.service.name, when: `${day} ${clock}` }
-  }, [services, ko])
-  const { data: todayVerse } = useQuery({
-    queryKey: dailyVerseKeys.current(),
-    queryFn: getTodayVerse,
-    enabled: home,
-    staleTime: 1000 * 60 * 30,
-    retry: false,
-  })
-  const todayVerseTo = useMemo(() => {
-    const p = todayVerse?.verse_reference ? parseBibleReference(todayVerse.verse_reference) : null
-    const bn = p?.bookNumber ?? (p ? resolveBookNumber(p.book) : null)
-    return p && bn ? `/bible/${bn}/${p.chapter}${p.verse ? `?verse=${p.verse}` : ''}` : '/bible'
-  }, [todayVerse])
 
-  const actions: Row[] = useMemo(() => {
-    if (!home) return []
-    const out: Row[] = []
-    if (lastSunday) {
-      const date = formatMonthDay(lastSunday.sermon_date, { lang: ko ? 'ko' : 'en' })
-      out.push({ kind: 'action', id: 'act:sermon', label: t('cmdkActSermon'), desc: [date, lastSunday.bible_verse].filter(Boolean).join(' · ') || t('cmdkActSermonDesc'), icon: 'sermon', to: `/sermon?id=${lastSunday.id}`, accent: true })
-    } else {
-      out.push({ kind: 'action', id: 'act:sermon', label: t('cmdkActSermon'), desc: t('cmdkActSermonDesc'), icon: 'sermon', to: '/sermon', accent: true })
+  // t 를 deps 에 둔다 — en 사전이 도착하면 t 가 바뀌고, 색인도 그때 새 사전으로 다시 조립된다
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t: 사전 교체 신호
+  const visible = useMemo(() => getPageIndex().filter((p) => (loggedIn ? p.to !== '/login' && p.to !== '/register' : !p.memberOnly)), [loggedIn, t])
+  const pageByTo = useMemo(() => new Map(visible.map((p) => [p.to, p])), [visible])
+
+  // 많이 찾는 — 메뉴 항목은 지금 언어의 이름으로, 볼 수 없는 메뉴(회원 전용·비로그인)는 건너뛴다
+  const popular = useMemo(() => {
+    const items = (popularRaw ?? []).filter((x) => x.kind !== 'page' || pageByTo.has(x.key))
+    if (items.length >= MIN_POPULAR) {
+      return items.slice(0, POPULAR_LIMIT).map((x, i) => {
+        const entry = x.kind === 'page' ? pageByTo.get(x.key) : undefined
+        return { rank: i + 1, to: x.key, itemKind: x.kind, trend: x.trend, delta: x.delta, entry, label: entry ? (ko ? entry.label.ko : entry.label.en) : x.label }
+      })
     }
-    out.push({ kind: 'action', id: 'act:worship', label: nextService ? nextService.name : t('cmdkActWorship'), desc: nextService ? nextService.when : t('cmdkActWorshipDesc'), icon: 'worship', to: '/worship' })
-    out.push({ kind: 'action', id: 'act:visit', label: t('cmdkActVisit'), desc: t('cmdkActVisitDesc'), icon: 'visit', to: '/visit' })
-    out.push({ kind: 'action', id: 'act:verse', label: t('cmdkActVerse'), desc: todayVerse?.verse_reference || t('cmdkActVerseDesc'), icon: 'bible', to: todayVerseTo })
-    out.push({ kind: 'action', id: 'act:chambi', label: t('cmdkActChambi'), desc: t('cmdkActChambiDesc'), icon: 'chambi', ask: true })
-    out.push(
-      loggedIn
-        ? { kind: 'action', id: 'act:feed', label: t('cmdkActFeed'), desc: t('cmdkActFeedDesc'), icon: 'answeredPrayers', to: '/feed' }
-        : { kind: 'action', id: 'act:register', label: t('cmdkActRegister'), desc: t('cmdkActRegisterDesc'), icon: 'garden', to: '/register' },
-    )
-    return out
-  }, [home, lastSunday, nextService, todayVerse, todayVerseTo, loggedIn, ko, t])
+    return FREQUENT_FALLBACK.flatMap((to) => {
+      const entry = pageByTo.get(to)
+      return entry ? [{ rank: 0, to, itemKind: 'page' as const, trend: 'same' as const, delta: 0, entry, label: ko ? entry.label.ko : entry.label.en }] : []
+    })
+  }, [popularRaw, pageByTo, ko])
+  const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
+  const recentTos = useMemo(() => new Set(recent.map((x) => x.to)), [recent])
+
+  // 전체 메뉴 — PC 메가 메뉴와 같은 4칸 묶음·순서
+  const menuSections = useMemo(
+    () => DESKTOP_MENU_SECTIONS.map((sec) => ({ titleKey: sec.titleKey, items: sec.paths.flatMap((to) => pageByTo.get(to) ?? []) })).filter((sec) => sec.items.length > 0),
+    [pageByTo],
+  )
 
   const pages = useMemo(() => {
-    // t 를 deps 에 둔다 — en 사전이 도착하면 t 가 바뀌고, 색인도 그때 새 사전으로 다시 조립된다
-    const visible = getPageIndex().filter((p) => (loggedIn ? p.to !== '/login' && p.to !== '/register' : !p.memberOnly))
-    if (!debounced) return visible.filter((p) => p.quick)
+    if (!debounced) return []
     return visible
       .map((entry) => ({ entry, score: scorePage(entry, debounced) }))
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, MAX_PAGES)
       .map((x) => x.entry)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- t: 사전 교체 신호
-  }, [debounced, loggedIn, t])
+  }, [debounced, visible])
 
   const rows: Row[] = useMemo(() => {
     const out: Row[] = []
     if (!debounced) {
-      out.push(...actions)
       recent.forEach((item) => out.push({ kind: 'recent', id: `recent:${item.id}`, item }))
+      popular.forEach((p) => out.push({ kind: 'popular', id: `popular:${p.to}`, ...p }))
+      menuSections.forEach((sec) => sec.items.forEach((entry) => out.push({ kind: 'menu', id: `menu:${entry.to}`, entry })))
     }
     if (ref) {
       const to = `/bible/${ref.bookNumber}/${ref.chapter}${ref.verse ? `?verse=${ref.verse}` : ''}`
@@ -289,7 +264,7 @@ const CommandPalette = () => {
     }
     if (debounced) out.push({ kind: 'ask', id: 'ask', message: debounced })
     return out
-  }, [ref, bookHits, pages, verses, sermons, debounced, ko, t, bookName, actions, recent, glossaryReady])
+  }, [ref, bookHits, pages, verses, sermons, debounced, ko, t, bookName, popular, menuSections, recent, glossaryReady])
 
   const rowsKey = rows.map((r) => r.id).join('|')
   const cursor = cursorState.key === rowsKey ? cursorState.idx : 0
@@ -301,24 +276,43 @@ const CommandPalette = () => {
   }, [rowsKey])
 
   const run = useCallback((row: Row) => {
-    if (row.kind === 'ask' || (row.kind === 'action' && row.ask)) {
+    if (row.kind === 'ask') {
       close()
-      window.dispatchEvent(new CustomEvent(OPEN_CHATBOT_EVENT, { detail: row.kind === 'ask' ? { message: row.message } : {} }))
+      window.dispatchEvent(new CustomEvent(OPEN_CHATBOT_EVENT, { detail: { message: row.message } }))
       return
     }
-    // 연 것을 최근 항목으로 (퀵 액션은 항상 있으니 기록하지 않는다)
-    if (row.kind === 'page') pushRecent({ id: row.id, kind: 'page', label: ko ? row.entry.label.ko : row.entry.label.en, desc: ko ? row.entry.desc.ko : row.entry.desc.en, to: row.entry.to })
-    else if (row.kind === 'ref' || row.kind === 'verse' || row.kind === 'sermon') pushRecent({ id: row.id, kind: row.kind, label: row.label, desc: row.desc, to: row.to })
-    else if (row.kind === 'recent') pushRecent({ id: row.item.id, kind: row.item.kind, label: row.item.label, desc: row.item.desc, to: row.item.to })
+    // 연 것을 최근 항목으로 + 많이 찾는 순위 재료로 보낸다(메뉴는 언어와 상관없이 한국어 이름으로 센다)
+    const pageItem = (entry: PageEntry) => {
+      pushRecent({ id: `page:${entry.to}`, kind: 'page', label: ko ? entry.label.ko : entry.label.en, desc: ko ? entry.desc.ko : entry.desc.en, to: entry.to })
+      sendCmdkOpen({ key: entry.to, kind: 'page', label: entry.label.ko })
+    }
+    if (row.kind === 'page' || row.kind === 'menu') pageItem(row.entry)
+    else if (row.kind === 'popular') {
+      if (row.entry) pageItem(row.entry)
+      else {
+        pushRecent({ id: `${row.itemKind}:${row.to}`, kind: row.itemKind, label: row.label, desc: '', to: row.to })
+        sendCmdkOpen({ key: row.to, kind: row.itemKind, label: row.label })
+      }
+    } else if (row.kind === 'ref' || row.kind === 'verse' || row.kind === 'sermon') {
+      pushRecent({ id: row.id, kind: row.kind, label: row.label, desc: row.desc, to: row.to })
+      sendCmdkOpen({ key: row.to, kind: row.kind, label: row.label })
+    } else if (row.kind === 'recent') {
+      const entry = row.item.kind === 'page' ? pageByTo.get(row.item.to) : undefined
+      if (entry) pageItem(entry)
+      else {
+        pushRecent({ id: row.item.id, kind: row.item.kind, label: row.item.label, desc: row.item.desc, to: row.item.to })
+        sendCmdkOpen({ key: row.item.to, kind: row.item.kind, label: row.item.label })
+      }
+    }
     close()
     navigate(rowTarget(row))
-  }, [close, navigate, ko])
+  }, [close, navigate, ko, pageByTo])
 
   // 커서가 행에 머무는 순간 목적지 청크를 데운다 — 열릴 때 도는 메뉴 스윕(45개 순차)이 아직
   // 못 미친 뒤쪽 항목·스윕 밖 경로(/thanks·/feed)도 Enter 즉시 전환된다
   const hover = useCallback((row: Row, idx: number) => {
     setCursor(idx)
-    if (row.kind === 'ask' || (row.kind === 'action' && row.ask)) return
+    if (row.kind === 'ask') return
     void preloadRoute(rowTarget(row))
   }, [setCursor])
 
@@ -343,10 +337,7 @@ const CommandPalette = () => {
     : kind === 'ref' || kind === 'verse' ? t('cmdkGroupBible')
     : kind === 'sermon' ? t('cmdkGroupSermon')
     : kind === 'glossary' ? t('cmdkGroupGlossary')
-    : kind === 'recent' ? t('cmdkRecentTitle')
-    : kind === 'action' ? t('cmdkActionsTitle')
     : t('cmdkGroupAsk')
-  const hints = ko ? ['요 3:16', '예배 시간', '바리새인', '사랑', '위로'] : ['John 3:16', 'service time', 'parking', 'love']
 
   // 행 하나 — compact 는 PC 우측 "최근" 열처럼 한 줄에 많이 보여야 하는 곳
   const renderRow = (row: Row, idx: number, compact = false) => {
@@ -412,7 +403,7 @@ const CommandPalette = () => {
                 <span className="block mt-0.5 lg:mt-1 text-[12px] lg:text-[15px] text-ink-muted truncate">{t('cmdkAskChambiDesc')}</span>
               </span>
             </>
-          ) : (
+          ) : row.kind === 'ref' || row.kind === 'verse' || row.kind === 'sermon' ? (
             <>
               <span className={iconBox}>
                 {row.kind === 'sermon'
@@ -424,11 +415,33 @@ const CommandPalette = () => {
                 <span className="block mt-0.5 lg:mt-1 text-[12px] lg:text-[15px] text-ink-muted line-clamp-1">{row.desc}</span>
               </span>
             </>
-          )}
+          ) : null}
+        {(row.kind === 'page' || row.kind === 'ref' || row.kind === 'verse' || row.kind === 'sermon') && (() => {
+          const to = rowTarget(row)
+          const rank = popularRankByTo.get(to)
+          return (
+            <>
+              {recentTos.has(to) && <span className="cmdk-badge shrink-0">{t('cmdkBadgeRecent')}</span>}
+              {rank && <span className="cmdk-badge cmdk-badge--hot shrink-0">{t('cmdkBadgePopular').replace('{n}', String(rank))}</span>}
+            </>
+          )
+        })()}
         {active && <span className="cmdk-kbd shrink-0 hidden sm:inline-flex">↵</span>}
       </button>
     )
   }
+
+  // 메뉴 항목 아이콘 — NAV_ICONS 가 없으면 Phosphor duotone
+  const entryIcon = (entry: PageEntry, cls: string) => {
+    if (entry.icon) { const I = NAV_ICONS[entry.icon]; return <I className={cls} /> }
+    if (entry.glyph) { const G = entry.glyph; return <G size={20} className={cls} weight="duotone" color="currentColor" aria-hidden="true" /> }
+    return null
+  }
+  const trendMark = (trend: 'up' | 'down' | 'same' | 'new', delta: number) =>
+    trend === 'new' ? <span className="cmdk-trend cmdk-trend--up">NEW</span>
+    : trend === 'up' ? <span className="cmdk-trend cmdk-trend--up">▲{delta}</span>
+    : trend === 'down' ? <span className="cmdk-trend cmdk-trend--down">▼{delta}</span>
+    : <span className="cmdk-trend">–</span>
   const sectionTitle = (text: string) => (
     <p className="px-2 pt-2 pb-1 text-[11.5px] lg:text-[14px] font-bold tracking-[0.08em] uppercase text-ink-muted">{text}</p>
   )
@@ -436,7 +449,9 @@ const CommandPalette = () => {
   // 첫 화면 섹션별 행(커서 인덱스는 rows 기준 그대로)
   const indexed = rows.map((row, idx) => ({ row, idx }))
   const recentRows = indexed.filter((x) => x.row.kind === 'recent')
-  const quickRows = indexed.filter((x) => x.row.kind === 'page')
+  const popularRows = indexed.filter((x) => x.row.kind === 'popular')
+  const menuIdx = new Map(indexed.filter((x) => x.row.kind === 'menu').map((x) => [x.row.id, x]))
+  const ranked = popular.length > 0 && popular[0].rank > 0
   // 검색 결과 — 같은 그룹이 이어지는 구간을 블록으로 묶는다(PC 에선 두 단으로 흘림)
   const groups: { label: string; items: typeof indexed }[] = []
   if (debounced) {
@@ -474,67 +489,88 @@ const CommandPalette = () => {
 
         {/* 결과 */}
         <div ref={listRef} className="max-h-[min(64dvh,560px)] lg:max-h-[calc(94dvh-6dvh-120px)] overflow-y-auto py-2 lg:py-3">
-          {/* ── 커맨드 센터 첫 화면: 퀵 액션 타일(벤토) → 최근 → 빠른 이동 ── */}
-          {!debounced && actions.length > 0 && (
-            <div className="px-3 lg:px-5 pt-1 pb-2 lg:pb-3">
-              <p className="px-1 pb-1.5 text-[11.5px] lg:text-[14px] font-bold tracking-[0.08em] uppercase text-ink-muted">{t('cmdkActionsTitle')}</p>
-              <div className="cmdk-actions">
-                {rows.map((row, idx) => {
-                  if (row.kind !== 'action') return null
-                  const active = idx === cursor
-                  const I = row.icon === 'chambi' ? null : NAV_ICONS[row.icon]
+          {/* ── 첫 화면: 최근 칩 한 줄 → (PC) 왼쪽 많이 찾는 순위 | 오른쪽 전체 메뉴 4칸 ── */}
+          {!debounced && recentRows.length > 0 && (
+            <div className="flex items-center gap-2 px-4 lg:px-6 pb-3 lg:pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <span className="shrink-0 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t('cmdkBadgeRecent')}</span>
+              <div className="flex-1 min-w-0 flex items-center gap-1.5 lg:gap-2 overflow-x-auto lg:flex-wrap no-scrollbar">
+                {recentRows.map(({ row, idx }) => {
+                  if (row.kind !== 'recent') return null
                   return (
-                    <button
-                      key={row.id}
-                      type="button"
-                      data-idx={idx}
-                      onMouseEnter={() => hover(row, idx)}
-                      onClick={() => run(row)}
-                      className={`cmdk-action${row.accent ? ' cmdk-action--accent' : ''}${active ? ' is-active' : ''}`}
-                    >
-                      <span className="cmdk-action-icon">
-                        {I ? <I className="w-[18px] h-[18px] lg:w-6 lg:h-6" /> : <img src={chambiAvatar} alt="" className="w-7 h-7 lg:w-9 lg:h-9 rounded-full" draggable={false} />}
-                      </span>
-                      <span className="cmdk-action-label">{row.label}</span>
-                      <span className="cmdk-action-desc">{row.desc}</span>
-                    </button>
+                    <span key={row.id} className={`cmdk-chip${idx === cursor ? ' is-active' : ''}`} style={{ animationDelay: `${Math.min(idx, 6) * 35}ms` }}>
+                      <button type="button" data-idx={idx} onMouseEnter={() => hover(row, idx)} onClick={() => run(row)} className="cmdk-chip-label">{row.item.label}</button>
+                      <button
+                        type="button"
+                        onClick={() => { removeRecent(row.item.id); setRecentVersion((v) => v + 1) }}
+                        className="cmdk-chip-x"
+                        aria-label={`${row.item.label} ${t('cmdkRecentRemove')}`}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-3 h-3" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                      </button>
+                    </span>
                   )
                 })}
               </div>
+              <button type="button" onClick={() => { clearRecent(); setRecentVersion((v) => v + 1) }} className="shrink-0 text-[12.5px] lg:text-[14px] font-semibold text-ink-muted hover:text-brand">
+                {t('cmdkRecentClearAll')}
+              </button>
             </div>
           )}
-          {/* 첫 화면(모바일): 최근 → 빠른 이동 → 추천 검색어 한 줄 흐름
-              PC(lg): 좌측 빠른 이동(2열 격자)+추천 검색어 / 우측 최근 — 스크롤 없이 한 화면 */}
           {!debounced && (
-            <div className={`grid grid-cols-1 lg:px-3 ${recentRows.length > 0 ? 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-x-3' : ''}`}>
-              {recentRows.length > 0 && (
-                <div className="order-1 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:pl-3 lg:border-l border-black/[0.06] dark:border-white/[0.08]">
-                  <div className="px-4 lg:px-2 pt-1 lg:pt-2 pb-1 flex items-center justify-between">
-                    <p className="text-[11.5px] lg:text-[14px] font-bold tracking-[0.08em] uppercase text-ink-muted">{t('cmdkRecentTitle')}</p>
-                    <button type="button" onClick={() => { clearRecent(); setRecentVersion((v) => v + 1) }} className="text-[11.5px] lg:text-[14px] font-semibold text-ink-muted hover:text-brand">{t('cmdkRecentClear')}</button>
-                  </div>
-                  <div className="px-2 lg:px-0">
-                    {recentRows.map((x) => renderRow(x.row, x.idx, true))}
-                  </div>
+            <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
+              {/* 많이 찾는 — 최근 7일 연 사람 수. 덜 모였으면 "자주 찾는"(숫자 없이) */}
+              <div className="px-2 lg:px-4 pt-3 lg:pt-4 pb-2 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
+                <p className="flex items-baseline gap-2 px-2 pb-1.5 lg:pb-2">
+                  <span className="text-[14px] lg:text-[17px] font-extrabold text-ink-strong">{ranked ? t('cmdkPopularTitle') : t('cmdkFrequentTitle')}</span>
+                  {ranked && <span className="text-[11.5px] lg:text-[13px] text-ink-muted">{t('cmdkPopularSub')}</span>}
+                </p>
+                <div className="grid grid-cols-2 lg:grid-cols-1 gap-x-1">
+                  {popularRows.map(({ row, idx }) => {
+                    if (row.kind !== 'popular') return null
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        data-idx={idx}
+                        onMouseEnter={() => hover(row, idx)}
+                        onClick={() => run(row)}
+                        className={`cmdk-rank${idx === cursor ? ' is-active' : ''}`}
+                        style={{ animationDelay: `${(idx - (popularRows[0]?.idx ?? 0)) * 35}ms` }}
+                      >
+                        {row.rank > 0
+                          ? <span className={`cmdk-rank-no${row.rank <= 3 ? ' is-top' : ''}`}>{row.rank}</span>
+                          : <span className="cmdk-rank-no text-ink-muted">{row.entry ? entryIcon(row.entry, 'w-[18px] h-[18px]') : null}</span>}
+                        <span className="flex-1 min-w-0 truncate">{row.label}</span>
+                        {row.rank > 0 && trendMark(row.trend, row.delta)}
+                      </button>
+                    )
+                  })}
                 </div>
-              )}
-              {quickRows.length > 0 && (
-                <div className="order-2 lg:col-start-1 lg:row-start-1 px-2 lg:px-0">
-                  {sectionTitle(t('cmdkQuickTitle'))}
-                  <div className={`grid grid-cols-1 lg:grid-cols-2 lg:gap-x-1 ${recentRows.length > 0 ? '' : 'xl:grid-cols-3'}`}>
-                    {quickRows.map((x) => renderRow(x.row, x.idx))}
+              </div>
+              {/* 전체 메뉴 — PC 메가 메뉴와 같은 4칸 묶음. 이름만(설명은 검색 결과에) */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 lg:gap-x-3 gap-y-3 px-2 lg:px-4 pt-3 lg:pt-4 pb-2 border-t lg:border-t-0 border-black/[0.06] dark:border-white/[0.08]">
+                {menuSections.map((sec) => (
+                  <div key={sec.titleKey} className="min-w-0">
+                    <p className="px-2 pb-1 lg:pb-1.5 text-[12.5px] lg:text-[14px] font-bold text-ink-muted">{t(sec.titleKey)}</p>
+                    {sec.items.map((entry) => {
+                      const x = menuIdx.get(`menu:${entry.to}`)
+                      if (!x) return null
+                      return (
+                        <button
+                          key={entry.to}
+                          type="button"
+                          data-idx={x.idx}
+                          onMouseEnter={() => hover(x.row, x.idx)}
+                          onClick={() => run(x.row)}
+                          className={`cmdk-menu${x.idx === cursor ? ' is-active' : ''}`}
+                        >
+                          <span className="cmdk-menu-icon">{entryIcon(entry, 'w-[18px] h-[18px] lg:w-5 lg:h-5')}</span>
+                          <span className="min-w-0 truncate">{ko ? entry.label.ko : entry.label.en}</span>
+                        </button>
+                      )
+                    })}
                   </div>
-                </div>
-              )}
-              <div className="order-3 lg:col-start-1 lg:row-start-2 px-4 lg:px-2 pt-3 lg:pt-4 pb-1 lg:pb-2">
-                <p className="text-[11.5px] lg:text-[14px] font-bold tracking-[0.08em] uppercase text-ink-muted mb-1.5 lg:mb-2">{t('cmdkHintTitle')}</p>
-                <div className="flex flex-wrap gap-1.5 lg:gap-2">
-                  {hints.map((h) => (
-                    <button key={h} type="button" onClick={() => setQuery(h)} className="px-2.5 lg:px-4 py-1 lg:py-2 rounded-full bg-[var(--brand-soft)] text-brand text-[12.5px] lg:text-[15px] font-semibold hover:bg-[var(--brand-soft-strong)]">
-                      {h}
-                    </button>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
           )}

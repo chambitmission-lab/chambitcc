@@ -27,3 +27,7 @@ export const pushRecent = (item: Omit<RecentItem, 'at'>) => {
 export const clearRecent = () => {
   safeStorage.remove(KEY)
 }
+
+export const removeRecent = (id: string) => {
+  safeStorage.setJson(KEY, readRecent().filter((x) => x.id !== id))
+}
