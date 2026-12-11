@@ -1,0 +1,102 @@
+/* /#/dev/news-xmas 머리말 2차 시안(E1~E4) */
+
+/* ── E1 참 빛 말씀 한 줄 ── */
+.ex-verse {
+  position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 10px; padding-right: 96px;
+  font-family: 'Gowun Batang', 'Noto Serif KR', serif; font-size: 14px; line-height: 1.5; color: #7a6235;
+}
+@media (min-width: 1024px) { .ex-verse { font-size: 16.5px; margin-top: 12px; padding-right: 150px; } }
+.dark .ex-verse { color: #d9c79c; }
+.ex-verse__lamp { color: #f0b43a; align-self: center; filter: drop-shadow(0 0 4px rgba(255, 196, 80, 0.9)); animation: ex-lamp 2.8s ease-in-out infinite; }
+@keyframes ex-lamp { 0%, 100% { opacity: 0.7; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+.ex-verse__ch { display: inline-block; white-space: pre; opacity: 0; animation-name: ex-ch-in, ex-ch-pass; animation-fill-mode: forwards, none; animation-iteration-count: 1, infinite; animation-timing-function: ease-out, linear; }
+.ex-verse__ch.is-key { font-weight: 700; color: #b9831a; }
+.dark .ex-verse__ch.is-key { color: #ffd27a; }
+@keyframes ex-ch-in { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+/* 등불이 지나가는 한 순간만 금빛으로 환해진다(주기의 앞 4%) */
+@keyframes ex-ch-pass {
+  0% { text-shadow: none; }
+  1.5% { color: #e9a21f; text-shadow: 0 0 8px rgba(255, 190, 70, 0.95), 0 0 16px rgba(255, 200, 90, 0.5); }
+  5%, 100% { text-shadow: none; }
+}
+.ex-verse__ref { font-family: Pretendard Variable, sans-serif; font-size: 11.5px; font-weight: 700; color: #b08a45; letter-spacing: 0.02em; }
+@media (min-width: 1024px) { .ex-verse__ref { font-size: 12.5px; } }
+.dark .ex-verse__ref { color: #c9ab6c; }
+
+/* ── E3 별똥별이 트리 별을 켠다 ── */
+.ex-sky { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; z-index: 29; overflow: hidden; }
+.ex-sky__star { position: absolute; display: block; color: #e3b24a; opacity: 0; animation: ex-twinkle 4.8s ease-in-out infinite; }
+.ex-sky__star svg { display: block; width: 100%; height: 100%; }
+.ex-sky__star.is-big { filter: drop-shadow(0 0 3px rgba(255, 200, 90, 0.8)); }
+.dark .ex-sky__star { color: #fff5d6; }
+@keyframes ex-twinkle { 0%, 100% { opacity: 0; transform: scale(0.5); } 40%, 60% { opacity: 0.75; transform: scale(1); } }
+.ex-meteor {
+  position: absolute; width: 0; height: 0; transform-origin: 0 0;
+  animation: ex-meteor-fly 1.35s cubic-bezier(0.45, 0.05, 0.8, 0.6) forwards;
+}
+@keyframes ex-meteor-fly {
+  0% { translate: 0 0; opacity: 0; }
+  10% { opacity: 1; }
+  100% { translate: var(--mx) var(--my); opacity: 1; }
+}
+.ex-meteor__head {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff1c4 40%, rgba(255, 210, 110, 0) 72%);
+  box-shadow: 0 0 10px 3px rgba(255, 205, 110, 0.85);
+  animation: ex-meteor-end 1.35s linear forwards;
+}
+.ex-meteor__tail {
+  position: absolute; right: 0; top: -1.25px; height: 2.5px; width: 130px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 205, 110, 0), rgba(255, 214, 130, 0.55) 60%, #fff6dc);
+  filter: drop-shadow(0 0 3px rgba(255, 200, 100, 0.7));
+  animation: ex-meteor-end 1.35s linear forwards;
+}
+/* 라이트 바탕에서도 보이게 — 꼬리에 옅은 푸른 그늘 */
+html:not(.dark) .ex-meteor__tail { filter: drop-shadow(0 0 2px rgba(60, 100, 170, 0.35)) drop-shadow(0 0 4px rgba(255, 190, 80, 0.6)); background: linear-gradient(90deg, rgba(240, 170, 40, 0), rgba(240, 175, 50, 0.7) 60%, #ffe39a); }
+@keyframes ex-meteor-end { 0%, 96% { opacity: 1; } 100% { opacity: 0; } }
+.ex-flare { position: absolute; width: 0; height: 0; }
+.ex-flare__ring {
+  position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 246, 210, 0.95) 0%, rgba(255, 214, 120, 0.55) 25%, rgba(255, 200, 90, 0) 68%);
+  animation: ex-flare 2.4s ease-out 1.3s forwards;
+}
+@keyframes ex-flare { 0% { opacity: 0; transform: scale(0.2); } 12% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(0.9); } }
+.ex-flare__dot {
+  position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: #ffe7a6; opacity: 0;
+  box-shadow: 0 0 4px rgba(255, 210, 100, 0.9);
+  animation: ex-flare-dot 1s ease-out 1.35s forwards;
+}
+@keyframes ex-flare-dot { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+
+/* ── E4 손글씨 성탄 인사 ── */
+.ex-greet {
+  position: relative; display: inline-block; margin-left: 14px; vertical-align: 2px; white-space: nowrap;
+  transform: rotate(-4deg); transform-origin: left bottom;
+}
+@media (min-width: 1024px) { .ex-greet { margin-left: 20px; } }
+.ex-greet__ink {
+  display: inline-block; font-family: 'Nanum Pen Script', cursive; font-weight: 400; font-size: 25px; letter-spacing: 0; color: #c7362f;
+  clip-path: inset(-20% 100% -20% 0);
+}
+@media (min-width: 1024px) { .ex-greet__ink { font-size: 32px; } }
+.ex-greet__ink em { font-style: normal; color: #b07d12; font-size: 1.2em; }
+.dark .ex-greet__ink { color: #ff8f85; }
+.dark .ex-greet__ink em { color: #ffd27a; }
+.ex-greet.is-ready .ex-greet__ink { animation: ex-write 1.9s steps(24, end) 0.4s forwards; }
+@keyframes ex-write { to { clip-path: inset(-20% -2% -20% 0); } }
+.ex-greet__swash { position: absolute; left: 0; right: 0; bottom: -4px; width: 100%; height: 9px; overflow: visible; }
+.ex-greet__swash path { fill: none; stroke: #e0a82e; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ex-greet.is-ready .ex-greet__swash path { animation: ex-swash 0.6s ease-out 2.3s forwards; }
+@keyframes ex-swash { to { stroke-dashoffset: 0; } }
+.ex-greet__star { position: absolute; right: -16px; top: -6px; color: #f0b43a; opacity: 0; filter: drop-shadow(0 0 4px rgba(255, 196, 80, 0.9)); }
+.ex-greet.is-ready .ex-greet__star { animation: ex-star-pop 0.5s ease-out 2.8s forwards, ex-lamp 2.8s ease-in-out 3.3s infinite; }
+@keyframes ex-star-pop { 0% { opacity: 0; transform: scale(0.2) rotate(-40deg); } 70% { opacity: 1; transform: scale(1.3) rotate(10deg); } 100% { opacity: 1; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-verse__ch { animation: none; opacity: 1; }
+  .ex-sky__star, .ex-verse__lamp { animation: none !important; }
+  .ex-sky__star { opacity: 0.6; }
+  .ex-greet__ink { clip-path: none; animation: none !important; }
+  .ex-greet__swash path { stroke-dashoffset: 0; animation: none !important; }
+  .ex-greet__star { opacity: 1; animation: none !important; }
+}

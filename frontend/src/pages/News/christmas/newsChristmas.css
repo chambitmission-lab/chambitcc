@@ -61,6 +61,31 @@
 .dark .nx-lights__glow { opacity: 0.5; }
 @keyframes nx-bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
+/* ── 전나무 가지 + 금종(E2) — 전구 줄 전선은 가지에 가려 숨긴다 ── */
+.nx-garland ~ .nx-lights .nx-lights__wire { opacity: 0; }
+.nx-garland { position: absolute; left: 0; right: 0; top: -2px; display: block; pointer-events: none; z-index: 1; }
+.nx-garland svg { display: block; }
+.nx-garland__green path { stroke-width: 1.5; stroke-linecap: round; }
+.nx-garland__green { filter: drop-shadow(0 1.5px 1.5px rgba(20, 50, 30, 0.25)); }
+.dark .nx-garland__green { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) brightness(1.15); }
+.nx-bow { filter: drop-shadow(0 1px 1px rgba(80, 10, 10, 0.3)); }
+.nx-bells { pointer-events: auto; cursor: pointer; transform-box: fill-box; }
+.nx-bell__swing { transform-box: fill-box; transform-origin: 50% 0; }
+.nx-bell--l .nx-bell__swing { animation: nx-bell-l 3.6s ease-in-out infinite; }
+.nx-bell--r .nx-bell__swing { animation: nx-bell-r 3.6s ease-in-out infinite; }
+@keyframes nx-bell-l { 0%, 100% { rotate: 20deg; } 50% { rotate: 8deg; } }
+@keyframes nx-bell-r { 0%, 100% { rotate: -20deg; } 50% { rotate: -8deg; } }
+.nx-bells.is-ring .nx-bell--l .nx-bell__swing { animation: nx-ring-l 1.3s ease-out 1, nx-bell-l 3.6s ease-in-out 1.3s infinite; }
+.nx-bells.is-ring .nx-bell--r .nx-bell__swing { animation: nx-ring-r 1.3s ease-out 1, nx-bell-r 3.6s ease-in-out 1.3s infinite; }
+@keyframes nx-ring-l { 0% { rotate: 14deg; } 15% { rotate: 44deg; } 35% { rotate: -10deg; } 55% { rotate: 30deg; } 75% { rotate: 10deg; } 100% { rotate: 20deg; } }
+@keyframes nx-ring-r { 0% { rotate: -14deg; } 15% { rotate: -44deg; } 35% { rotate: 10deg; } 55% { rotate: -30deg; } 75% { rotate: -10deg; } 100% { rotate: -20deg; } }
+.nx-bell__clap { transform-box: fill-box; }
+.nx-bells__spark circle { animation: nx-spark 0.9s ease-out forwards; filter: drop-shadow(0 0 2px rgba(255, 210, 90, 0.9)); }
+@keyframes nx-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } }
+
+.nx-bells-size { transform: scale(0.82); }
+@media (min-width: 1024px) { .nx-bells-size { transform: scale(1.05); } }
+
 /* ── 트리 ── */
 .nx-tree { position: absolute; display: block; pointer-events: none; z-index: 7; right: 2px; bottom: calc(100% - 5px); }
 .nx-tree__img { position: relative; display: block; width: auto; max-width: none; animation: nx-tree-breathe 3.4s ease-in-out infinite; }
@@ -106,7 +131,7 @@
 @keyframes nx-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.8) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .nx-ledge__glint, .nx-lights__bulb, .nx-tree__img, .nx-tree__star, .nx-marker-spark { animation: none; }
+  .nx-ledge__glint, .nx-lights__bulb, .nx-tree__img, .nx-tree__star, .nx-marker-spark, .nx-bell__swing { animation: none; }
 }
 
 /* ── 제목 글자 위 눈(NewsXmasTitleSnow) ── */

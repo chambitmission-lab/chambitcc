@@ -1,6 +1,6 @@
 // /news 성탄 장식(대림절 ~ 12/31, utils/newsChristmas.ts) — 이 파일은 그 기간에만 받는 지연 청크다.
 // 2026-12-02 시안 A4 확정(/#/dev/news-xmas?v=a4):
-//  - 머리말 위 전구 줄(차례로 숨 쉼)
+//  - 머리말 위 전구 줄(차례로 숨 쉼) — 12-11 전나무 가지·리본·금종(E2)을 그 아래에 엮음
 //  - 머리말·탭 막대에 /worship 과 같은 눈(LetterSeasonFx) — 일부는 탭 막대 눈더미에 내려앉는다
 //  - 탭 막대·소식 카드·오른쪽 주보 카드 윗변에 눈 쌓임(SnowLedge)
 //  - 탭 막대 오른쪽 눈더미 위 트리(제미나이 그림, 라이트·다크 같은 그림) + 별 자리 은은한 빛무리
@@ -216,6 +216,118 @@ export const StringLights = ({ swags = 3, sag = 14 }: { swags?: number; sag?: nu
   )
 }
 
+// ── 전나무 가지 + 금종 ────────────────────────────────
+// 2026-12-11 시안 E2 확정(/#/dev/news-xmas?v=e2): 전구 줄과 같은 처짐 곡선을 따라 전나무 가지를 엮고(전선은 숨김),
+// 이음매마다 붉은 리본, 가운데 금종 한 쌍이 흔들린다. 종에 마우스를 올리거나 누르면 크게 흔들리며 금빛 가루가 튄다.
+// 종은 모바일에서 작게(0.82배) — 1차(1.35배)는 "모바일에서 너무 크다". D-day 꼬리표는 넣지 않기로 함.
+const NEEDLE = ['#24573a', '#2f6b45', '#3d8455', '#4e9a66', '#1d4a31']
+const Garland = ({ swags = 3, sag = 14 }: { swags?: number; sag?: number }) => {
+  const [ref, w] = useWidth<HTMLSpanElement>()
+  const [ring, setRing] = useState(0)
+  const data = useMemo(() => {
+    if (w < 40) return null
+    const r = mulberry32(17 + Math.round(w / 50))
+    const seg = w / swags
+    const needles: { d: string; c: string }[] = []
+    const berries: { x: number; y: number; r: number }[] = []
+    for (let s = 0; s < swags; s++) {
+      const x0 = seg * s
+      const x1 = x0 + seg
+      const cx = (x0 + x1) / 2
+      const cy = 4 + sag * 2
+      const n = Math.round(seg / 2.4)
+      for (let i = 0; i <= n; i++) {
+        const t = i / n
+        const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1
+        const y = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * cy + t * t * 4 + 2.5
+        for (let k = 0; k < 3; k++) {
+          const a = r() * Math.PI * 2
+          const len = 4 + r() * 4.5
+          needles.push({
+            d: `M${(x + Math.cos(a) * 1).toFixed(1)} ${(y + Math.sin(a) * 1).toFixed(1)} L${(x + Math.cos(a) * len).toFixed(1)} ${(y + Math.sin(a) * len * 0.75).toFixed(1)}`,
+            c: NEEDLE[Math.floor(r() * NEEDLE.length)],
+          })
+        }
+        if (r() < 0.05 && t > 0.1 && t < 0.9) berries.push({ x: x + (r() - 0.5) * 6, y: y + 2 + r() * 3, r: 1.6 + r() * 0.8 })
+      }
+    }
+    const bows = Array.from({ length: swags + 1 }, (_, s) => ({ x: seg * s, y: 6 }))
+    return { needles, berries, bows, bell: { x: seg * Math.floor(swags / 2) + seg / 2, y: 4 + sag + 6 } }
+  }, [w, swags, sag])
+
+  return (
+    <span ref={ref} className="nx-garland" style={{ height: sag + 60 }} aria-hidden>
+      {data && (
+        <svg width={w} height={sag + 60} viewBox={`0 0 ${w} ${sag + 60}`} overflow="visible">
+          <defs>
+            <linearGradient id="nx-bell" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#b9851f" />
+              <stop offset="0.35" stopColor="#ffe08a" />
+              <stop offset="0.6" stopColor="#e9b43c" />
+              <stop offset="1" stopColor="#9a6c12" />
+            </linearGradient>
+          </defs>
+          <g className="nx-garland__green">
+            {data.needles.map((n, i) => <path key={i} d={n.d} stroke={n.c} />)}
+          </g>
+          {data.berries.map((b, i) => (
+            <g key={i}>
+              <circle cx={b.x} cy={b.y} r={b.r} fill="#c8352f" />
+              <circle cx={b.x - b.r * 0.35} cy={b.y - b.r * 0.35} r={b.r * 0.35} fill="#fff" opacity="0.6" />
+            </g>
+          ))}
+          {data.bows.map((b, i) => (
+            <g key={i} transform={`translate(${b.x} ${b.y})`} className="nx-bow">
+              <path d="M0 0 C-4 6 -6 13 -9 18 L-5 16 L-3 19 C-2 12 -1 6 0 0 Z" fill="#a92a2a" />
+              <path d="M0 0 C4 6 6 13 9 18 L5 16 L3 19 C2 12 1 6 0 0 Z" fill="#a92a2a" />
+              <path d="M0 0 C-5 -7 -13 -6 -12 0 C-11 5 -5 3 0 0 Z" fill="#d23c3c" />
+              <path d="M0 0 C5 -7 13 -6 12 0 C11 5 5 3 0 0 Z" fill="#d23c3c" />
+              <path d="M-10 -2 C-7 -4 -4 -3 -2 -1" stroke="#ff8a80" strokeWidth="1" fill="none" opacity="0.8" />
+              <ellipse cx="0" cy="0" rx="2.6" ry="2.3" fill="#b52f2f" />
+            </g>
+          ))}
+          <g transform={`translate(${data.bell.x} ${data.bell.y - 8})`}>
+           <g className="nx-bells-size">
+            <g
+              key={ring}
+              className={`nx-bells ${ring ? 'is-ring' : ''}`}
+              onPointerEnter={() => setRing(n => n + 1)}
+              onClick={() => setRing(n => n + 1)}
+            >
+              <path d="M0 0 L0 8" stroke="#a92a2a" strokeWidth="1.4" />
+              {[-1, 1].map(side => (
+                <g key={side} className={`nx-bell nx-bell--${side < 0 ? 'l' : 'r'}`} transform={`translate(${side * 7} 9)`}>
+                  <g className="nx-bell__swing">
+                    <circle cx="0" cy="17.5" r="2.4" fill="#8a5d0f" className="nx-bell__clap" />
+                    <path d="M0 0 C-4 0 -6 3 -6.5 8 C-7 13 -8.5 15 -10.5 17 L10.5 17 C8.5 15 7 13 6.5 8 C6 3 4 0 0 0 Z" fill="url(#nx-bell)" />
+                    <path d="M-10.5 17 L10.5 17 L10 18.6 L-10 18.6 Z" fill="#b98a26" />
+                    <path d="M-3 3 C-4.5 6 -4.8 10 -5.5 13" stroke="#fff6cf" strokeWidth="1.2" fill="none" opacity="0.75" strokeLinecap="round" />
+                  </g>
+                </g>
+              ))}
+              <g transform="translate(0 7)">
+                <path d="M0 0 C-4 -5 -10 -4 -9 0 C-8 3 -4 2 0 0 Z" fill="#d23c3c" />
+                <path d="M0 0 C4 -5 10 -4 9 0 C8 3 4 2 0 0 Z" fill="#d23c3c" />
+                <circle r="2.2" fill="#b52f2f" />
+              </g>
+              {ring > 0 && (
+                <g className="nx-bells__spark">
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const a = (-160 + i * 23) * (Math.PI / 180)
+                    return <circle key={i} cx="0" cy="22" r="1.5" fill="#ffd66b" style={{ ['--dx' as string]: `${Math.cos(a) * 24}px`, ['--dy' as string]: `${-Math.abs(Math.sin(a)) * 16 - 4}px` }} />
+                  })}
+                </g>
+              )}
+              <rect x="-22" y="-4" width="44" height="40" fill="transparent" />
+            </g>
+           </g>
+          </g>
+        </svg>
+      )}
+    </span>
+  )
+}
+
 // ── 트리 ────────────────────────────────────────────
 /** 눈더미 위 트리 + 바닥 그림자 + 별 자리 빛무리(그림 속 별 중심 = 가로 56.8% · 세로 10.6%) */
 const Tree = ({ height, className }: { height: number; className: string }) => (
@@ -260,8 +372,13 @@ export const NewsXmasHeaderSnow = ({
   return h ? <Snowfall ground={ground} amount={0.55} className="nx-fx--header" style={{ height: h }} /> : null
 }
 
-/** 머리말 위 전구 줄 */
-export const NewsXmasLights = () => <StringLights swags={3} sag={14} />
+/** 머리말 위 전나무 가지 + 금종 + 전구 줄(가지가 먼저 깔리고 전구가 그 위) */
+export const NewsXmasLights = () => (
+  <>
+    <Garland swags={3} sag={14} />
+    <StringLights swags={3} sag={14} />
+  </>
+)
 
 /** 탭 막대 — 눈 쌓임(눈이 앉는 자리) + 오른쪽 끝 트리 */
 export const NewsXmasSegDecor = ({ groundRef }: { groundRef: React.Ref<HTMLSpanElement> }) => (

@@ -6,34 +6,55 @@ import News from '../News/News'
 import LetterSeasonFx from '../Ministry/LetterSeasonFx'
 import { SnowLedge, StringLights, TreeImg, TreeScene } from './xmasArt'
 import './newsChristmasPreview.css'
+import { E1VerseLine, E3StarSky, E4Greeting } from './newsXmasHeaderSian'
 
 /**
  * /#/dev/news-xmas — /news 겨울(대림절·성탄) 이벤트 감성 시안.
  * 실제 /news 화면(운영 데이터)을 그대로 띄우고, 그 위에 성탄 레이어만 얹는다 — 틀·정보 배치는 지금 그대로.
+ *   2차 머리말 시안(2026-12-11): ?v=e1 참 빛 말씀 | e3 별똥별→트리 별 | e4 손글씨 인사 (e2 전나무 가지+금종은 확정·적용) — 지금 장식(A4) 위에 머리말 띠만 더한다
  *   ?v=now | a 첫눈 오는 소식 | b 참빛교회의 성탄 밤 | c 대림 촛불 네 개 | d 별을 따라 25밤
  *   &day=1~25 (12월 며칠로 볼지) · &embed=1 (모바일 폭 iframe 안, 조작 막대 숨김)
  */
 
-type VKey = 'now' | 'a4' | 'a1' | 'a2' | 'a3' | 'a' | 'b' | 'c' | 'd'
+type VKey = 'now' | 'e1' | 'e3' | 'e4' | 'a4' | 'a1' | 'a2' | 'a3' | 'a' | 'b' | 'c' | 'd'
 const VARIANTS: { key: VKey; label: string; note: string; old?: true }[] = [
-  { key: 'now', label: '지금', note: '현재 /news 화면 그대로입니다.' },
+  { key: 'now', label: '지금', note: '현재 /news 화면 그대로입니다(12-11 E2 전나무 가지 + 금종 적용).' },
+  {
+    key: 'e1',
+    label: 'E1 참 빛 말씀 한 줄',
+    note: '우리 교회 이름이 나온 요 1:9 가 곧 성탄 말씀이라, 부제 아래 고운 바탕체로 한 줄 놓았습니다. 처음엔 글자가 하나씩 떠오르고, 그 뒤로는 몇 초마다 등불 하나가 글자 위를 지나가며 금빛으로 켭니다. 앞의 별도 숨 쉽니다.',
+  },
+  {
+    key: 'e3',
+    label: 'E3 별똥별 → 트리 별',
+    note: '머리말 하늘에 작은 별들이 드문드문 깜빡이고, 10초마다 별똥별 하나가 비스듬히 흘러 트리 꼭대기 별에 닿으며 환하게 번집니다. /visit 별똥별 점등과 같은 이야기입니다.',
+  },
+  {
+    key: 'e4',
+    label: 'E4 손글씨 성탄 인사',
+    note: '"교회소식" 제목 옆에 펜으로 쓰듯 "기쁜 성탄, ○밤 남았어요"가 한 번 써지고, 금빛 밑줄 한 획과 작은 별이 붙습니다. 날짜 막대를 옮기면 밤 수가 바뀌고 25일엔 "기쁜 성탄!".',
+  },
   {
     key: 'a4',
+    old: true,
     label: 'A4 전구 줄 + 탭 위 트리',
     note: '라이트·다크 모두 머리말 위 전구 줄 + 눈 쌓인 탭 위 트리(밝은 트리 그림 그대로, 선물 없음). 소식 카드 배경은 눈 덮인 우리 교회, /worship 눈과 눈 쌓임은 둘 다 같습니다. 아래 "다크로/라이트로"로 바꿔 보세요.',
   },
   {
     key: 'a1',
+    old: true,
     label: 'A1 탭 위에 선 트리',
     note: '소식 카드 배경 = 눈 덮인 우리 교회(라이트 아침 / 다크 밤) 눈은 /worship 과 같은 눈(먼 가루·솜뭉치·육각 결정, 천천히 바뀌는 바람)으로 바꿨습니다. 탭 막대·소식 카드·오른쪽 주보 위에 눈이 두툼하게 쌓이고 가장자리로 흘러내리며, 결정이 반짝입니다. 눈 쌓인 탭 막대 오른쪽 끝에 전구가 숨 쉬는 성탄 트리 한 그루와 발치의 선물 꾸러미 — 내리는 눈 일부가 탭 위 눈더미에 내려앉습니다.',
   },
   {
     key: 'a2',
+    old: true,
     label: 'A2 전구 줄 + 교회 앞 트리',
     note: 'A1 의 눈·눈 쌓임에 더해 머리말 위로 따뜻한 전구 줄이 늘어지고(하나씩 차례로 숨 쉼), 트리는 교회 마당에 섭니다.',
   },
   {
     key: 'a3',
+    old: true,
     label: 'A3 참빛교회 앞 트리',
     note: '소식 카드 배경을 눈 덮인 우리 교회 그림으로 바꾸고(라이트=눈 오는 아침 / 다크=불 켜진 밤) 교회 마당에 불 켜진 트리를 세웠습니다. 그림 위로 /worship 눈. 탭·카드 위 눈 쌓임은 A1 과 같습니다.',
   },
@@ -406,6 +427,17 @@ const StarRoad = ({ day }: { day: number }) => {
   )
 }
 
+/** E3 — 머리말의 부모(본문 열)에 깐다 */
+const E3SkySlot = () => {
+  const [col, setCol] = useState<HTMLElement | null>(null)
+  return (
+    <>
+      <span ref={el => setCol(el?.parentElement ?? null)} hidden />
+      {col && <E3StarSky column={col} />}
+    </>
+  )
+}
+
 // ── 조작 막대 ─────────────────────────────────────────
 const Panel = ({ v, setV, day, setDay, mobile, setMobile }: {
   v: VKey; setV: (v: VKey) => void; day: number; setDay: (d: number) => void; mobile: boolean; setMobile: (m: boolean) => void
@@ -442,9 +474,9 @@ const NewsChristmasPreview = () => {
     const p = params.get('v')
     if (isV(p)) return p
     const s = sessionStorage.getItem('xs-v')
-    return isV(s) ? s : 'a4'
+    return isV(s) ? s : 'now'
   })
-  const [day, setDay] = useState(() => Math.min(25, Math.max(1, Number(params.get('day')) || 2)))
+  const [day, setDay] = useState(() => Math.min(25, Math.max(1, Number(params.get('day')) || (new Date().getMonth() === 11 ? new Date().getDate() : 2))))
   const [mobile, setMobile] = useState(false)
   const setV = (next: VKey) => { setVState(next); sessionStorage.setItem('xs-v', next) }
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
@@ -465,7 +497,7 @@ const NewsChristmasPreview = () => {
     frame.current?.contentWindow?.postMessage({ type: 'xs', v, day }, '*')
   }, [v, day, mobile])
 
-  const on = v !== 'now'
+  const on = v !== 'now' && !v.startsWith('e')
   const second = v === 'a1' || v === 'a2' || v === 'a3' || v === 'a4'
   const [segGround, setSegGround] = useState<HTMLSpanElement | null>(null)
   return (
@@ -497,6 +529,22 @@ const NewsChristmasPreview = () => {
             <SnowLedge radius={16} height={10} seed={21} glints={3} className="xs-ledge--rail" />
           </Slot>
         </>
+      )}
+
+      {v === 'e1' && (
+        <Slot root={root} selector="header">
+          <E1VerseLine />
+        </Slot>
+      )}
+      {v === 'e3' && (
+        <Slot root={root} selector="header" up>
+          <E3SkySlot />
+        </Slot>
+      )}
+      {v === 'e4' && (
+        <Slot root={root} selector="header h1">
+          <E4Greeting day={day} />
+        </Slot>
       )}
 
       {v === 'a1' && (
