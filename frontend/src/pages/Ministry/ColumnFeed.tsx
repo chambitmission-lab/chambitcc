@@ -104,7 +104,7 @@ const ColumnFeed = ({ language, loading, appliedQuery, featured, restColumns, is
           className="w-full text-left grid lg:grid-cols-[1fr_280px] gap-3 lg:gap-6 mt-8 lg:mt-10 lg:items-end group"
         >
           <blockquote
-            className="text-[21px] lg:text-[30px] leading-[1.6] text-ink-strong tracking-[-0.01em] break-keep"
+            className="text-[21px] lg:text-[30px] leading-[1.6] text-ink-strong tracking-[-0.01em] break-keep text-balance"
             style={{ fontFamily: SERIF }}
           >
             <span className="text-[var(--brand)]">“</span>
