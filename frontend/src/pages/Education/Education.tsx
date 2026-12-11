@@ -36,7 +36,7 @@ const Education = () => {
   const { categories, isLoading } = useEducationTree()
   const isAdminUser = can('content:manage')
   const { theme } = useTheme()
-  // 판 아래에 서 있는 이번 계절의 참빛교회(오시는 길과 같은 사진) — 폭에 맞춰 전경 전체를 보인다
+  // 이번 계절의 참빛교회(오시는 길과 같은 사진) — PC 는 판 발치에 전경 전체, 모바일은 첫 화면 창
   const scene = visitSceneFor(theme)
   const [params] = useSearchParams()
   // 1분마다 다시 그려 '4시간 뒤'·'오늘' 묶음이 낡지 않게(탭이 숨겨진 동안은 멈춤)
@@ -85,6 +85,27 @@ const Education = () => {
   return (
     <div className="bg-[var(--app-canvas)] dark:bg-background-dark min-h-screen page-stage">
       <div className="lg:max-w-[1240px] lg:mx-auto lg:px-5 lg:pt-3 lg:pb-12">
+        {/* 모바일 첫 화면 창 — 계절 교회 사진 왼쪽 하늘에 제목. 오른쪽 끝에 맞춰 교회·나무가 잘리지 않게(PC 는 판 발치 사진) */}
+        {scene && (
+          <div className={`edu-hero is-${scene.inkMobile ?? scene.ink}`}>
+            <img
+              src={scene.src.replace(/\.webp$/, '-m.webp')}
+              alt=""
+              aria-hidden="true"
+              fetchPriority="high"
+              decoding="async"
+            />
+            <div className="edu-hero-copy">
+              <p className="edu-hero-eyebrow">{ko ? '참빛교회' : 'Chambit Church'}</p>
+              <h1 className="edu-hero-title">
+                <EditableText fieldKey="educationBadge" isAdmin={isAdminUser}>
+                  {tx('educationBadge')}
+                </EditableText>
+              </h1>
+              <p className="edu-hero-hint">{ko ? '나에게 맞는 말을 눌러 주세요' : 'Tap the words that fit you'}</p>
+            </div>
+          </div>
+        )}
         <div className="edu-shell">
           {scene && (
             <div className="edu-scene" aria-hidden="true" style={{ aspectRatio: scene.aspect }}>
@@ -99,12 +120,13 @@ const Education = () => {
             </div>
           )}
           <header className="edu-top">
-            <h1 className="edu-kicker">
+            {/* PC 제목 — 모바일은 위 첫 화면 창(.edu-hero)이 대신한다 */}
+            <h2 className={`edu-kicker ${scene ? 'is-pc-only' : ''}`}>
               <EditableText fieldKey="educationBadge" isAdmin={isAdminUser}>
                 {tx('educationBadge')}
               </EditableText>
               <span className="edu-kicker-hint">{ko ? ' · 나에게 맞는 말을 눌러 주세요' : ' · Tap the words that fit you'}</span>
-            </h1>
+            </h2>
             <div className="edu-links">
               <QuickLink to="/worship" icon="clock" label={tx('educationWorshipLink')} />
               <QuickLink to="/classes" icon="note" label={tx('educationClassLink')} />

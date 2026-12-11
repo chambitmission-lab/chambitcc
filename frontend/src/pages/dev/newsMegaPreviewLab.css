@@ -1,0 +1,48 @@
+/* /#/dev/news-mega — 열 때 한 번만 도는 움직임. 호버로는 판이 움직이지 않는다. */
+
+@keyframes nmp-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nmp-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nmp-lit {
+  0% { transform: scale(0.4); opacity: 0.2; box-shadow: 0 0 0 0 var(--brand-soft-strong); }
+  60% { transform: scale(1.25); opacity: 1; box-shadow: 0 0 0 7px var(--brand-soft-strong); }
+  100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 4px var(--brand-soft); }
+}
+
+.nmp-rise { animation: nmp-rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.nmp-fade { animation: nmp-fade 0.18s ease-out both; }
+.nmp-lit { animation: nmp-lit 0.5s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nmp-rise, .nmp-fade, .nmp-lit { animation: none; }
+}
+
+/* 2차 — 요일 띠·왼쪽 숫자 */
+@keyframes nmp-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes nmp-window {
+  0% { background: rgba(0, 0, 0, 0.07); box-shadow: none; color: transparent; }
+  55% { background: #fff1c9; box-shadow: 0 0 0 6px rgba(255, 196, 84, 0.35), 0 0 22px 4px rgba(255, 190, 70, 0.7); }
+  100% { background: linear-gradient(180deg, #ffe7a6, #ffc04d); box-shadow: 0 0 0 3px rgba(255, 196, 84, 0.22), 0 0 14px 1px rgba(255, 190, 70, 0.5); }
+}
+@keyframes nmp-drop {
+  0% { opacity: 0; transform: translateY(-9px); }
+  70% { opacity: 1; transform: translateY(2px); }
+  100% { opacity: 1; transform: none; }
+}
+
+.nmp-draw { animation: nmp-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.nmp-window { animation: nmp-window 0.6s ease-out both; }
+.nmp-drop { animation: nmp-drop 0.34s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nmp-draw, .nmp-drop { animation: none; }
+  .nmp-window { animation-duration: 0.01s; animation-delay: 0s !important; }
+}

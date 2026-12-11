@@ -204,6 +204,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['prayer-composer', () => import('../pages/dev/PrayerComposerLab')],
       // 참비 첫 화면 전면 개편 + 사계절 테마 시안 — ?v=all|a|b|c|d &s=spring|summer|autumn|winter &t=day|night &device=pc &fx=once|gentle|off
       ['chatbot-season', () => import('../pages/dev/ChatbotSeasonLab')],
+      // 헤더 "소식" 메가 패널 오른쪽 미리보기 칸 개선 시안 — ?v=now|a 머리 글 크게|b 넘겨보기|c 이번 주 새 소식
+      ['news-mega', () => import('../pages/dev/NewsMegaPreviewLab')],
     ]
   : []
 

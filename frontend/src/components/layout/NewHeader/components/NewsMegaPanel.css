@@ -1,0 +1,13 @@
+/* 헤더 소식 패널 — 열 때 한 번만 도는 움직임. 호버로는 판이 움직이지 않는다. */
+
+@keyframes news-mega-pop {
+  0% { transform: scale(0.4); opacity: 0.2; }
+  60% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.news-mega-pop { animation: news-mega-pop 0.42s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .news-mega-pop { animation: none; }
+}
