@@ -194,3 +194,25 @@
   right: -10px; /* 본문 여백 20px 중 10px 를 내줘 윗줄 날씨 칩(right 10px)과 오른쪽 끝을 맞춘다 */
   bottom: 2px;
 }
+
+/* ── 넓은 칸의 교회 히어로: 가로 풍경으로 갈아 끼운다 (2026-12-12) ──
+ * 갤럭시 폴드 펼침·휴대폰 가로·태블릿 세로(600~1023px). 세로 사진은 이 폭에서 cover 가
+ * 위쪽 30%만 남겨 종탑 십자가만 보였다 → /visit 의 가로 풍경(교회 오른쪽·왼쪽 하늘)을
+ * 오른쪽 아래 기준으로 깐다. 건물 전체가 오른쪽에 서고 인사말은 왼쪽 하늘에 앉는다.
+ * 미디어 조건은 homeHero.ts 의 WIDE_HERO_MEDIA 와 짝(프리로드 판정). PC(lg~)는 그대로. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .meditation-hero[data-hero^='church-'][data-hero-wide]::before {
+    background-image: var(--hero-image-wide);
+    background-position: right bottom;
+  }
+  /* 건물 1층·출입문이 사진 아래쪽에 있다 — 페이드를 더 늦춰 문 앞 눈밭 직전까지 또렷하게 */
+  .meditation-hero[data-hero^='church-'][data-hero-wide]::before,
+  .meditation-hero[data-hero^='church-'][data-hero-wide] .meditation-hero-overlay {
+    -webkit-mask-image: linear-gradient(to bottom, black 74%, rgba(0, 0, 0, 0.7) 87%, rgba(0, 0, 0, 0.25) 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 74%, rgba(0, 0, 0, 0.7) 87%, rgba(0, 0, 0, 0.25) 95%, transparent 100%);
+  }
+  /* 별똥별 점화 조각은 세로 사진 좌표에 맞춰져 있어 가로 풍경 위에선 어긋난다 */
+  .meditation-hero[data-hero^='church-'][data-hero-wide] .mhl {
+    display: none;
+  }
+}

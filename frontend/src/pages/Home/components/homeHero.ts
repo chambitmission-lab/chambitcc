@@ -98,14 +98,29 @@ const CHURCH_HERO: Record<NaturalSeason, { light: string; dark: string }> = {
   winter: { light: heroChurchWinterDay, dark: heroChurchWinterNight },
 }
 
+/* 넓은 칸(갤럭시 폴드 펼침·휴대폰 가로·태블릿 세로)용 교회 전경 — 세로 사진(704×900)은 칸이
+ * 가로로 넓어지면 cover 가 위쪽 30%만 남겨 종탑 십자가만 보인다. 그 폭에서는 /visit 히어로의
+ * 가로 풍경(교회 오른쪽·왼쪽 빈 하늘, 1280px 판)을 대신 깐다 — 건물 전체가 오른쪽에 서고
+ * 인사말은 왼쪽 하늘에 앉는다. 전환은 CSS(meditation-card-hero.css, 아래 WIDE_HERO_MEDIA 와 짝)가
+ * 하므로 폴드를 접었다 펴도 바로 바뀐다. PC(lg 이상)는 칼럼이 좁아 세로 사진 그대로. */
+export const WIDE_HERO_MEDIA = '(min-width: 600px) and (max-width: 1023px)'
+const wideChurchHero = (season: NaturalSeason, isDark: boolean) =>
+  `/images/visit/scene-${season}-${isDark ? 'night' : 'day'}-m.webp`
+export const isWideHero = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia(WIDE_HERO_MEDIA).matches
+
 /* 지금 보여줄 히어로 한 장 — 렌더·엔트리 프리로드가 같은 판정을 쓴다 */
-export const resolveHero = (date: Date, isDark: boolean): { key: string; src: string } => {
+export const resolveHero = (
+  date: Date,
+  isDark: boolean,
+): { key: string; src: string; wideSrc?: string } => {
   if (USE_CHURCH_HERO) {
     const season = getNaturalSeason(date)
     const pair = CHURCH_HERO[season]
+    const wideSrc = wideChurchHero(season, isDark)
     return isDark
-      ? { key: `church-${season}-night`, src: pair.dark }
-      : { key: `church-${season}-day`, src: pair.light }
+      ? { key: `church-${season}-night`, src: pair.dark, wideSrc }
+      : { key: `church-${season}-day`, src: pair.light, wideSrc }
   }
   const set = getHeroSet(date)
   const slot = deriveHeroSlot(date.getHours(), isDark)
@@ -131,7 +146,9 @@ const preloadCurrentHero = () => {
   if (!isHome) return
   const now = new Date()
   // 테마는 index.html 선적용 스크립트가 이미 .dark 를 붙인 뒤라 DOM 에서 바로 읽는다
-  const { src } = resolveHero(now, currentTheme() === 'dark')
+  const hero = resolveHero(now, currentTheme() === 'dark')
+  // 넓은 칸이면 실제로 깔리는 건 가로 풍경 쪽이다
+  const src = (isWideHero() && hero.wideSrc) || hero.src
   if (document.querySelector(`link[rel="preload"][href="${src}"]`)) return
   const link = document.createElement('link')
   link.rel = 'preload'
@@ -150,13 +167,17 @@ preloadCurrentHero()
 const HERO_PLAN_KEY = 'home_hero_plan'
 const saveHeroPlan = () => {
   try {
-    const plan: Record<string, Partial<Record<HeroSlot | 'light' | 'dark', string>>> = {}
+    const plan: Record<string, Partial<Record<HeroSlot | 'light' | 'dark' | 'lightWide' | 'darkWide', string>>> = {}
     const base = new Date()
     for (let i = 0; i < 3; i++) {
       const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)
       const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
       // light·dark 칸이 있으면 index.html 이 슬롯보다 먼저 본다(교회 전경 = 테마로만 고름)
-      plan[key] = USE_CHURCH_HERO ? CHURCH_HERO[getNaturalSeason(d)] : HERO_IMAGES[getHeroSet(d)]
+      // lightWide·darkWide = 넓은 칸(WIDE_HERO_MEDIA)에서 대신 깔리는 가로 풍경
+      const season = getNaturalSeason(d)
+      plan[key] = USE_CHURCH_HERO
+        ? { ...CHURCH_HERO[season], lightWide: wideChurchHero(season, false), darkWide: wideChurchHero(season, true) }
+        : HERO_IMAGES[getHeroSet(d)]
     }
     const json = JSON.stringify(plan)
     if (localStorage.getItem(HERO_PLAN_KEY) !== json) localStorage.setItem(HERO_PLAN_KEY, json)

@@ -170,8 +170,11 @@ export const VERSE_SCENE: ThemePair = {
   light: '/images/home/verse-scene-light.webp',
   dark: '/images/home/verse-scene-dark.webp',
 }
-/** 같은 카드의 겨울(12~2월) 판 — 눈밭에 앉은 예수님과 어린양, 다크는 모닥불.
- * scripts/gen-verse-scene-winter.py 로 굽는다(테두리·로고 제거 + 왼쪽 눈밭 늘림, 3.07:1 유지) */
+/** 같은 카드의 겨울(12~2월) 판 — 눈 덮인 언덕을 바라보는 예수님과 어린양(다크는 해 진 뒤의 설원).
+ * 2026-12-12 처음부터 3:1 가로로 그린 원본(2172×724)으로 교체 — 그 전 판은 정사각 원본의 왼쪽을
+ * 늘려 채워 넓은 박스에서 뭉개져 보였다. 굽기: cwebp -q 76 -m 6 -resize 1600 0 (늘림·크롭 없음).
+ * 다크는 옛 그림의 모닥불을 어린양 왼쪽 눈밭에 옮겨 심은 판(1600×533 기준 불 밑동 1105,440) —
+ * 타는 불 레이어(VerseSceneFire) 위치는 meditation-content.css .mvf-scene 의 translate 가 맞춘다. */
 export const VERSE_SCENE_WINTER: ThemePair = {
   light: '/images/home/verse-scene-winter-light.webp',
   dark: '/images/home/verse-scene-winter-dark.webp',

@@ -85,6 +85,7 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
   const stageRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sparkRef = useRef<HTMLCanvasElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const flameRef = useRef<SVGGElement>(null)
   const leftRef = useRef<SVGGElement>(null)
@@ -95,6 +96,11 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
     const cv = canvasRef.current
     const ctx = cv?.getContext('2d')
     if (!stage || !cv || !ctx) return
+    // 불티 전용 캔버스 — 무대(screen) 밖에 따로 깐다. 2026-12-12 그림 교체 뒤 불 위쪽이 밤하늘이 아니라
+    // 불빛 받은 밝은 눈 언덕이라, screen 으로 겹친 주황 불티는 바탕에 묻혀 보이지 않았다.
+    // 여기서는 보통 합성으로 짙은 주황 테두리 + 밝은 심지를 그려 밝은 눈 위에서도 또렷하다.
+    const scv = sparkRef.current
+    const sctx = scv?.getContext('2d') ?? null
     const svg = svgRef.current
     const flame = flameRef.current
     const glow = glowRef.current
@@ -142,6 +148,10 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       cv.width = Math.max(1, Math.round(r.width * dpr))
       cv.height = Math.max(1, Math.round(r.height * dpr))
+      if (scv) {
+        scv.width = cv.width
+        scv.height = cv.height
+      }
     }
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
     ro?.observe(cv)
@@ -237,6 +247,13 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
       ctx.setTransform(cv.width / CV.w, 0, 0, cv.height / CV.h, 0, 0)
       ctx.clearRect(0, 0, CV.w, CV.h)
       ctx.globalCompositeOperation = 'lighter'
+      // 불티는 전용 캔버스가 있으면 거기에(없으면 예전처럼 불 캔버스에)
+      const sk = sctx ?? ctx
+      if (sctx && scv) {
+        sctx.setTransform(scv.width / CV.w, 0, 0, scv.height / CV.h, 0, 0)
+        sctx.clearRect(0, 0, CV.w, CV.h)
+        sctx.lineCap = 'round'
+      }
       for (let i = ps.length - 1; i >= 0; i--) {
         const p = ps[i]
         p.age += dt
@@ -286,13 +303,27 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
           const a = Math.min(1, k * 12) * Math.pow(1 - k, 1.4) * twinkle
           const g = 205 - 120 * k
           const b = 120 - 90 * k
-          ctx.strokeStyle = `rgba(255,${g | 0},${b | 0},${a})`
-          ctx.lineWidth = p.r
-          ctx.lineCap = 'round'
-          ctx.beginPath()
-          ctx.moveTo(px - p.vx * 0.03, py - p.vy * 0.03)
-          ctx.lineTo(p.x, p.y)
-          ctx.stroke()
+          const tx = px - p.vx * 0.03
+          const ty = py - p.vy * 0.03
+          if (sctx) {
+            // 테두리(짙은 주황) → 심지(밝은 노랑). 식어 갈수록 심지도 주황으로
+            sk.strokeStyle = `rgba(226,${(96 - 40 * k) | 0},22,${a * 0.85})`
+            sk.lineWidth = p.r + 2.2
+            sk.beginPath()
+            sk.moveTo(tx, ty)
+            sk.lineTo(p.x, p.y)
+            sk.stroke()
+            sk.strokeStyle = `rgba(255,${(240 - 90 * k) | 0},${(170 - 120 * k) | 0},${a})`
+            sk.lineWidth = p.r + 0.4
+          } else {
+            sk.strokeStyle = `rgba(255,${g | 0},${b | 0},${a})`
+            sk.lineWidth = p.r
+            sk.lineCap = 'round'
+          }
+          sk.beginPath()
+          sk.moveTo(tx, ty)
+          sk.lineTo(p.x, p.y)
+          sk.stroke()
         }
       }
       raf = requestAnimationFrame(tick)
@@ -448,6 +479,12 @@ export default function VerseSceneFire({ cover, rich }: { cover?: boolean; rich?
             </g>
           </g>
         </svg>
+      </div>
+    </div>
+    {/* 불티 — 무대(screen) 위에 보통 합성으로 따로 */}
+    <div className="meditation-verse-fire-sparks" aria-hidden>
+      <div className="mvf-scene">
+        <canvas ref={sparkRef} className="mvf-canvas" style={box(CV.x, CV.y, CV.w, CV.h)} />
       </div>
     </div>
     </>

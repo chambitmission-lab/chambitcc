@@ -141,11 +141,12 @@ const NewHeader = () => {
         // chrome-type: 좌측 레일과 함께 G마켓 산스로 그리는 "앱의 틀" (styles/gmarket-sans.css, lg+ 에서만)
         className={`chrome-type fixed top-0 left-0 right-0 ${
           isMenuOpen ? 'z-[105]' : 'z-[60]'
-        } max-lg:bg-white/85 max-lg:dark:bg-background-dark/85 lg:bg-[var(--desktop-chrome-blur)] backdrop-blur-xl border-b transition-[border-color,box-shadow] duration-200 ${
+        } hdr-shell lg:bg-[var(--desktop-chrome-blur)] backdrop-blur-xl border-b transition-[border-color,box-shadow,background-color] duration-200 ${
           scrolled || isMenuOpen
             ? 'border-black/[0.045] dark:border-white/[0.06] shadow-[0_1px_3px_rgba(0,0,0,0.05)] dark:shadow-none'
             : 'border-transparent shadow-none'
         }`}
+        data-scrolled={scrolled || isMenuOpen ? 'true' : undefined}
         ref={menuRef}
       >
         {/* lg+: 데스크톱 앱바 — 로고는 좌상단(좌측 레일과 정렬), 액션은 우상단 */}

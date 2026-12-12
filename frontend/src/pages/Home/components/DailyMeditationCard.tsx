@@ -21,10 +21,10 @@ import {
 import type { TimeOfDay } from '../../../types/meditation'
 import { getNaturalSeason } from '../../../utils/naturalSeason'
 import { preloadRoute } from '../../../utils/routePreload'
+import VerseSceneFire from './VerseSceneFire'
 import { useThemeArt } from '../../../hooks/useThemeArt'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { VERSE_SCENE, VERSE_SCENE_WINTER } from '../../../utils/themeAssets'
-import VerseSceneFire from './VerseSceneFire'
 import HeroRain, { type RainIntensity } from './HeroRain'
 import { WeatherGlyph, type WeatherGlyphName } from './WeatherIcons'
 import TodayChurchEnvelope from './TodayChurchEnvelope'
@@ -336,7 +336,13 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
         <div
           className="meditation-hero"
           data-hero={hero.key}
-          style={{ '--hero-image': `url(${hero.src})` } as React.CSSProperties}
+          data-hero-wide={hero.wideSrc ? '' : undefined}
+          style={
+            {
+              '--hero-image': `url(${hero.src})`,
+              ...(hero.wideSrc ? { '--hero-image-wide': `url(${hero.wideSrc})` } : null),
+            } as React.CSSProperties
+          }
         >
           {/* 별똥별 점화 — 다크 교회 밤 사진일 때만: 꺼진 예배당에 별똥별이 떨어져 십자가·처마·간판에 불이 들어온다 */}
           {isChurchHero && theme === 'dark' && <HeroLights season={getNaturalSeason(today)} />}

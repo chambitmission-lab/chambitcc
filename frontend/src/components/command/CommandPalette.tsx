@@ -522,7 +522,18 @@ const CommandPalette = () => {
             spellCheck={false}
           />
           {loading && <span className="text-[12px] lg:text-[14px] text-ink-muted shrink-0">{t('cmdkSearching')}</span>}
-          <button type="button" onClick={close} className="cmdk-kbd hidden sm:inline-flex" aria-label={t('cmdkClose')}>esc</button>
+          {/* 닫기 — 어르신도 알아보도록 'esc' 글자 대신 X (키 안내는 PC 푸터에 그대로) */}
+          <button
+            type="button"
+            onClick={close}
+            className="shrink-0 -mr-1.5 inline-flex items-center justify-center w-10 h-10 lg:w-11 lg:h-11 rounded-full text-ink-muted hover:text-ink-strong hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition"
+            aria-label={t('cmdkClose')}
+            title={t('cmdkClose')}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-6 h-6 lg:w-7 lg:h-7" aria-hidden>
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
 
         {/* 결과 */}
