@@ -179,6 +179,24 @@ export const VERSE_SCENE_WINTER: ThemePair = {
   light: '/images/home/verse-scene-winter-light.webp',
   dark: '/images/home/verse-scene-winter-dark.webp',
 }
+/** 같은 카드의 봄·여름·가을 판(2026-12-12) — 겨울 판과 같은 3:1 가로 원본(2172×724)을 같은 방식으로
+ * 구웠다(cwebp -q 76 -m 6 -resize 1600 0). 라이트는 낮 언덕, 다크는 해 질 녘 언덕.
+ * 옛 한 장짜리 VERSE_SCENE 은 /growth 돌아보기·OG 이미지가 아직 쓰므로 파일은 남겨 둔다. */
+export const VERSE_SCENES: Record<NaturalSeason, ThemePair> = {
+  spring: {
+    light: '/images/home/verse-scene-spring-light.webp',
+    dark: '/images/home/verse-scene-spring-dark.webp',
+  },
+  summer: {
+    light: '/images/home/verse-scene-summer-light.webp',
+    dark: '/images/home/verse-scene-summer-dark.webp',
+  },
+  autumn: {
+    light: '/images/home/verse-scene-autumn-light.webp',
+    dark: '/images/home/verse-scene-autumn-dark.webp',
+  },
+  winter: VERSE_SCENE_WINTER,
+}
 /** PC 좌측 레일 하단 삽화 (DesktopNavRail.tsx 인라인 스타일) — 언덕 위 작은 예배당.
  * 배경이 레일 색(--desktop-chrome)과 같은 평면이라, 그 토큰이 바뀌면 에셋도 다시 구워야 한다.
  * 모든 페이지에 뜨지만 xl(1280px+) 레일에서만 쓰므로, 매니페스트(ROUTE_ASSETS)가 아니라

@@ -30,7 +30,9 @@ export const BottomSheet = ({
   // 시트는 body 포털이라 페이지 zoom 밖 — 헤더 '가' 배율은 패널 zoom 으로 따라간다(bottom-sheet.css)
   const textScale = useFeedTextScale()
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end lg:items-center justify-center">
+    /* z-110 — 홈·성경의 하단 도크(z-100)보다 위. z-70 이던 때는 홈에서 뜬 설치 안내 시트의
+       버튼 줄(다음에·홈 화면에 추가)이 도크에 가려 아무것도 누를 수 없었다(2026-12-12) */
+    <div className="fixed inset-0 z-[110] flex items-end lg:items-center justify-center">
       <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
         role="dialog"

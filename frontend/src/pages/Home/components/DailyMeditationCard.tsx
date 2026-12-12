@@ -24,7 +24,7 @@ import { preloadRoute } from '../../../utils/routePreload'
 import VerseSceneFire from './VerseSceneFire'
 import { useThemeArt } from '../../../hooks/useThemeArt'
 import { useTheme } from '../../../contexts/ThemeContext'
-import { VERSE_SCENE, VERSE_SCENE_WINTER } from '../../../utils/themeAssets'
+import { VERSE_SCENES } from '../../../utils/themeAssets'
 import HeroRain, { type RainIntensity } from './HeroRain'
 import { WeatherGlyph, type WeatherGlyphName } from './WeatherIcons'
 import TodayChurchEnvelope from './TodayChurchEnvelope'
@@ -175,9 +175,10 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   const { isLoggedIn } = useAuth()
   /* 핵심 절 박스 뒤 장면(예수님과 어린양) — 테마 쌍을 마운트 동안 등록해 토글 직전
    * 선요청이 반대 테마 파일을 챙기게 하고, 도착 전엔 바탕색만 두었다가 페이드인한다 */
-  /* 겨울(12~2월)에는 눈밭 장면으로 바꾼다 — 봄이 오면 원래 들판으로 돌아간다 */
-  const winterScene = getNaturalSeason(new Date()) === 'winter'
-  const sceneReady = useThemeArt(winterScene ? VERSE_SCENE_WINTER : VERSE_SCENE)
+  /* 장면은 계절마다 다르다 — 봄 벚꽃·여름 초록 언덕·가을 단풍·겨울(12~2월) 눈밭 */
+  const sceneSeason = getNaturalSeason(new Date())
+  const winterScene = sceneSeason === 'winter'
+  const sceneReady = useThemeArt(VERSE_SCENES[sceneSeason])
   /* 히어로 밤 슬롯 판정용 — 테마 토글 시 사진도 즉시 따라간다 */
   const { theme } = useTheme()
   /* 말씀 길이에 따른 밀도 단계 — 절이 길수록 글자를 한 단계씩 줄인다.
@@ -565,7 +566,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           * 스크림을 덮어 그 위에 말씀을 올린다(지금 함께 읽는 카드와 같은 처방).
           * 말씀 폭을 제한해 글이 인물을 침범하지 않게 하고, 출처는 글 아래 왼쪽에 둔다. */}
         <blockquote
-          className={`meditation-verse-quote${winterScene ? ' is-winter' : ''}${sceneReady ? ' is-art-ready' : ''}${verseDensity}`}
+          className={`meditation-verse-quote is-${sceneSeason}${sceneReady ? ' is-art-ready' : ''}${verseDensity}`}
         >
           {/* 겨울 밤 장면의 모닥불을 타게 하는 레이어 — 다크에서만 보인다(CSS) */}
           {winterScene && <VerseSceneFire cover rich />}

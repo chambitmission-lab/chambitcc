@@ -205,6 +205,76 @@
   background-image: url('/images/home/verse-scene-winter-dark.webp');
 }
 
+/* ── 봄·여름·가을 — 계절 언덕 장면(2026-12-12) ─────────────
+ * 겨울 판과 같은 3:1 가로 원본. 구도는 같아 그림·바탕·스크림 색만 계절마다 바꾼다.
+ * 바탕은 각 그림 맨 윗줄 하늘색을 잰 값(다크는 가로 4점 — 오른쪽 끝은 나무·노을 빛),
+ * 여름·가을 라이트는 들판이 짙어 잉크를 한 톤 내렸다(가을은 그림의 갈색 잉크). */
+.meditation-verse-quote.is-spring { --verse-scene-base: #b4d0ef; }
+.meditation-verse-quote.is-spring::before {
+  background-image: url('/images/home/verse-scene-spring-light.webp');
+}
+.dark .meditation-verse-quote.is-spring {
+  --verse-scene-scrim: #16233f;
+  --verse-scene-base: #22365c;
+  --verse-halo: 0 0 18px rgba(8, 14, 30, 0.85);
+  background: linear-gradient(90deg, #22375c 0%, #22355c 33%, #273a60 66%, #644e5f 100%);
+}
+.dark .meditation-verse-quote.is-spring::before {
+  background-image: url('/images/home/verse-scene-spring-dark.webp');
+}
+
+.meditation-verse-quote.is-summer {
+  --verse-scene-scrim: #f4f6ec;
+  --verse-scene-base: #86b8e6;
+  --verse-ink: #223547;
+  --verse-ink-soft: rgba(34, 53, 71, 0.76);
+  --verse-ink-faint: rgba(34, 53, 71, 0.42);
+  --verse-ref-ink: rgba(34, 53, 71, 0.92);
+  --verse-halo: 0 0 16px rgba(255, 255, 246, 0.75), 0 0 4px rgba(255, 255, 246, 0.45);
+}
+.meditation-verse-quote.is-summer::before {
+  background-image: url('/images/home/verse-scene-summer-light.webp');
+}
+.dark .meditation-verse-quote.is-summer {
+  --verse-scene-scrim: #11203a;
+  --verse-scene-base: #172c52;
+  --verse-ink: #f0e8d6;
+  --verse-ink-soft: rgba(240, 232, 214, 0.74);
+  --verse-ink-faint: rgba(240, 232, 214, 0.4);
+  --verse-ref-ink: var(--verse-ink-soft);
+  --verse-halo: 0 0 18px rgba(6, 12, 26, 0.85);
+  background: linear-gradient(90deg, #162d52 0%, #172c52 33%, #2b3b3f 66%, #1d2a24 100%);
+}
+.dark .meditation-verse-quote.is-summer::before {
+  background-image: url('/images/home/verse-scene-summer-dark.webp');
+}
+
+.meditation-verse-quote.is-autumn {
+  --verse-scene-scrim: #fbf1de;
+  --verse-scene-base: #a3caf2;
+  --verse-ink: #3b2f2a;
+  --verse-ink-soft: rgba(59, 47, 42, 0.76);
+  --verse-ink-faint: rgba(59, 47, 42, 0.42);
+  --verse-ref-ink: rgba(59, 47, 42, 0.92);
+  --verse-halo: 0 0 16px rgba(255, 246, 226, 0.8), 0 0 4px rgba(255, 246, 226, 0.5);
+}
+.meditation-verse-quote.is-autumn::before {
+  background-image: url('/images/home/verse-scene-autumn-light.webp');
+}
+.dark .meditation-verse-quote.is-autumn {
+  --verse-scene-scrim: #221a2c;
+  --verse-scene-base: #1f2d50;
+  --verse-ink: #f0e8d6;
+  --verse-ink-soft: rgba(240, 232, 214, 0.78);
+  --verse-ink-faint: rgba(240, 232, 214, 0.42);
+  --verse-ref-ink: var(--verse-ink-soft);
+  --verse-halo: 0 0 18px rgba(20, 10, 16, 0.9), 0 0 5px rgba(20, 10, 16, 0.55);
+  background: linear-gradient(90deg, #202f50 0%, #1e2c50 33%, #333655 66%, #66241b 100%);
+}
+.dark .meditation-verse-quote.is-autumn::before {
+  background-image: url('/images/home/verse-scene-autumn-dark.webp');
+}
+
 /* ── 모닥불 — 겨울 밤 장면의 불을 실제로 타게 한다 (VerseSceneFire.tsx) ─────────────
  * ★2026-12-12 겨울 그림을 3:1 가로 원본으로 바꾸며 모닥불을 새 그림(어린양 왼쪽 눈밭)에 옮겨 심었다.
  *   VerseSceneFire 의 좌표(1964×640, 불 밑동 78.4%·82.3%)는 그대로 두고, 무대(.mvf-scene)를 새 그림 비율(3.0)로
