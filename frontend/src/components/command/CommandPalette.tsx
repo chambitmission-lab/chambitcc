@@ -200,6 +200,8 @@ const CommandPalette = () => {
       return entry ? [{ rank: 0, to, itemKind: 'page' as const, trend: 'same' as const, delta: 0, entry, label: ko ? entry.label.ko : entry.label.en }] : []
     })
   }, [popularRaw, pageByTo, ko])
+  // 직전 7일 기록이 아직 없으면(집계 첫 주) 서버는 전부 'new' 로 준다 — 그땐 비교할 과거가 없으니 오르내림 표시를 그리지 않는다
+  const hasTrendBaseline = useMemo(() => (popularRaw ?? []).some((x) => x.trend !== 'new'), [popularRaw])
   const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
   const recentTos = useMemo(() => new Set(recent.map((x) => x.to)), [recent])
 
@@ -581,7 +583,7 @@ const CommandPalette = () => {
                           ? <span className={`cmdk-rank-no${row.rank <= 3 ? ' is-top' : ''}`}>{row.rank}</span>
                           : <span className="cmdk-rank-no text-ink-muted">{row.entry ? entryIcon(row.entry, 'w-[18px] h-[18px]') : null}</span>}
                         <span className="flex-1 min-w-0 truncate">{row.label}</span>
-                        {row.rank > 0 && trendMark(row.trend, row.delta)}
+                        {row.rank > 0 && hasTrendBaseline && trendMark(row.trend, row.delta)}
                       </button>
                     )
                   })}
