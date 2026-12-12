@@ -21,8 +21,51 @@ export interface CmdkPopularItem {
 
 const BASE = `${API_V1}/cmdk`
 
-export const fetchCmdkPopular = async (): Promise<CmdkPopularItem[]> =>
-  (await request<{ items: CmdkPopularItem[] }>(`${BASE}/popular`, { auth: false })).items ?? []
+// ── 마지막으로 받은 순위 ─────────────────────────────────────────
+// 서버가 재배포 중이거나 느려 응답이 없을 때, 고정 목록으로 떨어지지 않고 이걸 그린다.
+// 순위가 최근 7일치라 그보다 오래된 건 버린다.
+const POPULAR_KEY = 'chambit:cmdk-popular'
+const POPULAR_KEEP_MS = 1000 * 60 * 60 * 24 * 7
+// 매달린 요청이 화면을 붙잡지 않게 — 이만큼 답이 없으면 끊고, 다음에 열 때 다시 묻는다
+const POPULAR_TIMEOUT_MS = 8000
+const KINDS: readonly string[] = ['page', 'ref', 'verse', 'sermon']
+const TRENDS: readonly string[] = ['up', 'down', 'same', 'new']
+
+const isPopularItem = (x: unknown): x is CmdkPopularItem => {
+  if (!x || typeof x !== 'object') return false
+  const v = x as Record<string, unknown>
+  return (
+    typeof v.key === 'string' && v.key.startsWith('/') && typeof v.label === 'string' &&
+    KINDS.includes(v.kind as string) && TRENDS.includes(v.trend as string) &&
+    typeof v.rank === 'number' && typeof v.count === 'number' && typeof v.delta === 'number'
+  )
+}
+
+/** 마지막으로 받은 순위 — 없거나 오래됐거나 모양이 다르면 undefined */
+export const readSavedCmdkPopular = (): CmdkPopularItem[] | undefined => {
+  const saved = safeStorage.getJson(POPULAR_KEY) as { at?: unknown; items?: unknown } | null
+  if (!saved || typeof saved !== 'object' || typeof saved.at !== 'number' || !Array.isArray(saved.items)) return undefined
+  if (Date.now() - saved.at > POPULAR_KEEP_MS) return undefined
+  const items = saved.items.filter(isPopularItem)
+  return items.length > 0 ? items : undefined
+}
+
+export const fetchCmdkPopular = async ({ signal }: { signal?: AbortSignal } = {}): Promise<CmdkPopularItem[]> => {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  const timer = setTimeout(abort, POPULAR_TIMEOUT_MS)
+  if (signal?.aborted) abort()
+  else signal?.addEventListener('abort', abort, { once: true })
+  try {
+    const data = await request<{ items: CmdkPopularItem[] }>(`${BASE}/popular`, { auth: false, signal: controller.signal })
+    const items = data?.items ?? []
+    if (items.length > 0) safeStorage.setJson(POPULAR_KEY, { at: Date.now(), items })
+    return items
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
 
 // ── 방문 횟수 모으기 ─────────────────────────────────────────────
 // 숫자는 서버 schemas/cmdk.py 와 맞춘다(한 묶음 40항목 · 항목당 50회)

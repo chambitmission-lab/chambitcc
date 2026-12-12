@@ -6,7 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { searchBible } from '../../api/bible'
 import { useBibleBooks } from '../../hooks/useBible'
 import { searchSermons } from '../../api/sermon'
-import { countMenuVisit, fetchCmdkPopular, type CmdkKind } from '../../api/cmdk'
+import { countMenuVisit, fetchCmdkPopular, readSavedCmdkPopular, type CmdkKind } from '../../api/cmdk'
 import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
 import { formatReference, matchBibleBooks, parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
 import { NAV_CATALOG } from '../layout/navCatalog'
@@ -170,13 +170,16 @@ const CommandPalette = () => {
   })
 
   // ── 첫 화면(빈 검색창) — 많이 찾는 순위(최근 7일 들어간 횟수)는 서버가 5분마다 다시 센다 ──
-  const { data: popularRaw } = useQuery({
+  const { data: popularFresh } = useQuery({
     queryKey: cmdkKeys.popular(),
     queryFn: fetchCmdkPopular,
     enabled: open,
     staleTime: 1000 * 60 * 5,
     retry: false,
   })
+  // 응답이 아직 없거나 실패했으면(재배포 중·느린 망) 마지막으로 받은 순위를 그린다 — 고정 목록으로 떨어지지 않게
+  const popularSaved = useMemo(() => (open ? readSavedCmdkPopular() : undefined), [open])
+  const popularRaw = popularFresh ?? popularSaved
 
   // t 를 deps 에 둔다 — en 사전이 도착하면 t 가 바뀌고, 색인도 그때 새 사전으로 다시 조립된다
   // eslint-disable-next-line react-hooks/exhaustive-deps -- t: 사전 교체 신호
