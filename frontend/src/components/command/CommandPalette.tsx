@@ -202,7 +202,7 @@ const CommandPalette = () => {
       return entry ? [{ rank: 0, to, itemKind: 'page' as const, trend: 'same' as const, delta: 0, entry, label: ko ? entry.label.ko : entry.label.en }] : []
     })
   }, [popularRaw, pageByTo, ko])
-  // 직전 7일 기록이 아직 없으면(집계 첫 주) 서버는 전부 'new' 로 준다 — 그땐 비교할 과거가 없으니 오르내림 표시를 그리지 않는다
+  // 어제까지 기록이 아직 없으면(집계 첫날) 서버는 전부 'new' 로 준다 — 그땐 비교할 과거가 없으니 오르내림 표시를 그리지 않는다
   const hasTrendBaseline = useMemo(() => (popularRaw ?? []).some((x) => x.trend !== 'new'), [popularRaw])
   const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
   const recentTos = useMemo(() => new Set(recent.map((x) => x.to)), [recent])

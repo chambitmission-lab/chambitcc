@@ -17,7 +17,7 @@ export interface CmdkPopularItem {
   count: number
   trend: 'up' | 'down' | 'same' | 'new'
   delta: number
-  /** 직전 7일 순위(없으면 null). 옛 서버·옛 저장분엔 없다 */
+  /** 어제 순위 — 어제까지의 7일로 센 것(없으면 null). 옛 서버·옛 저장분엔 없다 */
   prev_rank?: number | null
 }
 

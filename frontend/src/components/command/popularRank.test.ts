@@ -8,7 +8,7 @@ const item = (rank: number, key: string, prev_rank?: number | null): CmdkPopular
 
 describe('rankVisible', () => {
   it('걸러진 항목을 빼고 보이는 것끼리 오르내림을 센다', () => {
-    // 서버 순위 1·3위(지난주 2·1위)가 회원 전용이라 걸러진 뒤 남은 것
+    // 서버 순위 1·3위(어제 2·1위)가 회원 전용이라 걸러진 뒤 남은 것
     const visible = [item(2, '/worship', 4), item(4, '/visit', 3), item(5, '/news', null)]
     expect(rankVisible(visible, 10).map((x) => [x.key, x.rank, x.trend, x.delta])).toEqual([
       ['/worship', 1, 'up', 1],
@@ -17,7 +17,7 @@ describe('rankVisible', () => {
     ])
   })
 
-  it('자른 뒤에 밀려난 항목도 지난주 자리 계산에는 넣는다', () => {
+  it('자른 뒤에 밀려난 항목도 어제 자리 계산에는 넣는다', () => {
     const visible = [item(1, '/a', 2), item(2, '/b', 1)]
     expect(rankVisible(visible, 1)).toMatchObject([{ key: '/a', rank: 1, trend: 'up', delta: 1 }])
   })
