@@ -17,7 +17,12 @@ export interface CmdkPopularItem {
   count: number
   trend: 'up' | 'down' | 'same' | 'new'
   delta: number
+  /** 직전 7일 순위(없으면 null). 옛 서버·옛 저장분엔 없다 */
+  prev_rank?: number | null
 }
+
+/** 순위 응답을 이만큼은 새것으로 본다 — 서버도 5분마다 다시 센다 */
+export const POPULAR_STALE_MS = 1000 * 60 * 5
 
 const BASE = `${API_V1}/cmdk`
 
@@ -37,7 +42,8 @@ const isPopularItem = (x: unknown): x is CmdkPopularItem => {
   return (
     typeof v.key === 'string' && v.key.startsWith('/') && typeof v.label === 'string' &&
     KINDS.includes(v.kind as string) && TRENDS.includes(v.trend as string) &&
-    typeof v.rank === 'number' && typeof v.count === 'number' && typeof v.delta === 'number'
+    typeof v.rank === 'number' && typeof v.count === 'number' && typeof v.delta === 'number' &&
+    (v.prev_rank === undefined || v.prev_rank === null || typeof v.prev_rank === 'number')
   )
 }
 

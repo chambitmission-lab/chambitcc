@@ -6,7 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { searchBible } from '../../api/bible'
 import { useBibleBooks } from '../../hooks/useBible'
 import { searchSermons } from '../../api/sermon'
-import { countMenuVisit, fetchCmdkPopular, readSavedCmdkPopular, type CmdkKind } from '../../api/cmdk'
+import { POPULAR_STALE_MS, countMenuVisit, fetchCmdkPopular, readSavedCmdkPopular, type CmdkKind } from '../../api/cmdk'
 import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
 import { formatReference, matchBibleBooks, parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
 import { NAV_CATALOG } from '../layout/navCatalog'
@@ -26,6 +26,7 @@ import { OPEN_CHATBOT_EVENT, OPEN_SEARCH_EVENT, isMacLike } from './commandEvent
 import { tokenStore } from '../../utils/tokenStore'
 import { cmdkKeys } from '../../hooks/queryKeys'
 import { NOT_COUNTED, isRankedMenu } from './menuVisitPaths'
+import { rankVisible } from './popularRank'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { formatMonthDay } from '../../utils/date'
 
@@ -174,7 +175,7 @@ const CommandPalette = () => {
     queryKey: cmdkKeys.popular(),
     queryFn: fetchCmdkPopular,
     enabled: open,
-    staleTime: 1000 * 60 * 5,
+    staleTime: POPULAR_STALE_MS,
     retry: false,
   })
   // 응답이 아직 없거나 실패했으면(재배포 중·느린 망) 마지막으로 받은 순위를 그린다 — 고정 목록으로 떨어지지 않게
@@ -190,9 +191,10 @@ const CommandPalette = () => {
   const popular = useMemo(() => {
     const items = (popularRaw ?? []).filter((x) => x.kind !== 'page' || (pageByTo.has(x.key) && isRankedMenu(x.key)))
     if (items.length >= MIN_POPULAR) {
-      return items.slice(0, POPULAR_LIMIT).map((x, i) => {
+      // 서버는 10개보다 넉넉히 준다 — 걸러낸 뒤 보이는 것끼리 번호·오르내림을 다시 매긴다
+      return rankVisible(items, POPULAR_LIMIT).map((x) => {
         const entry = x.kind === 'page' ? pageByTo.get(x.key) : undefined
-        return { rank: i + 1, to: x.key, itemKind: x.kind, trend: x.trend, delta: x.delta, entry, label: entry ? (ko ? entry.label.ko : entry.label.en) : x.label }
+        return { rank: x.rank, to: x.key, itemKind: x.kind, trend: x.trend, delta: x.delta, entry, label: entry ? (ko ? entry.label.ko : entry.label.en) : x.label }
       })
     }
     return FREQUENT_FALLBACK.flatMap((to) => {

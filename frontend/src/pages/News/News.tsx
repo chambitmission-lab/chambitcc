@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getBulletinDetail } from '../../api/bulletin'
 import { useBulletins, bulletinKeys } from '../../hooks/useBulletins'
 import { showToast } from '../../utils/toast'
+import { newsSeen } from '../../components/layout/NewHeader/components/newsSeen'
 import type { Bulletin } from '../../types/bulletin'
 // 뷰어 바탕(BulletinOpening)이 뷰어 청크보다 먼저 뜨므로 스타일만 미리 받는다
 import './components/InstagramBulletinViewer.css'
@@ -134,6 +135,12 @@ const News = () => {
   const tabParam = searchParams.get('tab')
   const section: SectionKey = isSectionKey(tabParam) ? tabParam : 'news'
   const activeSection = SECTIONS.find(s => s.key === section)
+  // 헤더 소식 패널의 새 글 배지는 "읽으면 사라진다" — 이 탭을 본 시각을 남긴다.
+  // 떠날 때도 한 번 더 — 보고 있는 동안 올라온 글까지 읽은 것으로
+  useEffect(() => {
+    newsSeen.mark(section)
+    return () => newsSeen.mark(section)
+  }, [section])
   useThemeArt(SECTION_ART[section] ?? NEWS_HERO.news, section in SECTION_ART)
   // 성탄 장식 기간 — 화면이 떠 있는 동안 바뀌지 않게 처음 한 번만 정한다
   const [xmas] = useState(isNewsChristmasSeason)

@@ -15,6 +15,7 @@ import { tokenStore } from '../../../../utils/tokenStore'
 import { formatDotDate, relativeDayLabel } from '../../../../utils/dateUtils'
 import { preloadRoute } from '../../../../utils/routePreload'
 import { copyToClipboard } from '../../../../utils/clipboard'
+import { isUnseen, newsSeen } from './newsSeen'
 import { freshDow, getNewsWeek, type NewsWeek } from './newsWeek'
 import './NewsMegaPanel.css'
 import {
@@ -42,6 +43,8 @@ import {
 //  - 한 번 센 건수는 모듈에 기억해(freshMemo) 다시 열면 요청·대기 없이 바로 그린다.
 //  - 남은 탭은 짧게 머문 뒤 한꺼번에 센다 — 동시 요청 수는 전역 세마포어(requestPriority, 3개)가 조절하므로
 //    여기서 따로 줄을 세우면 왕복 시간만 탭 수만큼 쌓인다. 이때 받은 목록이 캐시에 남아 탭을 옮겨도 스켈레톤이 없다.
+// 2026-12-12 왼쪽 배지는 "읽으면 사라진다": 소식 화면에서 그 탭을 본 뒤에 올라온 새 글만 센다(newsSeen, 기기별).
+//    달력 띠와 "새 글 N건" 줄은 이번 주에 올라온 사실이라 읽어도 그대로다.
 //  - 처음 펼칠 탭의 목록은 헤더 메뉴에 마우스가 들어온 순간 미리 받는다(DesktopNav prewarmNewsMega).
 
 type TabKey = 'news' | 'notice' | 'bulletin' | 'new-family' | 'event-album' | 'council' | 'offering'
@@ -76,59 +79,76 @@ interface Feed<T> {
   status: 'loading' | 'error' | 'login' | 'ok'
   items: T[]
   dows: (number | null)[]
+  /** 왼쪽 배지 수 — 새 글 가운데 이 탭을 마지막으로 본 뒤에 올라온 것 */
+  badge: number
 }
 
-const toFeed = <T,>(items: T[], isLoading: boolean, isError: boolean, week: NewsWeek, dates: (item: T) => (string | null | undefined)[]): Feed<T> => ({
-  status: isLoading ? 'loading' : isError ? 'error' : 'ok',
-  items,
-  dows: items.map((it) => freshDow(week, ...dates(it))),
-})
+type Dates<T> = (item: T) => (string | null | undefined)[]
 
-const LOGIN_FEED: Feed<never> = { status: 'login', items: [], dows: [] }
+/** dates: 달력 띠에 찍을 날짜 후보 · posted: 올린 시각 후보(읽음 판정) */
+const toFeed = <T,>(items: T[], isLoading: boolean, isError: boolean, week: NewsWeek, seenAt: number | null, dates: Dates<T>, posted: Dates<T>): Feed<T> => {
+  const dows = items.map((it) => freshDow(week, ...dates(it)))
+  return {
+    status: isLoading ? 'loading' : isError ? 'error' : 'ok',
+    items,
+    dows,
+    badge: items.filter((it, i) => dows[i] !== null && isUnseen(seenAt, ...posted(it))).length,
+  }
+}
+
+const LOGIN_FEED: Feed<never> = { status: 'login', items: [], dows: [], badge: 0 }
 
 const useWeek = () => useMemo(() => getNewsWeek(), [])
+/** 패널은 호버마다 새로 마운트된다 — 펼칠 때 한 번만 읽는다 */
+const useSeenAt = (tab: FeedKey) => useMemo(() => newsSeen.get(tab), [tab])
 
 const useNewsFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('news')
   const { items, isLoading, isError } = useNewsList()
-  return toFeed(items, isLoading, isError, week, (n) => [n.published_at, n.created_at])
+  return toFeed(items, isLoading, isError, week, seenAt, (n) => [n.published_at, n.created_at], (n) => [n.published_at, n.created_at])
 }
 
 const useNoticeFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('notice')
   const { data, isLoading, isError } = useNoticeArchive()
   const items = useMemo(() => data?.pages.flatMap((p) => p.notifications) ?? [], [data])
-  return toFeed(items, isLoading, isError, week, (n) => [n.created_at])
+  return toFeed(items, isLoading, isError, week, seenAt, (n) => [n.created_at], (n) => [n.created_at])
 }
 
 const useBulletinFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('bulletin')
   const { data: list = [], isLoading, isError } = useBulletins()
   // 주일 당일엔 주일 칸에, 미리 올린 다음 주일 주보는 올린 날에 찍힌다
-  return toFeed(list, isLoading, isError, week, (b) => [b.bulletin_date, b.created_at])
+  return toFeed(list, isLoading, isError, week, seenAt, (b) => [b.bulletin_date, b.created_at], (b) => [b.created_at])
 }
 
 const useNewFamilyFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('new-family')
   const isLoggedIn = !!tokenStore.getAccess()
   const { posts, isLoading, isError } = useNewFamilyPosts(10, isLoggedIn)
   if (!isLoggedIn) return LOGIN_FEED
-  return toFeed(posts, isLoading, isError, week, (p) => [p.registered_at, p.created_at])
+  return toFeed(posts, isLoading, isError, week, seenAt, (p) => [p.registered_at, p.created_at], (p) => [p.created_at])
 }
 
 const useEventAlbumFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('event-album')
   const isLoggedIn = !!tokenStore.getAccess()
   // 필터 없는 목록 — EventAlbumSection 기본 상태와 같은 쿼리 키
   const { posts, isLoading, isError } = useEventAlbumPosts({}, 10, isLoggedIn)
   if (!isLoggedIn) return LOGIN_FEED
-  return toFeed(posts, isLoading, isError, week, (p) => [p.created_at, p.event_date])
+  return toFeed(posts, isLoading, isError, week, seenAt, (p) => [p.created_at, p.event_date], (p) => [p.created_at])
 }
 
 const useCouncilFeed = () => {
   const week = useWeek()
+  const seenAt = useSeenAt('council')
   const { data = [], isLoading, isError } = useCouncil()
-  return toFeed(data, isLoading, isError, week, (m) => [m.created_at, m.meeting_date])
+  return toFeed(data, isLoading, isError, week, seenAt, (m) => [m.created_at, m.meeting_date], (m) => [m.created_at])
 }
 
 const FEEDS: Record<FeedKey, () => Feed<unknown>> = {
@@ -142,12 +162,12 @@ const FEEDS: Record<FeedKey, () => Feed<unknown>> = {
 
 const PROBE_TABS = Object.keys(FEEDS) as FeedKey[]
 
-/** 화면 없이 탭 하나의 이번 주 새 글 수만 세어 올린다 */
+/** 화면 없이 탭 하나의 안 읽은 새 글 수만 세어 올린다 */
 const FreshProbe = ({ tab, onDone }: { tab: FeedKey; onDone: (tab: FeedKey, n: number) => void }) => {
   const useFeed = FEEDS[tab]
   const feed = useFeed()
   const done = feed.status !== 'loading'
-  const n = feed.dows.filter((d) => d !== null).length
+  const n = feed.badge
   useEffect(() => {
     if (done) onDone(tab, n)
   }, [done, n, tab, onDone])
@@ -160,8 +180,14 @@ const PROBE_DWELL_MS = 120
 type FreshCounts = Partial<Record<TabKey, number>>
 
 /** 마지막으로 센 탭별 새 글 수 — 패널은 호버마다 새로 마운트되므로 모듈에 둔다. 날짜가 바뀌면 버린다 */
-let freshMemo: { day: string; counts: FreshCounts } | null = null
+let freshMemo: { day: string; at: number; counts: FreshCounts } | null = null
 const memoDay = (week: NewsWeek) => `${week.startKey}:${week.today}`
+/** 기억해 둔 건수 — 센 뒤에 본 탭은 뺀다(다시 셀 때까지 읽은 배지가 잠깐 비치지 않게) */
+const recallFresh = (week: NewsWeek): FreshCounts => {
+  const memo = freshMemo
+  if (!memo || memo.day !== memoDay(week)) return {}
+  return Object.fromEntries(Object.entries(memo.counts).filter(([tab]) => (newsSeen.get(tab) ?? 0) <= memo.at))
+}
 
 interface Props {
   pathname: string
@@ -179,7 +205,7 @@ const NewsMegaPanel = ({ pathname, search, go }: Props) => {
   const week = useWeek()
   const [firstTab] = useState(active)
   const [probeAll, setProbeAll] = useState(false)
-  const [fresh, setFresh] = useState<FreshCounts>(() => (freshMemo?.day === memoDay(week) ? freshMemo.counts : {}))
+  const [fresh, setFresh] = useState<FreshCounts>(() => recallFresh(week))
   useEffect(() => {
     const id = window.setTimeout(() => setProbeAll(true), PROBE_DWELL_MS)
     return () => window.clearTimeout(id)
@@ -187,7 +213,7 @@ const NewsMegaPanel = ({ pathname, search, go }: Props) => {
   const onProbe = useCallback((tab: FeedKey, n: number) => {
     setFresh((prev) => {
       const next = prev[tab] === n ? prev : { ...prev, [tab]: n }
-      freshMemo = { day: memoDay(week), counts: next }
+      freshMemo = { day: memoDay(week), at: Date.now(), counts: next }
       return next
     })
   }, [week])
