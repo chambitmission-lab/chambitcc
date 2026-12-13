@@ -17,6 +17,7 @@ import {
 import CountryFlag from '../../components/common/CountryFlag'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
+import { SheetGrabber } from '../../components/common/SheetGrabber'
 import { can } from '../../utils/access'
 import {
   CATEGORY_DATE_LABEL,
@@ -179,12 +180,13 @@ const PersonSheet = ({ person, onClose }: PersonSheetProps) => {
     <div className="ppl-sheet-backdrop" onClick={onClose} role="presentation">
       <div
         className="ppl-sheet"
+        data-sheet-root
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={name}
       >
-        <div className="ppl-sheet-handle" aria-hidden />
+        <SheetGrabber onClose={onClose} className="ppl-sheet-handle" />
         <button type="button" className="ppl-sheet-close" onClick={onClose} aria-label={ko ? '닫기' : 'Close'}>
           <X size={16} weight="bold" />
         </button>

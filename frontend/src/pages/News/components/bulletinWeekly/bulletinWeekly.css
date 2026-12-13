@@ -305,6 +305,21 @@
 .bw-tablewrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--bw-line); }
 .bw-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .bw-table th, .bw-table td { padding: 10px 12px; border-top: 1px solid var(--bw-line); text-align: left; vertical-align: top; color: var(--bw-ink); }
+/* 표 칸 번호 목록(tableCell.ts) — 붙어 온 ①·1.·- 를 다시 줄 세운 것 */
+.bw-table td { line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.bw-table td:first-child { min-width: 4.5em; color: var(--bw-mute); font-weight: 600; }
+.bw-tc { display: flex; flex-direction: column; gap: 10px; }
+.bw-tc-g + .bw-tc-g { padding-top: 10px; border-top: 1px dashed var(--bw-line); }
+.bw-tc-intro { margin: 0; }
+.bw-tc-h { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: var(--bw-mute); }
+.bw-tc-ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bw-tc-ol > li { display: flex; gap: 8px; align-items: flex-start; }
+.bw-tc-n { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; background: var(--brand-soft-strong); color: var(--brand); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.bw-tc-dot { flex: none; width: 5px; height: 5px; margin: 9px 6px 0; border-radius: 99px; background: var(--bw-mute); }
+.bw-tc-body { flex: 1; min-width: 0; }
+.bw-tc-sub { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--bw-mute); }
+.bw-tc-sub li { position: relative; padding-left: 12px; }
+.bw-tc-sub li::before { content: ''; position: absolute; left: 2px; top: 0.8em; width: 5px; height: 1px; background: currentColor; }
 .bw-table th { border-top: 0; background: var(--bw-chip); color: var(--bw-mute); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
 
 /* 설교 · 예배 시간 · 소식 상세 — 소식 카드(bw-nc)를 그대로 쓰고 몇 가지만 덧댄다 */

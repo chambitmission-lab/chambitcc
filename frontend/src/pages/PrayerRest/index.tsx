@@ -45,12 +45,21 @@ const TAP_SLOP_PX = 6
 const VERSE = '시시로 저를 의지하고 그 앞에 마음을 토하라'
 const VERSE_REF = '시편 62:8'
 
+/** 지금 때 — 장면은 늘 밤 창가지만, 문구는 들어온 시각을 따른다(아침 5~11시·오후 12~17시·밤 그 밖) */
+const partOfDay = (d = new Date()) => {
+  const h = d.getHours()
+  if (h >= 5 && h < 12) return { now: '오늘 아침', calm: '고요한 아침이에요' }
+  if (h >= 12 && h < 18) return { now: '오늘 오후', calm: '고요한 오후예요' }
+  return { now: '오늘 밤', calm: '고요한 밤이에요' }
+}
+
 /** 함께 머무는 사람 한 줄 — 건너편 불 켜진 창이 곧 사람 수 */
 const vigilLine = (others: number, mine: boolean, kept: number) => {
   const total = others + (mine ? 1 : 0)
   if (others === 0) {
     if (kept > 0) return '먼저 다녀간 누군가 당신을 위해 불을 켜두고 갔어요'
-    return mine ? '오늘 밤, 당신이 먼저 이 창가에 왔어요' : '고요한 밤이에요'
+    const pod = partOfDay()
+    return mine ? `${pod.now}, 당신이 먼저 이 창가에 왔어요` : pod.calm
   }
   return `지금 ${total}명이 함께 깨어 있어요`
 }
@@ -391,8 +400,8 @@ const PrayerRest = ({ together: demo }: PrayerRestProps) => {
               {heardCount != null && (
                 <span className="pr-heard-count font-serif-kr">
                   {heardCount <= 1
-                    ? '오늘 밤 이 창가의 첫 기도예요'
-                    : `오늘 밤 이 창가에서 ${heardCount}번째로 올라간 기도예요`}
+                    ? `${partOfDay().now} 이 창가의 첫 기도예요`
+                    : `${partOfDay().now} 이 창가에서 ${heardCount}번째로 올라간 기도예요`}
                 </span>
               )}
             </>

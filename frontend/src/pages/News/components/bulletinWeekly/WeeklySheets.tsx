@@ -22,6 +22,7 @@ import {
   WEEKDAY_KO,
 } from './bulletinWeek'
 import { parseFamilyNews } from './familyNews'
+import { parseTableCell } from './tableCell'
 import { buildWeekTimeline, countdown, icsFor, type TimelineNext } from './weekTimeline'
 import { WIcon } from './WeeklyIcons'
 import {
@@ -682,6 +683,41 @@ export const extraLabel = (block: ExtraBlock, t: (k: 'bwUntitled' | 'bwUntitledT
   return firstLine || t(block.kind === 'table' ? 'bwUntitledTable' : 'bwUntitled')
 }
 
+/** 표 칸 — 한 줄로 붙어 온 "① … ② … 1. … - …" 를 번호 목록으로 다시 세운다 */
+const TableCell = ({ text }: { text: string }) => {
+  const doc = useMemo(() => parseTableCell(text), [text])
+  if (!doc) return <>{text}</>
+  return (
+    <div className="bw-tc">
+      {doc.intro && <p className="bw-tc-intro">{doc.intro}</p>}
+      {doc.groups.map((g, gi) => (
+        <div className="bw-tc-g" key={gi}>
+          {g.heading && <p className="bw-tc-h">{g.heading}</p>}
+          <ol className="bw-tc-ol">
+            {g.items.map((it, ii) => (
+              <li key={ii}>
+                {it.n > 0 ? (
+                  <span className="bw-tc-n bw-tnum" aria-hidden="true">{it.n}</span>
+                ) : (
+                  <span className="bw-tc-dot" aria-hidden="true" />
+                )}
+                <div className="bw-tc-body">
+                  <span>{it.text}</span>
+                  {it.subs.length > 0 && (
+                    <ul className="bw-tc-sub">
+                      {it.subs.map((x, si) => <li key={si}>{x}</li>)}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export const ExtraSheet = ({ block, onClose }: { block: ExtraBlock; onClose: () => void }) => {
   const { t } = useLanguage()
   const accounts = block.kind === 'note' ? parseAccounts(block.content) : null
@@ -745,7 +781,7 @@ export const ExtraSheet = ({ block, onClose }: { block: ExtraBlock; onClose: () 
                 {block.rows.map((r, i) => (
                   <tr key={i}>
                     {r.map((c, j) => (
-                      <td key={j}>{c}</td>
+                      <td key={j}>{j === 0 ? c : <TableCell text={c} />}</td>
                     ))}
                   </tr>
                 ))}
