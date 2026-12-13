@@ -24,7 +24,7 @@ import { preloadRoute } from '../../../utils/routePreload'
 import VerseSceneFire from './VerseSceneFire'
 import { useThemeArt } from '../../../hooks/useThemeArt'
 import { useTheme } from '../../../contexts/ThemeContext'
-import { VERSE_SCENES } from '../../../utils/themeAssets'
+import { verseScenePair } from '../../../utils/themeAssets'
 import HeroRain, { type RainIntensity } from './HeroRain'
 import { WeatherGlyph, type WeatherGlyphName } from './WeatherIcons'
 import TodayChurchEnvelope from './TodayChurchEnvelope'
@@ -178,7 +178,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   /* 장면은 계절마다 다르다 — 봄 벚꽃·여름 초록 언덕·가을 단풍·겨울(12~2월) 눈밭 */
   const sceneSeason = getNaturalSeason(new Date())
   const winterScene = sceneSeason === 'winter'
-  const sceneReady = useThemeArt(VERSE_SCENES[sceneSeason])
+  const sceneReady = useThemeArt(verseScenePair(sceneSeason))
   /* 히어로 밤 슬롯 판정용 — 테마 토글 시 사진도 즉시 따라간다 */
   const { theme } = useTheme()
   /* 말씀 길이에 따른 밀도 단계 — 절이 길수록 글자를 한 단계씩 줄인다.

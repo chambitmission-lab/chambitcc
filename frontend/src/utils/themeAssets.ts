@@ -197,6 +197,28 @@ export const VERSE_SCENES: Record<NaturalSeason, ThemePair> = {
   },
   winter: VERSE_SCENE_WINTER,
 }
+/** 계절 장면의 작은 판(폭 1200, scripts/gen-verse-scene-variants.py)을 받는 화면 — 2026-12-14.
+ * 칸이 좁아 그려지는 폭은 칸 높이(172~260px) × 3 × 화면 배율이다. 배율 3 휴대폰은 1600px 원본이 꼭 맞고,
+ * 배율이 낮은 화면(PC 모니터 1~1.5배 · 2배 휴대폰)은 1200px 로 충분하다(파일 약 40% 작음).
+ * 칸이 가로로 넓어지는 600~1023px(폴드 펼침·태블릿)은 원본 그대로.
+ * ★ meditation-content.css 끝의 같은 @media 와 짝 — 한쪽만 고치면 받아 둔 파일과 깔리는 파일이 어긋난다. */
+export const VERSE_SCENE_SMALL_MEDIA =
+  '(max-width: 599px) and (max-resolution: 2dppx), (min-width: 1024px) and (max-resolution: 1.5dppx)'
+const smallScene = (pair: ThemePair): ThemePair => ({
+  light: pair.light.replace('.webp', '-m.webp'),
+  dark: pair.dark.replace('.webp', '-m.webp'),
+})
+const VERSE_SCENES_SMALL: Record<NaturalSeason, ThemePair> = {
+  spring: smallScene(VERSE_SCENES.spring),
+  summer: smallScene(VERSE_SCENES.summer),
+  autumn: smallScene(VERSE_SCENES.autumn),
+  winter: smallScene(VERSE_SCENES.winter),
+}
+/** 이 화면에 실제로 깔리는 계절 장면 쌍 — 같은 화면이면 늘 같은 객체를 돌려준다(useThemeArt 의존성) */
+export const verseScenePair = (season: NaturalSeason): ThemePair =>
+  typeof window !== 'undefined' && window.matchMedia?.(VERSE_SCENE_SMALL_MEDIA).matches
+    ? VERSE_SCENES_SMALL[season]
+    : VERSE_SCENES[season]
 /** PC 좌측 레일 하단 삽화 (DesktopNavRail.tsx 인라인 스타일) — 언덕 위 작은 예배당.
  * 배경이 레일 색(--desktop-chrome)과 같은 평면이라, 그 토큰이 바뀌면 에셋도 다시 구워야 한다.
  * 모든 페이지에 뜨지만 xl(1280px+) 레일에서만 쓰므로, 매니페스트(ROUTE_ASSETS)가 아니라

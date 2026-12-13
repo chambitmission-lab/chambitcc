@@ -275,6 +275,21 @@
   background-image: url('/images/home/verse-scene-autumn-dark.webp');
 }
 
+/* ── 계절 장면의 작은 판(폭 1200) — 배율 낮은 화면 (2026-12-14) ─────────────
+ * 칸이 좁아 그림 폭은 칸 높이 × 3 × 화면 배율이다. 배율 3 휴대폰은 1600px 원본이 꼭 맞지만
+ * PC 모니터(1~1.5배)·2배 휴대폰은 1200px 로 충분해 약 40% 작은 파일을 받는다. 비율이 같아 구도·모닥불 자리는 그대로.
+ * ★ 조건은 themeAssets.ts 의 VERSE_SCENE_SMALL_MEDIA 와 짝(그쪽이 같은 파일을 미리 받는다). */
+@media (max-width: 599px) and (max-resolution: 2dppx), (min-width: 1024px) and (max-resolution: 1.5dppx) {
+  .meditation-verse-quote.is-spring::before { background-image: url('/images/home/verse-scene-spring-light-m.webp'); }
+  .dark .meditation-verse-quote.is-spring::before { background-image: url('/images/home/verse-scene-spring-dark-m.webp'); }
+  .meditation-verse-quote.is-summer::before { background-image: url('/images/home/verse-scene-summer-light-m.webp'); }
+  .dark .meditation-verse-quote.is-summer::before { background-image: url('/images/home/verse-scene-summer-dark-m.webp'); }
+  .meditation-verse-quote.is-autumn::before { background-image: url('/images/home/verse-scene-autumn-light-m.webp'); }
+  .dark .meditation-verse-quote.is-autumn::before { background-image: url('/images/home/verse-scene-autumn-dark-m.webp'); }
+  .meditation-verse-quote.is-winter::before { background-image: url('/images/home/verse-scene-winter-light-m.webp'); }
+  .dark .meditation-verse-quote.is-winter::before { background-image: url('/images/home/verse-scene-winter-dark-m.webp'); }
+}
+
 /* ── 모닥불 — 겨울 밤 장면의 불을 실제로 타게 한다 (VerseSceneFire.tsx) ─────────────
  * ★2026-12-12 겨울 그림을 3:1 가로 원본으로 바꾸며 모닥불을 새 그림(어린양 왼쪽 눈밭)에 옮겨 심었다.
  *   VerseSceneFire 의 좌표(1964×640, 불 밑동 78.4%·82.3%)는 그대로 두고, 무대(.mvf-scene)를 새 그림 비율(3.0)로
