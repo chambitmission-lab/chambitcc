@@ -626,6 +626,9 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, r
     }
 
     const resize = () => {
+      // 화면을 나가는 순간·자리가 잡히기 전엔 크기가 0 — 0짜리 캔버스를 drawImage 하면 InvalidStateError 가 난다.
+      // 그동안은 앞 크기를 그대로 둔다(다시 크기가 생기면 ResizeObserver 가 불러 준다)
+      if (!canvas.clientWidth || !canvas.clientHeight) return
       const fit = fitCanvas(canvas, ctx, 1.5)
       w = fit.w
       h = fit.h
@@ -693,6 +696,12 @@ const WindowScene = forwardRef<SceneHandle, SceneProps>(({ others, kept = 0 }, r
     let spawnIn = 0.8
     let raf = 0
     const tick = (now: number) => {
+      // 아직 크기를 못 잡았으면(첫 resize 가 0 이었으면) 그리지 않고 기다린다
+      if (!w || !h) {
+        last = now
+        raf = requestAnimationFrame(tick)
+        return
+      }
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       clockRef.current += dt

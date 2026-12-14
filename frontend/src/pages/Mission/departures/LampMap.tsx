@@ -368,7 +368,8 @@ export function LampMap({
     const frame = (t: number) => {
       raf = 0
       const k = ink.current
-      if (!k || !W) {
+      // 세로만 0 인 순간에도 base 캔버스가 0 이 되어 drawImage 가 터진다 — 가로·세로 둘 다 본다
+      if (!k || !W || !H) {
         schedule()
         return
       }
