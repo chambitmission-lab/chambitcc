@@ -323,28 +323,48 @@ const StoryMap = () => {
           {renderStoryHero('')}
 
           {/* 특별편 안내 — 42화 목록 맨 아래에 있어 그냥 두면 아무도 못 찾는다 */}
-          {specials.map(sp => (
-            <button
-              key={sp.key}
-              type="button"
-              className="story-special-cta"
-              onClick={() => scrollToSection(sp.sectionId)}
-            >
-              <span className="story-special-cta__icon">
-                <StoryGlyph emoji={sp.act.emoji} size={20} />
-              </span>
-              <span className="story-special-cta__body">
-                <span className="story-special-cta__eyebrow">
-                  {sp.act.badge} · {sp.act.title}
-                </span>
-                <span className="story-special-cta__title">{sp.copy.ctaTitle(sp.total)}</span>
-                <span className="story-special-cta__sub">
-                  {sp.read > 0 ? `${sp.read} / ${sp.total}편 읽음` : sp.copy.ctaIdle}
-                </span>
-              </span>
-              <span className="material-icons-round story-special-cta__chev">south</span>
-            </button>
-          ))}
+          {/* 아이콘 상자·색 카드 없이 글로만 — 목차 한 줄처럼 읽히게 */}
+          {specials.length > 0 && (
+            <nav className="story-specials" aria-label="특별편">
+              <div className="story-specials__head">
+                <span className="story-specials__kicker">특별편</span>
+                <span className="story-specials__note">본편 {TOTAL_EPISODES}화와 따로 읽는 이야기</span>
+              </div>
+              {specials.map(sp => {
+                const done = sp.read === sp.total
+                const nextIdx = sp.next ? sp.act.episodes.findIndex(e => e.id === sp.next!.id) : -1
+                const sub = done
+                  ? '모두 읽었어요. 언제든 다시 펼쳐 보세요'
+                  : sp.read > 0 && sp.next
+                    ? `이어서 · ${nextIdx + 1}편 ${sp.next.title}`
+                    : sp.copy.ctaIdle
+                return (
+                  <button
+                    key={sp.key}
+                    type="button"
+                    className="story-special-row"
+                    onClick={() => scrollToSection(sp.sectionId)}
+                  >
+                    <span className="story-special-row__name">{sp.act.title}</span>
+                    <span className="story-special-row__title">
+                      {sp.copy.ctaTitle(sp.total)}
+                      <span className="material-icons-round story-special-row__arrow" aria-hidden>
+                        south
+                      </span>
+                    </span>
+                    <span className="story-special-row__sub">{sub}</span>
+                    <span
+                      className={`story-special-row__count ${done ? 'story-special-row__count--done' : ''}`}
+                      aria-label={`${sp.total}편 중 ${sp.read}편 읽음`}
+                    >
+                      {sp.read}
+                      <small>/{sp.total}</small>
+                    </span>
+                  </button>
+                )
+              })}
+            </nav>
+          )}
 
           {/* 10막 여정 */}
           {STORY_ACTS.map(act => {

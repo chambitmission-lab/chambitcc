@@ -1084,56 +1084,91 @@
 /* ── 특별편 · 약속의 실 ─────────────────────────────────
  * 브랜드 블루 위에서만 — 별도 색 계열을 만들지 않고 막 머리글·화 카드 구조를 그대로 쓴다.
  * 구분은 '특별편' 표식, 머리 위 점선, 약속→성취 매듭으로만 준다. */
-.story-special-cta {
+/* 특별편 안내 — 글 중심 목차. 색 카드·아이콘 상자 없이 머리글 + 가는 선으로 나뉜 줄만 */
+.story-specials {
+  margin-top: 1.5rem;
+}
+.story-specials__head {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  margin-top: 0.9rem;
-  padding: 0.85rem 0.95rem;
-  border-radius: 1rem;
-  border: 1px solid var(--brand-soft-strong);
-  background: var(--brand-soft);
-  text-align: left;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0 0.15rem 0.6rem;
+  border-bottom: 1.5px solid var(--ig-primary-text);
 }
-.story-special-cta__icon {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  flex-shrink: 0;
-  border-radius: 0.75rem;
-  background: var(--brand);
-  color: #fff;
-}
-.story-special-cta__body {
-  flex: 1;
-  min-width: 0;
-}
-.story-special-cta__eyebrow {
-  display: block;
-  font-size: 0.7rem;
+.story-specials__kicker {
+  font-size: 0.8rem;
   font-weight: 800;
+  letter-spacing: 0.02em;
   color: var(--brand);
 }
-.story-special-cta__title {
-  display: block;
-  margin-top: 0.05rem;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--ig-primary-text);
-  word-break: keep-all;
-}
-.story-special-cta__sub {
-  display: block;
-  margin-top: 0.1rem;
+.story-specials__note {
   font-size: 0.75rem;
   color: var(--ig-secondary-text);
   word-break: keep-all;
 }
-.story-special-cta__chev {
-  flex-shrink: 0;
-  font-size: 20px;
+.story-special-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  width: 100%;
+  padding: 0.95rem 0.15rem 1rem;
+  border-bottom: 1px solid var(--ig-separator, rgba(0, 0, 0, 0.08));
+  text-align: left;
+  background: none;
+}
+[data-theme='dark'] .story-special-row {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.story-special-row__name {
+  grid-column: 1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.story-special-row__title {
+  grid-column: 1;
+  margin-top: 0.15rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ig-primary-text);
+  word-break: keep-all;
+}
+.story-special-row__arrow {
+  margin-left: 0.3rem;
+  font-size: 0.95em;
+  vertical-align: -0.12em;
+  color: var(--ig-secondary-text);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.story-special-row__sub {
+  grid-column: 1;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ig-secondary-text);
+  word-break: keep-all;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.story-special-row__count {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ig-primary-text);
+}
+.story-special-row__count small {
+  font-size: 0.55em;
+  font-weight: 600;
+  color: var(--ig-secondary-text);
+}
+.story-special-row__count--done {
   color: var(--brand);
 }
 
@@ -1254,28 +1289,41 @@
 }
 
 @media (min-width: 1024px) {
-  .story-special-cta {
-    margin-top: 1.25rem;
-    padding: 1.1rem 1.3rem;
-    gap: 1rem;
-    border-radius: 1.25rem;
+  .story-specials {
+    margin-top: 2rem;
   }
-  .story-special-cta:hover {
-    border-color: var(--brand);
+  .story-specials__head {
+    padding: 0 0.25rem 0.75rem;
+    gap: 0.8rem;
   }
-  .story-special-cta__icon {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.9rem;
-  }
-  .story-special-cta__eyebrow {
-    font-size: 0.85rem;
-  }
-  .story-special-cta__title {
-    font-size: 1.2rem;
-  }
-  .story-special-cta__sub {
+  .story-specials__kicker {
     font-size: 0.95rem;
+  }
+  .story-specials__note {
+    font-size: 0.9rem;
+  }
+  .story-special-row {
+    padding: 1.2rem 0.25rem 1.25rem;
+    column-gap: 1.5rem;
+  }
+  .story-special-row__name {
+    font-size: 0.88rem;
+  }
+  .story-special-row__title {
+    font-size: 1.25rem;
+  }
+  .story-special-row__sub {
+    font-size: 0.95rem;
+  }
+  .story-special-row__count {
+    font-size: 1.9rem;
+  }
+  .story-special-row:hover .story-special-row__title {
+    color: var(--brand);
+  }
+  .story-special-row:hover .story-special-row__arrow {
+    color: var(--brand);
+    transform: translateY(2px);
   }
   .story-act--special {
     margin-top: 3rem;
