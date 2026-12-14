@@ -884,3 +884,224 @@ sunrise scenes, a pale warm sky with gentle blue, the single amber light becomin
 golden sun glow, shadows soft and light. Add nothing new. No text, no letters, no numbers,
 no logos, no frames or borders.
 ```
+
+## 특별편 · 바울의 길 (박해자에서 사도로 8편)
+
+`src/pages/Bible/Story/data/paul.ts` 8편. 약속의 실과 같은 방식 — 블록 하나를 통째로 복사해 Gemini에 붙인다.
+저장은 `img/{id}.webp` 한 장(테마 공용). 본편 37화(paul)가 다메섹 길의 빛 장면이라, A02는 아나니아의 집으로 비켜 갔다.
+변환: `cwebp -q 78 -crop 0 0 1216 684 -resize 1200 675 원본.png -o paul-xxx.webp` (워터마크 잘라내기, 위 「사용법」 4번).
+
+**A01. paul-tarsus — 돌 던지는 자리에 선 청년**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+Dusk outside the stone walls of Jerusalem. In the far middle distance a man kneels with
+his face lifted toward a soft amber light opening in the navy sky, calm and at peace;
+rough stones lie scattered on the dusty ground around him, and no one is mid-throw. In
+the foreground stands a stern young man in a scholar's robe, arms folded, a heap of
+travelers' cloaks piled at his feet, his face hard and unmoved. The sheep peeks out from
+behind the cloak pile on its four short legs, ears drooping, eyes wide and sorrowful,
+looking from the young man to the kneeling one. Quiet and solemn, never violent.
+```
+
+**A02. paul-damascus — 다메섹 길의 빛**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+A small lamplit room in a house on a narrow street in Damascus at night. A gentle elderly
+man rests his hands on the head of a weary younger man sitting on a low bench, and tiny
+glittering flakes like fish scales drift down from the younger man's eyes, catching the
+warm amber lamplight as he blinks up in wonder at seeing again. A bowl of water and a
+folded travel cloak sit nearby. The sheep stands on its four short legs beside the bench
+with a small round loaf of bread held in its mouth, offering it to him after his three
+hungry days, tail wagging softly.
+```
+
+**A03. paul-hidden — 아무도 몰랐던 세월**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+A quiet tentmaker's workshop in an old harbor town at night, rolls of dark goat-hair
+tent cloth stacked against the walls. A man sits alone stitching a long seam by the light
+of a single oil lamp, patient and unhurried, a few well-worn scrolls beside him. At the
+open doorway behind him a smiling traveler has just arrived, holding up a lantern and
+stretching out a welcoming hand, the starry navy street behind him. The sheep was curled
+asleep on a folded tent cloth and has just lifted its head, one eye open toward the
+visitor, ears perking up.
+```
+
+**A04. paul-first — 돌에 맞고 다시 일어난 길**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+Early dawn outside the gate of a small hill town in the highlands. A bruised man is
+rising from the dust, one knee still on the ground, as a small circle of friends kneels
+close around him; scattered stones lie on the road, with no blood. His face is turned
+toward the town gate, resolute and calm, the first amber light of morning breaking over
+the hills behind him. The sheep leans its whole woolly body against his back, head
+lowered, pushing with all four short legs to help him stand, eyes squeezed tight with
+effort and love.
+```
+
+**A05. paul-europe — 마게도냐로 건너오라**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+Midnight in a deep stone prison cell. Two men sit with their feet locked in heavy wooden
+stocks, faces lifted, singing with their eyes closed, a warm amber glow rising around
+them like the song itself. A great earthquake is shaking the room: cracks race through the
+walls, chains drop loose, and the heavy door swings open onto the starry night, while
+other prisoners in the shadows lean in to listen. The sheep sits on its four short legs
+beside the stocks with its mouth wide open, singing along, little sparkles of light
+drifting up from it like notes.
+```
+
+**A06. paul-ephesus — 에베소의 삼 년, 눈물로 쓴 편지**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+A lamplit study at night in a great ancient city. A man sits at a wooden table crowded
+with scrolls, sheets of parchment and an inkpot, writing a letter with a reed pen, one
+tear-spotted page drying beside him. Through the open window the moonlit city spreads out
+below: a huge columned temple and a vast curved open-air theater. A small table lamp gives
+the one warm amber light. The sheep stands on its four short legs at the edge of the table
+with a freshly rolled and sealed letter held carefully in its mouth, eager to carry it
+across the sea.
+```
+
+**A07. paul-chains — 사슬에 묶인 증인**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+A modest rented house in Rome at evening, the doorway wide open. An older man sits on a
+stool speaking warmly to a small group of visitors gathered on the floor around him,
+a lamp glowing amber between them. A light chain runs loosely from his wrist to a Roman
+soldier dozing against the wall with his helmet in his lap. Through the window the domes
+and rooftops of the imperial city fade into the navy night. The sheep lies on its four
+short legs right beside the chain, chin resting on the links, listening with shining
+eyes as if the chain were no burden at all.
+```
+
+**A08. paul-finish — 달려갈 길을 마치고**
+```
+A wide 16:9 hero illustration for a Bible storybook feature in a mobile app, one of a
+42-image series sharing a single consistent style. Style: cozy-epic children's storybook
+illustration — soft flat shapes with subtle grain texture, rounded friendly forms, gentle
+rim lighting. Base palette is deep navy night-blue (around #0A1428) with ONE warm amber
+glowing focal light and tiny sparkling blue-white stars. The recurring hero is a small
+chubby white sheep with stubby legs — the SAME sheep character every time — appearing in
+each scene as a tiny traveler and witness inside the Bible story: watching, marveling,
+helping, never playing the main biblical character. The sheep's short limbs are covered
+in white wool and end in small rounded dark hooves — never human-like hands, fingers,
+arms, or bare pink skin. Composition: epic and cinematic like
+a movie poster, but the witness is adorable, which makes it warm and inviting. When Jesus
+appears, show him only as a gently radiant robed figure seen from behind or at a distance,
+face never detailed, treated with reverence. Solemn scenes stay quiet and tender rather
+than funny. No text, no letters, no numbers, no logos, no frames or borders.
+
+Scene:
+A cold stone prison cell in winter, deep in the night. An old man with a grey beard,
+wrapped in a thin blanket, sits writing a letter by the light of a single small lamp,
+his face peaceful and unafraid; an empty peg on the wall waits for the cloak he has asked
+for. Through a small high window, among the stars, a soft golden glow in the shape of a
+laurel wreath hangs over a faint road that runs up into the sky. The sheep is curled
+tightly against the old man's feet to keep them warm, eyes half-closed, quiet and tender.
+```
