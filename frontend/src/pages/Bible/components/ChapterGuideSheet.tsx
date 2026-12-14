@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { genreStyle } from '../../../components/bible/bookGenre'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { SheetGrabber } from '../../../components/common/SheetGrabber'
@@ -6,6 +7,7 @@ import type { ChapterBrief } from '../data/chapterBriefs'
 import type { ChapterKeyword } from '../data/chapterKeywords'
 import { actIndexOf, type BookStoryline } from '../data/bookStorylines'
 import { BookStoryMap } from './BookStory'
+import { PAUL_BY_LETTER } from '../Story/data/paulLinks'
 import './ChapterGuideSheet.css'
 
 /** 보조사 — 받침 있으면 '은'(시편은), 없으면 '는'(창세기는) */
@@ -56,6 +58,9 @@ const ChapterGuideSheet = ({
   onClose,
 }: ChapterGuideSheetProps) => {
   useModalBackButton(onClose)
+  const navigate = useNavigate()
+  // 바울 서신이면 그 편지가 쓰인 시기의 이야기(특별편 '바울의 길')로 잇는다
+  const paulLink = PAUL_BY_LETTER[bookNumber]
 
   const nowIdx = story ? actIndexOf(story.acts, chapter) : -1
   const unit = story?.unit ?? '막'
@@ -105,6 +110,25 @@ const ChapterGuideSheet = ({
                   {eunNeun(bookName)} 어떤 책인가요?
                 </b>
                 <span>{introOneLiner}</span>
+              </span>
+              <span className="material-icons-round cgs-intro__chev" aria-hidden>chevron_right</span>
+            </button>
+          )}
+
+          {paulLink && (
+            <button
+              type="button"
+              className="cgs-intro"
+              // 시트의 뒤로가기 엔트리를 이야기 화면으로 갈아끼운다 — push 하면 돌아올 때 빈 시트 자리를 한 번 더 지나야 한다
+              onClick={() => navigate(`/bible/story/${paulLink.episodeId}`, { replace: true })}
+            >
+              <span className="material-icons-round cgs-intro__icon" aria-hidden>route</span>
+              <span className="cgs-intro__body">
+                <b>이 편지가 쓰인 자리</b>
+                <span>{paulLink.note}</span>
+                <span className="cgs-intro__meta">
+                  바울의 길 {paulLink.no}편 · {paulLink.title} · {paulLink.period}
+                </span>
               </span>
               <span className="material-icons-round cgs-intro__chev" aria-hidden>chevron_right</span>
             </button>

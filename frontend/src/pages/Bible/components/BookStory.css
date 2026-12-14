@@ -230,6 +230,25 @@
   color: var(--text-body);
   word-break: keep-all;
 }
+/* 바울 서신 — 이 편지가 쓰인 자리(특별편 '바울의 길')로 가는 쪽지. 오른쪽 화살표만 더한다 */
+.bstory-end__note--paul {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding-right: 36px;
+  text-align: left;
+  background: var(--genre-soft);
+}
+.bstory-end__note--paul .bstory-end__note-chev {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 22px;
+}
+.bstory-end__note--paul:hover {
+  filter: brightness(0.97);
+}
 
 /* PC — 노안 성도 기준으로 한 단계 크게 */
 @media (min-width: 1024px) {

@@ -12,6 +12,7 @@ import { act10 } from './act10'
 import { paulAct } from './paul'
 import { promiseAct } from './promise'
 import { STORY_TOC, paulToc, promiseToc } from './toc'
+import { PAUL_BY_JOURNEY, PAUL_BY_LETTER } from './paulLinks'
 import { isMainEpisodeId } from '../storyProgress'
 import type { StoryAct, StoryActToc } from '../storyTypes'
 
@@ -56,5 +57,22 @@ describe('story toc (생성 파일) ↔ 본문 파일 동기', () => {
     // 본편은 전부 본편으로, 특별편은 전부 본편 밖으로 — 9막 'paul' 화가 'paul-' 에 걸리지 않는지까지
     expect(main.every(isMainEpisodeId)).toBe(true)
     expect([...promise, ...paul].some(isMainEpisodeId)).toBe(false)
+  })
+
+  it('바울의 길 역방향 연결표(paulLinks.ts)가 본문과 같다', () => {
+    const letters: Record<number, string> = {}
+    const journeys: Record<string, string> = {}
+    for (const e of paulAct.episodes) {
+      for (const l of e.paul?.letters ?? []) letters[l.book] = e.id
+      if (e.paul?.journey) journeys[e.paul.journey.id] = e.id
+    }
+    expect(Object.fromEntries(Object.entries(PAUL_BY_LETTER).map(([b, v]) => [b, v.episodeId]))).toEqual(
+      Object.fromEntries(Object.entries(letters).map(([b, id]) => [b, id]))
+    )
+    expect(Object.fromEntries(Object.entries(PAUL_BY_JOURNEY).map(([j, v]) => [j, v.episodeId]))).toEqual(journeys)
+    // 바울 서신 13권(로마서 45 ~ 빌레몬서 57)이 빠짐없이 한 화에 이어진다
+    expect(Object.keys(PAUL_BY_LETTER).map(Number).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 13 }, (_, i) => 45 + i)
+    )
   })
 })

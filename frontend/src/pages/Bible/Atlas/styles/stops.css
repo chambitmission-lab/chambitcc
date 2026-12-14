@@ -39,6 +39,33 @@
   word-break: keep-all;
 }
 
+/* 바울의 여정 → 처음 만나는 성경 특별편 '바울의 길' 그 화. 색은 여정 색(인라인 color) */
+.atl-story-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+}
+.atl-story-link .material-icons-round {
+  flex-shrink: 0;
+  font-size: 16px;
+}
+.atl-story-link__text {
+  min-width: 0;
+  color: var(--ig-primary-text);
+  word-break: keep-all;
+}
+.atl-story-link:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
 /* ── 지점 목록 머리 ────────────────────────────────────────── */
 
 .atl-list-head {

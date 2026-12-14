@@ -14,6 +14,7 @@ import { hasCelebratedJourney, markJourneyCelebrated, useAtlasProgress } from '.
 import { useJourneyPlayer } from './useJourneyPlayer'
 import { useMapQuiz } from './useMapQuiz'
 import shepherdUrl from '../../../assets/atlas/shepherd.webp'
+import { PAUL_BY_JOURNEY } from '../Story/data/paulLinks'
 import './Atlas.css'
 
 /**
@@ -490,6 +491,21 @@ const AtlasMap = () => {
                 </div>
                 <h2 className="atl-subtitle">{journey.title}</h2>
                 <p className="atl-tagline">{journey.subtitle}</p>
+                {/* 바울의 여정 — 그 시기를 다룬 이야기(처음 만나는 성경 특별편 '바울의 길')로 */}
+                {PAUL_BY_JOURNEY[journey.id] && (
+                  <button
+                    type="button"
+                    className="atl-story-link"
+                    style={{ color: journey.color }}
+                    onClick={() => navigate(`/bible/story/${PAUL_BY_JOURNEY[journey.id].episodeId}`)}
+                  >
+                    <span className="material-icons-round" aria-hidden>auto_stories</span>
+                    <span className="atl-story-link__text">
+                      이 길의 이야기 · 바울의 길 {PAUL_BY_JOURNEY[journey.id].no}편 「{PAUL_BY_JOURNEY[journey.id].title}」
+                    </span>
+                    <span className="material-icons-round" aria-hidden>chevron_right</span>
+                  </button>
+                )}
               </div>
             </div>
 

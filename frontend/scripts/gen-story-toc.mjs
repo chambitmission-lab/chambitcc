@@ -91,6 +91,42 @@ const out = [
   ``,
 ]
 const text = out.join('\n')
+
+// 바울의 길 ↔ 성경 읽기·지도여행 역방향 연결표 (data/paulLinks.ts).
+// 편지(책 번호)·지도 여정(id)에서 그 시기 화로 건너가는 칩이 쓴다. 본문 청크 없이 몇 줄짜리라
+// /bible 장 화면·지도여행에 정적으로 실어도 가볍다
+const linkFile = path.join(dataDir, 'paulLinks.ts')
+const letterLines = []
+const journeyLines = []
+mod.paulAct.episodes.forEach((e, i) => {
+  const ep = `episodeId: ${q(e.id)}, no: ${i + 1}, title: ${q(e.title)}, period: ${q(e.paul.period)}`
+  for (const l of e.paul.letters ?? []) letterLines.push(`  ${l.book}: { ${ep}, note: ${q(l.note)} },`)
+  if (e.paul.journey) journeyLines.push(`  ${q(e.paul.journey.id)}: { ${ep} },`)
+})
+const linkText = [
+  `// 생성 파일 — 손으로 고치지 않는다. paul.ts 를 고친 뒤 \`npm run gen:story-toc\`.`,
+  `// 바울 서신(책 번호)·지도 여정(id) → 그 시기를 다룬 특별편 '바울의 길' 화.`,
+  ``,
+  `export interface PaulEpisodeLink {`,
+  `  episodeId: string`,
+  `  /** 특별편 안에서 몇 번째 편인지 (1부터) */`,
+  `  no: number`,
+  `  title: string`,
+  `  period: string`,
+  `}`,
+  ``,
+  `export const PAUL_BY_LETTER: Record<number, PaulEpisodeLink & { note: string }> = {`,
+  ...letterLines,
+  `}`,
+  ``,
+  `export const PAUL_BY_JOURNEY: Record<string, PaulEpisodeLink> = {`,
+  ...journeyLines,
+  `}`,
+  ``,
+].join('\n')
+const prevLinks = await readFile(linkFile, 'utf8').catch(() => null)
+await writeFile(linkFile, linkText)
+console.log(`${prevLinks === linkText ? '변경 없음' : '갱신'}: ${path.relative(process.cwd(), linkFile)} (편지 ${letterLines.length} · 여정 ${journeyLines.length})`)
 const prev = await readFile(outFile, 'utf8').catch(() => null)
 await writeFile(outFile, text)
 console.log(`${prev === text ? '변경 없음' : '갱신'}: ${path.relative(process.cwd(), outFile)} (${acts.length}막 ${acts.reduce((n, a) => n + a.episodes.length, 0)}화 + 특별편 ${specials.map((a) => `${a.title} ${a.episodes.length}편`).join(', ')})`)

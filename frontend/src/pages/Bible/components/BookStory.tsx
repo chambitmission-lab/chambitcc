@@ -1,6 +1,8 @@
+import { useNavigate } from 'react-router-dom'
 import { genreStyle } from '../../../components/bible/bookGenre'
 import { actIndexOf, type BookStoryline, type StoryAct } from '../data/bookStorylines'
 import { useBookStoryline } from '../hooks/useBookStoryline'
+import { PAUL_BY_LETTER } from '../Story/data/paulLinks'
 import './BookStory.css'
 
 /**
@@ -60,6 +62,22 @@ export const BookStoryMap = ({
   )
 }
 
+/** 바울 서신 한 권을 다 읽은 자리 — 이 편지가 쓰인 시기의 이야기(특별편 '바울의 길')로 */
+const PaulLetterNote = ({ bookNumber, onGo }: { bookNumber: number; onGo: (episodeId: string) => void }) => {
+  const link = PAUL_BY_LETTER[bookNumber]
+  return (
+    <button type="button" className="bstory-end__note bstory-end__note--paul" onClick={() => onGo(link.episodeId)}>
+      <span>이 편지가 쓰인 자리 · {link.period}</span>
+      <p>
+        {link.note}. 바울의 길 {link.no}편 「{link.title}」에서 그 무렵 이야기를 이어 읽어요.
+      </p>
+      <span className="material-icons-round bstory-end__note-chev" aria-hidden>
+        chevron_right
+      </span>
+    </button>
+  )
+}
+
 interface EndProps {
   bookNumber: number
   bookName: string
@@ -72,6 +90,7 @@ interface EndProps {
 /** 장 끝 — 막의 마지막 장이면 "막 정리", 책의 마지막 장이면 "한 권 돌아보기" */
 export const BookStoryEnd = ({ bookNumber, bookName, chapter, totalChapters, nextBookName }: EndProps) => {
   const { story } = useBookStoryline(bookNumber)
+  const navigate = useNavigate()
   if (!story) return null
   const idx = story.acts.findIndex((a) => a.to === chapter)
   if (idx < 0) return null
@@ -104,6 +123,9 @@ export const BookStoryEnd = ({ bookNumber, bookName, chapter, totalChapters, nex
               <span>{story.christLabel ?? '예수님께로 이어지는 선'}</span>
               <p>{story.christ}</p>
             </div>
+            {PAUL_BY_LETTER[bookNumber] && (
+              <PaulLetterNote bookNumber={bookNumber} onGo={(id) => navigate(`/bible/story/${id}`)} />
+            )}
             {nextBookName && (
               <div className="bstory-end__note bstory-end__note--next">
                 <span>다음 책 · {nextBookName}</span>
