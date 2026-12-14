@@ -3,17 +3,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import BibleSideRail from '../../../../components/bible/BibleSideRail'
 import { getLinkBoard, getLinkSet, type LinkBoard, type LinkRunResult, type LinkSet } from '../../../../api/bibleTyping'
-import { bibleTypingKeys, useLinkBoard, useLinkSummary, useLinkTeams, useSubmitLink } from '../../../../hooks/useBibleTyping'
+import { bibleTypingKeys, useLinkSummary, useSubmitLink } from '../../../../hooks/useBibleTyping'
 import { useCountUp } from '../../../../hooks/useCountUp'
 import { tokenStore } from '../../../../utils/tokenStore'
 import { showToast } from '../../../../utils/toast'
 import { formatNumberKo as fmt } from '../../../../utils/formatNumber'
 import { ensureFontFamily } from '../../../../utils/deferredFonts'
-import { daysLeftInWeek, isoWeek } from '../manna/mannaSkin'
+import { daysLeftInWeek } from '../manna/mannaSkin'
 import chambiJoy from '../../../../components/chatbot/img/joy.webp'
 import LinkPlay from './LinkPlay'
 import LinkBoards from './LinkBoards'
-import { LIVES, linkPersona, type LinkResult } from './linkGame'
+import { LIVES, MAX_MULT, linkPersona, type LinkResult } from './linkGame'
 import { isLinkMuted, linkSfx, primeLinkSound, setLinkMuted } from './linkSound'
 import '../typing.css'
 import './verse-link.css'
@@ -28,109 +28,37 @@ interface Finished {
   board: LinkBoard | null
 }
 
-/** 시작 화면 '효과음 미리 듣기' — 게임 속 순간별 소리 */
-const SOUND_BOARD: [string, string, () => void][] = [
-  ['💧', '조각 탭 (뽁·뾱·뿅)', () => [0, 1, 2, 3, 4, 5].forEach((i, k) => setTimeout(() => linkSfx.tap(i), k * 140))],
-  ['🐑', '틀림 (메에~?)', () => linkSfx.sheep(false)],
-  ['🏺', '항아리 깨짐 (쨍그랑)', () => linkSfx.crack(false)],
-  ['😢', '마지막 항아리 (메헹…)', () => linkSfx.crack(true)],
-  ['🎺', '3콤보 (휘리릭↑)', () => linkSfx.slide()],
-  ['👏', '5·10·15콤보 환호', () => {
-    linkSfx.crowd(1)
-    setTimeout(() => linkSfx.crowd(2), 1300)
-    setTimeout(() => linkSfx.crowd(3), 2900)
-  }],
-  ['⏱️', '시간 촉박 (째깍째깍)', () => {
-    let k = 0
-    let iv = 380
-    const go = () => {
-      linkSfx.tick(k % 2 === 1)
-      k++
-      iv = Math.max(110, iv * 0.9)
-      if (k < 16) setTimeout(go, iv)
-    }
-    go()
-  }],
-  ['🔨', '도장 (쾅! 짤랑)', () => linkSfx.stamp()],
-  ['🙌', '구절 완성 (하프+할렐루야)', () => linkSfx.complete()],
-  ['🏎️', '순위 추월 (부웅~휙)', () => linkSfx.vroom()],
-  ['🥁', '결과 (두구두구 → 챙!)', () => {
-    linkSfx.drumroll(1.2)
-    linkSfx.cymbal(1.2)
-  }],
-  ['🎷', '게임 오버 (뿌뿌뿌뿌우~)', () => linkSfx.sadTrombone()],
-]
-
 const JarIcon = () => (
   <svg viewBox="0 0 16 20" aria-hidden>
     <path d="M5 1.5h6M5.5 1.5v3C2.5 6 1.5 8.5 1.5 12c0 4 2.5 6.5 6.5 6.5s6.5-2.5 6.5-6.5c0-3.5-1-6-4-7.5v-3" />
   </svg>
 )
 
-/** 드롭 — 소식 띠·시즌·오렌지 히어로·오늘 1위/부서 1위 */
-const DropTop = ({ loggedIn }: { loggedIn: boolean }) => {
-  const { data: summary } = useLinkSummary()
-  const { data: board } = useLinkBoard('today', loggedIn)
-  const { data: teams } = useLinkTeams(loggedIn)
-  const leader = board?.entries[0] ?? null
-  const team = teams?.teams.find((t) => t.score > 0) ?? null
+/** 이번 주 순위가 언제 마감되는지 — 주일이면 오늘 밤 */
+const weekDeadline = () => {
   const left = daysLeftInWeek()
-  const news: string[] = []
-  if (summary && summary.players_today > 0) news.push(`오늘 ${summary.players_today}명 참여 중`)
-  if (leader) news.push(`${leader.is_me ? '내가' : `${leader.name}님이`} ${fmt(leader.score)}점으로 1위`)
-  if (team) news.push(`${team.name} 이번 주 선두`)
-  if (summary?.today) news.push(`나의 오늘 순위 ${summary.today.rank}위`)
-  if (news.length < 3) news.push('조각을 순서대로 톡톡', '틀리면 항아리가 깨져요', '다섯 절 다 이으면 오늘의 기록')
-  return (
-    <div className="vl-drop">
-      <div className="vl-marq" aria-hidden>
-        <div className="vl-marq__track">
-          {[0, 1].map((k) => (
-            <span key={k}>
-              {news.map((n) => (
-                <span key={n}>● {n}</span>
-              ))}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="vl-season">
-        <span>SEASON {isoWeek()} · 말씀 잇기</span>
-        <span>{left === 0 ? 'D-DAY' : `D-${left}`}</span>
-      </div>
-      <div className="vl-dhero">
-        <h2>
-          말씀
-          <br />
-          <span>잇기</span>
-        </h2>
-        <p>흩어진 말씀 조각을 순서대로 톡톡. 다섯 절 다 이으면 오늘의 기록!</p>
-        {summary && summary.players_today > 0 && <span className="vl-stk vl-stk--1">오늘 {summary.players_today}명</span>}
-        <span className="vl-stk vl-stk--2">5절 · 순서대로</span>
-        <span className="vl-stk vl-stk--3">톡!</span>
-        {['여호와는', '목자시니', '사랑하사', '능력'].map((w, i) => (
-          <span key={w} className="vl-fall" style={{ left: `${46 + i * 12}%`, animationDelay: `${i * 0.85}s` }} aria-hidden>
-            {w}
-          </span>
-        ))}
-      </div>
-      {loggedIn && (leader || team) && (
-        <div className="vl-champs">
-          <div>
-            <small>오늘의 1위</small>
-            <b>{leader ? (leader.is_me ? '나' : leader.name) : '–'}</b>
-            <em>{leader ? `${fmt(leader.score)}점` : '아직 없어요'}</em>
-          </div>
-          <div className="is-lime">
-            <small>이번 주 부서 1위</small>
-            <b>{team ? team.name : '–'}</b>
-            <em>{team ? `1인당 ${fmt(team.score)}점` : '첫 점수를 기다려요'}</em>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+  return left === 0 ? '이번 주 순위 오늘 밤 마감' : `이번 주 순위 마감까지 ${left}일`
 }
+
+/** 드롭 히어로 — 제목·한 줄 안내, 오른쪽 한 줄로만 말씀 조각이 번갈아 떨어진다 */
+const DropHero = () => (
+  <div className="vl-dhero">
+    <h2>
+      말씀
+      <br />
+      <span>잇기</span>
+    </h2>
+    <p>흩어진 말씀 조각을 순서대로 눌러 한 절씩 이어요</p>
+    <span className="vl-stk" aria-hidden>
+      톡!
+    </span>
+    {['여호와는', '목자시니'].map((w, i) => (
+      <span key={w} className="vl-fall" style={{ animationDelay: `${i * 1.7}s` }} aria-hidden>
+        {w}
+      </span>
+    ))}
+  </div>
+)
 
 const DropResult = ({ f, total, score, rank }: { f: Finished; total: number; score: number; rank: number | null }) => {
   const p = linkPersona(f.result, total)
@@ -144,7 +72,7 @@ const DropResult = ({ f, total, score, rank }: { f: Finished; total: number; sco
   return (
     <div className={`vl-story is-${p.key}`}>
       <small className="vl-story__ey">
-        MY VERSE TYPE · {d.getMonth() + 1}.{d.getDate()}
+        오늘의 말씀 잇기 · {d.getMonth() + 1}월 {d.getDate()}일
       </small>
       <h2>
         오늘의 나는
@@ -184,6 +112,23 @@ const DropResult = ({ f, total, score, rank }: { f: Finished; total: number; sco
   )
 }
 
+/** 로그인 전 — 순위판 자리에 안내 한 장 */
+const GuestBoard = () => (
+  <section className="vl-board vl-guest">
+    <h3>
+      <span>오늘 순위</span>
+    </h3>
+    <p>
+      로그인하면 오늘 순위·이번 주 순위·부서 대항에 함께 올라가요.
+      <br />
+      로그인 없이도 바로 할 수 있어요.
+    </p>
+    <Link to="/login" className="vl-cta is-ghost">
+      로그인하기
+    </Link>
+  </section>
+)
+
 const ResultView = ({ f, loggedIn, saving, onAgain, onBack }: {
   f: Finished
   loggedIn: boolean
@@ -209,19 +154,21 @@ const ResultView = ({ f, loggedIn, saving, onAgain, onBack }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const note = !loggedIn ? (
+    <p className="vl-note">
+      <Link to="/login">로그인</Link>하면 기록이 남고 오늘 순위·부서 대항에 올라가요
+    </p>
+  ) : saving && !f.saved ? (
+    <p className="vl-note">기록을 저장하는 중…</p>
+  ) : f.saved && !f.saved.counted ? (
+    <p className="vl-note">이번 판은 순위에 들어가지 않았어요(어제 판이거나 확인이 필요한 기록)</p>
+  ) : null
+
   return (
-    <div className="vl-result">
+    <div className={`vl-result${loggedIn ? '' : ' is-solo'}`}>
       <DropResult f={f} total={f.set.verses.length} score={score} rank={rank} />
 
-      {!loggedIn ? (
-        <p className="vl-note">
-          <Link to="/login">로그인</Link>하면 기록이 남고 오늘 순위·부서 대항에 올라가요
-        </p>
-      ) : saving && !f.saved ? (
-        <p className="vl-note">기록을 저장하는 중…</p>
-      ) : f.saved && !f.saved.counted ? (
-        <p className="vl-note">이번 판은 순위에 들어가지 않았어요(어제 판이거나 확인이 필요한 기록)</p>
-      ) : null}
+      {note}
 
       {loggedIn && (
         <div className="vl-boardwrap">
@@ -235,7 +182,7 @@ const ResultView = ({ f, loggedIn, saving, onAgain, onBack }: {
             onPassed={(names) => {
               if (!names.length || toast) return
               const last = names[names.length - 1]
-              setToast(`${last}님을 밀어냈어요 🏃`)
+              setToast(`${last}님을 앞질렀어요`)
             }}
           />
         </div>
@@ -325,15 +272,13 @@ const VerseLinkPage = () => {
         <BibleSideRail active="typing" />
 
         <main className="bt-shell bt-shell--session vl-shell vl-skin vl-skin--drop">
-          <header className="bt-head">
-            <button type="button" className="bt-icon-btn" onClick={() => navigate('/bible/typing')} aria-label="필사 홈으로">
+          {/* 머리 — 한 판 화면의 HUD 와 같은 단추 */}
+          <header className="vl-top">
+            <button type="button" className="vl-hudbtn" onClick={() => navigate('/bible/typing')} aria-label="필사 홈으로">
               <span className="material-icons-round">arrow_back</span>
             </button>
-            <div className="bt-head__titles">
-              <span className="bt-head__eyebrow">필사 미니게임</span>
-              <h1 className="bt-head__title">말씀 잇기</h1>
-            </div>
-            <button type="button" className="bt-icon-btn" onClick={toggleMute} aria-label={muted ? '소리 켜기' : '소리 끄기'}>
+            <h1 className="vl-top__t">필사 미니게임</h1>
+            <button type="button" className="vl-hudbtn" onClick={toggleMute} aria-label={muted ? '소리 켜기' : '소리 끄기'}>
               <span className="material-icons-round">{muted ? 'volume_off' : 'volume_up'}</span>
             </button>
           </header>
@@ -347,88 +292,58 @@ const VerseLinkPage = () => {
               onBack={() => setPhase('start')}
             />
           ) : (
-            <section className="vl-start">
-              <DropTop loggedIn={loggedIn} />
+            <div className="vl-startgrid">
+              <section className="vl-start">
+                <div className="vl-season">
+                  <span>{weekDeadline()}</span>
+                </div>
 
-              {loggedIn && (
-                <div className="vl-kpis">
+                <DropHero />
+
+                {loggedIn && (
+                  <div className="vl-kpis vl-kpis--2">
+                    <div>
+                      <b>{summary?.best ? `${fmt(summary.best)}점` : '–'}</b>
+                      <span>내 최고점</span>
+                    </div>
+                    <div>
+                      <b>{summary?.today ? `${summary.today.rank}위` : '–'}</b>
+                      <span>{summary?.players_today ? `오늘 ${summary.players_today}명 중 내 순위` : '오늘 내 순위'}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="vl-rules">
                   <div>
-                    <b>{summary?.best ? fmt(summary.best) : '–'}</b>
-                    <span>내 최고점</span>
+                    <b>5절</b>짧은 절부터
+                    <br />
+                    점점 길게
                   </div>
                   <div>
-                    <b>{summary?.today ? `${summary.today.rank}위` : '–'}</b>
-                    <span>오늘 순위</span>
+                    <b>최대 ×{MAX_MULT}</b>연달아 맞히면
+                    <br />
+                    점수가 커져요
                   </div>
                   <div>
-                    <b>{summary?.players_today ?? 0}명</b>
-                    <span>오늘 참여</span>
+                    <b className="vl-rules__jar">
+                      <JarIcon />×{LIVES}
+                    </b>
+                    틀릴 때마다
+                    <br />
+                    하나씩 깨져요
                   </div>
                 </div>
-              )}
 
-              <div className="vl-rules">
-                <div>
-                  <b>5절</b>짧은 절부터
-                  <br />
-                  점점 길게
+                <div className="vl-startfoot">
+                  <button type="button" className="vl-cta" onClick={() => void start()} disabled={phase === 'loading'}>
+                    <span>{phase === 'loading' ? '말씀 조각 준비 중…' : '도전 시작'}</span>
+                    <span aria-hidden>→</span>
+                  </button>
                 </div>
-                <div>
-                  <b>×5</b>안 틀리면
-                  <br />
-                  콤보 배수
-                </div>
-                <div>
-                  <b className="vl-rules__jar">
-                    <JarIcon />×3
-                  </b>
-                  틀리면
-                  <br />
-                  항아리 깨짐
-                </div>
-              </div>
+              </section>
 
-              <details className="vl-sboard">
-                <summary>
-                  🔊 효과음 미리 듣기 <small>눌러서 들어 보세요</small>
-                </summary>
-                <div className="vl-sbtns">
-                  {SOUND_BOARD.map(([icon, label, play]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={(e) => {
-                        primeLinkSound()
-                        if (isLinkMuted()) {
-                          setLinkMuted(false)
-                          setMuted(false)
-                        }
-                        play()
-                        const b = e.currentTarget
-                        b.classList.add('is-playing')
-                        setTimeout(() => b.classList.remove('is-playing'), 600)
-                      }}
-                    >
-                      <span aria-hidden>{icon}</span>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </details>
-
-              {!loggedIn && (
-                <p className="vl-note">
-                  <Link to="/login">로그인</Link>하면 오늘 순위와 부서 대항에 올라가요 · 로그인 없이도 칠 수 있어요
-                </p>
-              )}
-
-              <div className="vl-startfoot">
-                <button type="button" className="vl-cta" onClick={() => void start()} disabled={phase === 'loading'}>
-                  <span>{phase === 'loading' ? '말씀 조각 준비 중…' : '도전 시작'}</span>
-                  <span aria-hidden>→</span>
-                </button>
-              </div>
-            </section>
+              <aside className="vl-side">{loggedIn ? <LinkBoards /> : <GuestBoard />}</aside>
+            </div>
           )}
         </main>
       </div>

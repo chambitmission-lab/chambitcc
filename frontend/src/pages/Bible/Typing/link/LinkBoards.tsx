@@ -141,7 +141,7 @@ const DeptLanes = () => {
             </div>
             <div className="vl-lane__rail">
               <i style={{ width: `${w}%` }} />
-              <em style={{ left: `min(${w}%, calc(100% - 10px))` }}>{mine ? '🏃' : '🚶'}</em>
+              <em style={{ left: `min(${w}%, calc(100% - 10px))` }} aria-hidden />
             </div>
           </div>
         )

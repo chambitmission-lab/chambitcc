@@ -269,10 +269,10 @@ const LinkPlay = ({ set, onOver, onQuit }: { set: LinkSet; onOver: (r: LinkResul
             <span className="material-icons-round">close</span>
           </button>
           <div className="vl-hud__name">
-            <small>
+            <small>말씀 잇기</small>
+            <b>
               {view.round + 1} / {run.total}절
-            </small>
-            <b>{view.verse.ref}</b>
+            </b>
           </div>
           <div className="vl-jars" aria-label={`항아리 ${view.lives}개 남음`}>
             {Array.from({ length: LIVES }, (_, i) => (
@@ -285,7 +285,7 @@ const LinkPlay = ({ set, onOver, onQuit }: { set: LinkSet; onOver: (r: LinkResul
             {fmt(view.score)}
           </span>
           <span className={`vl-combo${view.combo >= 3 ? ' is-on' : ''}`}>
-            {view.combo >= 3 && `🔥 ${view.combo}콤보 ×${mult}`}
+            {view.combo >= 3 && `${view.combo}콤보 ×${mult}`}
           </span>
         </div>
         <div ref={fuseRef} className="vl-fuse" style={{ '--left': 1 } as CSSProperties}>
