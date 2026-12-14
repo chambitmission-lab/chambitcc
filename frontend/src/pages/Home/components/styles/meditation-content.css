@@ -468,6 +468,36 @@
   .dark .meditation-verse-quote.is-winter.is-art-ready .meditation-verse-fire { display: none; }
 }
 
+/* ── PC — 장면을 바닥 띠로 묶어 덜 확대한다 (2026-12-14) ─────────────
+ * 장면은 cover 라 그려지는 폭 = 박스 높이 × 3 이고, 보이는 몫 = 박스 폭 ÷ 그 폭이다.
+ * PC 홈 칼럼은 박스 폭이 298px 로 묶여 있어 7줄 절(박스 높이 ~295px)이면 그림의 오른쪽 34% 만 보인다
+ * — 폭이 넓은 휴대폰(박스 330~350px)보다 클로즈업돼 모닥불 왼쪽 눈밭이 잘려 나갔다.
+ * 그래서 PC 에서는 짧은 절에도 긴 절처럼 바닥 띠(최대 236px)를 쓴다: 보이는 몫이 ~42% 로 열려
+ * 모닥불 왼쪽까지 들어오고, 띠 위쪽은 바탕색(그림 하늘의 평균색)에 마스크로 녹는다.
+ * 박스가 236px 보다 낮으면 띠 = 박스 전체라 지금과 같다. 긴 절은 원래 규칙(212px 띠) 그대로. */
+@media (min-width: 1024px) {
+  .meditation-verse-quote:not(.is-long):not(.is-xlong)::before {
+    inset: auto 0 0 0;
+    height: min(100%, 236px);
+    background-position: right bottom;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 36px);
+  }
+  .dark .meditation-verse-quote:not(.is-long):not(.is-xlong)::before {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+  }
+  /* 모닥불 무대도 같은 띠로 — 불꽃이 그림의 장작 위에 그대로 선다 */
+  .dark .meditation-verse-quote.is-winter.is-art-ready:not(.is-long):not(.is-xlong) .meditation-verse-fire {
+    inset: auto 0 0 0;
+    height: min(100%, 236px);
+  }
+  .meditation-verse-quote .mvf-scene {
+    top: auto;
+    bottom: 0;
+  }
+}
+
 .meditation-verse-quote.is-long {
   --verse-scrim-solid: 48%;
   --verse-scrim-soft: 60%;
