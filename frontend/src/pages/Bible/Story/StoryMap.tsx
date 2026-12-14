@@ -34,7 +34,7 @@ const SPECIAL_COPY: Record<
     ctaTitle: (total: number) => string
     ctaIdle: string
     intro: ReactNode
-    nodeLabel: (ep: StoryEpisodeToc, i: number) => string
+    nodeMeta: (ep: StoryEpisodeToc) => string | undefined
   }
 > = {
   promise: {
@@ -59,8 +59,7 @@ const SPECIAL_COPY: Record<
         </div>
       </>
     ),
-    nodeLabel: (ep, i) =>
-      `${i + 1}편${ep.promiseKind ? ` · ${ep.promiseKind === 'prophecy' ? '예언' : '예표'}` : ''}`,
+    nodeMeta: ep => (ep.promiseKind ? (ep.promiseKind === 'prophecy' ? '예언' : '예표') : undefined),
   },
   paul: {
     ctaTitle: total => `박해자에서 사도로, 바울의 생애 ${total}편`,
@@ -83,7 +82,7 @@ const SPECIAL_COPY: Record<
         </div>
       </>
     ),
-    nodeLabel: (ep, i) => `${i + 1}편${ep.period ? ` · ${ep.period}` : ''}`,
+    nodeMeta: ep => ep.period || undefined,
   },
 }
 
@@ -248,8 +247,9 @@ const StoryMap = () => {
     </div>
   )
 
-  // 화 카드 — 본편·특별편 공용. noLabel 은 lg 격자에서 순서를 알려 주는 번호(모바일은 숨김)
-  const renderNode = (ep: StoryEpisodeToc, isCurrent: boolean, noLabel: string) => {
+  // 화 한 줄 — 본편·특별편 공용. 그림 원·카드 없이 번호 + 제목 + 한 줄 소개, 가는 선으로만 나눈다.
+  // meta 는 특별편의 갈래(예언·예표, 시기) 같은 덧말
+  const renderNode = (ep: StoryEpisodeToc, isCurrent: boolean, no: number, meta?: string) => {
     const read = readIds.has(ep.id)
     return (
       <button
@@ -260,27 +260,23 @@ const StoryMap = () => {
         onClick={() => navigate(`/bible/story/${ep.id}`)}
         {...warmOn(ep.id)}
       >
-        <span className="story-node__dot">
-          <StoryGlyph emoji={ep.emoji} size={20} />
-          {read && (
-            <span className="story-node__check">
-              <span className="material-icons-round">check</span>
-            </span>
-          )}
-        </span>
+        <span className="story-node__num">{String(no).padStart(2, '0')}</span>
         <span className="story-node__body">
-          <span className="story-node__no">
-            {noLabel}
-            {read ? ' · 읽음' : ''}
-          </span>
+          {meta && <span className="story-node__meta">{meta}</span>}
           <span className="story-node__title">{ep.title}</span>
           <span className="story-node__hook">{ep.hook}</span>
         </span>
         {isCurrent ? (
-          <span className="story-node__here">여기부터</span>
-        ) : (
-          <span className="material-icons-round story-node__chevron">chevron_right</span>
-        )}
+          <span className="story-node__state story-node__state--here">
+            여기부터
+            <span className="material-icons-round" aria-hidden>arrow_forward</span>
+          </span>
+        ) : read ? (
+          <span className="story-node__state">
+            <span className="material-icons-round" aria-hidden>check</span>
+            읽음
+          </span>
+        ) : null}
       </button>
     )
   }
@@ -372,7 +368,6 @@ const StoryMap = () => {
             return (
               <section key={act.act} id={`story-act-${act.act}`} className="story-act scroll-mt-20">
                 <div className="story-act__head">
-                  <span className="story-act__emoji"><StoryGlyph emoji={act.emoji} size={20} /></span>
                   <div className="story-act__titles">
                     <span className="story-act__no">{act.act}막</span>
                     <span className="story-act__title">{act.title}</span>
@@ -385,13 +380,14 @@ const StoryMap = () => {
                       done === act.episodes.length ? 'story-act__count--done' : ''
                     }`}
                   >
-                    {done}/{act.episodes.length}
+                    {done}
+                    <small>/{act.episodes.length}</small>
                   </span>
                 </div>
 
                 <div className="story-path">
                   {act.episodes.map(ep =>
-                    renderNode(ep, next?.id === ep.id, `${EPISODE_NO.get(ep.id)}화`)
+                    renderNode(ep, next?.id === ep.id, EPISODE_NO.get(ep.id) ?? 0)
                   )}
                 </div>
               </section>
@@ -402,7 +398,6 @@ const StoryMap = () => {
           {specials.map(sp => (
             <section key={sp.key} id={sp.sectionId} className="story-act story-act--special scroll-mt-20">
               <div className="story-act__head">
-                <span className="story-act__emoji"><StoryGlyph emoji={sp.act.emoji} size={20} /></span>
                 <div className="story-act__titles">
                   <span className="story-act__no">{sp.act.badge}</span>
                   <span className="story-act__title">{sp.act.title}</span>
@@ -413,13 +408,14 @@ const StoryMap = () => {
                 <span
                   className={`story-act__count ${sp.read === sp.total ? 'story-act__count--done' : ''}`}
                 >
-                  {sp.read}/{sp.total}
+                  {sp.read}
+                  <small>/{sp.total}</small>
                 </span>
               </div>
               <div className="story-special-intro">{sp.copy.intro}</div>
               <div className="story-path">
                 {sp.act.episodes.map((ep, i) =>
-                  renderNode(ep, sp.read > 0 && sp.next?.id === ep.id, sp.copy.nodeLabel(ep, i))
+                  renderNode(ep, sp.read > 0 && sp.next?.id === ep.id, i + 1, sp.copy.nodeMeta(ep))
                 )}
               </div>
             </section>
