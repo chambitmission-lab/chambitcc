@@ -58,6 +58,10 @@ const rowTarget = (row: Row): string =>
 const MIN_POPULAR = 3
 const FREQUENT_FALLBACK = ['/worship', '/news?tab=bulletin', '/visit', '/sermon', '/bible', '/events', '/feed']
 const POPULAR_LIMIT = 10
+// 순위 첫 등장 연출 박자(ms) — 아래 줄부터 STEP 간격으로 떠오르고, 1위는 한 박자(FIRST_BEAT) 쉬었다 톡. 자리 바꿈 시각은 CSS(0.64s)
+const INTRO_STEP = 45
+const INTRO_FIRST_BEAT = 140
+const INTRO_MS = 2000
 const CATALOG_PATHS = new Set(NAV_CATALOG.map((e) => e.path))
 
 const CommandPalette = () => {
@@ -65,6 +69,8 @@ const CommandPalette = () => {
   const ko = language === 'ko'
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  // 많이 찾는 순위 첫 등장 연출(10위→1위 발표 + 오르내린 줄 자리 바꿈)을 열 때 한 번만 — 끝나면 검색어를 지워도 다시 돌지 않는다
+  const [introDone, setIntroDone] = useState(false)
   const [query, setQuery] = useState('')
   // 커서는 결과 목록(rowsKey)에 귀속 — 결과가 바뀌면 자동으로 0 (effect 없이 파생)
   const [cursorState, setCursorState] = useState<{ key: string; idx: number }>({ key: '', idx: 0 })
@@ -111,6 +117,7 @@ const CommandPalette = () => {
 
   const close = useCallback(() => {
     setOpen(false)
+    setIntroDone(false)
     setQuery('')
     setCursorState({ key: '', idx: 0 })
   }, [])
@@ -202,6 +209,12 @@ const CommandPalette = () => {
       return entry ? [{ rank: 0, to, itemKind: 'page' as const, trend: 'same' as const, delta: 0, entry, label: ko ? entry.label.ko : entry.label.en }] : []
     })
   }, [popularRaw, pageByTo, ko])
+  const hasPopular = popular.length > 0
+  useEffect(() => {
+    if (!open || !hasPopular || introDone) return
+    const id = window.setTimeout(() => setIntroDone(true), INTRO_MS)
+    return () => window.clearTimeout(id)
+  }, [open, hasPopular, introDone])
   // 어제까지 기록이 아직 없으면(집계 첫날) 서버는 전부 'new' 로 준다 — 그땐 비교할 과거가 없으니 오르내림 표시를 그리지 않는다
   const hasTrendBaseline = useMemo(() => (popularRaw ?? []).some((x) => x.trend !== 'new'), [popularRaw])
   const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
@@ -579,9 +592,25 @@ const CommandPalette = () => {
               {/* 많이 찾는 — 최근 7일 연 사람 수. 덜 모였으면 "자주 찾는"(숫자 없이) */}
               <div className="min-w-0 px-2 lg:px-4 pt-3 lg:pt-4 pb-2 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
                 {paneTitle(ranked ? t('cmdkPopularTitle') : t('cmdkFrequentTitle'), ranked ? t('cmdkPopularSub') : undefined)}
-                <div className="grid grid-cols-2 lg:grid-cols-1 gap-x-1">
+                <div
+                  className="grid grid-cols-2 lg:grid-cols-1 gap-x-1"
+                  // 자리 바꿈 거리 = 한 줄 높이 × 칸 수. 줄 높이는 글자 크기 설정마다 달라 처음 그릴 때 잰다
+                  ref={(el) => { const first = el?.firstElementChild as HTMLElement | null; if (el && first) el.style.setProperty('--cmdk-row-h', `${first.offsetHeight}px`) }}
+                >
                   {popularRows.map(({ row, idx }) => {
                     if (row.kind !== 'popular') return null
+                    const n = popularRows.length
+                    // 순위 발표 — 아래 줄부터 떠오르고 1위는 마지막에. 순위 없는 "자주 찾는"은 위에서부터 차례로
+                    const delay = row.rank === 0 ? (idx - (popularRows[0]?.idx ?? 0)) * 35
+                      : row.rank === 1 ? (n - 1) * INTRO_STEP + INTRO_FIRST_BEAT
+                      : (n - row.rank) * INTRO_STEP
+                    // 자리 바꿈 — 오른 줄은 어제 자리(아래)에서, 내린 줄은 위에서 지금 자리로 온다. 목록 밖으로는 안 나가게 자른다
+                    const shift = introDone || row.rank === 0 || !hasTrendBaseline ? 0
+                      : row.trend === 'up' ? Math.min(row.delta, n - row.rank)
+                      : row.trend === 'down' ? -Math.min(row.delta, row.rank - 1)
+                      : 0
+                    // 숫자 칸은 제자리, 이름만 미끄러진다(순위표 숫자가 섞여 보이지 않게)
+                    const move = shift > 0 ? ' cmdk-rank-label--from-below' : shift < 0 ? ' cmdk-rank-label--from-above' : ''
                     return (
                       <button
                         key={row.id}
@@ -589,13 +618,15 @@ const CommandPalette = () => {
                         data-idx={idx}
                         onMouseEnter={() => hover(row, idx)}
                         onClick={() => run(row)}
-                        className={`cmdk-rank${idx === cursor ? ' is-active' : ''}`}
-                        style={{ animationDelay: `${(idx - (popularRows[0]?.idx ?? 0)) * 35}ms` }}
+                        className={`cmdk-rank${introDone ? '' : ' cmdk-rank--intro'}${shift ? ' cmdk-rank--moved' : ''}${idx === cursor ? ' is-active' : ''}`}
+                        style={{ animationDelay: `${delay}ms` }}
                       >
                         {row.rank > 0
-                          ? <span className={`cmdk-rank-no${row.rank <= 3 ? ' is-top' : ''}`}>{row.rank}</span>
+                          ? <span className={`cmdk-rank-no${row.rank <= 3 ? ' is-top' : ''}${row.rank === 1 ? ' is-first' : ''}`} style={{ animationDelay: `${delay}ms` }}>{row.rank}</span>
                           : <span className="cmdk-rank-no text-ink-muted">{row.entry ? entryIcon(row.entry, 'w-[18px] h-[18px]') : null}</span>}
-                        <span className="flex-1 min-w-0 truncate">{row.label}</span>
+                        <span className="flex-1 min-w-0 flex">
+                          <span className={`cmdk-rank-label${move}`} style={shift ? { ['--cmdk-shift' as string]: Math.abs(shift) } : undefined}>{row.label}</span>
+                        </span>
                         {row.rank > 0 && hasTrendBaseline && trendMark(row.trend, row.delta)}
                       </button>
                     )
