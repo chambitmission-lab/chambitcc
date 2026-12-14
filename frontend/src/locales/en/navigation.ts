@@ -98,6 +98,8 @@ export const navigation = {
   navFeedbackDesc: "What's broken · inconvenient · wished for",
   navFeedbackCampaign: 'Anything bothering you in the app?',
   navFeedbackCampaignCta: 'Tell us',
+  // Fixed install entry in the full menu
+  navInstall: 'Install app',
   // Account row shown when menu search hits 'nickname' / 'password' / 'kakao'
   navAccountSearchDesc: 'Name · password · Kakao login · log out',
   // PC mega menu — featured cards · in-menu search

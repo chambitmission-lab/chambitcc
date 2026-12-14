@@ -9,6 +9,7 @@ import {
   INSTALL_NUDGE_EVENT,
   canOfferInstall,
   requestInstallNudge,
+  takePendingInstallNudge,
   type InstallNudgeDetail,
   type InstallReason,
 } from '../../../utils/installNudge'
@@ -17,7 +18,7 @@ import { safeSessionStorage, safeStorage } from '../../../utils/safeStorage'
 import { showToast } from '../../../utils/toast'
 import avatarJoy from '../../chatbot/img/joy.webp'
 import { NUDGE_COPY, place } from './copy'
-import { InstallSheet } from './InstallSheet'
+import { InstallSheet, type InstallSheetMode } from './InstallSheet'
 import './installNudge.css'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -34,6 +35,11 @@ const isSnoozed = () => {
   if (!at) return false
   const days = Number(safeStorage.get(DISMISS_COUNT_KEY)) >= 2 ? 30 : 7
   return Date.now() - at < days * DAY
+}
+
+const clearSnooze = () => {
+  safeStorage.remove(SNOOZE_KEY)
+  safeStorage.remove(DISMISS_COUNT_KEY)
 }
 
 /** 오늘 방문을 세고, 지금까지 방문한 날 수를 돌려준다 */
@@ -63,7 +69,8 @@ const EXIT_MS = 220
 const InstallNudgeHost = () => {
   const [reason, setReason] = useState<InstallReason | null>(null) // 말풍선
   const [entered, setEntered] = useState(false)
-  const [sheet, setSheet] = useState<InstallReason | null>(null)
+  // direct — 사용자가 직접 연 시트(메뉴·막힌 알림). 닫아도 말풍선 쉬는 기간으로 세지 않는다
+  const [sheet, setSheet] = useState<{ reason: InstallReason; direct: boolean } | null>(null)
   // PC 에서 참비 버튼이 보이면 아바타를 따로 두지 않고 그 버튼에서 말풍선이 나온다
   const [fromFab, setFromFab] = useState(false)
   const [devIOS, setDevIOS] = useState(false) // 개발 확인용 — iOS 안내 시트 강제
@@ -94,7 +101,7 @@ const InstallNudgeHost = () => {
       const { reason: r, sheet: direct } = (e as CustomEvent<InstallNudgeDetail>).detail
       if (direct) {
         // 사용자가 방금 막힌 일의 답이라 쉬는 기간과 무관하게 바로 연다
-        setSheet(r)
+        setSheet({ reason: r, direct: true })
         return
       }
       if (isSnoozed() || safeSessionStorage.get(SHOWN_KEY)) return
@@ -102,13 +109,22 @@ const InstallNudgeHost = () => {
     }
 
     const onInstalled = () => {
+      // 설치는 거절이 아니다 — 쉬는 기록을 지워, 나중에 앱을 지우고 돌아와도 다시 권할 수 있게 한다
+      clearSnooze()
       setReason(null)
       setSheet(null)
       showToast(place('홈 화면에 자리 잡았어요. 고마워요!'), 'success')
     }
 
+    // 설치 신호가 늦게 도착했다 — 그 전에 들어와 기다리던 제안이 있으면 지금 꺼낸다
+    const onInstallable = () => {
+      const waiting = takePendingInstallNudge()
+      if (waiting) requestInstallNudge(waiting)
+    }
+
     window.addEventListener(INSTALL_NUDGE_EVENT, onRequest)
     window.addEventListener('pwa-installed', onInstalled)
+    window.addEventListener('pwa-installable', onInstallable)
 
     // 계기가 없던 사람 — 두 번째 방문 날부터, 앱을 잠깐 쓴 뒤에 한 번
     if (countVisitDay() >= 2) later(() => requestInstallNudge('general'), GENERAL_AFTER_MS)
@@ -123,7 +139,7 @@ const InstallNudgeHost = () => {
       }
       w.__installSheet = (r: InstallReason = 'general', ios = false) => {
         setDevIOS(ios)
-        setSheet(r)
+        setSheet({ reason: r, direct: true })
       }
     }
 
@@ -131,6 +147,7 @@ const InstallNudgeHost = () => {
     return () => {
       window.removeEventListener(INSTALL_NUDGE_EVENT, onRequest)
       window.removeEventListener('pwa-installed', onInstalled)
+      window.removeEventListener('pwa-installable', onInstallable)
       pending.forEach(clearTimeout)
     }
   }, [later])
@@ -176,15 +193,24 @@ const InstallNudgeHost = () => {
 
   const handleOpenSheet = () => {
     if (!reason) return
-    setSheet(reason)
+    setSheet({ reason, direct: false })
     hideBubble()
   }
 
   const handleSheetClose = () => {
-    // 시트까지 보고 닫았으면 한동안 다시 묻지 않는다 (설치했다면 standalone 이라 어차피 안 뜬다)
-    snooze()
+    // 말풍선에서 시트까지 보고 닫았으면 한동안 다시 묻지 않는다. 직접 연 시트는 세지 않는다
+    if (!sheet?.direct) snooze()
     setSheet(null)
   }
+
+  // 설치를 수락하고 닫히는 길 — 닫은 것으로 세지 않는다
+  const handleAccepted = () => {
+    clearSnooze()
+    setSheet(null)
+  }
+
+  const sheetMode: InstallSheetMode =
+    devIOS ? 'ios' : isPWAInstallable() ? 'prompt' : canGuideIOSInstall() ? 'ios' : 'manual'
 
   return (
     <>
@@ -226,9 +252,10 @@ const InstallNudgeHost = () => {
 
       {sheet && (
         <InstallSheet
-          reason={sheet}
-          ios={devIOS || (!isPWAInstallable() && canGuideIOSInstall())}
+          reason={sheet.reason}
+          mode={sheetMode}
           onInstall={showPWAInstallPrompt}
+          onAccepted={handleAccepted}
           onClose={handleSheetClose}
         />
       )}

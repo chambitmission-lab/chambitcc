@@ -3,6 +3,7 @@
 // iOS 는 설치 프롬프트가 없어 같은 자리에 "공유 → 홈 화면에 추가" 순서를 그려 준다.
 import { useState, type ReactNode } from 'react'
 import type { InstallReason } from '../../../utils/installNudge'
+import { isInAppBrowser } from '../../../utils/pwa'
 import { BottomSheet, SheetBody, SheetFooter } from '../BottomSheet'
 import { NUDGE_COPY, place } from './copy'
 
@@ -122,25 +123,144 @@ const IOS_STEPS: { text: ReactNode; icon: ReactNode }[] = [
   },
 ]
 
+const MenuDotsGlyph = () => (
+  <Glyph>
+    <circle cx="12" cy="5.5" r="1" fill="currentColor" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+    <circle cx="12" cy="18.5" r="1" fill="currentColor" />
+  </Glyph>
+)
+
+const CheckGlyph = () => (
+  <Glyph>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Glyph>
+)
+
+const Hint = ({ children }: { children: ReactNode }) => (
+  <span className="block text-[12px] text-ink-muted mt-0.5">{children}</span>
+)
+
+/* 설치 신호(beforeinstallprompt)가 없는 브라우저 — 브라우저 자체 메뉴로 가는 길을 그려 준다.
+   이미 설치돼 있어 신호가 안 오는 경우도 여기로 오므로 첫 줄에 그 가능성을 적어 둔다. */
+const manualSteps = (): { text: ReactNode; icon: ReactNode }[] => {
+  if (isInAppBrowser()) {
+    return [
+      {
+        text: (
+          <>
+            화면 구석의 <strong>메뉴(⋮)</strong>를 눌러요
+            <Hint>지금은 다른 앱 안에서 열려 있어 바로 추가할 수 없어요</Hint>
+          </>
+        ),
+        icon: <MenuDotsGlyph />,
+      },
+      {
+        text: (
+          <>
+            <strong>다른 브라우저로 열기</strong>를 골라요
+          </>
+        ),
+        icon: <ShareGlyph />,
+      },
+      {
+        text: (
+          <>
+            열린 브라우저의 메뉴에서 <strong>홈 화면에 추가</strong>를 눌러요
+          </>
+        ),
+        icon: <AddBoxGlyph />,
+      },
+    ]
+  }
+  if (!/Android/i.test(navigator.userAgent)) {
+    return [
+      {
+        text: (
+          <>
+            주소창 오른쪽 끝의 <strong>설치 아이콘</strong>이나 <strong>메뉴(⋮)</strong>를 눌러요
+            <Hint>안 보이면 이미 설치되어 있을 수 있어요 — 바탕화면·시작 메뉴를 확인해 보세요</Hint>
+          </>
+        ),
+        icon: <MenuDotsGlyph />,
+      },
+      {
+        text: (
+          <>
+            <strong>참빛교회 설치</strong> 또는 <strong>앱으로 설치</strong>를 골라요
+          </>
+        ),
+        icon: <AddBoxGlyph />,
+      },
+      {
+        text: (
+          <>
+            <strong>설치</strong>를 누르면 끝이에요
+          </>
+        ),
+        icon: <CheckGlyph />,
+      },
+    ]
+  }
+  return [
+    {
+      text: (
+        <>
+          브라우저의 <strong>메뉴(⋮ 또는 ≡)</strong>를 눌러요
+          <Hint>안 보이면 이미 설치되어 있을 수 있어요 — 홈 화면·앱 목록을 확인해 보세요</Hint>
+        </>
+      ),
+      icon: <MenuDotsGlyph />,
+    },
+    {
+      text: (
+        <>
+          <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 골라요
+        </>
+      ),
+      icon: <AddBoxGlyph />,
+    },
+    {
+      text: (
+        <>
+          <strong>추가</strong>를 누르면 끝이에요
+        </>
+      ),
+      icon: <CheckGlyph />,
+    },
+  ]
+}
+
+/** prompt = 브라우저 설치 창 · ios = 공유 → 홈 화면에 추가 · manual = 브라우저 메뉴로 직접 */
+export type InstallSheetMode = 'prompt' | 'ios' | 'manual'
+
 export const InstallSheet = ({
   reason,
-  ios,
+  mode,
   onInstall,
+  onAccepted,
   onClose,
 }: {
   reason: InstallReason
-  /** iOS 손 안내 모드 (설치 프롬프트가 없는 브라우저) */
-  ios: boolean
+  mode: InstallSheetMode
   /** 브라우저 설치 창을 띄운다 — 수락했으면 true */
   onInstall: () => Promise<boolean>
+  /** 설치를 수락하고 닫는다 (닫은 것으로 세지 않는다) */
+  onAccepted: () => void
   onClose: () => void
 }) => {
   const [installing, setInstalling] = useState(false)
+  // 설치 창은 한 번 쓰면 사라진다 — 취소했거나 못 띄웠으면 같은 자리에서 브라우저 메뉴 길을 안내한다
+  const [fellBack, setFellBack] = useState(false)
+  // 설치 창을 띄운 뒤에는 부모의 mode 가 바뀌어도(신호 소진) 이 시트의 길을 유지한다
+  const [startMode] = useState(mode)
+  const steps = startMode === 'ios' ? IOS_STEPS : startMode === 'manual' || fellBack ? manualSteps() : null
 
   const handleInstall = async () => {
     setInstalling(true)
     try {
-      if (await onInstall()) onClose()
+      if (await onInstall()) onAccepted()
+      else setFellBack(true)
     } finally {
       setInstalling(false)
     }
@@ -154,9 +274,9 @@ export const InstallSheet = ({
         <h2 className="mt-5 text-[20px] font-bold text-ink-strong leading-snug">{place('홈 화면에 참빛 한 자리')}</h2>
         <p className="mt-1.5 text-[14px] text-ink-muted leading-relaxed">{place(NUDGE_COPY[reason].sheet)}</p>
 
-        {ios ? (
+        {steps ? (
           <ol className="mt-5 space-y-2.5">
-            {IOS_STEPS.map((step, i) => (
+            {steps.map((step, i) => (
               <li key={i} className="inz-step">
                 <span className="inz-step-no">{i + 1}</span>
                 <span className="flex-1 min-w-0 text-[14px] text-ink-strong leading-snug">{step.text}</span>
@@ -180,7 +300,7 @@ export const InstallSheet = ({
       </SheetBody>
 
       <SheetFooter>
-        {ios ? (
+        {steps ? (
           <button
             onClick={onClose}
             className="w-full h-12 rounded-2xl bg-brand text-brand-on text-[15px] font-semibold active:scale-[0.98] transition-transform duration-150"

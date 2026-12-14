@@ -19,11 +19,41 @@ export const INSTALL_NUDGE_EVENT = 'chambit:install-nudge'
 export const canOfferInstall = (): boolean =>
   !isStandalonePWA() && (isPWAInstallable() || canGuideIOSInstall())
 
+/* 브라우저의 설치 신호(beforeinstallprompt)는 페이지를 얼마간 쓴 뒤에야 온다. 그 전에 들어온 제안을
+   버리면 "같은 일을 해도 어떤 날은 뜨고 어떤 날은 안 뜨는" 일이 생겨서, 하나 기억해 뒀다가
+   신호가 오면(pwa-installable) InstallNudgeHost 가 꺼내 쓴다. */
+let pending: { reason: InstallReason; at: number } | null = null
+/** 이보다 오래 묵은 계기는 맥락이 지나갔으니 일반 문구로 권한다 */
+const PENDING_FRESH_MS = 60_000
+
+/** 신호를 기다리던 제안을 꺼낸다 (한 번 꺼내면 비워진다) */
+export const takePendingInstallNudge = (): InstallReason | null => {
+  const p = pending
+  pending = null
+  if (!p) return null
+  return Date.now() - p.at <= PENDING_FRESH_MS ? p.reason : 'general'
+}
+
 /** 설치 제안 요청. 권할 수 없는 환경이면 아무 일도 없다 — 바로 시트를 열었는지는 반환값으로 안다 */
 export const requestInstallNudge = (reason: InstallReason, opts?: { sheet?: boolean }): boolean => {
-  if (!canOfferInstall()) return false
+  if (!canOfferInstall()) {
+    // 아직 신호가 없을 뿐일 수 있다 — 말풍선 제안만 기억한다(맥락 있는 계기가 일반 제안에 덮이지 않게)
+    if (!opts?.sheet && !isStandalonePWA() && !(pending && reason === 'general')) {
+      pending = { reason, at: Date.now() }
+    }
+    return false
+  }
   window.dispatchEvent(
     new CustomEvent<InstallNudgeDetail>(INSTALL_NUDGE_EVENT, { detail: { reason, sheet: opts?.sheet } }),
+  )
+  return true
+}
+
+/** 사용자가 직접 고른 "홈 화면에 두기" — 설치 신호가 없는 브라우저여도 시트를 열어 방법을 안내한다 */
+export const openInstallSheet = (reason: InstallReason = 'general'): boolean => {
+  if (isStandalonePWA()) return false
+  window.dispatchEvent(
+    new CustomEvent<InstallNudgeDetail>(INSTALL_NUDGE_EVENT, { detail: { reason, sheet: true } }),
   )
   return true
 }

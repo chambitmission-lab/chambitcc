@@ -13,6 +13,7 @@ import { preloadRoute } from '../../../../utils/routePreload'
 import { AdminMenu } from './adminMenuChunk'
 import MenuTapLink from './MenuTapLink'
 import FeedbackMenuLink from './FeedbackMenuLink'
+import InstallMenuLink from './InstallMenuLink'
 
 // AdminMenu.tsx 의 OPEN_KEY 와 같은 값 — lazy 청크라 상수를 import 하지 않는다.
 // PC 에선 '마지막에 관리 탭을 보고 닫았는가' — 다시 열면 그 탭으로 돌아온다
@@ -189,6 +190,9 @@ const MobileMenu = ({ isAdminUser, isLoggedIn, isDesktop, onLogout }: MobileMenu
 
         {/* 의견 보내기 — 로그인한 사람만, 성도 메뉴 쪽에만(관리 탭에선 의견 데스크가 따로 있다) */}
         {isLoggedIn && !adminMode && <FeedbackMenuLink tapOnly={!isDesktop} />}
+
+        {/* 홈 화면에 두기 — 로그인과 무관하게 늘 누를 수 있는 설치 자리(이미 앱으로 열었으면 숨는다) */}
+        {!adminMode && <InstallMenuLink />}
 
         <div className="border-t border-border-light dark:border-border-dark" />
 
