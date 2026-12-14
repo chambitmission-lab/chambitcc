@@ -1,4 +1,4 @@
-// 생성 파일 — 손으로 고치지 않는다. 본문(act01~10.ts·promise.ts)을 고친 뒤 `npm run gen:story-toc`.
+// 생성 파일 — 손으로 고치지 않는다. 본문(act01~10.ts·promise.ts·paul.ts)을 고친 뒤 `npm run gen:story-toc`.
 // 지도·완주 벽화·에피소드 히어로가 쓰는 목차만 담아, 본문 120KB 가 지도 청크에 실리지 않게 한다.
 import type { StoryActToc } from '../storyTypes'
 
@@ -168,6 +168,25 @@ export const promiseToc: StoryActToc = {
     { id: "promise-donkey", emoji: "🫏", title: "나귀 타고 오시는 왕", hook: "왕이 왜 군마가 아니라 나귀를 탔을까?", promiseKind: "prophecy" },
     { id: "promise-messenger", emoji: "🛣️", title: "길을 닦는 사람", hook: "구약은 왜 엘리야 이야기로 끝날까?", promiseKind: "prophecy" },
     { id: "promise-amen", emoji: "🔑", title: "모든 약속이 \"예\"가 되다", hook: "이 모든 신호는 결국 누구를 가리켰을까?" },
+  ],
+}
+
+export const paulToc: StoryActToc = {
+  act: 0,
+  badge: "특별편",
+  title: "바울의 길",
+  subtitle: "교회를 무너뜨리던 사람이 교회를 세우기까지",
+  emoji: "🧭",
+  range: "사도행전 7–28장 · 바울 서신 13권",
+  episodes: [
+    { id: "paul-tarsus", emoji: "🎓", title: "돌 던지는 자리에 선 청년", hook: "교회를 가장 미워한 사람은 누구였을까?", period: "주후 30년대 초" },
+    { id: "paul-damascus", emoji: "☀️", title: "다메섹 길의 빛", hook: "박해자는 어떻게 하루아침에 바뀌었을까?", period: "주후 33~35년 무렵" },
+    { id: "paul-hidden", emoji: "⏳", title: "아무도 몰랐던 세월", hook: "부름받은 바울은 왜 오래 기다렸을까?", period: "주후 35~46년 무렵" },
+    { id: "paul-first", emoji: "🥾", title: "돌에 맞고 다시 일어난 길", hook: "돌에 맞아 쓰러진 바울은 어디로 갔을까?", period: "주후 46~49년 무렵" },
+    { id: "paul-europe", emoji: "⛵", title: "마게도냐로 건너오라", hook: "한밤중 감옥에서 왜 찬송 소리가 났을까?", period: "주후 49~52년 무렵" },
+    { id: "paul-ephesus", emoji: "✒️", title: "에베소의 삼 년, 눈물로 쓴 편지", hook: "바울은 왜 그렇게 많은 편지를 썼을까?", period: "주후 53~57년 무렵" },
+    { id: "paul-chains", emoji: "🔗", title: "사슬에 묶인 증인", hook: "죄수가 된 바울은 어떻게 로마까지 갔을까?", period: "주후 57~62년 무렵" },
+    { id: "paul-finish", emoji: "🏅", title: "달려갈 길을 마치고", hook: "삶의 끝에서 바울은 무엇을 남겼을까?", period: "주후 62~67년 무렵" },
   ],
 }
 

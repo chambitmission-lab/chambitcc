@@ -1,13 +1,14 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   ALL_EPISODES,
-  PROMISE_ACT,
+  SPECIALS,
   STORY_ACTS,
   TOTAL_EPISODES,
   nextUnread,
-  nextUnreadPromise,
+  nextUnreadIn,
+  type SpecialKey,
 } from './data'
 import type { StoryEpisodeToc } from './storyTypes'
 import { useStoryProgress } from './storyProgress'
@@ -25,6 +26,66 @@ const warmFinale = () => void import('./StoryFinale').catch(() => undefined)
 
 // 화 번호(1~42) — 맵의 카드 격자와 레일에서 순서를 보여 준다
 const EPISODE_NO = new Map(ALL_EPISODES.map((e, i) => [e.id, i + 1]))
+
+// 특별편마다 다른 안내 문구 — 묶음 데이터(목차)는 data/index.ts SPECIALS, 화면 말은 여기
+const SPECIAL_COPY: Record<
+  SpecialKey,
+  {
+    ctaTitle: (total: number) => string
+    ctaIdle: string
+    intro: ReactNode
+    nodeLabel: (ep: StoryEpisodeToc, i: number) => string
+  }
+> = {
+  promise: {
+    ctaTitle: total => `구약에 숨은 메시아의 신호 ${total}편`,
+    ctaIdle: '창세기 3장부터 말라기까지, 약속이 이루어진 자리를 따라가요',
+    intro: (
+      <>
+        <p>
+          구약에는 오실 메시아를 가리키는 신호가 곳곳에 놓여 있습니다. 한 편마다{' '}
+          <b>구약의 약속</b>과 그것이 이루어진 <b>신약의 성취</b>를 나란히 보여 드려요.
+          신약 성경이 직접 이어 준 말씀만 골랐습니다.
+        </p>
+        <div className="story-special-intro__legend">
+          <span>
+            <span className="material-icons-round">record_voice_over</span>
+            <b>예언</b> 말씀으로 미리 하신 약속
+          </span>
+          <span>
+            <span className="material-icons-round">auto_awesome</span>
+            <b>예표</b> 사건·제도가 미리 보여 준 그림
+          </span>
+        </div>
+      </>
+    ),
+    nodeLabel: (ep, i) =>
+      `${i + 1}편${ep.promiseKind ? ` · ${ep.promiseKind === 'prophecy' ? '예언' : '예표'}` : ''}`,
+  },
+  paul: {
+    ctaTitle: total => `박해자에서 사도로, 바울의 생애 ${total}편`,
+    ctaIdle: '스데반의 돌무더기부터 마지막 편지까지, 열세 편지가 쓰인 자리를 따라가요',
+    intro: (
+      <>
+        <p>
+          사도행전의 길과 바울의 열세 편지를 한 사람의 생애로 이어 읽어요. 한 편마다 그 시기에 쓴{' '}
+          <b>편지</b>와 지도 위의 <b>여정</b>을 함께 보여 드려요.
+        </p>
+        <div className="story-special-intro__legend">
+          <span>
+            <span className="material-icons-round">mail</span>
+            <b>편지</b> 그 무렵 쓴 서신으로 바로 가기
+          </span>
+          <span>
+            <span className="material-icons-round">info</span>
+            연도는 대략이에요. 성경에 없는 이야기는 따로 밝혀 두었어요
+          </span>
+        </div>
+      </>
+    ),
+    nodeLabel: (ep, i) => `${i + 1}편${ep.period ? ` · ${ep.period}` : ''}`,
+  },
+}
 
 /**
  * 처음 만나는 성경 — 여정 맵.
@@ -63,13 +124,18 @@ const StoryMap = () => {
     return () => cancelAnimationFrame(raf)
   }, [scrollTo, scrollToSection])
 
-  const promiseRead = useMemo(
-    () => PROMISE_ACT.episodes.filter(e => readIds.has(e.id)).length,
+  // 특별편 묶음마다 읽은 수·이어 읽을 화
+  const specials = useMemo(
+    () =>
+      SPECIALS.map(sp => ({
+        ...sp,
+        copy: SPECIAL_COPY[sp.key],
+        read: sp.act.episodes.filter(e => readIds.has(e.id)).length,
+        total: sp.act.episodes.length,
+        next: nextUnreadIn(sp.act, readIds),
+      })),
     [readIds]
   )
-  const promiseNext = useMemo(() => nextUnreadPromise(readIds), [readIds])
-  const promiseTotal = PROMISE_ACT.episodes.length
-  const scrollToPromise = () => scrollToSection('story-promise')
 
   const readCount = useMemo(
     () => STORY_ACTS.reduce((n, a) => n + a.episodes.filter(e => readIds.has(e.id)).length, 0),
@@ -257,25 +323,28 @@ const StoryMap = () => {
           {renderStoryHero('')}
 
           {/* 특별편 안내 — 42화 목록 맨 아래에 있어 그냥 두면 아무도 못 찾는다 */}
-          <button type="button" className="story-special-cta" onClick={scrollToPromise}>
-            <span className="story-special-cta__icon">
-              <StoryGlyph emoji={PROMISE_ACT.emoji} size={20} />
-            </span>
-            <span className="story-special-cta__body">
-              <span className="story-special-cta__eyebrow">
-                {PROMISE_ACT.badge} · {PROMISE_ACT.title}
+          {specials.map(sp => (
+            <button
+              key={sp.key}
+              type="button"
+              className="story-special-cta"
+              onClick={() => scrollToSection(sp.sectionId)}
+            >
+              <span className="story-special-cta__icon">
+                <StoryGlyph emoji={sp.act.emoji} size={20} />
               </span>
-              <span className="story-special-cta__title">
-                구약에 숨은 메시아의 신호 {promiseTotal}편
+              <span className="story-special-cta__body">
+                <span className="story-special-cta__eyebrow">
+                  {sp.act.badge} · {sp.act.title}
+                </span>
+                <span className="story-special-cta__title">{sp.copy.ctaTitle(sp.total)}</span>
+                <span className="story-special-cta__sub">
+                  {sp.read > 0 ? `${sp.read} / ${sp.total}편 읽음` : sp.copy.ctaIdle}
+                </span>
               </span>
-              <span className="story-special-cta__sub">
-                {promiseRead > 0
-                  ? `${promiseRead} / ${promiseTotal}편 읽음`
-                  : '창세기 3장부터 말라기까지, 약속이 이루어진 자리를 따라가요'}
-              </span>
-            </span>
-            <span className="material-icons-round story-special-cta__chev">south</span>
-          </button>
+              <span className="material-icons-round story-special-cta__chev">south</span>
+            </button>
+          ))}
 
           {/* 10막 여정 */}
           {STORY_ACTS.map(act => {
@@ -309,52 +378,32 @@ const StoryMap = () => {
             )
           })}
 
-          {/* 특별편 — 약속의 실. 본편 42화와 따로 세는 묶음(완주·벽화에 끼지 않는다) */}
-          <section id="story-promise" className="story-act story-act--special scroll-mt-20">
-            <div className="story-act__head">
-              <span className="story-act__emoji"><StoryGlyph emoji={PROMISE_ACT.emoji} size={20} /></span>
-              <div className="story-act__titles">
-                <span className="story-act__no">{PROMISE_ACT.badge}</span>
-                <span className="story-act__title">{PROMISE_ACT.title}</span>
-                <span className="story-act__range">
-                  {PROMISE_ACT.subtitle} · {PROMISE_ACT.range}
+          {/* 특별편 — 본편 42화와 따로 세는 묶음(완주·벽화에 끼지 않는다) */}
+          {specials.map(sp => (
+            <section key={sp.key} id={sp.sectionId} className="story-act story-act--special scroll-mt-20">
+              <div className="story-act__head">
+                <span className="story-act__emoji"><StoryGlyph emoji={sp.act.emoji} size={20} /></span>
+                <div className="story-act__titles">
+                  <span className="story-act__no">{sp.act.badge}</span>
+                  <span className="story-act__title">{sp.act.title}</span>
+                  <span className="story-act__range">
+                    {sp.act.subtitle} · {sp.act.range}
+                  </span>
+                </div>
+                <span
+                  className={`story-act__count ${sp.read === sp.total ? 'story-act__count--done' : ''}`}
+                >
+                  {sp.read}/{sp.total}
                 </span>
               </div>
-              <span
-                className={`story-act__count ${
-                  promiseRead === promiseTotal ? 'story-act__count--done' : ''
-                }`}
-              >
-                {promiseRead}/{promiseTotal}
-              </span>
-            </div>
-            <div className="story-special-intro">
-              <p>
-                구약에는 오실 메시아를 가리키는 신호가 곳곳에 놓여 있습니다. 한 편마다{' '}
-                <b>구약의 약속</b>과 그것이 이루어진 <b>신약의 성취</b>를 나란히 보여 드려요.
-                신약 성경이 직접 이어 준 말씀만 골랐습니다.
-              </p>
-              <div className="story-special-intro__legend">
-                <span>
-                  <span className="material-icons-round">record_voice_over</span>
-                  <b>예언</b> 말씀으로 미리 하신 약속
-                </span>
-                <span>
-                  <span className="material-icons-round">auto_awesome</span>
-                  <b>예표</b> 사건·제도가 미리 보여 준 그림
-                </span>
+              <div className="story-special-intro">{sp.copy.intro}</div>
+              <div className="story-path">
+                {sp.act.episodes.map((ep, i) =>
+                  renderNode(ep, sp.read > 0 && sp.next?.id === ep.id, sp.copy.nodeLabel(ep, i))
+                )}
               </div>
-            </div>
-            <div className="story-path">
-              {PROMISE_ACT.episodes.map((ep, i) =>
-                renderNode(
-                  ep,
-                  promiseRead > 0 && promiseNext?.id === ep.id,
-                  `${i + 1}편${ep.promiseKind ? ` · ${ep.promiseKind === 'prophecy' ? '예언' : '예표'}` : ''}`
-                )
-              )}
-            </div>
-          </section>
+            </section>
+          ))}
         </div>
       </div>
 
@@ -444,32 +493,35 @@ const StoryMap = () => {
             })}
             {/* 특별편 — 10막과 구분선으로 떼어 둔다 */}
             <div className="my-1.5 mx-2 border-t border-gray-200/70 dark:border-white/[0.08]" />
-            <button
-              type="button"
-              onClick={scrollToPromise}
-              className="flex items-center gap-3 px-2 py-2.5 rounded-xl text-left transition-colors hover:bg-[var(--brand-soft)]"
-            >
-              <span className="shrink-0 w-9 h-9 rounded-lg grid place-items-center bg-[var(--brand-soft)] text-brand">
-                <StoryGlyph emoji={PROMISE_ACT.emoji} size={18} />
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[12px] font-bold text-brand">{PROMISE_ACT.badge}</span>
-                <span className="block text-[15px] font-semibold leading-snug text-ink-strong [word-break:keep-all]">
-                  {PROMISE_ACT.title}
-                </span>
-              </span>
-              <span
-                className={`shrink-0 text-[13.5px] font-bold tabular-nums ${
-                  promiseRead === promiseTotal ? 'text-emerald-600 dark:text-emerald-300' : 'text-gray-500 dark:text-white/50'
-                }`}
+            {specials.map(sp => (
+              <button
+                key={sp.key}
+                type="button"
+                onClick={() => scrollToSection(sp.sectionId)}
+                className="flex items-center gap-3 px-2 py-2.5 rounded-xl text-left transition-colors hover:bg-[var(--brand-soft)]"
               >
-                {promiseRead === promiseTotal ? (
-                  <span className="material-icons-round text-[20px] align-middle">check_circle</span>
-                ) : (
-                  `${promiseRead}/${promiseTotal}`
-                )}
-              </span>
-            </button>
+                <span className="shrink-0 w-9 h-9 rounded-lg grid place-items-center bg-[var(--brand-soft)] text-brand">
+                  <StoryGlyph emoji={sp.act.emoji} size={18} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[12px] font-bold text-brand">{sp.act.badge}</span>
+                  <span className="block text-[15px] font-semibold leading-snug text-ink-strong [word-break:keep-all]">
+                    {sp.act.title}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 text-[13.5px] font-bold tabular-nums ${
+                    sp.read === sp.total ? 'text-emerald-600 dark:text-emerald-300' : 'text-gray-500 dark:text-white/50'
+                  }`}
+                >
+                  {sp.read === sp.total ? (
+                    <span className="material-icons-round text-[20px] align-middle">check_circle</span>
+                  ) : (
+                    `${sp.read}/${sp.total}`
+                  )}
+                </span>
+              </button>
+            ))}
           </div>
         </section>
       </aside>

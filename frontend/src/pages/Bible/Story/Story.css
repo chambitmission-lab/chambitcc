@@ -1310,3 +1310,84 @@
     font-size: 19px;
   }
 }
+
+/* ── 특별편 · 바울의 길 ─────────────────────────────────
+ * 이 무렵 쓴 편지 + 지도 여정. 원문 맛보기 카드와 같은 판(story-ep__verses 결)을 쓰고
+ * 편지 한 통은 얇은 줄 하나 — 제목 굵게, 한 줄 사연, 오른쪽 화살표 */
+.story-paul {
+  margin: 1.25rem 1.25rem 0;
+  padding: 1.125rem;
+  border-radius: 1rem;
+  background: var(--surface-container);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.25);
+}
+[data-theme='dark'] .story-paul {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+.story-paul__letters {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.5rem;
+}
+.story-paul__letter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title chev' 'note chev';
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: 0.7rem 0.15rem;
+  text-align: left;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.story-paul__letter:first-child {
+  border-top: 0;
+}
+[data-theme='dark'] .story-paul__letter {
+  border-top-color: rgba(255, 255, 255, 0.07);
+}
+.story-paul__letter-title {
+  grid-area: title;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ig-primary-text);
+}
+.story-paul__letter-note {
+  grid-area: note;
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ig-secondary-text);
+  word-break: keep-all;
+}
+.story-paul__letter-chev {
+  grid-area: chev;
+  font-size: 20px;
+  color: var(--brand);
+}
+.story-paul__letters + .story-ep__readlink {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .story-paul {
+    margin: 2rem 2.5rem 0;
+    padding: 1.4rem 1.6rem;
+    border-radius: 1.25rem;
+  }
+  .story-paul__letter {
+    padding: 0.9rem 0.6rem;
+    margin: 0 -0.6rem;
+    border-radius: 0.75rem;
+  }
+  .story-paul__letter:hover {
+    background: var(--brand-soft);
+  }
+  .story-paul__letter-title {
+    font-size: 1.1rem;
+  }
+  .story-paul__letter-note {
+    font-size: 0.98rem;
+  }
+}

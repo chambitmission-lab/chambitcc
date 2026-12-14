@@ -42,6 +42,13 @@ export const STORY_PLACE: Record<string, string> = {
   'promise-david': 'jerusalem',
   'promise-bethlehem': 'bethlehem',
   'promise-donkey': 'olivet', // 벳바게·감람산에서 나귀를 타고 들어가셨다
+  // 특별편 '바울의 길' — 다메섹은 지도 장소에 없어 그 화는 비워 둔다
+  'paul-tarsus': 'jerusalem', // 스데반이 돌에 맞은 자리
+  'paul-hidden': 'tarsus', // 고향에서 보낸 숨은 세월
+  'paul-first': 'lystra', // 돌에 맞고 다시 일어난 곳
+  'paul-europe': 'philippi', // 한밤중 감옥의 찬송
+  'paul-ephesus': 'ephesus',
+  'paul-chains': 'rome',
 }
 
 /** 이 화에 이어 줄 지도 장소가 있는가 */

@@ -28,6 +28,7 @@ const loadActs = async () => {
         contents: [
           ...ACT_FILES.map((f) => `export { ${f} } from './${f}'`),
           `export { promiseAct } from './promise'`,
+          `export { paulAct } from './paul'`,
         ].join('\n'),
         resolveDir: dataDir,
         loader: 'ts',
@@ -48,7 +49,8 @@ const q = (s) => JSON.stringify(s)
 
 const episodeLine = (e) => {
   const kind = e.promise ? `, promiseKind: ${q(e.promise.kind)}` : ''
-  return `    { id: ${q(e.id)}, emoji: ${q(e.emoji)}, title: ${q(e.title)}, hook: ${q(e.hook)}${kind} },`
+  const period = e.paul ? `, period: ${q(e.paul.period)}` : ''
+  return `    { id: ${q(e.id)}, emoji: ${q(e.emoji)}, title: ${q(e.title)}, hook: ${q(e.hook)}${kind}${period} },`
 }
 
 const actBlock = (name, act) => {
@@ -70,18 +72,20 @@ const actBlock = (name, act) => {
 const mod = await loadActs()
 const acts = ACT_FILES.map((f) => mod[f])
 const ids = new Set()
-for (const e of [...acts.flatMap((a) => a.episodes), ...mod.promiseAct.episodes]) {
+const specials = [mod.promiseAct, mod.paulAct]
+for (const e of [...acts.flatMap((a) => a.episodes), ...specials.flatMap((a) => a.episodes)]) {
   if (ids.has(e.id)) throw new Error(`중복 화 id: ${e.id}`)
   ids.add(e.id)
 }
 
 const out = [
-  `// 생성 파일 — 손으로 고치지 않는다. 본문(act01~10.ts·promise.ts)을 고친 뒤 \`npm run gen:story-toc\`.`,
+  `// 생성 파일 — 손으로 고치지 않는다. 본문(act01~10.ts·promise.ts·paul.ts)을 고친 뒤 \`npm run gen:story-toc\`.`,
   `// 지도·완주 벽화·에피소드 히어로가 쓰는 목차만 담아, 본문 120KB 가 지도 청크에 실리지 않게 한다.`,
   `import type { StoryActToc } from '../storyTypes'`,
   ``,
   ...ACT_FILES.map((f, i) => actBlock(`${f}Toc`, acts[i]) + '\n'),
-  actBlock('promiseToc', mod.promiseAct),
+  actBlock('promiseToc', mod.promiseAct) + '\n',
+  actBlock('paulToc', mod.paulAct),
   ``,
   `export const STORY_TOC: StoryActToc[] = [${ACT_FILES.map((f) => `${f}Toc`).join(', ')}]`,
   ``,
@@ -89,4 +93,4 @@ const out = [
 const text = out.join('\n')
 const prev = await readFile(outFile, 'utf8').catch(() => null)
 await writeFile(outFile, text)
-console.log(`${prev === text ? '변경 없음' : '갱신'}: ${path.relative(process.cwd(), outFile)} (${acts.length}막 ${acts.reduce((n, a) => n + a.episodes.length, 0)}화 + 특별편 ${mod.promiseAct.episodes.length}편)`)
+console.log(`${prev === text ? '변경 없음' : '갱신'}: ${path.relative(process.cwd(), outFile)} (${acts.length}막 ${acts.reduce((n, a) => n + a.episodes.length, 0)}화 + 특별편 ${specials.map((a) => `${a.title} ${a.episodes.length}편`).join(', ')})`)

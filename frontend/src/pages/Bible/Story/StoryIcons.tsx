@@ -17,23 +17,28 @@ import {
   Broadcast,
   Cactus,
   CastleTurret,
+  Compass,
   Cross,
-  CrownSimple,
   Crown,
+  CrownSimple,
   DoorOpen,
   EnvelopeSimple,
   FishSimple,
   Flag,
   Flame,
+  Footprints,
   GlobeHemisphereEast,
   Grains,
   HandHeart,
   HeartBreak,
   Horse,
+  Hourglass,
   Key,
   Lightning,
-  MapPin,
+  LinkSimple,
   MagnifyingGlass,
+  MapPin,
+  Medal,
   Megaphone,
   MoonStars,
   Mountains,
@@ -41,15 +46,19 @@ import {
   MusicNotes,
   Orange,
   Path,
+  PenNib,
   PersonSimpleThrow,
   Plant,
   Rainbow,
   RoadHorizon,
+  Sailboat,
   Scroll,
   ShootingStar,
   Sparkle,
   Star,
   StarFour,
+  Student,
+  Sun,
   SunHorizon,
   Target,
   Tornado,
@@ -130,6 +139,16 @@ const GLYPHS: Record<string, (p: StoryIconProps) => ReactElement> = {
   '🩹': duotone(HandHeart), // 우리 대신 상처 입은 종
   '🛣': duotone(RoadHorizon), // 길을 닦는 사람
   '🔑': duotone(Key), // 모든 약속이 "예"가 되다
+  // 특별편 '바울의 길'
+  '🧭': duotone(Compass), // 특별편 표식
+  '🎓': duotone(Student), // 돌 던지는 자리에 선 청년 — 가말리엘 문하
+  '☀': duotone(Sun), // 다메섹 길의 빛
+  '⏳': duotone(Hourglass), // 아무도 몰랐던 세월
+  '🥾': duotone(Footprints), // 돌에 맞고 다시 일어난 길
+  '⛵': duotone(Sailboat), // 마게도냐로 건너오라
+  '✒': duotone(PenNib), // 에베소의 삼 년, 눈물로 쓴 편지
+  '🔗': duotone(LinkSimple), // 사슬에 묶인 증인
+  '🏅': duotone(Medal), // 달려갈 길을 마치고
 }
 
 const normalize = (e: string) => e.replace(/️/g, '').trim()

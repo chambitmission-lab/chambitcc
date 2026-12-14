@@ -34,6 +34,27 @@ export interface StoryEpisode {
    * 있으면 원문 맛보기 자리가 '약속 → 성취' 카드로 바뀐다.
    */
   promise?: StoryPromise
+  /**
+   * 특별편 '바울의 길' 전용 — 생애의 한 시기를 그때 쓴 편지·지도 여정과 잇는다.
+   */
+  paul?: StoryPaulPeriod
+}
+
+export interface StoryPaulPeriod {
+  /** 대략의 연대 — 성경이 연도를 직접 적지 않으므로 늘 '무렵'으로 쓴다 */
+  period: string
+  /** 이 시기에 쓴 것으로 보는 편지 (없으면 생략) */
+  letters?: StoryPaulLetter[]
+  /** 지도여행(/bible/atlas?j=) 여정 id — Atlas/data/journeys.ts */
+  journey?: { id: string; label: string }
+}
+
+export interface StoryPaulLetter {
+  /** book_number 45~57 */
+  book: number
+  title: string
+  /** 어디서·누구에게·왜 — 한 줄 */
+  note: string
 }
 
 export interface StoryPromise {
@@ -66,6 +87,8 @@ export interface StoryAct {
 export type StoryEpisodeToc = Pick<StoryEpisode, 'id' | 'emoji' | 'title' | 'hook'> & {
   /** 특별편 화의 성격 — 지도 카드 라벨('예언'·'예표')에 쓴다 */
   promiseKind?: StoryPromise['kind']
+  /** 바울의 길 화의 연대 — 지도 카드 라벨에 쓴다 */
+  period?: string
 }
 
 export type StoryActToc = Omit<StoryAct, 'episodes'> & { episodes: StoryEpisodeToc[] }

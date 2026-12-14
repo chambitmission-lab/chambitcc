@@ -21,11 +21,13 @@ const CELEBRATED_KEY = 'bible-story-celebrated-v1'
 
 export const STORY_PROGRESS_KEY = ['bible', 'story-progress'] as const
 
-// 특별편(약속의 실) 화 id 접두사 — 같은 진행 저장소를 쓰지만 본편 42화 진행·완주에는 세지 않는다.
-// 백엔드 칭호 집계(titles/facts._gather_story_facts)도 같은 접두사로 거른다.
-export const PROMISE_ID_PREFIX = 'promise-'
+// 특별편 화 id 접두사 — 같은 진행 저장소를 쓰지만 본편 42화 진행·완주에는 세지 않는다.
+// 약속의 실 'promise-' · 바울의 길 'paul-'(본편 9막 'paul' 화는 하이픈이 없어 본편으로 남는다).
+// 백엔드 칭호 집계(titles/registry.STORY_SPECIAL_ID_PREFIXES)도 같은 접두사로 거른다.
+export const SPECIAL_ID_PREFIXES = ['promise-', 'paul-'] as const
 
-export const isMainEpisodeId = (id: string): boolean => !id.startsWith(PROMISE_ID_PREFIX)
+export const isMainEpisodeId = (id: string): boolean =>
+  !SPECIAL_ID_PREFIXES.some(prefix => id.startsWith(prefix))
 
 /** 본편(42화) 중 읽은 화 수 — 화 데이터를 import 하지 않아 허브 청크가 가볍게 유지된다 */
 export const countMainRead = (ids: Iterable<string>): number => {

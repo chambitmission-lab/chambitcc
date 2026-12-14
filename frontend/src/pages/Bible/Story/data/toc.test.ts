@@ -9,8 +9,10 @@ import { act07 } from './act07'
 import { act08 } from './act08'
 import { act09 } from './act09'
 import { act10 } from './act10'
+import { paulAct } from './paul'
 import { promiseAct } from './promise'
-import { STORY_TOC, promiseToc } from './toc'
+import { STORY_TOC, paulToc, promiseToc } from './toc'
+import { isMainEpisodeId } from '../storyProgress'
 import type { StoryAct, StoryActToc } from '../storyTypes'
 
 // toc.ts 는 생성 파일이다 — 본문 파일을 고치고 `npm run gen:story-toc` 를 잊으면 여기서 어긋난 자리가 보인다
@@ -27,6 +29,7 @@ const project = (act: StoryAct): StoryActToc => ({
     title: e.title,
     hook: e.hook,
     ...(e.promise ? { promiseKind: e.promise.kind } : {}),
+    ...(e.paul ? { period: e.paul.period } : {}),
   })),
 })
 
@@ -39,13 +42,19 @@ describe('story toc (생성 파일) ↔ 본문 파일 동기', () => {
 
   it('특별편 목차가 본문과 같다', () => {
     expect(promiseToc).toEqual(project(promiseAct))
+    expect(paulToc).toEqual(project(paulAct))
   })
 
-  it('화 id 는 전역 유일하고 특별편만 promise- 로 시작한다', () => {
+  it('화 id 는 전역 유일하고 특별편만 제 접두사로 시작한다', () => {
     const main = BODIES.flatMap(a => a.episodes.map(e => e.id))
-    const special = promiseAct.episodes.map(e => e.id)
-    expect(new Set([...main, ...special]).size).toBe(main.length + special.length)
-    expect(main.some(id => id.startsWith('promise-'))).toBe(false)
-    expect(special.every(id => id.startsWith('promise-'))).toBe(true)
+    const promise = promiseAct.episodes.map(e => e.id)
+    const paul = paulAct.episodes.map(e => e.id)
+    const all = [...main, ...promise, ...paul]
+    expect(new Set(all).size).toBe(all.length)
+    expect(promise.every(id => id.startsWith('promise-'))).toBe(true)
+    expect(paul.every(id => id.startsWith('paul-'))).toBe(true)
+    // 본편은 전부 본편으로, 특별편은 전부 본편 밖으로 — 9막 'paul' 화가 'paul-' 에 걸리지 않는지까지
+    expect(main.every(isMainEpisodeId)).toBe(true)
+    expect([...promise, ...paul].some(isMainEpisodeId)).toBe(false)
   })
 })

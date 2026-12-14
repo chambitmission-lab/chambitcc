@@ -148,6 +148,7 @@ const StoryEpisode = () => {
   // 나타나던 원인. 그림 한 장이 20~70KB라 앞뒤 한 장씩이면 충분히 가볍다.
   // 이전/다음 화는 이 화가 속한 묶음(본편 42화 또는 특별편) 안에서만 오간다
   const series = found?.series
+  const isSpecial = !!found?.special
   useEffect(() => {
     const idx = found?.index
     if (idx === undefined || !series) return
@@ -161,10 +162,10 @@ const StoryEpisode = () => {
         void queryClient.prefetchQuery(episodeBodyQuery(neighbor.id)).catch(() => undefined)
       }
       // 마지막 화 — 다음은 지도의 완주 상영회(lazy 청크)
-      if (!series[idx + 1] && !series[0].id.startsWith('promise-')) void import('./StoryFinale').catch(() => undefined)
+      if (!series[idx + 1] && !isSpecial) void import('./StoryFinale').catch(() => undefined)
     }, 200)
     return () => window.clearTimeout(timer)
-  }, [found?.index, series, theme, queryClient])
+  }, [found?.index, series, theme, queryClient, isSpecial])
 
   // PC 키보드 넘기기 — ← 이전 화, → 다음 화(다음 이야기 버튼과 같이 읽음 처리), Esc 용어 닫기.
   // 입력 중이거나 조합키를 누른 경우엔 건드리지 않는다
@@ -172,11 +173,12 @@ const StoryEpisode = () => {
   const nextId =
     found && series && found.index + 1 < series.length ? series[found.index + 1].id : null
   const foundId = found?.episode.id
-  // 지도로 나갈 때 — 특별편은 지도의 특별편 구역으로 스크롤해 돌아간다(StoryMap 이 state 를 읽음)
-  const special = found?.special ?? false
+  // 지도로 나갈 때 — 특별편은 지도의 제 특별편 구역으로 스크롤해 돌아간다(StoryMap 이 state 를 읽음)
+  const special = found?.special ?? null
+  const specialSection = special?.sectionId
   const goMap = useCallback(
-    () => navigate('/bible/story', special ? { state: { scrollTo: 'story-promise' } } : undefined),
-    [navigate, special]
+    () => navigate('/bible/story', specialSection ? { state: { scrollTo: specialSection } } : undefined),
+    [navigate, specialSection]
   )
   useEffect(() => {
     if (!foundId) return
@@ -255,6 +257,7 @@ const StoryEpisode = () => {
   // 성격 칩·'약속과 성취' 틀은 목차에 있어 본문보다 먼저 그린다. 성취 한 줄만 본문에서
   const promiseKind = episode.promiseKind
   const promise = body?.promise
+  const paul = body?.paul
 
   const goRead = () => {
     if (!body) return
@@ -337,6 +340,12 @@ const StoryEpisode = () => {
               >
                 <span className="material-icons-round text-[13px]">{PROMISE_KIND[promiseKind].icon}</span>
                 {PROMISE_KIND[promiseKind].label}
+              </span>
+            )}
+            {episode.period && (
+              <span className="story-ep__meta-item story-ep__meta-item--kind" title="성경이 연도를 직접 적지 않아 대략으로 표시해요">
+                <span className="material-icons-round text-[13px]">history</span>
+                {episode.period}
               </span>
             )}
             {isRead && (
@@ -430,6 +439,44 @@ const StoryEpisode = () => {
             </button>
           )}
         </div>
+
+        {/* 바울의 길 — 이 시기에 쓴 편지와 지도 여정. 편지를 누르면 그 책 1장으로 간다 */}
+        {paul && (paul.letters?.length || paul.journey) && (
+          <div className="story-paul">
+            {paul.letters && paul.letters.length > 0 && (
+              <>
+                <span className="story-ep__verses-label">
+                  <span className="material-icons-round text-[14px]">mail</span>이 무렵 쓴 편지
+                </span>
+                <div className="story-paul__letters">
+                  {paul.letters.map(l => (
+                    <button
+                      key={l.book}
+                      type="button"
+                      className="story-paul__letter"
+                      onClick={() => navigate(`/bible/${l.book}/1?${new URLSearchParams({ from: 'story', ep: episode.id })}`)}
+                    >
+                      <span className="story-paul__letter-title">{l.title}</span>
+                      <span className="story-paul__letter-note">{l.note}</span>
+                      <span className="material-icons-round story-paul__letter-chev">chevron_right</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {paul.journey && (
+              <button
+                type="button"
+                className="story-ep__readlink"
+                onClick={() => navigate(`/bible/atlas?j=${paul.journey!.id}`)}
+              >
+                <span className="material-icons-round text-[17px]">route</span>
+                지도에서 이 길 따라가기 · {paul.journey.label}
+                <span className="material-icons-round text-[15px]">chevron_right</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 이 이야기가 일어난 곳 — 지도에 찍을 자리가 있는 화에만 붙는다 */}
         {atlasPlaceId && (
