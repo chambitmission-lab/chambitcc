@@ -77,7 +77,11 @@ const GroupTodayTab = ({
   const order = useMemo(() => relayOrder(members), [members])
   const ri = relayIndex(order.length)
   const relay = ri >= 0 ? order[ri] : null
-  const relayNext = ri >= 0 ? order[(ri + 1) % order.length] : null
+  // 다음 차례 최대 3명 (다음 주 · 2주 뒤 · 3주 뒤)
+  const relayUpcoming =
+    ri >= 0
+      ? Array.from({ length: Math.min(3, order.length - 1) }, (_, k) => order[(ri + k + 1) % order.length])
+      : []
   const relayIsMe = !!relay && !!myUsername && relay.username === myUsername
 
   const [verseRef, verseIn] = useInView()
@@ -189,20 +193,37 @@ const GroupTodayTab = ({
       {/* ── 이번 주의 이름 (중보 릴레이) ── */}
       {relay && (
         <section className="gr-sec">
-          <Kicker>이번 주의 이름 · 중보 릴레이</Kicker>
-          <p className="gr-name">{relay.display_name}</p>
-          <p className="gr-name-sub">
-            <span>
-              {relayIsMe
-                ? '이번 주엔 우리 모두가 나를 위해 기도해요'
-                : '한 주 동안 우리 모두 이 이름을 부르며 기도해요'}
-            </span>
-            {relayNext && relayNext.user_id !== relay.user_id && (
-              <span className="gr-next">
-                다음 주 <b>{relayNext.display_name}</b> →
+          <Kicker
+            right={
+              <span className="gr-only tabular-nums">
+                {ri + 1} / {order.length}번째
               </span>
-            )}
+            }
+          >
+            이번 주의 이름 · 중보 릴레이
+          </Kicker>
+          <div className="gr-relay-hero">
+            <RoomAvatar name={relay.display_name} url={relay.avatar_url} size={64} className="gr-relay-face" />
+            <p className="gr-name">{relay.display_name}</p>
+          </div>
+          <p className="gr-lead gr-relay-lead">
+            {relayIsMe
+              ? '이번 주엔 우리 모두가 나를 위해 기도해요'
+              : '한 주 동안 우리 모두 이 이름을 부르며 기도해요'}
           </p>
+          {relayUpcoming.length > 0 && (
+            <ol className="gr-relay-track" aria-label="중보 릴레이 다음 차례">
+              {relayUpcoming.map((m, k) => (
+                <li key={m.user_id}>
+                  <span className="gr-relay-when">{k === 0 ? '다음 주' : `${k + 1}주 뒤`}</span>
+                  <span className="gr-chip">
+                    <RoomAvatar name={m.display_name} url={m.avatar_url} size={26} />
+                    {m.display_name}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
       )}
 

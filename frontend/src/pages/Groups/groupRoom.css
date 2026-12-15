@@ -154,12 +154,19 @@
   overflow-wrap: anywhere;
 }
 @keyframes gr-sheen { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
-.gr-name-sub {
-  margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
-  font-size: 16.5px; font-weight: 600; color: var(--gr-ink);
+/* 중보 릴레이 — 얼굴+큰 이름, 가는 선 아래 다음 차례 칩.
+   (.gr-next 는 Greeting 레일 카드와 이름이 겹쳐 테두리가 새어 들어왔음 → gr-relay- 로 분리) */
+.gr-relay-hero { margin-top: 14px; display: flex; align-items: center; gap: 18px; min-width: 0; }
+.gr-relay-hero .gr-name { margin-top: 0; min-width: 0; }
+.gr-relay-face { box-shadow: 0 0 0 3px var(--surface-container), 0 0 0 5px var(--brand); }
+.gr-relay-lead { margin-top: 14px; }
+.gr-relay-track {
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--gr-rule);
+  display: flex; flex-wrap: wrap; gap: 10px 24px;
 }
-.gr-next { color: var(--gr-ink-65); }
-.gr-next b { color: var(--gr-ink); }
+.gr-relay-track li { display: flex; align-items: center; gap: 10px; }
+.gr-relay-when { font-size: 14px; font-weight: 800; color: var(--gr-ink-65); white-space: nowrap; }
+.gr-relay-track li:first-child .gr-relay-when { color: var(--brand); }
 
 .gr-verse-head {
   margin-top: 12px;
