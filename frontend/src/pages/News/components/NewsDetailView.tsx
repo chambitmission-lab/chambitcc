@@ -130,8 +130,6 @@ const NewsDetailView = ({ newsId, onBack }: NewsDetailViewProps) => {
               <span className="font-semibold">{news.author || t('newsDetailAuthorFallback')}</span>
               <span className="text-gray-300 dark:text-white/20">·</span>
               <span>{formatDateTime(news.published_at, language)}</span>
-              <span className="text-gray-300 dark:text-white/20">·</span>
-              <span>{t('newsViewCount').replace('{n}', String(news.views))}</span>
             </div>
           </header>
 

@@ -31,7 +31,6 @@ export const news = {
   newsDelete: '삭제',
   newsPrivate: '비공개',
   newsPinned: '고정',
-  newsViewCount: '조회 {n}',
   newsLatest: '최신 소식',
   newsHighlightsCount: '소식 {n}가지',
   newsHighlightsMore: '외 {n}가지 더',

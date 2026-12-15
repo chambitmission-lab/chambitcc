@@ -29,7 +29,6 @@ export const news = {
   newsDelete: 'Delete',
   newsPrivate: 'Private',
   newsPinned: 'Pinned',
-  newsViewCount: '{n} views',
   newsLatest: 'Latest',
   newsHighlightsCount: '{n} updates',
   newsHighlightsMore: '+{n} more',

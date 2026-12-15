@@ -396,14 +396,11 @@ const WeekSteps = ({ news, weekdays }: { news: NewsItem; weekdays: string[] }) =
   )
 }
 
-/** 날짜 · 조회 · 첨부 */
+/** 날짜 · 첨부 — 조회수는 성도 화면에 안 보인다(세는 건 그대로) */
 const NewsMeta = ({ news, className = '' }: { news: NewsItem; className?: string }) => {
-  const { t } = useLanguage()
   return (
     <div className={`flex items-center gap-1.5 text-gray-400 dark:text-white/40 ${className}`}>
       <span>{formatDate(news.published_at)}</span>
-      <span className="text-gray-300 dark:text-white/20">·</span>
-      <span>{t('newsViewCount').replace('{n}', String(news.views))}</span>
       {news.file_count > 0 && (
         <>
           <span className="text-gray-300 dark:text-white/20">·</span>
