@@ -1,4 +1,5 @@
-// 그룹 생성/가입 모달 — 토스 블루 플랫 테마 (theme.css 브랜드 토큰, card-dark 솔리드, outline X 버튼)
+// 기도방 만들기/초대 코드로 들어가기 모달 — 2026-12-15 기도방 '한 문장 무대' 문법(gs-·gr-, groupRoom.css)
+// 큰 글씨가 곧 입력칸, 섹션은 잉크 선, 선택은 체크 원, 마무리는 검은 막대
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { renderSVG } from 'uqr'
@@ -9,7 +10,9 @@ import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { showToast, toastFeedback } from '../../utils/toast'
 import type { PrayerGroup, GroupVisibility } from '../../types/prayer'
 import { groupInviteUrl } from '../../utils/inviteLink'
-import { GroupGlyph, PersonIcon, TicketIcon } from '../../pages/Groups/GroupIcons'
+import { GroupGlyph } from '../../pages/Groups/GroupIcons'
+import { BarCta, Kicker } from '../../pages/Groups/components/GroupRoomUi'
+import '../../pages/Groups/groupRoom.css'
 
 const ICON_OPTIONS = ['🙏', '⛪', '✝️', '🎵', '📖', '💒', '👥', '🕊️', '🌟', '❤️']
 
@@ -66,12 +69,12 @@ const TEMPLATES: {
 ]
 
 const VISIBILITY_CHOICES: { value: GroupVisibility; label: string; desc: string }[] = [
-  { value: 'private', label: '비공개', desc: '초대로만' },
-  { value: 'approval', label: '승인제', desc: '신청 후 승인' },
-  { value: 'public', label: '공개', desc: '누구나 바로' },
+  { value: 'private', label: '비공개', desc: '초대 코드·링크로만 들어올 수 있어요' },
+  { value: 'approval', label: '승인제', desc: '둘러보기에 보이고, 신청을 승인하면 가입돼요' },
+  { value: 'public', label: '공개', desc: '둘러보기에 보이고, 누구나 바로 가입할 수 있어요' },
 ]
 
-// ── 공통 모달 셸 ──────────────────────────────────────
+// ── 공통 모달 셸 — 기도방 설정 시트와 같은 gs- 문법(2026-12-15) ──────────
 interface ModalShellProps {
   title: string
   onClose: () => void
@@ -85,42 +88,63 @@ const ModalShell = ({ title, onClose, children, wide }: ModalShellProps) => {
   useModalBackButton(onClose)
 
   return (
-  <div
-    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-end sm:items-center justify-center sm:p-4 overflow-hidden"
-    onClick={onClose}
-  >
-    <div
-      className={`relative w-full sm:max-w-md ${wide ? 'lg:max-w-[960px]' : ''} max-h-[92dvh] sm:max-h-[90dvh] lg:max-h-[calc(90dvh/var(--az,1))] bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl overflow-hidden border border-black/[0.04] dark:border-white/[0.08] shadow-[0_-12px_40px_rgba(0,0,0,0.5)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.6),0_8px_28px_var(--brand-glow)] flex flex-col`}
-      onClick={(e) => e.stopPropagation()}
-    >
-      <div className="hidden dark:block absolute inset-0 pointer-events-none">
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/[0.05] to-transparent" />
+    <div className="gs-backdrop" onClick={onClose}>
+      <div
+        className={`gr-room gs-sheet ${wide ? 'is-admin' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="gs-top">
+          <p className="gs-top-title">{title}</p>
+          <button type="button" onClick={onClose} className="gr-icon" aria-label="닫기">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        {children}
       </div>
-      <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-blue-400/15 to-sky-400/10 dark:from-blue-500/15 dark:to-sky-500/8 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-sky-400/10 to-blue-400/10 dark:from-sky-500/10 dark:to-blue-500/8 rounded-full blur-3xl pointer-events-none" />
-
-      <div className={`relative z-10 flex items-center justify-between px-5 py-4 ${wide ? 'lg:px-8 lg:py-5' : ''} border-b border-black/[0.04] dark:border-white/[0.06]`}>
-        <h2 className={`text-ink-strong text-[17px] ${wide ? 'lg:text-[21px]' : ''} font-bold tracking-[-0.015em]`}>
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 dark:text-white/55 hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-brand transition-colors"
-          aria-label="닫기"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-
-      <div className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
     </div>
-  </div>
   )
 }
+
+// 무대 첫머리 — 큰 문장 두세 줄
+const Head = ({ kicker, lines }: { kicker?: string; lines: ReactNode[] }) => (
+  <div className="gs-hero">
+    {kicker && <p className="gr-date">{kicker}</p>}
+    <h2 className="gr-head gs-head">
+      {lines.map((l, i) => (
+        <span key={i} className="gr-line" style={{ animationDelay: `${i * 90}ms` }}>
+          {l}
+        </span>
+      ))}
+    </h2>
+  </div>
+)
+
+const SubmitBar = ({ label, busyLabel, busy, disabled, onCancel, cancelLabel }: {
+  label: string
+  busyLabel: string
+  busy: boolean
+  disabled: boolean
+  onCancel: () => void
+  cancelLabel: string
+}) => (
+  <div className="gs-foot">
+    <button type="button" onClick={onCancel} className="gs-cancel">
+      {cancelLabel}
+    </button>
+    <button type="submit" disabled={disabled} className="gr-cta gs-save">
+      <span>{busy ? busyLabel : label}</span>
+      <span className="gr-cta-arrow" aria-hidden="true">
+        →
+      </span>
+    </button>
+  </div>
+)
 
 // ── Create Group ──────────────────────────────────────
 interface CreateGroupModalProps {
@@ -243,333 +267,236 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
     if (id) navigate(`/groups/${id}`)
   }
 
-  return (
-    <ModalShell
-      title={createdGroup ? t('groupCreatedTitle') : t('createGroupTitle')}
-      onClose={handleClose}
-      wide={!createdGroup}
-    >
-      {createdGroup ? (
-        <div className="px-5 py-5">
-          <p className="text-[13px] text-gray-600 dark:text-white/65 mb-4 leading-[1.6]">
-            {t('groupCreatedMessage')}
-          </p>
-
-          {/* 그룹 미리보기 */}
-          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-gray-200 dark:border-white/[0.08] mb-3">
-            <div className="shrink-0 w-12 h-12 rounded-2xl bg-brand flex items-center justify-center text-white shadow-[0_6px_18px_-6px_var(--brand-glow)]">
-              <GroupGlyph emoji={createdGroup.icon || '👥'} size={26} />
+  if (createdGroup) {
+    /* ── 다 만들었어요 — 방 이름 크게, 초대 코드 더 크게 ── */
+    return (
+      <ModalShell title="기도방이 열렸어요" onClose={handleClose}>
+        <div className="gs-scroll">
+          <div className="gs-pad">
+            <div className="gs-hero">
+              <span className="gs-glyph">
+                <GroupGlyph emoji={createdGroup.icon || '👥'} size={28} />
+              </span>
+              <p className="gr-date !mt-4">방금 열린 기도방</p>
+              <h2 className="gs-name-read !mt-1">{createdGroup.name}</h2>
+              <p className="gs-facts">이제 함께할 사람을 불러 볼까요?</p>
             </div>
-            <div className="min-w-0">
-              <p className="text-[14.5px] font-bold text-ink-strong truncate">
-                {createdGroup.name}
-              </p>
-              <p className="text-[11.5px] text-gray-500 dark:text-white/55 inline-flex items-center gap-1">
-                <PersonIcon size={12} /> 1명 · 방금 만들어짐
-              </p>
-            </div>
-          </div>
 
-          {/* 초대 코드 카드 */}
-          <div className="relative overflow-hidden rounded-2xl p-4 bg-brand shadow-[0_18px_44px_-18px_var(--brand-glow)]">
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.15) 100%)',
-              }}
-            />
-            <div
-              className="absolute -top-6 -right-6 w-32 h-32 opacity-20 pointer-events-none"
-              style={{
-                backgroundImage: 'radial-gradient(rgba(255,255,255,0.5) 1px, transparent 1px)',
-                backgroundSize: '12px 12px',
-              }}
-            />
-            <div className="relative text-center">
-              <p className="text-white/85 text-[11px] font-bold tracking-[0.12em] uppercase mb-2">
-                {t('inviteCode')}
-              </p>
-              <p className="text-white text-[28px] font-bold tracking-[0.25em] font-mono mb-3 select-all">
-                {createdGroup.invite_code}
-              </p>
-              <p className="text-white/85 text-[11.5px] mb-3 leading-[1.5]">
-                {t('shareInviteCode')}
-              </p>
-              <div className="flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-[13px] font-bold transition-colors"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                  {t('copyCode')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShareLink}
-                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-white text-brand text-[13px] font-bold shadow-sm hover:bg-white/90 transition-colors"
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="18" cy="5" r="3" />
-                    <circle cx="6" cy="12" r="3" />
-                    <circle cx="18" cy="19" r="3" />
-                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                  </svg>
-                  링크 공유
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* QR 초대 — 모임 자리에서 바로 보여줄 수 있게 */}
-          {inviteQr && (
-            <div className="mt-3 flex items-center gap-3 p-3.5 rounded-2xl bg-white/80 dark:bg-white/[0.03] border border-gray-200 dark:border-white/[0.08]">
-              <div
-                className="shrink-0 w-20 h-20 p-1 rounded-xl bg-white border border-gray-200 [&>svg]:w-full [&>svg]:h-full"
-                dangerouslySetInnerHTML={{ __html: inviteQr }}
-              />
-              <p className="text-[11.5px] text-gray-500 dark:text-white/55 leading-[1.6]">
-                모임 자리에서 이 QR을 보여주면
-                <br />
-                카메라로 찍고 바로 들어올 수 있어요.
-                <br />
-                <span className="text-gray-400 dark:text-white/40">멤버 탭에서 언제든 다시 볼 수 있어요</span>
-              </p>
-            </div>
-          )}
-
-          {/* 다음 단계 안내 — 만든 직후 방이 비지 않도록 */}
-          <div className="mt-3 p-3.5 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
-            <p className="text-[12px] font-bold text-brand mb-1.5">이제 이렇게 시작해보세요</p>
-            <ol className="text-[12px] text-gray-600 dark:text-white/65 space-y-1 leading-[1.6] list-none">
-              <li>① 위 버튼으로 멤버를 초대하고</li>
-              <li>② 첫 기도제목을 나눠보세요</li>
-              <li>③ 모임 탭에서 첫 모임 날짜도 잡을 수 있어요</li>
-            </ol>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleGoToGroup}
-            className="w-full mt-4 px-4 h-11 rounded-full bg-gray-900 dark:bg-white/[0.08] text-white dark:text-ink-strong text-[13.5px] font-bold hover:bg-gray-800 dark:hover:bg-white/[0.12] transition-colors"
-          >
-            그룹 열어보기 →
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col h-full">
-          <div className="flex-1 px-5 py-5 space-y-5 lg:space-y-0 lg:px-8 lg:py-7 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start">
-           <div className="space-y-5 lg:space-y-6">
-            {errorMessage && (
-              <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-400/30">
-                <span className="text-red-500 text-[15px] shrink-0">⚠️</span>
-                <p className="text-[12.5px] text-red-700 dark:text-red-300 leading-[1.5]">
-                  {errorMessage}
+            {createdGroup.invite_code && (
+              <section className="gr-sec gs-sec">
+                <Kicker>초대 코드</Kicker>
+                <p className="gr-code tabular-nums" aria-label={`초대 코드 ${createdGroup.invite_code}`}>
+                  {createdGroup.invite_code.split('').map((c, i) => (
+                    <span key={i} style={{ animationDelay: `${i * 60}ms` }}>
+                      {c}
+                    </span>
+                  ))}
                 </p>
-              </div>
+                <p className="gr-note">이 코드를 알려주거나, 모임 자리에서 QR을 보여주세요</p>
+                <div className="gr-invite">
+                  <BarCta label="초대 링크 보내기" onClick={() => void handleShareLink()} />
+                  <button type="button" className="gr-btn-ghost gr-btn-lg" onClick={() => void handleCopyCode()}>
+                    코드 복사
+                  </button>
+                </div>
+                {inviteQr && (
+                  <div className="gr-qr">
+                    <div dangerouslySetInnerHTML={{ __html: inviteQr }} />
+                    <p>카메라로 찍으면 바로 들어와요 · 우리 탭에서 언제든 다시 볼 수 있어요</p>
+                  </div>
+                )}
+              </section>
             )}
 
-            {/* 미리보기 */}
-            <div className="flex items-center gap-3 p-3 lg:p-4 lg:gap-4 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
-              <div className="shrink-0 w-11 h-11 lg:w-14 lg:h-14 rounded-xl lg:rounded-2xl bg-brand flex items-center justify-center text-white shadow-[0_4px_14px_-4px_var(--brand-glow)]">
-                <GroupGlyph emoji={icon} size={24} />
+            <section className="gr-sec gs-sec">
+              <Kicker>이렇게 시작해 보세요</Kicker>
+              <ol className="gs-steps">
+                <li>
+                  <b>1</b>함께할 사람을 초대하고
+                </li>
+                <li>
+                  <b>2</b>첫 기도제목을 나누고
+                </li>
+                <li>
+                  <b>3</b>첫 모임 날짜도 잡아 보세요
+                </li>
+              </ol>
+            </section>
+          </div>
+        </div>
+        <div className="gs-foot">
+          <button type="button" onClick={handleGoToGroup} className="gr-cta is-done gs-save !flex-1">
+            <span>기도방으로 들어가기</span>
+            <span className="gr-cta-arrow" aria-hidden="true">
+              →
+            </span>
+          </button>
+        </div>
+      </ModalShell>
+    )
+  }
+
+  return (
+    <ModalShell title="새 기도방 만들기" onClose={handleClose} wide>
+      <form onSubmit={handleSubmit} className="gs-form">
+        <div className="gs-scroll">
+          <div className="gs-pad gs-grid">
+            <div>
+              {/* 이름·소개 — 큰 글씨 그대로 적는다 */}
+              <div className="gs-hero">
+                <span className="gs-glyph">
+                  <GroupGlyph emoji={icon} size={28} />
+                </span>
+                <label className="gs-label" htmlFor="gc-name">
+                  방 이름
+                </label>
+                <input
+                  id="gc-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    setErrorMessage('')
+                  }}
+                  placeholder={template?.namePlaceholder ?? '방 이름을 지어 주세요'}
+                  required
+                  maxLength={50}
+                  autoComplete="off"
+                  className="gs-name-input"
+                />
+                {errorMessage && (
+                  <p className="gs-error" role="alert">
+                    {errorMessage}
+                  </p>
+                )}
+                <label className="gs-label" htmlFor="gc-desc">
+                  한 줄 소개
+                </label>
+                <textarea
+                  id="gc-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={2}
+                  maxLength={200}
+                  placeholder="어떤 마음으로 모이는 방인지 적어 주세요"
+                  className="gs-desc-input"
+                />
+                <p className="gs-count tabular-nums">{description.length}/200</p>
               </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] lg:text-[16px] font-bold text-ink-strong truncate">
-                  {name.trim() || '그룹 이름'}
-                </p>
-                <p className="text-[11.5px] lg:text-[13px] text-gray-500 dark:text-white/55 truncate lg:whitespace-normal lg:line-clamp-2 lg:leading-[1.5] lg:mt-0.5">
-                  {description.trim() || '아래에 설명을 적어주세요'}
-                </p>
-              </div>
-            </div>
 
-            {/* 템플릿 — 고르면 아이콘·설명이 채워져 3탭이면 완성 */}
-            <FieldGroup label="어떤 모임인가요? (선택)">
-              <div className="flex flex-wrap gap-1.5 lg:gap-2">
-                {TEMPLATES.map((tpl) => {
-                  const active = templateKey === tpl.key
-                  return (
-                    <button
-                      key={tpl.key}
-                      type="button"
-                      onClick={() => applyTemplate(tpl.key)}
-                      className={[
-                        'inline-flex items-center gap-1 lg:gap-1.5 px-2.5 h-8 lg:px-3.5 lg:h-10 rounded-full text-[12px] lg:text-[14px] font-semibold transition-all border',
-                        active
-                          ? 'bg-brand text-white border-transparent shadow-sm'
-                          : 'bg-gray-50 dark:bg-white/[0.03] border-gray-200 dark:border-white/[0.08] text-gray-600 dark:text-white/65 hover:bg-gray-100 dark:hover:bg-white/[0.06]',
-                      ].join(' ')}
-                    >
-                      <span className="inline-flex"><GroupGlyph emoji={tpl.emoji} size={16} /></span>
-                      {tpl.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </FieldGroup>
-
-            {/* 이름 */}
-            <FieldGroup label={t('groupName')} required>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value)
-                  setErrorMessage('')
-                }}
-                placeholder={template?.namePlaceholder ?? t('groupNamePlaceholder')}
-                required
-                maxLength={50}
-                className="w-full px-3.5 py-2.5 lg:px-4 lg:py-3.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-[14.5px] lg:text-[16px] font-semibold text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors"
-              />
-            </FieldGroup>
-
-            {/* 설명 */}
-            <FieldGroup label={t('groupDescription')}>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder={t('groupDescriptionPlaceholder')}
-                rows={3}
-                maxLength={200}
-                className="w-full px-3.5 py-2.5 lg:px-4 lg:py-3.5 lg:min-h-[150px] rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-[14px] lg:text-[15.5px] text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors resize-none leading-[1.6]"
-              />
-              <p className="text-[11px] lg:text-[12.5px] font-semibold text-gray-400 dark:text-white/40 mt-1 text-right tabular-nums">
-                {description.length}/200
-              </p>
-            </FieldGroup>
-
-           </div>
-
-           <div className="space-y-5 lg:space-y-6">
-            {/* 기도방 테마 (선택) — 테마를 고르면 상황별 성구가 방의 오늘의 성구로 이어진다 */}
-            {themeCategories && themeCategories.length > 0 && (
-              <FieldGroup label="기도방 테마 (선택)">
-                <p className="text-[11.5px] lg:text-[13px] text-gray-500 dark:text-white/50 -mt-1 mb-2 lg:mb-3 leading-[1.5]">
-                  테마를 고르면 매일 그 상황에 맞는 성경 구절이 방에 함께 보여요
-                </p>
-                <div className="flex flex-wrap gap-1.5 lg:gap-2">
-                  {themeCategories.map((cat) => {
-                    const active = themeCategoryId === cat.id
+              {/* 템플릿 — 고르면 아이콘·소개가 채워져 이름만 적으면 완성 */}
+              <section className="gr-sec gs-sec">
+                <Kicker right={<span className="gr-only">고르면 소개가 채워져요</span>}>어떤 모임인가요</Kicker>
+                <div className="gs-themes">
+                  {TEMPLATES.map((tpl) => {
+                    const active = templateKey === tpl.key
                     return (
                       <button
-                        key={cat.id}
+                        key={tpl.key}
                         type="button"
-                        onClick={() => setThemeCategoryId(active ? null : cat.id)}
-                        className={[
-                          'inline-flex items-center gap-1 lg:gap-1.5 px-2.5 h-8 lg:px-3.5 lg:h-10 rounded-full text-[12px] lg:text-[14px] font-semibold transition-all border',
-                          active
-                            ? 'text-white border-transparent shadow-sm'
-                            : 'bg-gray-50 dark:bg-white/[0.03] border-gray-200 dark:border-white/[0.08] text-gray-600 dark:text-white/65 hover:bg-gray-100 dark:hover:bg-white/[0.06]',
-                        ].join(' ')}
-                        style={active ? { backgroundColor: cat.color } : undefined}
+                        onClick={() => applyTemplate(tpl.key)}
+                        className={active ? 'is-on is-ink' : ''}
+                        aria-pressed={active}
                       >
-                        <span className="material-icons-round text-[14px] lg:text-[17px]">{cat.icon}</span>
-                        {cat.name}
+                        <GroupGlyph emoji={tpl.emoji} size={18} />
+                        {tpl.label}
                       </button>
                     )
                   })}
                 </div>
-              </FieldGroup>
-            )}
+              </section>
 
-            {/* 공개 설정 — 둘러보기 노출 여부 */}
-            <FieldGroup label="공개 설정">
-              <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
-                {VISIBILITY_CHOICES.map((opt) => {
-                  const active = visibility === opt.value
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setVisibility(opt.value)}
-                      className={[
-                        'px-2 py-2 lg:py-3.5 rounded-xl border text-center transition-all',
-                        active
-                          ? 'bg-[var(--brand-soft)] border-[var(--brand-soft-strong)]'
-                          : 'bg-gray-50 dark:bg-white/[0.03] border-gray-200 dark:border-white/[0.08]',
-                      ].join(' ')}
-                    >
-                      <span className={`block text-[12.5px] lg:text-[15px] font-bold ${active ? 'text-brand' : 'text-ink-strong'}`}>
-                        {opt.label}
-                      </span>
-                      <span className="block text-[10.5px] lg:text-[12.5px] text-gray-500 dark:text-white/50 mt-0.5">
-                        {opt.desc}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="text-[11px] lg:text-[12.5px] text-gray-400 dark:text-white/40 mt-1.5 lg:mt-2 leading-[1.5]">
-                공개·승인제로 하면 [내 그룹 → 둘러보기]에 소개돼 초대 없이도 성도들이 찾아올 수 있어요
-              </p>
-            </FieldGroup>
-
-            {/* 아이콘 선택 */}
-            <FieldGroup label={t('groupIcon')}>
-              <div className="grid grid-cols-5 gap-2 lg:gap-2.5">
-                {ICON_OPTIONS.map((opt) => {
-                  const active = icon === opt
-                  return (
+              <section className="gr-sec gs-sec">
+                <Kicker>방의 얼굴</Kicker>
+                <div className="gs-icons">
+                  {ICON_OPTIONS.map((opt) => (
                     <button
                       key={opt}
                       type="button"
                       onClick={() => setIcon(opt)}
-                      className={[
-                        'aspect-square flex items-center justify-center text-[22px] rounded-xl transition-all',
-                        active
-                          ? 'bg-brand shadow-[0_4px_14px_-4px_var(--brand-glow)] ring-2 ring-[var(--brand-soft-strong)]'
-                          : 'bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-white/[0.08] hover:bg-gray-100 dark:hover:bg-white/[0.06]',
-                      ].join(' ')}
+                      className={icon === opt ? 'is-on' : ''}
+                      aria-pressed={icon === opt}
                     >
-                      <GroupGlyph emoji={opt} size={24} className={active ? 'text-white' : 'text-ink-strong/70'} />
+                      <GroupGlyph emoji={opt} size={24} />
                     </button>
-                  )
-                })}
-              </div>
-            </FieldGroup>
-           </div>
-          </div>
+                  ))}
+                </div>
+              </section>
+            </div>
 
-          {/* 푸터 */}
-          <div className="sticky bottom-0 bg-background-light/95 dark:bg-card-dark/95 backdrop-blur-sm border-t border-black/[0.04] dark:border-white/[0.06] px-5 py-3 lg:px-8 lg:py-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-4 h-11 lg:h-12 lg:px-5 rounded-full text-gray-700 dark:text-white/75 text-[13.5px] lg:text-[15px] font-semibold hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
-            >
-              {t('cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={!name.trim() || createMutation.isPending}
-              className="ml-auto inline-flex items-center gap-1.5 px-5 h-11 lg:h-12 lg:px-8 rounded-full bg-brand text-white text-[13.5px] lg:text-[15px] font-bold shadow-[0_8px_24px_-8px_var(--brand-glow)] hover:shadow-[0_10px_28px_-6px_var(--brand-glow)] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
-            >
-              {createMutation.isPending ? (
-                <>
-                  <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                  </svg>
-                  {t('creatingGroup')}
-                </>
-              ) : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {t('createGroup')}
-                </>
+            <div className="gs-col-right">
+              {/* 공개 설정 */}
+              <section className="gr-sec gs-sec">
+                <Kicker>누가 들어올 수 있나요</Kicker>
+                <div className="gs-choices" role="radiogroup">
+                  {VISIBILITY_CHOICES.map((opt) => {
+                    const active = visibility === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setVisibility(opt.value)}
+                        className={active ? 'is-on' : ''}
+                      >
+                        <span className="gs-check" aria-hidden="true">
+                          {active && (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="gs-choice-label">{opt.label}</span>
+                          <span className="gs-choice-desc">{opt.desc}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              {/* 기도방 테마 — 고르면 그 상황의 말씀이 방에 매일 보인다 */}
+              {themeCategories && themeCategories.length > 0 && (
+                <section className="gr-sec gs-sec">
+                  <Kicker right={<span className="gr-only">선택</span>}>이 방은 이럴 때 모여요</Kicker>
+                  <p className="gs-hint !mt-2">고르면 매일 그 마음에 맞는 말씀이 방에 함께 보여요</p>
+                  <div className="gs-themes">
+                    {themeCategories.map((cat) => {
+                      const active = themeCategoryId === cat.id
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setThemeCategoryId(active ? null : cat.id)}
+                          className={active ? 'is-on' : ''}
+                          style={active ? { backgroundColor: cat.color, borderColor: cat.color } : undefined}
+                          aria-pressed={active}
+                        >
+                          <span className="material-icons-round" style={active ? undefined : { color: cat.color }}>
+                            {cat.icon}
+                          </span>
+                          {cat.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
               )}
-            </button>
+            </div>
           </div>
-        </form>
-      )}
+        </div>
+
+        <SubmitBar
+          label="기도방 열기"
+          busyLabel="여는 중…"
+          busy={createMutation.isPending}
+          disabled={!name.trim() || createMutation.isPending}
+          onCancel={handleClose}
+          cancelLabel={t('cancel')}
+        />
+      </form>
     </ModalShell>
   )
 }
@@ -605,90 +532,39 @@ export const JoinGroupModal = ({ isOpen, onClose }: JoinGroupModalProps) => {
   }
 
   return (
-    <ModalShell title={t('joinGroup')} onClose={handleClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col h-full">
-        <div className="flex-1 px-5 py-5 space-y-5">
-          {/* 안내 일러스트 */}
-          <div className="text-center pt-2">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--brand-soft-strong)] mb-3">
-              <TicketIcon size={32} className="text-brand" />
-            </div>
-            <p className="text-[13.5px] text-gray-600 dark:text-white/70 leading-[1.6]">
-              그룹 관리자에게 받은 초대 코드로
-              <br />
-              모임에 함께해보세요
-            </p>
-          </div>
-
-          {/* 코드 입력 */}
-          <FieldGroup label={t('inviteCode')} required>
+    <ModalShell title="초대 코드로 들어가기" onClose={handleClose}>
+      <form onSubmit={handleSubmit} className="gs-form">
+        <div className="gs-scroll">
+          <div className="gs-pad">
+            <Head lines={['받은 초대 코드를', '적어 주세요']} />
+            <label className="gs-label !mt-0" htmlFor="gj-code">
+              초대 코드
+            </label>
             <input
+              id="gj-code"
               type="text"
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder={t('enterInviteCode')}
+              placeholder="ABC123"
               required
-              className="w-full px-3 py-3.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-[18px] font-bold text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors uppercase tracking-[0.2em] font-mono text-center"
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="gs-code-input"
             />
-            <p className="text-[11.5px] text-gray-500 dark:text-white/50 mt-2 pl-0.5 leading-[1.5]">
-              💡 {t('inviteCodeAdminHint')}
-            </p>
-          </FieldGroup>
+            <p className="gs-hint">기도방 관리자에게 받은 코드예요. 초대 링크를 눌렀다면 저절로 들어가져요.</p>
+          </div>
         </div>
-
-        {/* 푸터 */}
-        <div className="sticky bottom-0 bg-background-light/95 dark:bg-card-dark/95 backdrop-blur-sm border-t border-black/[0.04] dark:border-white/[0.06] px-5 py-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="px-4 h-11 rounded-full text-gray-700 dark:text-white/75 text-[13.5px] font-semibold hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
-          >
-            {t('cancel')}
-          </button>
-          <button
-            type="submit"
-            disabled={!inviteCode.trim() || joinMutation.isPending}
-            className="ml-auto inline-flex items-center gap-1.5 px-5 h-11 rounded-full bg-brand text-white text-[13.5px] font-bold shadow-[0_8px_24px_-8px_var(--brand-glow)] hover:shadow-[0_10px_28px_-6px_var(--brand-glow)] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
-          >
-            {joinMutation.isPending ? (
-              <>
-                <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-                {t('joiningGroup')}
-              </>
-            ) : (
-              <>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                {t('joinGroupShort')}
-              </>
-            )}
-          </button>
-        </div>
+        <SubmitBar
+          label="들어가기"
+          busyLabel="들어가는 중…"
+          busy={joinMutation.isPending}
+          disabled={!inviteCode.trim() || joinMutation.isPending}
+          onCancel={handleClose}
+          cancelLabel={t('cancel')}
+        />
       </form>
     </ModalShell>
   )
 }
-
-// ── Helpers ──────────────────────────────────────────
-const FieldGroup = ({
-  label,
-  required,
-  children,
-}: {
-  label: string
-  required?: boolean
-  children: ReactNode
-}) => (
-  <div>
-    <div className="flex items-center gap-1 mb-2">
-      <p className="text-[12px] lg:text-[14px] font-bold text-gray-700 dark:text-white/80 tracking-[-0.01em]">
-        {label}
-      </p>
-      {required && <span className="text-rose-500 text-[12px] font-bold">*</span>}
-    </div>
-    {children}
-  </div>
-)

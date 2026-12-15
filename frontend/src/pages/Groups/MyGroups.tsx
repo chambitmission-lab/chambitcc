@@ -3,6 +3,7 @@
 // 목록에서 가장 큰 글자는 식구들이 실제로 올린 기도다. 맨 위 카드는 최근 활동순 첫 방(펼친 방),
 // 나머지 방은 작은 커버와 지금 줄 하나 — 누르면 맨 위로 펼친다. PC는 왼쪽 라이브러리 + 오른쪽 무대.
 // 판 색은 방 고유 색(utils/roomColor), 라이트/다크 차이는 theme.css 의 --gl-* 토큰.
+import './groupRoom.css'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
@@ -223,43 +224,35 @@ const AddChooserSheet = ({
   const { t } = useLanguage()
   useModalBackButton(onClose)
   return (
-    <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] flex items-end sm:items-center justify-center sm:p-4"
-      onClick={onClose}
-    >
+    <div className="gs-backdrop" onClick={onClose}>
       <div
-        className="w-full sm:max-w-sm bg-background-light dark:bg-card-dark rounded-t-3xl sm:rounded-3xl border border-black/[0.04] dark:border-white/[0.08] p-5 pb-8 sm:pb-5"
+        className="gr-room gs-sheet gs-chooser"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('groupsAddTitle')}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-[15px] font-bold text-ink-strong mb-4">{t('groupsAddTitle')}</p>
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={onCreate}
-            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-brand text-left shadow-[0_10px_28px_-10px_var(--brand-glow)] active:scale-[0.99] transition-transform"
-          >
-            <span className="shrink-0 w-10 h-10 rounded-full bg-white/25 flex items-center justify-center text-white">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
+        <div className="gs-pad !pt-7">
+          {/* 큰 문장 하나 + 큰 글자 선택지 둘 — 만들기는 검은 막대, 들어가기는 잉크 선 줄 */}
+          <h2 className="gr-head gs-head">
+            <span className="gr-line">{t('groupsAddTitle')}</span>
+          </h2>
+          <button type="button" onClick={onCreate} className="gs-pick is-main">
+            <span className="min-w-0">
+              <span className="gs-pick-label">{t('groupsAddCreate')}</span>
+              <span className="gs-pick-desc">{t('groupsAddCreateDesc')}</span>
             </span>
-            <span>
-              <span className="block text-white text-[14px] font-bold">{t('groupsAddCreate')}</span>
-              <span className="block text-white/80 text-[11.5px] mt-0.5">{t('groupsAddCreateDesc')}</span>
+            <span className="gr-cta-arrow" aria-hidden="true">
+              +
             </span>
           </button>
-          <button
-            type="button"
-            onClick={onJoin}
-            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white/80 dark:bg-white/[0.04] border border-gray-200/70 dark:border-white/[0.08] text-left active:scale-[0.99] transition-transform"
-          >
-            <span className="shrink-0 w-10 h-10 rounded-full bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] flex items-center justify-center text-brand">
-              <TicketIcon size={20} />
+          <button type="button" onClick={onJoin} className="gs-pick">
+            <span className="min-w-0">
+              <span className="gs-pick-label">{t('groupsAddJoin')}</span>
+              <span className="gs-pick-desc">{t('groupsAddJoinDesc')}</span>
             </span>
-            <span>
-              <span className="block text-ink-strong text-[14px] font-bold">{t('groupsAddJoin')}</span>
-              <span className="block text-gray-500 dark:text-white/55 text-[11.5px] mt-0.5">{t('groupsAddJoinDesc')}</span>
+            <span className="gs-pick-icon" aria-hidden="true">
+              <TicketIcon size={22} />
             </span>
           </button>
         </div>
