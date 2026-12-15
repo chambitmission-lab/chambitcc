@@ -216,7 +216,11 @@ const CommandPalette = () => {
     return () => window.clearTimeout(id)
   }, [open, hasPopular, introDone])
   // 어제까지 기록이 아직 없으면(집계 첫날) 서버는 전부 'new' 로 준다 — 그땐 비교할 과거가 없으니 오르내림 표시를 그리지 않는다
-  const hasTrendBaseline = useMemo(() => (popularRaw ?? []).some((x) => x.trend !== 'new'), [popularRaw])
+  // 하나도 안 움직였을 때도(아침 — 오늘 방문이 아직 적다) 그리지 않는다. "–"만 열 줄 서 있으면 고장처럼 보인다
+  const hasTrendBaseline = useMemo(
+    () => (popularRaw ?? []).some((x) => x.trend !== 'new') && popular.some((x) => x.trend !== 'same'),
+    [popularRaw, popular],
+  )
   const popularRankByTo = useMemo(() => new Map(popular.filter((x) => x.rank > 0).map((x) => [x.to, x.rank])), [popular])
   const recentTos = useMemo(() => new Set(recent.map((x) => x.to)), [recent])
 

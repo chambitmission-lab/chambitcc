@@ -47,13 +47,21 @@ const isPopularItem = (x: unknown): x is CmdkPopularItem => {
   )
 }
 
-/** 마지막으로 받은 순위 — 없거나 오래됐거나 모양이 다르면 undefined */
+// 서버는 한국 날짜로 하루를 끊어 오르내림을 센다 — 같은 날 받은 것인지 볼 때도 한국 날짜로 본다
+const kstDay = (ms: number) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+/**
+ * 마지막으로 받은 순위 — 없거나 오래됐거나 모양이 다르면 undefined.
+ * 다른 날 받은 것이면 순서만 쓰고 오르내림은 뗀다 — 어제의 ▲▼가 잠깐 보였다가 오늘 것으로 바뀌지 않게.
+ */
 export const readSavedCmdkPopular = (): CmdkPopularItem[] | undefined => {
   const saved = safeStorage.getJson(POPULAR_KEY) as { at?: unknown; items?: unknown } | null
   if (!saved || typeof saved !== 'object' || typeof saved.at !== 'number' || !Array.isArray(saved.items)) return undefined
   if (Date.now() - saved.at > POPULAR_KEEP_MS) return undefined
   const items = saved.items.filter(isPopularItem)
-  return items.length > 0 ? items : undefined
+  if (items.length === 0) return undefined
+  if (kstDay(saved.at) === kstDay(Date.now())) return items
+  return items.map((x) => ({ ...x, trend: 'same' as const, delta: 0, prev_rank: undefined }))
 }
 
 export const fetchCmdkPopular = async ({ signal }: { signal?: AbortSignal } = {}): Promise<CmdkPopularItem[]> => {

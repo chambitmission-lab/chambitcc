@@ -40,6 +40,20 @@ describe('많이 찾는 순위 — 마지막으로 받은 순위', () => {
     expect(readSavedCmdkPopular()).toBeUndefined()
   })
 
+  it('다른 날 받은 순위는 순서만 쓰고 오르내림은 뗀다', async () => {
+    vi.setSystemTime(new Date('2026-12-14T12:00:00+09:00'))
+    vi.stubGlobal('fetch', vi.fn(async () => ok([
+      { ...item(1, '/bible'), trend: 'up', delta: 2, prev_rank: 3 },
+      { ...item(2, '/news'), trend: 'down', delta: 1, prev_rank: 1 },
+    ])))
+    await fetchCmdkPopular()
+    expect(readSavedCmdkPopular()?.map((x) => x.trend)).toEqual(['up', 'down'])
+    vi.setSystemTime(new Date('2026-12-15T08:00:00+09:00'))
+    const next = readSavedCmdkPopular()
+    expect(next?.map((x) => x.key)).toEqual(['/bible', '/news'])
+    expect(next?.map((x) => [x.trend, x.delta, x.prev_rank])).toEqual([['same', 0, undefined], ['same', 0, undefined]])
+  })
+
   it('8초 동안 답이 없으면 요청을 끊는다', async () => {
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
