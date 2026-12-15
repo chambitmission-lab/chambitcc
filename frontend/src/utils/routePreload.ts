@@ -179,6 +179,12 @@ const routeDataPrefetchers: Record<string, (run: Run) => Promise<void>> = {
     Promise.all([import('../hooks/useEducation'), import('../config/queryClient')]).then(
       ([m, q]) => run(() => m.prefetchEducationTree(q.queryClient)),
     ),
+  // 기도방 목록 — 내 방(/my)·둘러보기(/discover)·커버 한 단어 서체를 청크와 같이 데운다.
+  // 둘러보기는 홈 묶음에 없어 진입할 때마다 콜드였다
+  '/groups': (run) =>
+    Promise.all([import('../pages/Groups/prefetch'), import('./auth')]).then(([m, a]) => {
+      if (a.isAuthenticated()) run(() => m.prefetchGroupsList())
+    }),
   // 카테고리 목록 + 오늘의 위로 말씀 구절 — 청크만 받아 두면 진입 시 API 두 왕복이 직렬로 남는다
   // 칭호 도감 — 프로필 칭호 필·메뉴 목적지. GET /titles 는 평가까지 도는 무거운 요청이라 coldOnly
   '/garden': (run) =>

@@ -4,7 +4,7 @@
 // 나머지 방은 작은 커버와 지금 줄 하나 — 누르면 맨 위로 펼친다. PC는 왼쪽 라이브러리 + 오른쪽 무대.
 // 판 색은 방 고유 색(utils/roomColor), 라이트/다크 차이는 theme.css 의 --gl-* 토큰.
 import './groupRoom.css'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import {
@@ -13,7 +13,8 @@ import {
   useJoinOpenGroup,
   useRequestJoinGroup,
 } from '../../hooks/useGroups'
-import { CreateGroupModal, JoinGroupModal } from '../../components/prayer/GroupModals'
+import type * as GroupModals from '../../components/prayer/GroupModals'
+import { lazyModal } from '../../utils/lazyModal'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { isAuthenticated } from '../../utils/auth'
@@ -34,6 +35,16 @@ import {
   RoomStage,
 } from './components/RoomLyricCards'
 
+// 만들기·초대 코드 모달은 누를 때만 필요하다 — 목록 청크에 묶여 있으면 QR(uqr)·사진 자르기까지 진입 경로에 실리고,
+// 닫힌 채 마운트된 만들기 모달이 테마 목록(/situation/categories)을 요청해 내 방 목록과 줄을 섰다.
+// 열렸을 때만 마운트하고, 청크는 화면이 그려진 뒤 유휴 시간에 받아 둔다(첫 탭에도 빈 프레임 없음).
+const CreateGroupModal = lazyModal<ComponentProps<typeof GroupModals.CreateGroupModal>>(() =>
+  import('../../components/prayer/GroupModals').then((m) => ({ default: m.CreateGroupModal })),
+)
+const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModal>>(() =>
+  import('../../components/prayer/GroupModals').then((m) => ({ default: m.JoinGroupModal })),
+)
+
 // 커버의 한 단어(Black Han Sans)는 이 화면에서만 쓴다 — 모듈이 로드될 때 붙인다
 void ensureFontFamily('blackHanSans')
 
@@ -50,6 +61,17 @@ const MyGroups = () => {
   const [showAdd, setShowAdd] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const heroRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!loggedIn) return
+    const warm = () => void CreateGroupModal.preload()
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(warm, 1200)
+    return () => window.clearTimeout(timer)
+  }, [loggedIn])
 
   // 로그인 안 됨 — 합의 톤으로
   if (!loggedIn) {
@@ -205,8 +227,8 @@ const MyGroups = () => {
         />
       )}
 
-      <CreateGroupModal isOpen={showCreate} onClose={() => setShowCreate(false)} />
-      <JoinGroupModal isOpen={showJoin} onClose={() => setShowJoin(false)} />
+      {showCreate && <CreateGroupModal isOpen onClose={() => setShowCreate(false)} />}
+      {showJoin && <JoinGroupModal isOpen onClose={() => setShowJoin(false)} />}
     </div>
   )
 }
