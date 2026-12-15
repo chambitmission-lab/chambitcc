@@ -406,3 +406,161 @@ button.gr-mrow:hover .gr-mname > span:first-child { text-decoration: underline; 
 .gr-rail-meta { display: block; margin-top: 3px; font-size: 13px; color: var(--gr-ink-65); }
 .gr-rail-meet { display: flex !important; align-items: center; gap: 14px; }
 .gr-rail-meet > b { flex-shrink: 0; width: 34px; font-size: 30px; font-weight: 900; letter-spacing: -0.05em; color: var(--brand); text-align: center; }
+
+/* ── 기도방 설정 시트(gs-) — 같은 문법: 큰 글씨 입력, 잉크 선, 체크 원, 검은 막대 ── */
+.gs-backdrop {
+  position: fixed; inset: 0; z-index: 110;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+}
+@media (min-width: 640px) { .gs-backdrop { align-items: center; padding: 16px; } }
+.gs-sheet {
+  position: relative; width: 100%; max-height: 92dvh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface-container); color: var(--gr-ink);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+}
+@media (min-width: 640px) { .gs-sheet { max-width: 30rem; max-height: 90dvh; border-radius: 28px; } }
+@media (min-width: 1024px) {
+  .gs-sheet { max-height: calc(90dvh / var(--az, 1)); }
+  .gs-sheet.is-admin { max-width: 980px; }
+}
+.gs-top { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 24px; }
+.gs-top-title { font-size: 16px; font-weight: 800; color: var(--gr-ink-80); }
+.gs-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.gs-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.gs-pad { padding: 6px 24px 24px; }
+@media (min-width: 1024px) {
+  .gs-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 44px; padding: 6px 36px 28px; }
+  .gs-col-right > .gs-sec:first-child { border-top: 0; padding-top: 8px; }
+}
+.gs-sec { padding: 22px 0; }
+
+.gs-hero { padding: 8px 0 22px; }
+.gs-glyph {
+  width: 56px; height: 56px; border-radius: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brand); color: #fff;
+  box-shadow: 0 12px 28px -12px var(--brand);
+}
+.gs-label { display: block; margin-top: 18px; font-size: 14.5px; font-weight: 800; color: var(--gr-ink-65); }
+.gs-name-read, .gs-name-input {
+  display: block; width: 100%; margin-top: 4px;
+  font-size: clamp(34px, 8cqi, 52px); font-weight: 900; letter-spacing: -0.05em; line-height: 1.15;
+  color: var(--gr-ink); word-break: keep-all;
+}
+.gs-name-read { margin-top: 16px; }
+.gs-name-input, .gs-desc-input {
+  background: transparent; border: 0; border-bottom: 2px solid var(--gr-rule);
+  padding: 2px 0 8px; outline: none; transition: border-color 0.2s;
+}
+.gs-name-input:focus, .gs-desc-input:focus { border-color: var(--brand); }
+.gs-name-input::placeholder, .gs-desc-input::placeholder { color: var(--gr-ink-28); }
+.gs-desc-input {
+  display: block; width: 100%; margin-top: 6px; resize: none;
+  font-size: 18px; line-height: 1.65; color: var(--gr-ink); word-break: keep-all;
+}
+.gs-count { margin-top: 6px; text-align: right; font-size: 13px; color: var(--gr-ink-65); }
+.gs-facts { margin-top: 16px; font-size: 16px; font-weight: 700; color: var(--gr-ink-80); }
+.gs-facts b { font-size: 24px; font-weight: 900; color: var(--brand); letter-spacing: -0.03em; }
+
+.gs-icons { margin-top: 14px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (min-width: 1024px) { .gs-icons { grid-template-columns: repeat(10, 1fr); } }
+.gs-icons button {
+  aspect-ratio: 1; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-inset); color: var(--gr-ink-65);
+  transition: background-color 0.2s, color 0.2s, transform 0.15s;
+}
+.gs-icons button:hover { color: var(--gr-ink); }
+.gs-icons button.is-on { background: var(--text-strong); color: var(--surface-container); transform: scale(1.04); }
+
+.gs-themes { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.gs-themes button {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 42px; padding: 0 15px; border-radius: 999px;
+  border: 1.5px solid var(--gr-rule); background: transparent;
+  font-size: 15px; font-weight: 700; color: var(--gr-ink-80);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.gs-themes button .material-icons-round { font-size: 18px; width: 18px; overflow: hidden; flex-shrink: 0; }
+.gs-themes button:hover { border-color: var(--gr-ink-28); }
+.gs-themes button.is-on { color: #fff; font-weight: 800; }
+
+.gs-choices { margin-top: 6px; }
+.gs-choices button {
+  width: 100%; display: flex; align-items: flex-start; gap: 14px; text-align: left;
+  padding: 14px 0;
+}
+.gs-choices button + button { border-top: 1px solid var(--gr-rule); }
+.gs-check {
+  flex-shrink: 0; margin-top: 2px; width: 26px; height: 26px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--gr-ink-28); color: #fff;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.is-on > .gs-check { background: var(--brand); border-color: var(--brand); animation: gr-pop 0.35s; }
+.gs-choice-label { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.025em; color: var(--gr-ink-65); transition: color 0.2s; }
+.is-on .gs-choice-label, .gs-switch-row .gs-choice-label { color: var(--gr-ink); }
+.gs-choice-desc { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.5; color: var(--gr-ink-65); word-break: keep-all; }
+
+.gs-switch-row { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.gs-switch {
+  appearance: none; flex-shrink: 0; position: relative; cursor: pointer;
+  width: 56px; height: 32px; border-radius: 999px;
+  background: var(--gr-ink-28); transition: background-color 0.2s;
+}
+.gs-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 26px; height: 26px; border-radius: 999px; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1.2);
+}
+.gs-switch:checked { background: var(--brand); }
+.gs-switch:checked::after { transform: translateX(24px); }
+.gs-switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.gs-time { margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
+.gs-time span { font-size: 20px; font-weight: 800; color: var(--gr-ink-80); }
+.gs-time input {
+  min-width: 0; flex: 1; background: transparent; border: 0; border-bottom: 2px solid var(--gr-rule);
+  font-size: clamp(40px, 9cqi, 56px); font-weight: 900; letter-spacing: -0.04em; line-height: 1.1;
+  color: var(--brand); font-variant-numeric: tabular-nums; outline: none; color-scheme: light dark;
+}
+.gs-time input:focus { border-color: var(--brand); }
+
+.gs-hint { margin-top: 10px; font-size: 14.5px; line-height: 1.6; color: var(--gr-ink-65); word-break: keep-all; }
+.gs-hint b { color: var(--gr-ink); }
+.gs-danger-row {
+  margin-top: 12px; width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-top: 1px solid var(--gr-rule); border-bottom: 1px solid var(--gr-rule);
+  font-size: 17px; font-weight: 800; color: #e5484d; transition: opacity 0.2s;
+}
+.gs-danger-row:hover span:last-child { transform: translateX(3px); }
+.gs-danger-row span:last-child { transition: transform 0.25s; }
+.gs-danger-row:disabled { opacity: 0.5; }
+.gs-confirm { margin-top: 12px; padding: 16px; border-radius: 18px; background: color-mix(in srgb, #e5484d 10%, transparent); }
+.gs-confirm p { font-size: 15.5px; font-weight: 700; line-height: 1.55; color: var(--gr-ink); word-break: keep-all; }
+.gs-confirm div { margin-top: 12px; display: flex; gap: 8px; }
+.gs-confirm button { flex: 1; height: 48px; border-radius: 14px; font-size: 15.5px; font-weight: 800; }
+.gs-confirm-no { background: var(--surface-container); color: var(--gr-ink); }
+.gs-confirm-yes { background: #e5484d; color: #fff; }
+.gs-confirm-yes:disabled { opacity: 0.6; }
+
+.gs-info { margin-top: 4px; border-top: 1px solid var(--gr-ink); }
+.gs-info-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--gr-rule); }
+.gs-info-row dt { font-size: 15px; font-weight: 700; color: var(--gr-ink-65); }
+.gs-info-row dd { font-size: 17px; font-weight: 800; color: var(--gr-ink); text-align: right; }
+
+.gs-foot {
+  flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--gr-rule); background: var(--surface-container);
+}
+.gs-cancel { height: 56px; padding: 0 16px; font-size: 16px; font-weight: 700; color: var(--gr-ink-80); border-radius: 16px; }
+.gs-cancel:hover { background: var(--surface-inset); }
+.gs-save { margin-top: 0; flex: 1; height: 56px; }
+@media (min-width: 1024px) { .gs-save { flex: 0 0 300px; margin-left: auto; } }
+.gs-save:disabled { opacity: 0.4; }
+/* 시계 아이콘은 숨기고 숫자 전체를 눌러 고르게(다크에서 검은 아이콘 문제) */
+.gs-time input { cursor: pointer; }
+.gs-time input::-webkit-calendar-picker-indicator { display: none; }
