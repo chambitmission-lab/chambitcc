@@ -1,25 +1,31 @@
 // 그룹 기도 탭 — 홈으로 튕기지 않고 방 안에서 바로 기도 피드를 보고 쓴다
 // '은혜의 기록' 토글로 응답된 기도만 모아 그룹의 응답 역사를 돌아볼 수 있다
+// 2026-12-15 한 문장 무대 개편: 홈 공용 카드(PrayerFeed) 대신 기도방 전용 줄(GroupPrayerRow) —
+// 왼쪽 큰 숫자 = 함께 기도한 사람 수. 상세·댓글·응답 기록/수정/취소는 그대로 잇는다.
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import PrayerFeed from '../../Home/components/PrayerFeed'
 import PrayerDetail from '../../Home/components/PrayerDetail'
 import PrayerComposer from '../../Home/components/PrayerComposer'
 import AnswerModal from '../../../components/prayer/AnswerModal'
-import { PenLineIcon, SparklesIcon } from '../../../components/icons/ActionIcons'
+import { PenLineIcon } from '../../../components/icons/ActionIcons'
 import { usePrayersInfinite } from '../../../hooks/usePrayersQuery'
 import { useAuth } from '../../../hooks/useAuth'
 import { showToast } from '../../../utils/toast'
 import type { SortType, Prayer } from '../../../types/prayer'
 import { confirmDialog } from '../../../utils/confirmDialog'
-import { GroupGlyph } from '../GroupIcons'
+import { GroupPrayerRow, Stage } from './GroupRoomUi'
 import { prayerToastFeedback } from '../../../components/prayer/prayerFeedback'
 
 interface GroupPrayerTabProps {
   groupId: number
+  /** 방 전체 기도·응답 수(그룹 요약값) — 첫머리 문장용 */
+  prayerCount?: number
+  answeredCount?: number
+  /** 오늘 아직 기도 안 했을 때만 — 중보 모드 입구 */
+  onStartIntercession?: () => void
 }
 
-const GroupPrayerTab = ({ groupId }: GroupPrayerTabProps) => {
+const GroupPrayerTab = ({ groupId, prayerCount, answeredCount, onStartIntercession }: GroupPrayerTabProps) => {
   const { requireAuth } = useAuth()
   const [sort, setSort] = useState<SortType>('latest')
   // 은혜의 기록 — 응답된 기도만 모아 보는 모드
@@ -114,152 +120,136 @@ const GroupPrayerTab = ({ groupId }: GroupPrayerTabProps) => {
     prayerHook.prayers.length < 3 &&
     !prayerHook.hasMore
 
+  const total = prayerCount ?? 0
+  const answered = answeredCount ?? 0
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+  const { hasMore, isFetchingMore, loadMore, loading } = prayerHook
+  useEffect(() => {
+    const el = loadMoreRef.current
+    if (!el || loading || !hasMore) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting && !isFetchingMore) loadMore()
+      },
+      { threshold: 0.1 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [loading, hasMore, isFetchingMore, loadMore])
+
   return (
     <div>
-      {/* 컴포저 프롬프트 — 솔리드 CTA 블록은 피드보다 시끄러웠다.
-          "쓰러 가는 입구"처럼 낮은 위계로 두고 주인공 자리는 기도 카드에 준다 */}
-      <div className="px-4 pt-3">
-        <button
-          type="button"
-          onClick={openComposer}
-          className="w-full h-11 rounded-full flex items-center gap-2.5 pl-4 pr-1.5 bg-[var(--surface-inset)] border border-[var(--card-border)] text-left transition-transform active:scale-[0.99]"
-        >
-          <PenLineIcon size={15} className="shrink-0 text-brand" />
-          <span className="flex-1 min-w-0 truncate text-[13px] text-gray-500 dark:text-white/45">
-            우리 방에 기도제목을 나눠주세요
-          </span>
-          <span className="shrink-0 h-8 px-3.5 rounded-full bg-brand text-white text-[12px] font-bold inline-flex items-center">
-            나누기
+      {/* ── 첫머리 문장 — 방 전체 기도 수·응답 수(그룹 요약값) ── */}
+      <Stage
+        kicker="우리 방의 기도"
+        lines={
+          total === 0
+            ? ['첫 기도제목을', '나눠 주세요']
+            : answered > 0
+              ? [
+                  <>
+                    기도제목 <em className="tabular-nums">{total}개</em>,
+                  </>,
+                  <>
+                    그중 <em className="tabular-nums">{answered}개</em>가
+                  </>,
+                  '응답됐어요',
+                ]
+              : [
+                  <>
+                    기도제목 <em className="tabular-nums">{total}개</em>를
+                  </>,
+                  '함께',
+                  '품고 있어요',
+                ]
+        }
+      >
+        <button type="button" onClick={openComposer} className="gr-compose">
+          <PenLineIcon size={20} className="shrink-0 text-brand" />
+          <span className="truncate">어떤 기도가 필요하세요?</span>
+          <span className="gr-cta-arrow" aria-hidden="true">
+            →
           </span>
         </button>
-      </div>
+        {/* 오늘 아직 기도하지 않았다면 — 중보 모드 입구 한 줄 */}
+        {onStartIntercession && (
+          <button type="button" onClick={onStartIntercession} className="gr-quiet">
+            오늘의 중보 — 기도제목을 한 장씩 넘기며 기도해요 →
+          </button>
+        )}
+      </Stage>
 
-      {/* 필터·정렬 — 칩 4개가 흩어져 있던 자리를 세그먼트 1 + 조용한 토글 1로 */}
-      <div className="px-4 pt-3 pb-0.5 flex items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="기도 보기 방식"
-          className="relative flex w-[206px] shrink-0 p-[3px] rounded-full bg-gray-100 dark:bg-white/[0.05]"
-        >
-          {/* 슬라이딩 인디케이터 — 두 모드가 같은 트랙 위를 오가는 하나의 컨트롤로 읽히게 */}
-          <span
-            aria-hidden
-            className="absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            style={{
-              transform: graceMode ? 'translateX(100%)' : 'translateX(0)',
-              backgroundColor: graceMode ? 'var(--amber-soft)' : 'var(--brand-soft)',
-            }}
-          />
+      {/* ── 보기 방식·정렬 — 큰 글자 두 개 + 조용한 정렬 토글 ── */}
+      <section className="gr-sec gr-sec-tight">
+        <div className="gr-filter" role="tablist" aria-label="기도 보기 방식">
           <button
             type="button"
             role="tab"
             aria-selected={!graceMode}
+            className={!graceMode ? 'is-on' : ''}
             onClick={() => setGraceMode(false)}
-            className={`relative z-10 flex-1 h-7 rounded-full text-[12px] transition-colors ${
-              !graceMode ? 'font-bold text-brand' : 'font-medium text-gray-500 dark:text-white/45'
-            }`}
           >
-            함께 기도
+            전체{total > 0 && <sup className="tabular-nums">{total}</sup>}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={graceMode}
+            className={graceMode ? 'is-on' : ''}
             onClick={() => setGraceMode(true)}
-            className={`relative z-10 flex-1 h-7 rounded-full text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
-              graceMode
-                ? 'font-bold text-[var(--amber)]'
-                : 'font-medium text-gray-500 dark:text-white/45'
-            }`}
           >
-            <SparklesIcon size={12} />
-            은혜의 기록
+            은혜의 기록{answered > 0 && <sup className="tabular-nums">{answered}</sup>}
           </button>
-        </div>
-
-        {/* 정렬은 두 값뿐 — 탭하면 순환하는 한 개의 조용한 텍스트 컨트롤 */}
-        <button
-          type="button"
-          onClick={() => setSort((s) => (s === 'latest' ? 'popular' : 'latest'))}
-          aria-label={`정렬: ${sort === 'latest' ? '최신순' : '인기순'} (탭하면 바뀜)`}
-          className="shrink-0 inline-flex items-center gap-1 text-[11.5px] font-semibold text-gray-400 dark:text-white/40 hover:text-brand transition-colors"
-        >
-          {sort === 'latest' ? '최신순' : '인기순'}
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="m7 15 5 5 5-5" />
-            <path d="m7 9 5-5 5 5" />
-          </svg>
-        </button>
-      </div>
-
-      {/* 모드 설명 — 기본 상태에서 빈 줄을 남기지 않도록 높이를 접었다 편다 */}
-      <div
-        className={`px-4 flex items-center overflow-hidden transition-[height] duration-300 ${
-          graceMode ? 'h-[22px]' : 'h-0'
-        }`}
-      >
-        <p className="text-[11.5px] text-[var(--amber)] leading-none whitespace-nowrap">
-          응답으로 마무리된 기도만 모아 봤어요
-        </p>
-      </div>
-
-      {prayerHook.loading || prayerHook.prayers.length > 0 ? (
-        <PrayerFeed
-          prayers={prayerHook.prayers}
-          loading={prayerHook.loading}
-          hasMore={prayerHook.hasMore ?? false}
-          isFetchingMore={prayerHook.isFetchingMore}
-          onLoadMore={prayerHook.loadMore}
-          onPrayerToggle={handlePrayerToggle}
-          onAnswerToggle={openAnswerModal}
-          onEditAnswer={openAnswerModal}
-          onCancelAnswer={handleCancelAnswer}
-          onPrayerClick={handlePrayerClick}
-          showGroupName={false}
-          groupByDate={sort === 'latest'}
-        />
-      ) : (
-        <div className="px-4 pt-6 pb-12">
-          <div className="rounded-2xl border border-dashed border-gray-200 dark:border-white/[0.09] px-5 py-9 text-center">
-            <span className="mb-3 flex justify-center text-brand"><GroupGlyph emoji={graceMode ? '🌱' : '🙏'} size={40} /></span>
-            <p className="text-[13.5px] font-bold text-ink-strong/85 mb-1">
-              {graceMode ? '아직 응답 기록이 없어요' : '아직 올라온 기도제목이 없어요'}
-            </p>
-            <p className="text-[12px] text-gray-500 dark:text-white/50 leading-[1.6]">
-              {graceMode
-                ? '기도가 응답되면 이곳에 은혜의 기록이 쌓여가요'
-                : '첫 기도제목을 나누면 멤버들이 함께 기도할 수 있어요'}
-            </p>
-            {!graceMode && (
-              <button
-                type="button"
-                onClick={openComposer}
-                className="mt-4 h-9 px-4 rounded-full bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] text-brand text-[12.5px] font-bold"
-              >
-                첫 기도제목 나누기
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 카드 한두 개뿐일 때 남는 빈 화면 — 그냥 비워두지 않고 다음 행동으로 잇는다 */}
-      {showTailInvite && (
-        <div className="px-4 pb-10 -mt-1">
           <button
             type="button"
-            onClick={openComposer}
-            className="w-full rounded-2xl border border-dashed border-gray-200 dark:border-white/[0.09] px-5 py-6 text-center transition-colors hover:border-[var(--brand-soft-strong)]"
+            className="gr-sort"
+            onClick={() => setSort((s) => (s === 'latest' ? 'popular' : 'latest'))}
+            aria-label={`정렬: ${sort === 'latest' ? '최신순' : '함께 많이 기도한 순'} (누르면 바뀜)`}
           >
-            <p className="text-[12.5px] font-bold text-ink-strong/80">
-              이 방의 기도는 아직 {prayerHook.prayers.length}개예요
-            </p>
-            <p className="mt-1 text-[11.5px] text-gray-500 dark:text-white/45 leading-[1.6]">
-              당신의 기도제목도 나누면 멤버들이 함께 품어줘요
-            </p>
+            {sort === 'latest' ? '최신순' : '함께 많이 기도한 순'} ↕
           </button>
         </div>
-      )}
+        {graceMode && <p className="gr-note">응답으로 마무리된 기도만 모아 봤어요</p>}
+
+        {prayerHook.loading && prayerHook.prayers.length === 0 ? (
+          <span className="gr-spinner" />
+        ) : prayerHook.prayers.length === 0 ? (
+          <div className="gr-empty">
+            <p>{graceMode ? '아직 응답 기록이 없어요' : '아직 올라온 기도제목이 없어요'}</p>
+            <p className="gr-note">
+              {graceMode
+                ? '기도가 응답되면 이곳에 은혜의 기록이 쌓여요'
+                : '첫 기도제목을 나누면 멤버들이 함께 기도할 수 있어요'}
+            </p>
+          </div>
+        ) : (
+          <ol key={`${graceMode}-${sort}`} className="gr-plist">
+            {prayerHook.prayers.map((p) => (
+              <GroupPrayerRow
+                key={p.id}
+                prayer={p}
+                onToggle={handlePrayerToggle}
+                onOpen={handlePrayerClick}
+                onAnswer={openAnswerModal}
+                onEditAnswer={openAnswerModal}
+                onCancelAnswer={handleCancelAnswer}
+              />
+            ))}
+          </ol>
+        )}
+        {prayerHook.hasMore && <div ref={loadMoreRef} className="h-10" />}
+        {prayerHook.isFetchingMore && <span className="gr-spinner" />}
+
+        {/* 카드 한두 개뿐일 때 — 그냥 비워두지 않고 다음 행동으로 잇는다 */}
+        {showTailInvite && (
+          <p className="gr-note pt-2">
+            이 방의 기도는 아직 {prayerHook.prayers.length}개예요.{' '}
+            <button type="button" className="gr-link" onClick={openComposer}>
+              내 기도제목도 나누기 →
+            </button>
+          </p>
+        )}
+      </section>
 
       {showComposer && (
         <PrayerComposer

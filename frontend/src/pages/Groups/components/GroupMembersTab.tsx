@@ -1,4 +1,5 @@
 // 그룹 "우리" 탭 — 멤버 목록·초대(QR 포함)·가입 신청 처리·리더 케어 신호
+// 2026-12-15 한 문장 무대 개편: 첫머리 "N명이 서로를 위해 기도하고 있어요", 멤버 목록 = 중보 릴레이 순서
 // 관리자 액션(이양·내보내기)은 행마다 상시 노출하지 않고, 멤버를 탭하면 뜨는 시트로.
 // 나가기는 설정 시트로 이전됐다.
 import { useMemo, useState } from 'react'
@@ -20,7 +21,8 @@ import { getCurrentUser } from '../../../utils/auth'
 import type { CapsuleRecipient } from '../../../types/timeCapsule'
 import type { PrayerGroup, GroupMember } from '../../../types/prayer'
 import { confirmDialog } from '../../../utils/confirmDialog'
-import { TulipIcon } from '../GroupIcons'
+import { BarCta, Kicker, RoomAvatar, Stage } from './GroupRoomUi'
+import { relayIndex, relayOrder } from '../utils/relay'
 import { shareGroupInvite } from '../utils/shareInvite'
 
 interface GroupMembersTabProps {
@@ -48,7 +50,7 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
   const kick = useKickMember(toastFeedback({ success: '멤버를 내보냈어요', error: '멤버 내보내기에 실패했습니다' }))
   const transfer = useTransferAdmin(toastFeedback({ success: '관리자 권한을 이양했어요', error: '권한 이양에 실패했습니다' }))
   const addMembers = useAddGroupMembers(toastFeedback({ error: '멤버 추가에 실패했습니다' }))
-  const decideRequest = useDecideJoinRequest(toastFeedback<unknown, { approve: boolean }>({ success: (_data, { approve }) => (approve ? '가입을 승인했어요 🎉' : '가입 신청을 거절했어요'), error: '신청 처리에 실패했습니다' }))
+  const decideRequest = useDecideJoinRequest(toastFeedback<unknown, { approve: boolean }>({ success: (_data, { approve }) => (approve ? '가입을 승인했어요' : '가입 신청을 거절했어요'), error: '신청 처리에 실패했습니다' }))
 
   // 승인제 그룹의 가입 신청 (관리자만 조회)
   const { data: requestsData } = useJoinRequests(
@@ -136,139 +138,140 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
 
   if (!group.is_member) {
     return (
-      <p className="px-4 py-10 text-[12.5px] text-gray-500 dark:text-white/50 text-center leading-[1.6]">
-        멤버만 볼 수 있어요.
-        <br />
-        관리자에게 초대 링크나 초대 코드를 받아 참여해주세요.
-      </p>
+      <Stage kicker={group.name} lines={['멤버만', '볼 수 있어요']}>
+        <p className="gr-desc">관리자에게 초대 링크나 초대 코드를 받아 참여해주세요.</p>
+      </Stage>
     )
   }
 
+  // 멤버 목록 = 중보 릴레이 순서(가입순). 이번 주·다음 주 차례를 이름 아래에 적는다
+  const ordered = relayOrder(members)
+  const ri = relayIndex(ordered.length)
+  const count = members.length > 0 ? members.length : group.member_count
+
   return (
-    <div className="px-4 pt-3 pb-6 space-y-3">
-      {/* 가입 신청 (관리자 + 승인제 방) */}
+    <div>
+      {/* ── 첫머리 문장 ── */}
+      <Stage
+        kicker={group.name}
+        lines={[
+          <>
+            <em className="tabular-nums">{count}명</em>이
+          </>,
+          '서로를 위해',
+          '기도하고 있어요',
+        ]}
+      >
+        {ordered.length > 0 && (
+          <div className="gr-who">
+            <span className="gr-stack">
+              {ordered.slice(0, 10).map((m) => (
+                <RoomAvatar key={m.id} name={m.display_name} url={m.avatar_url} size={40} />
+              ))}
+            </span>
+            {ordered.length > 10 && <span className="gr-chip-more">외 {ordered.length - 10}명</span>}
+          </div>
+        )}
+        {group.description && <p className="gr-desc">{group.description}</p>}
+      </Stage>
+
+      {/* ── 가입 신청 (관리자 + 승인제 방) ── */}
       {group.is_admin && joinRequests.length > 0 && (
-        <div className="rounded-2xl p-4 bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
-          <p className="text-[12px] font-bold text-brand mb-2.5">
-            🙋 가입 신청 {joinRequests.length}건
-          </p>
-          <div className="space-y-2.5">
-            {joinRequests.map((req) => (
-              <div key={req.id} className="flex items-center gap-2.5">
-                {req.avatar_url ? (
-                  <img
-                    src={req.avatar_url}
-                    alt=""
-                    className="shrink-0 w-9 h-9 rounded-full object-cover border border-gray-200 dark:border-white/[0.1]"
-                  />
-                ) : (
-                  <div className="shrink-0 w-9 h-9 rounded-full bg-white dark:bg-white/[0.08] flex items-center justify-center text-[13px] font-bold text-brand">
-                    {(req.display_name || '?').charAt(0)}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold text-ink-strong truncate">
-                    {req.display_name}
-                  </p>
-                  {req.message && (
-                    <p className="text-[11.5px] text-gray-500 dark:text-white/55 truncate">
-                      “{req.message}”
-                    </p>
-                  )}
-                </div>
+        <section className="gr-sec">
+          <Kicker right={<span className="gr-only">관리자만 보여요</span>}>가입 신청 {joinRequests.length}</Kicker>
+          {joinRequests.map((req) => (
+            <div key={req.id} className="gr-req">
+              <RoomAvatar name={req.display_name} url={req.avatar_url} size={48} />
+              <div className="flex-1 min-w-0">
+                <p className="gr-mname">
+                  <span>{req.display_name}</span>
+                </p>
+                {req.message && <p className="gr-msub">“{req.message}”</p>}
+              </div>
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  disabled={decideRequest.isPending}
-                  onClick={() => decideRequest.mutate({ groupId, requestId: req.id, approve: true })}
-                  className="shrink-0 px-3 h-8 rounded-full bg-brand text-white text-[11.5px] font-bold disabled:opacity-50"
-                >
-                  승인
-                </button>
-                <button
-                  type="button"
+                  className="gr-btn-ghost"
                   disabled={decideRequest.isPending}
                   onClick={() => decideRequest.mutate({ groupId, requestId: req.id, approve: false })}
-                  className="shrink-0 px-3 h-8 rounded-full bg-white dark:bg-white/[0.08] border border-gray-200 dark:border-white/[0.1] text-gray-600 dark:text-white/65 text-[11.5px] font-bold disabled:opacity-50"
                 >
                   거절
                 </button>
+                <button
+                  type="button"
+                  className="gr-btn"
+                  disabled={decideRequest.isPending}
+                  onClick={() => decideRequest.mutate({ groupId, requestId: req.id, approve: true })}
+                >
+                  승인
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* ── 리더 케어 신호 (관리자만 — 외부 비노출 목양 힌트) ── */}
+      {group.is_admin && careMembers.length > 0 && (
+        <section className="gr-sec">
+          <Kicker right={<span className="gr-only">관리자만 보여요</span>}>요즘 소식이 뜸한 멤버</Kicker>
+          <p className="gr-note">안부 연락 한 번 어떠세요?</p>
+          <div className="gr-care">
+            {careMembers.map((m) => (
+              <div key={m.user_id}>
+                {m.days_inactive != null ? (
+                  <p className="gr-care-n tabular-nums">
+                    {m.days_inactive}
+                    <small>일째</small>
+                  </p>
+                ) : (
+                  <p className="gr-care-n">
+                    <small>기록 없음</small>
+                  </p>
+                )}
+                <p className="gr-care-name">{m.display_name}님</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* 리더 케어 신호 (관리자만 — 외부 비노출 목양 힌트) */}
-      {group.is_admin && careMembers.length > 0 && (
-        <div className="rounded-2xl p-4 bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08]">
-          <p className="text-[12px] font-bold text-gray-500 dark:text-white/55 mb-1 inline-flex items-center gap-1">
-            <TulipIcon size={14} className="text-brand" /> 조용한 멤버 <span className="font-normal">(리더에게만 보여요)</span>
-          </p>
-          <p className="text-[11.5px] text-gray-400 dark:text-white/40 mb-2.5 leading-[1.5]">
-            한동안 소식이 없는 멤버예요. 안부 연락 한 번 어떠세요?
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {careMembers.map((m) => (
-              <span
-                key={m.user_id}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] text-[11.5px] font-semibold text-gray-600 dark:text-white/65"
-              >
-                {m.display_name}
-                <span className="text-gray-400 dark:text-white/35 font-normal">
-                  {m.days_inactive != null ? `${m.days_inactive}일` : '기록 없음'}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 멤버 목록 */}
-      <div className="rounded-2xl bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] overflow-hidden">
-        <p className="px-4 pt-3.5 pb-1 text-[12px] font-bold text-gray-500 dark:text-white/55">
-          멤버 {members.length > 0 ? members.length : group.member_count}명
-        </p>
+      {/* ── 멤버 (릴레이 순서) ── */}
+      <section className="gr-sec">
+        <Kicker>릴레이 순서 · 들어온 순서대로 한 주씩</Kicker>
         {isLoading ? (
-          <div className="px-4 pb-4 space-y-2 pt-1">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-12 rounded-xl bg-gray-100/70 dark:bg-white/[0.04] animate-pulse" />
-            ))}
-          </div>
+          <span className="gr-spinner" />
         ) : isError ? (
-          <p className="px-4 pb-4 pt-1 text-[12px] text-gray-500 dark:text-white/50 leading-[1.6]">
-            멤버 목록을 불러오지 못했어요. 잠시 후 다시 열어주세요.
-          </p>
+          <p className="gr-note">멤버 목록을 불러오지 못했어요. 잠시 후 다시 열어주세요.</p>
         ) : (
-          <ul className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-            {members.map((m) => {
+          <ul className="gr-mlist">
+            {ordered.map((m, i) => {
               const isMe = !!myUsername && m.username === myUsername
-              // 관리자만, 나·다른 관리자가 아닌 멤버 행을 탭하면 액션 시트가 뜬다
+              // 관리자만, 나·다른 관리자가 아닌 멤버 행을 누르면 액션 시트가 뜬다
               const actionable = group.is_admin && !isMe && !m.is_admin
+              const now = i === ri
+              const next = ri >= 0 && ordered.length > 2 && i === (ri + 1) % ordered.length
+              const joined = new Date(m.joined_at)
+              const sub = now
+                ? '이번 주 기도 대상이에요'
+                : next
+                  ? '다음 주 차례예요'
+                  : `${joined.getFullYear()}년 ${joined.getMonth() + 1}월부터 함께`
               const row = (
                 <>
-                  <MemberAvatar member={m} />
-                  <div className="flex-1 min-w-0 text-left">
-                    <p className="text-[13.5px] font-bold text-ink-strong truncate">
-                      {m.display_name}
-                      {isMe && (
-                        <span className="ml-1.5 text-[10.5px] font-bold text-gray-400 dark:text-white/40">나</span>
-                      )}
+                  <RoomAvatar name={m.display_name} url={m.avatar_url} size={44} />
+                  <div className="flex-1 min-w-0">
+                    <p className="gr-mname">
+                      <span>{m.display_name}</span>
+                      {isMe && <span className="gr-me">나</span>}
                     </p>
-                    <p className="text-[11px] text-gray-400 dark:text-white/40">
-                      {m.is_admin ? '관리자' : '멤버'}
-                    </p>
+                    <p className="gr-msub">{sub}</p>
                   </div>
-                  {m.is_admin && (
-                    <span className="shrink-0 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] text-brand tracking-[0.05em]">
-                      ADMIN
-                    </span>
-                  )}
+                  {m.is_admin && <span className="gr-pill">관리자</span>}
                   {actionable && (
-                    <span className="shrink-0 text-gray-300 dark:text-white/25">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </span>
+                    <svg className="gr-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
                   )}
                 </>
               )
@@ -278,89 +281,79 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
                     <button
                       type="button"
                       onClick={() => setSelectedMember(m)}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03] active:bg-gray-100 dark:active:bg-white/[0.05] transition-colors"
+                      className={`gr-mrow ${now ? 'is-now' : ''}`}
                     >
                       {row}
                     </button>
                   ) : (
-                    <div className="flex items-center gap-3 px-4 py-2.5">{row}</div>
+                    <div className={`gr-mrow ${now ? 'is-now' : ''}`}>{row}</div>
                   )}
                 </li>
               )
             })}
           </ul>
         )}
-      </div>
+      </section>
 
-      {/* 초대 (관리자만) */}
+      {/* ── 친구 부르기 (관리자만 — 초대 코드는 관리자에게만 내려온다) ── */}
       {group.is_admin && group.invite_code && (
-        <div className="rounded-2xl p-4 bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] text-center">
-          <div className="text-xs text-gray-500 dark:text-white/55 mb-1">초대 코드</div>
-          <div className="text-2xl font-bold text-ink-strong tracking-widest font-mono mb-3 select-all">
-            {group.invite_code}
-          </div>
-          <div className="flex items-center gap-2">
+        <section className="gr-sec">
+          <Kicker
+            right={
+              <button type="button" className="gr-link" onClick={handleCopy}>
+                {copied ? '복사했어요' : '코드 복사'}
+              </button>
+            }
+          >
+            친구 부르기 · 초대 코드
+          </Kicker>
+          <p className="gr-code tabular-nums" aria-label={`초대 코드 ${group.invite_code}`}>
+            {group.invite_code.split('').map((c, i) => (
+              <span key={i} style={{ animationDelay: `${i * 60}ms` }}>
+                {c}
+              </span>
+            ))}
+          </p>
+          <p className="gr-note">이 코드를 알려주거나, 모임 자리에서 QR을 보여주세요</p>
+          <div className="gr-invite">
+            <BarCta label="초대 링크 보내기" onClick={() => void handleShare()} />
             <button
               type="button"
-              onClick={handleCopy}
-              className="flex-1 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] text-ink-strong text-[12.5px] font-bold hover:bg-gray-200 dark:hover:bg-white/[0.1] transition-colors"
-            >
-              {copied ? '✓ 복사됨' : '코드 복사'}
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex-1 h-10 rounded-full bg-brand text-white text-[12.5px] font-bold shadow-[0_8px_24px_-8px_var(--brand-glow)] transition-all"
-            >
-              🔗 링크 공유
-            </button>
-            <button
-              type="button"
+              className="gr-btn-ghost gr-btn-lg"
+              aria-expanded={showQR}
               onClick={() => setShowQR((v) => !v)}
-              className={`flex-1 h-10 rounded-full text-[12.5px] font-bold transition-colors ${
-                showQR
-                  ? 'bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] text-brand'
-                  : 'bg-gray-100 dark:bg-white/[0.06] text-ink-strong hover:bg-gray-200 dark:hover:bg-white/[0.1]'
-              }`}
             >
-              QR 초대
+              {showQR ? 'QR 닫기' : 'QR 보여주기'}
             </button>
           </div>
 
           {/* QR — 모임 자리에서 화면을 보여주면 그 자리에서 바로 가입 */}
           {qrSvg && (
-            <div className="mt-3 flex flex-col items-center">
-              <div
-                className="w-44 h-44 p-2 rounded-2xl bg-white border border-gray-200 [&>svg]:w-full [&>svg]:h-full"
-                dangerouslySetInnerHTML={{ __html: qrSvg }}
-              />
-              <p className="text-[11px] text-gray-400 dark:text-white/40 mt-2 leading-[1.5]">
-                모임 자리에서 이 화면을 보여주세요.
-                <br />
+            <div className="gr-qr">
+              <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <p>
                 카메라로 찍으면 바로 초대장이 열려요
               </p>
             </div>
           )}
 
           {/* 앱 사용자 바로 초대 */}
-          <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-left">
-            <div className="text-xs font-bold text-gray-500 dark:text-white/55 mb-2">
-              앱 사용자 바로 초대
+          <div className="mt-6">
+            <Kicker>앱 사용자 바로 초대</Kicker>
+            <div className="mt-2.5">
+              <MemberSearchInput
+                excludeIds={invitedIds}
+                onPick={handleInviteUser}
+                placeholder="이름을 검색해 바로 초대해요"
+                emptyHint="앱에서 찾을 수 없어요. 아직 가입 전이라면 위 초대 링크를 보내주세요."
+              />
             </div>
-            <MemberSearchInput
-              excludeIds={invitedIds}
-              onPick={handleInviteUser}
-              placeholder="이름을 검색해 바로 초대해요"
-              emptyHint="앱에서 찾을 수 없어요. 아직 가입 전이라면 위 초대 링크를 공유해주세요."
-            />
           </div>
-        </div>
+        </section>
       )}
 
-      {/* 나가기는 상단 설정(⚙)으로 이동 — 조용한 안내 한 줄만 남긴다 */}
-      <p className="text-center pt-1 text-[11px] text-gray-400 dark:text-white/35 leading-[1.6]">
-        기도방 나가기는 상단 설정(⚙)에서 할 수 있어요
-      </p>
+      {/* 나가기는 상단 설정으로 이동 — 조용한 안내 한 줄만 남긴다 */}
+      <p className="gr-leave">기도방 나가기는 오른쪽 위 설정에서 할 수 있어요</p>
 
       {/* 멤버 액션 시트 (관리자 전용) — 이양·내보내기 */}
       {selectedMember && (
