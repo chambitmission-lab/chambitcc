@@ -1,5 +1,5 @@
 /* 기도방(/groups/:id) "한 문장 무대" — 2026-12-15 개편. 접두사 gr-
-   글자가 주인공: Pretendard 900 큰 문장 · 숫자/이름만 브랜드 파랑 · 말씀만 명조(Noto Serif KR)
+   글자가 주인공: Pretendard 900 큰 문장 · 숫자/이름만 브랜드 파랑 · 말씀도 고딕(12-15 형광펜 폐지), 명조는 간증 인용만
    구획은 상자 대신 가는 잉크 선 · 보조 글씨는 회색 대신 잉크 65~80%
    .gr-room(본문 열)이 container — 글자 크기는 cqi로 열 폭을 따른다 */
 
@@ -168,18 +168,21 @@
 .gr-relay-when { font-size: 14px; font-weight: 800; color: var(--gr-ink-65); white-space: nowrap; }
 .gr-relay-track li:first-child .gr-relay-when { color: var(--brand); }
 
+/* 오늘의 말씀 — 12-15 A안: 명조+형광펜(두 어절만 검게 끊김) 대신 위 섹션과 같은 고딕 900,
+   첫 호흡 전체를 크게 + 끝 어절만 파랑. 들어올 때 어절마다 흐림→또렷 한 번 */
 .gr-verse-head {
   margin-top: 12px;
-  font-size: clamp(36px, 9cqi, 72px); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em;
+  font-size: clamp(30px, 7.4cqi, 54px); font-weight: 900; line-height: 1.18; letter-spacing: -0.05em;
   color: var(--gr-ink); word-break: keep-all;
 }
-.gr-verse-head mark {
-  color: inherit;
-  background: linear-gradient(transparent 60%, color-mix(in srgb, var(--brand) 30%, transparent) 60%) no-repeat 0 0 / 0% 100%;
-  transition: background-size 1.1s cubic-bezier(0.6, 0, 0.2, 1) 0.2s;
+.gr-verse-head em { font-style: normal; color: var(--brand); }
+.gr-verse.is-in .gr-verse-head span { animation: gr-verse-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes gr-verse-in { from { opacity: 0; filter: blur(4px); } }
+.gr-verse-rest {
+  margin-top: 12px; max-width: 34em;
+  font-size: 19px; font-weight: 600; line-height: 1.65; letter-spacing: -0.02em;
+  word-break: keep-all; color: var(--gr-ink-80);
 }
-.gr-verse.is-in .gr-verse-head mark { background-size: 100% 100%; }
-.gr-verse-rest { margin-top: 14px; max-width: 34em; font-size: 19px; font-weight: 500; line-height: 1.8; word-break: keep-all; color: var(--gr-ink); }
 .gr-verse-foot { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .gr-ref { font-size: 15px; font-weight: 800; color: var(--brand); }
 
@@ -357,7 +360,7 @@ button.gr-mrow:hover .gr-mname > span:first-child { text-decoration: underline; 
 
 @media (prefers-reduced-motion: reduce) {
   .gr-line, .gr-code span, .gr-plist .gr-prow, .gr-body, .gr-chip, .gr-count b { animation: none; }
-  .gr-name { animation: none; }
+  .gr-name, .gr-verse.is-in .gr-verse-head span { animation: none; }
 }
 
 /* ── 우측 레일(lg+) — 흰 판 하나, 섹션은 잉크 선 ── */

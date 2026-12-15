@@ -1,6 +1,6 @@
 // 기도방 "오늘" 탭 — 한 문장 무대(2026-12-15 개편, 시안 /dev/group-room).
 // 첫머리 문장(오늘 N명이 기도했어요) + 중보 CTA → 이번 주 함께(큰 숫자+7일) → 이번 주의 이름(중보 릴레이)
-// → 오늘의 말씀(명조·형광펜) → 함께 기도할 제목 2개 → 함께 기도 시간 → 다가오는 모임.
+// → 오늘의 말씀(고딕 첫 호흡·끝 어절 파랑, 12-15 형광펜 폐지) → 함께 기도할 제목 2개 → 함께 기도 시간 → 다가오는 모임.
 // 구 GroupHomeHero(하늘·양 배너)·IntercessionRelayCard·응답률 카드를 대체한다.
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -231,10 +231,15 @@ const GroupTodayTab = ({
       {verse && group.theme && (
         <section ref={verseRef} className={`gr-sec gr-verse ${verseIn ? 'is-in' : ''}`}>
           <Kicker>오늘의 말씀 · {group.theme.name}</Kicker>
-          <p className="gr-serif gr-verse-head">
-            <mark>{verseHead}</mark>
+          {/* 첫 호흡 전체를 위 섹션과 같은 고딕으로 크게, 마지막 어절만 파랑(“오늘 N명”과 같은 규칙) */}
+          <p className="gr-verse-head">
+            {verseHead.split(' ').map((w, i, arr) => (
+              <span key={i} style={{ animationDelay: `${i * 70}ms` }}>
+                {i === arr.length - 1 && arr.length > 1 ? <em>{w}</em> : w}{' '}
+              </span>
+            ))}
           </p>
-          {verseRest && <p className="gr-serif gr-verse-rest">{verseRest}</p>}
+          {verseRest && <p className="gr-verse-rest">{verseRest}</p>}
           <div className="gr-verse-foot">
             <span className="gr-ref">
               {verse.book_name_ko} {verse.chapter}:{verse.verse}

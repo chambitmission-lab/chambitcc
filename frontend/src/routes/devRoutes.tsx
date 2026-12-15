@@ -118,6 +118,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['class-list', () => import('../pages/dev/ClassListRedesign')],
       // 기도방 개편 시안(2026-12-15 채택·적용 — 한 문장 무대, 번호=함께 기도한 수) — ?tab=today|prayers|members &admin=1 &w=m &num=d
       ['group-room', () => import('../pages/dev/GroupRoomFinal')],
+      // 기도방 오늘 탭 '오늘의 말씀' 시안(2026-12-15 A 한 문장 문법 채택·적용) — ?v=all|now|a|b|c &w=m
+      ['group-verse', () => import('../pages/dev/GroupVerseSian')],
       // /profile 칭호 히어로 정돈 시안 — ?v=all|now|a 덜어내기|b 명패|c 흰 카드, &device=mobile
       ['profile-hero', () => import('../pages/dev/ProfileHeroSian')],
       // /visit 겨울 히어로 흰 동 벽 성탄 트리(별+빛줄) 시안 2차 — ?v=all|d1|d2|d3 &t=night|day

@@ -42,16 +42,17 @@ export const useInView = () => {
   return [setEl, inView] as const
 }
 
-/** 말씀 머리 구절 — 첫 4어절 안에서 '…라/니/고/며/요/다'로 끝나는 곳까지, 없으면 두 어절 */
+/** 말씀 첫 호흡 — 둘째~여덟째 어절 안에서 '…라/니/고/며/요/다/아/야'(쉼표 포함, 한 글자 어절 제외)로 끝나는 곳까지, 없으면 앞 절반.
+ *  (옛 규칙은 4어절·없으면 두 어절이라 "주께서 심지가"처럼 말이 끊겼음) */
 export const splitVerseHead = (text: string): [string, string] => {
   const words = text.trim().split(/\s+/)
   let cut = -1
-  for (let i = 0; i < Math.min(4, words.length); i++) {
-    if (/[라니고며요다]$/.test(words[i])) {
+  for (let i = 1; i < Math.min(8, words.length); i++) {
+    if (words[i].length > 1 && /[라니고며요다아야][,.!]?$/.test(words[i])) {
       cut = i
       break
     }
   }
-  if (cut < 0) cut = Math.min(1, words.length - 1)
+  if (cut < 0) cut = Math.max(0, Math.ceil(words.length / 2) - 1)
   return [words.slice(0, cut + 1).join(' '), words.slice(cut + 1).join(' ')]
 }
