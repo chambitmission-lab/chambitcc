@@ -1,6 +1,6 @@
 // 일정·모임 작성 폼의 공통 조각 — 라벨 그룹, 빠른 선택 칩, 프리셋 칩,
 // 그리고 DatePicker/TimePicker 트리거를 다른 입력과 같은 높이·테두리로 맞추는 클래스.
-// EventComposer(어드민)와 CreateGroupMeetingModal(그룹장)이 같은 시각 언어를 쓰게 한다.
+// EventComposer(어드민) 등 작성 폼이 같은 시각 언어를 쓰게 한다. (그룹장 모임 만들기는 2026-12-16 기도방 gs- 문법으로 이동)
 import type { ReactNode } from 'react'
 
 interface FieldGroupProps {
