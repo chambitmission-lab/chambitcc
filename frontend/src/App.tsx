@@ -25,6 +25,8 @@ import { ConfirmDialogHost } from './components/common/ConfirmDialog'
 const ChatbotWidget = lazy(() => import('./components/chatbot/ChatbotWidget'))
 // ⌘K 팔레트는 열 때만 필요 — lazy 로 분리해 메인 번들에서 제외 (트리거 호버 시 프리로드)
 const CommandPalette = lazy(() => import('./components/command/CommandPalette'))
+// 약관 재동의 — 동의 전 회원에게만 창을 띄운다 (창 본체는 그때 받는다)
+import ConsentGate from './components/consent/ConsentGate'
 import { schedulePreloadOnIdle } from './utils/routePreload'
 import { healPushSubscription } from './utils/pushNotification'
 import { checkForAppUpdate } from './utils/appVersion'
@@ -209,6 +211,8 @@ function App() {
           <PuzzlePieceNoteHost />
           {/* 공통 확인/안내 모달 호스트 — 브라우저 기본 confirm()/alert() 대체 */}
           <ConfirmDialogHost />
+          {/* 약관 도입 전 가입했거나 약관이 바뀐 회원에게 한 번 동의를 받는다 */}
+          <ConsentGate />
           {/* 규칙 기반 교회 챗봇 "참빛 말씀비서" — 전역 플로팅 위젯 */}
           <Suspense fallback={null}><ChatbotWidget /></Suspense>
           {/* ⌘K 무엇이든 찾기 — 메뉴·설교·성구·참비 */}

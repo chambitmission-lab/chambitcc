@@ -19,6 +19,9 @@ const Profile = lazy(menuRouteLoaders['/profile'])
 const AccountSettings = lazy(menuRouteLoaders['/account'])
 // 의견 보내기 — 전체 메뉴 띠·내 정보·참비에서 들어온다(로그인 필요)
 const Feedback = lazy(menuRouteLoaders['/feedback'])
+// 이용약관·개인정보 처리방침 — 로그인 없이 누구나 (src/content/legal)
+const loadLegal = () => import('../pages/Legal/LegalPage')
+const LegalPage = lazy(loadLegal)
 
 export const homeRoutes = (
   <>
@@ -35,5 +38,7 @@ export const homeRoutes = (
     <Route path="/profile" element={<Profile />} />
     <Route path="/account" element={<AccountSettings />} />
     <Route path="/feedback" element={<Feedback />} />
+    <Route path="/terms" element={<LegalPage kind="terms" />} />
+    <Route path="/privacy" element={<LegalPage kind="privacy" />} />
   </>
 )

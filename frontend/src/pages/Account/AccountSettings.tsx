@@ -6,7 +6,7 @@
 //  - 성공 메시지는 토스트로 — 카드 안에서 초록 박스가 튀어나와 레이아웃이 밀리지 않게
 // 아이콘은 손으로 그리던 인라인 SVG를 걷고 최근 화면들과 같은 Phosphor 세트(AccountIcons)로 통일.
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { getMe, changePassword, updateName, type ChangePasswordError, type UpdateNameError } from '../../api/account'
@@ -759,6 +759,13 @@ const AccountSettings = () => {
                 </button>
               )}
             </div>
+
+            {/* 약관·처리방침 — 언제든 다시 볼 수 있게 맨 아래 작게 */}
+            <p className="pt-2 text-center text-[13px] text-ink-muted">
+              <Link to="/terms" className="hover:text-brand underline underline-offset-2">{t('legalTerms')}</Link>
+              <span className="mx-2 opacity-40">·</span>
+              <Link to="/privacy" className="hover:text-brand underline underline-offset-2 font-semibold">{t('legalPrivacy')}</Link>
+            </p>
           </div>
         )}
       </div>

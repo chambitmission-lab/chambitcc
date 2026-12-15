@@ -244,6 +244,11 @@ const Login = () => {
                 {t('loginBrowse')}
               </Link>
             </p>
+            <p className="mt-3 text-center text-[12px] text-ink-muted">
+              <Link to="/terms" className="hover:text-brand transition-colors">{t('legalTerms')}</Link>
+              <span className="mx-2 opacity-40">·</span>
+              <Link to="/privacy" className="font-semibold hover:text-brand transition-colors">{t('legalPrivacy')}</Link>
+            </p>
           </div>
         </form>
       </div>

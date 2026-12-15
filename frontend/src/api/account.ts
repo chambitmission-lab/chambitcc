@@ -13,6 +13,8 @@ export interface MeResponse {
   email: string | null
   is_active: boolean
   is_admin: boolean
+  /** 지금 약관에 아직 동의하지 않았다 — ConsentGate 가 동의 창을 띄운다 */
+  consent_needed?: boolean
   created_at: string
 }
 

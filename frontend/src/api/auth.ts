@@ -10,10 +10,17 @@ export interface LoginResponse {
   is_pastor?: boolean
 }
 
+/** 가입 동의 — 화면이 보여 준 약관 버전과 체크한 항목 (백엔드 app/core/consent.py) */
+export interface ConsentPayload {
+  version: string
+  items: string[]
+}
+
 export interface RegisterPayload {
   username: string
   password: string
   full_name: string | null
+  consent: ConsentPayload
 }
 
 export interface RegisterResponse {
@@ -72,3 +79,12 @@ export const register = (payload: RegisterPayload): Promise<RegisterResponse> =>
 
 export const getSignupPolicy = (): Promise<SignupPolicy> =>
   request<SignupPolicy>('/auth/signup-policy', { auth: false })
+
+/** 기존 회원 재동의 — 약관 도입 전 가입했거나 약관이 바뀌었을 때 (ConsentGate) */
+export const agreeConsent = (consent: ConsentPayload): Promise<{ consent_needed: boolean }> =>
+  request<{ consent_needed: boolean }>('/auth/consent', {
+    method: 'POST',
+    auth: 'required',
+    json: consent,
+    errorMessage: 'CONSENT_FAILED',
+  })

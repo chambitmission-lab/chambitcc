@@ -9,6 +9,10 @@ import { EyeIcon, StatusIcon } from './AuthIcons'
 import { useCapsLock } from './useCapsLock'
 import KakaoStartButton from './KakaoStartButton'
 import { AUTH_SUBMIT_CLASS, FULL_NAME_MAX_LENGTH } from './authShared'
+import { ConsentChecklist } from '../../components/consent/ConsentChecklist'
+import { allAgreed } from '../../components/consent/consentState'
+import { consentPayload } from '../../content/legal/legal'
+import { initialSignupConsent, rememberSignupConsent } from './signupConsent'
 import './AuthForm.css'
 
 const MIN_PASSWORD_LENGTH = 6
@@ -33,6 +37,9 @@ const Register = () => {
   const [errorSeq, setErrorSeq] = useState(0)
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  // 두 걸음 — 약관 동의 먼저, 그다음 아이디·비밀번호. 동의 없이 입력부터 받지 않는다
+  const [consent, setConsent] = useState(initialSignupConsent)
+  const [step, setStep] = useState<'consent' | 'form'>('consent')
   // 비밀번호·확인 칸 각각 — 경고는 지금 치고 있는 칸 아래에만 뜬다
   const { capsOn: capsOnPassword, capsLockProps: passwordCapsProps } = useCapsLock()
   const { capsOn: capsOnConfirm, capsLockProps: confirmCapsProps } = useCapsLock()
@@ -115,6 +122,7 @@ const Register = () => {
         username: formData.username,
         password: formData.password,
         full_name: formData.full_name || null,
+        consent: consentPayload(),
       }).catch((err: unknown) => {
         throw new Error(err instanceof Error && err.message !== 'REGISTER_FAILED' ? err.message : t('registerFailed'))
       })
@@ -145,7 +153,7 @@ const Register = () => {
         <h1 className="auth-title font-display font-bold tracking-tight text-ink-strong">
           {t('registerGreeting')}
           <br />
-          {t('registerHeadline')}
+          {step === 'consent' ? t('consentHeadline') : t('registerHeadline')}
         </h1>
 
         {/* 승인제가 켜져 있으면 가입 "전에" 알려준다 — 나중에 로그인이 막혀
@@ -157,6 +165,36 @@ const Register = () => {
           </p>
         )}
 
+        {step === 'consent' && (
+          <div className="auth-lead">
+            <p className="text-[15px] leading-relaxed text-ink mb-4">{t('consentIntro')}</p>
+            <ConsentChecklist value={consent} onChange={setConsent} />
+            <div className="auth-cta">
+              <button
+                type="button"
+                disabled={!allAgreed(consent)}
+                onClick={() => {
+                  rememberSignupConsent()
+                  setStep('form')
+                }}
+                className={AUTH_SUBMIT_CLASS}
+              >
+                {t('consentNext')}
+              </button>
+              <p className="auth-foot mt-5 text-center text-[13px] text-ink-muted">
+                {t('registerHaveAccount')}{' '}
+                <Link
+                  to="/login"
+                  className="font-semibold text-brand hover:text-brand-dim transition-colors"
+                >
+                  {t('registerLogin')}
+                </Link>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {step === 'form' && (
         <form onSubmit={handleSubmit} className="auth-lead">
           <div ref={fieldsRef}>
             <div className="auth-field">
@@ -337,6 +375,7 @@ const Register = () => {
             </p>
           </div>
         </form>
+        )}
       </div>
     </div>
   )

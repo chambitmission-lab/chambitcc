@@ -1,7 +1,7 @@
 // 외부 로그인(카카오) API — 백엔드 app/api/v1/endpoints/social_auth.py
 // 로그인·가입·기존 계정 연결은 토큰 없이 보내고(auth: false), 계정 설정의 연결·해제만 로그인이 필요하다.
 import { isApiError, request } from './utils/request'
-import type { LoginResponse } from './auth'
+import type { ConsentPayload, LoginResponse } from './auth'
 
 export interface SocialProviders {
   /** 설정이 없으면 null — 화면이 카카오 버튼을 감춘다 */
@@ -45,11 +45,15 @@ export const kakaoLogin = (code: string, redirectUri: string): Promise<SocialLog
   })
 
 /** 새로 가입 — 이름 규칙 위반·중복은 서버 문구(detail)를 그대로 보여준다 (회원가입 화면과 같은 방식) */
-export const socialSignup = (signupToken: string, fullName: string): Promise<SocialLoginResult> =>
+export const socialSignup = (
+  signupToken: string,
+  fullName: string,
+  consent: ConsentPayload
+): Promise<SocialLoginResult> =>
   request<SocialLoginResult>('/auth/social/signup', {
     method: 'POST',
     auth: false,
-    json: { signup_token: signupToken, full_name: fullName },
+    json: { signup_token: signupToken, full_name: fullName, consent },
     errorMessage: 'SOCIAL_FAILED',
   })
 

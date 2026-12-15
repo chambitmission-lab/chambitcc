@@ -165,4 +165,20 @@ export const auth = {
   // 성구 표기가 줄 끝에서 끊기지 않고 통째로 넘어가게 한다
   anonymousNotice: "'골방 기도자'로 게시됩니다. 내 이름은 드러나지 않아요. (마 6:6)",
   realNameNotice: '기도 요청이 실명으로 게시됩니다. 다른 사람들이 작성자를 확인할 수 있습니다.',
+  // 가입 동의 (ConsentChecklist·ConsentGate) — 약관 본문은 src/content/legal 에 한국어로만 있다
+  consentHeadline: '먼저 약속을 확인해 주세요',
+  consentIntro: '가입하기 전에 교회와 성도 사이의 약속을 확인해 주세요.',
+  consentAll: '모두 동의합니다',
+  consentRequired: '(필수)',
+  consentView: '보기',
+  consentAgreeClose: '동의하고 닫기',
+  consentOk: '확인',
+  consentNext: '다음',
+  consentRenewTitle: '약관에 동의해 주세요',
+  consentRenewIntro: '성도님의 정보를 더 잘 지키기 위해 이용약관과 개인정보 처리방침을 마련했어요. 한 번만 확인해 주시면 계속 이용하실 수 있어요.',
+  consentRenewButton: '동의하고 계속하기',
+  consentRenewLater: '로그아웃',
+  consentFailed: '동의를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+  legalTerms: '이용약관',
+  legalPrivacy: '개인정보 처리방침',
 } as const

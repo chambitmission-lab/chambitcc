@@ -30,12 +30,17 @@ import { useCapsLock } from './useCapsLock'
 import { completeLogin } from './completeLogin'
 import { loginErrorNotice } from './loginError'
 import { AUTH_SUBMIT_CLASS, FULL_NAME_MAX_LENGTH } from './authShared'
+import { ConsentChecklist } from '../../components/consent/ConsentChecklist'
+import { allAgreed } from '../../components/consent/consentState'
+import { consentPayload } from '../../content/legal/legal'
+import { initialSignupConsent } from './signupConsent'
 import './AuthForm.css'
 
 /* 인가 코드는 한 번만 쓸 수 있다 — StrictMode 가 effect 를 두 번 돌려도 서버에는 한 번만 보낸다 */
 const handledCodes = new Set<string>()
 
-type Step = 'working' | 'choose' | 'signup' | 'link' | 'error'
+// consent: '처음이에요' 뒤 이름을 묻기 전에 약관 동의 (가입 화면에서 이미 동의했으면 체크된 채로 뜬다)
+type Step = 'working' | 'choose' | 'consent' | 'signup' | 'link' | 'error'
 
 const KakaoCallback = () => {
   const navigate = useNavigate()
@@ -47,6 +52,7 @@ const KakaoCallback = () => {
   const [signupToken, setSignupToken] = useState('')
   const [fatal, setFatal] = useState('')
 
+  const [consent, setConsent] = useState(initialSignupConsent)
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -178,7 +184,7 @@ const KakaoCallback = () => {
     setSubmitting(true)
     setError('')
     try {
-      const data = await socialSignup(signupToken, fullName.trim())
+      const data = await socialSignup(signupToken, fullName.trim(), consentPayload())
       if (data.status === 'pending') {
         // 가입 승인제 — 회원가입 화면과 같은 안내로 로그인 화면에 내려놓는다
         showToast(t('registerSuccessPending'), 'info')
@@ -254,7 +260,7 @@ const KakaoCallback = () => {
               {t('kakaoChooseTitle2')}
             </h1>
             <div className="auth-lead flex flex-col gap-3">
-              <button type="button" className="auth-choice" onClick={() => setStep('signup')}>
+              <button type="button" className="auth-choice" onClick={() => setStep('consent')}>
                 <span className="min-w-0 flex-1">
                   <span className="auth-choice-title block">{t('kakaoChooseNew')}</span>
                   <span className="auth-choice-desc block">{t('kakaoChooseNewDesc')}</span>
@@ -266,6 +272,35 @@ const KakaoCallback = () => {
                   <span className="auth-choice-desc block">{t('kakaoChooseExistingDesc')}</span>
                 </span>
               </button>
+            </div>
+          </>
+        )}
+
+        {step === 'consent' && (
+          <>
+            <h1 className="auth-title font-display font-bold tracking-tight text-ink-strong">
+              {t('registerGreeting')}
+              <br />
+              {t('consentHeadline')}
+            </h1>
+            <div className="auth-lead">
+              <p className="text-[15px] leading-relaxed text-ink mb-4">{t('consentIntro')}</p>
+              <ConsentChecklist value={consent} onChange={setConsent} />
+              <div className="auth-cta">
+                <button
+                  type="button"
+                  disabled={!allAgreed(consent)}
+                  onClick={() => setStep('signup')}
+                  className={submitClass}
+                >
+                  {t('consentNext')}
+                </button>
+                <p className="auth-foot mt-5 text-center text-[13px] text-ink-muted">
+                  <button type="button" onClick={backToChoose} className="hover:text-brand transition-colors">
+                    {t('kakaoBack')}
+                  </button>
+                </p>
+              </div>
             </div>
           </>
         )}
