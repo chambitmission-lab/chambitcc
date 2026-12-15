@@ -16,12 +16,12 @@ import GroupTodayTab from './components/GroupTodayTab'
 import GroupPrayerTab from './components/GroupPrayerTab'
 import GroupMembersTab from './components/GroupMembersTab'
 import GroupSettingsSheet from './components/GroupSettingsSheet'
-import { Stage } from './components/GroupRoomUi'
+import { Kicker, Stage } from './components/GroupRoomUi'
 import IntercessionMode from './components/IntercessionMode'
-import { MemberPreviewCard, RecentActivityCard, RecentPrayersCard } from './components/GroupRailWidgets'
+import { RailMembers, RailRecentPrayers, RailWeek } from './components/GroupRailWidgets'
 import { shareGroupInvite } from './utils/shareInvite'
 import { kstDateKey, parseKstDate } from '../../utils/kstTime'
-import { GearIcon, GroupGlyph, PersonIcon, PrayIcon, ShareIcon } from './GroupIcons'
+import { GearIcon, GroupGlyph, ShareIcon } from './GroupIcons'
 import './groupDetail.css'
 import './groupRoom.css'
 
@@ -153,7 +153,6 @@ const GroupDetail = () => {
 
   const answered = group.answered_count ?? 0
   const total = group.prayer_count ?? 0
-  const answeredRate = total > 0 ? Math.round((answered / total) * 100) : 0
   const canShare = !!group.invite_code
   // 중보 모드를 권할 조건 — 기도제목이 있고 아직 오늘 기도를 안 했을 때
   const suggestIntercession = !!group.is_member && total > 0 && !!digest && !digest.my_checked_in
@@ -268,136 +267,107 @@ const GroupDetail = () => {
         )}
       </div>
 
-      {/* 우측 위젯 레일 (lg+) — 본문 헤더(lg:hidden)를 대신하는 방 카드 + 방의 근황
-          (최근 기도·최근 활동·멤버 미리보기·다음 모임·함께 기도 시간) */}
-      <aside className="rail-lift hidden lg:flex lg:w-[312px] lg:shrink-0 lg:flex-col lg:gap-3 lg:sticky lg:top-[4.5rem] lg:max-h-[calc((100dvh-5.5rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide lg:[&>*]:shrink-0">
-        <section className="rounded-2xl p-5 bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] shadow-sm dark:shadow-none">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 w-[68px] h-[68px] rounded-[1.25rem] bg-brand flex items-center justify-center text-white shadow-[0_10px_24px_-8px_var(--brand-glow)]">
-              <GroupGlyph emoji={group.icon || '🙏'} size={34} />
-            </div>
-            <div className="min-w-0 flex-1 pt-0.5">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[19px] font-bold text-ink-strong tracking-[-0.02em] truncate">
-                  {group.name}
-                </h2>
-                {group.is_admin && (
-                  <span className="shrink-0 text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)] text-brand tracking-[0.05em]">
-                    ADMIN
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2.5 mt-1.5 text-[12px] text-gray-500 dark:text-white/55">
-                <span className="inline-flex items-center gap-1"><PersonIcon size={13} /> {group.member_count}명</span>
-                <span className="inline-flex items-center gap-1"><PrayIcon size={13} /> {total}개</span>
-              </div>
-            </div>
-          </div>
-
-          {group.theme && (
-            <span
-              className="inline-flex items-center gap-1 mt-4 px-2.5 py-1 rounded-full text-[11px] font-bold text-white"
-              style={{ backgroundColor: group.theme.color }}
-            >
-              <span className="material-icons-round text-[13px]">{group.theme.icon}</span>
-              {group.theme.name}
+      {/* 우측 레일 (lg+) — 본문과 같은 한 문장 무대 문법(2026-12-15). 흰 판 하나에 섹션을 잉크 선으로 나눈다.
+          방 이름·소개 → 우리 방의 기도(큰 숫자) → 이번 주 숫자 셋 → 최근 기도 → 함께하는 사람 → 기도 시간 → 모임 */}
+      <aside className="rail-lift gr-rail hidden lg:block lg:w-[312px] lg:shrink-0 lg:sticky lg:top-[4.5rem] lg:max-h-[calc((100dvh-5.5rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide">
+        <section className="gr-rail-sec gr-rail-head">
+          <div className="flex items-center gap-3">
+            <span className="gr-rail-glyph">
+              <GroupGlyph emoji={group.icon || '🙏'} size={24} />
             </span>
-          )}
-
-          {group.description && (
-            <p className="mt-3.5 text-[13px] text-gray-600 dark:text-white/60 leading-[1.7] whitespace-pre-wrap line-clamp-4">
-              {group.description}
-            </p>
-          )}
-
-          <div className="mt-5">
-            <div className="flex items-baseline justify-between mb-2">
-              <span className="text-[12px] font-bold text-gray-500 dark:text-white/50">응답률</span>
-              <span className="text-[15px] font-bold text-brand tabular-nums">{answeredRate}%</span>
-            </div>
-            <div className="h-1.5 rounded-full bg-gray-100 dark:bg-white/[0.06] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-brand transition-[width] duration-500"
-                style={{ width: `${answeredRate}%` }}
-              />
-            </div>
+            {group.theme && (
+              <span className="gr-rail-theme" style={{ color: group.theme.color }}>
+                <span className="material-icons-round text-[15px]">{group.theme.icon}</span>
+                {group.theme.name}
+              </span>
+            )}
           </div>
+          <h2 className="gr-rail-name">{group.name}</h2>
+          {group.description && <p className="gr-rail-desc">{group.description}</p>}
+        </section>
 
-          {/* 기본 랜딩이 기도 탭이라 PC에선 히어로가 안 보인다 — 레일에서 중보 모드로 */}
+        <section className="gr-rail-sec">
+          <Kicker>우리 방의 기도</Kicker>
+          {total > 0 ? (
+            <>
+              <p className="gr-rail-big">
+                <b className="tabular-nums">{total}</b>개를 함께 품고 있어요
+              </p>
+              {answered > 0 && (
+                <p className="gr-rail-note">
+                  그중 <b className="text-brand tabular-nums">{answered}개</b>가 응답됐어요
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="gr-rail-lead">아직 기도제목이 없어요</p>
+          )}
           {suggestIntercession && (
-            <button
-              type="button"
-              onClick={() => setShowIntercession(true)}
-              className="w-full mt-4 h-11 rounded-xl bg-brand text-white text-[13px] font-bold shadow-[0_8px_24px_-8px_var(--brand-glow)] hover:shadow-[0_10px_28px_-6px_var(--brand-glow)] transition-all inline-flex items-center justify-center gap-1.5"
-            >
-              <PrayIcon size={16} />
-              오늘의 중보 시작하기
+            <button type="button" onClick={() => setShowIntercession(true)} className="gr-cta gr-rail-cta">
+              <span>오늘의 중보 시작하기</span>
+              <span className="gr-cta-arrow" aria-hidden="true">
+                →
+              </span>
             </button>
           )}
         </section>
 
-        {group.is_member && tab !== 'prayers' && (
-          <RecentPrayersCard
-            groupId={groupId}
-            onViewAll={() => setTab('prayers')}
-            onCompose={openComposeInPrayers}
-          />
-        )}
+        {group.is_member && <RailWeek groupId={groupId} onViewAll={() => setTab('prayers')} />}
 
-        {group.is_member && <RecentActivityCard groupId={groupId} onViewAll={() => setTab('prayers')} />}
+        {group.is_member && tab !== 'prayers' && (
+          <RailRecentPrayers groupId={groupId} onViewAll={() => setTab('prayers')} onCompose={openComposeInPrayers} />
+        )}
 
         {group.is_member && tab !== 'members' && (
-          <MemberPreviewCard
-            members={members}
-            memberCount={group.member_count}
-            onViewAll={() => setTab('members')}
-          />
+          <RailMembers members={members} memberCount={group.member_count} onViewAll={() => setTab('members')} />
         )}
 
-        {group.is_member && group.prayer_time && (
-          <section className="rounded-2xl p-4 bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] flex items-center gap-3">
-            <div className="shrink-0 w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-400/[0.12] flex items-center justify-center text-[18px]">
-              🕯️
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[12.5px] font-bold text-ink-strong">
-                매일 {group.prayer_time} 함께 기도
-              </p>
-              <Link to={`/prayer-focus?group=${groupId}`} className="text-[11.5px] font-bold text-brand">
-                골방 기도 →
-              </Link>
-            </div>
+        {group.is_member && group.prayer_time && tab !== 'today' && (
+          <section className="gr-rail-sec">
+            <Kicker
+              right={
+                <Link to={`/prayer-focus?group=${groupId}`} className="gr-link">
+                  골방 기도 →
+                </Link>
+              }
+            >
+              함께 기도 시간
+            </Kicker>
+            <p className="gr-rail-big">
+              매일 <b className="tabular-nums">{group.prayer_time}</b>
+            </p>
           </section>
         )}
 
-        {group.is_member && meetings.length > 0 && (
-          <section className="rounded-2xl p-4 bg-white/80 dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08]">
-            <p className="mb-1.5 text-[11.5px] font-bold tracking-[0.05em] text-gray-500 dark:text-white/50">
-              다가오는 모임
-            </p>
-            <div className="flex flex-col -mx-1">
+        {group.is_member && meetings.length > 0 && tab !== 'today' && (
+          <section className="gr-rail-sec">
+            <Kicker>다가오는 모임</Kicker>
+            <ul className="gr-rail-list">
               {meetings.slice(0, 3).map((m) => {
                 const start = parseKstDate(m.start_datetime)
                 return (
-                  <Link
-                    key={m.id}
-                    to={`/events/${m.id}`}
-                    className="flex items-center gap-2.5 px-1 py-2 rounded-lg hover:bg-[var(--brand-soft)] transition-colors"
-                  >
-                    <span className="shrink-0 w-10 text-[11px] font-bold tabular-nums text-gray-400 dark:text-white/40">
-                      {start.toLocaleDateString(undefined, {
-                        timeZone: 'Asia/Seoul',
-                        month: 'numeric',
-                        day: 'numeric',
-                      })}
-                    </span>
-                    <span className="flex-1 min-w-0 truncate text-[12.5px] font-semibold text-ink-strong">
-                      {m.title}
-                    </span>
-                  </Link>
+                  <li key={m.id}>
+                    <Link to={`/events/${m.id}`} className="gr-rail-meet">
+                      <b className="tabular-nums">
+                        {start.toLocaleDateString('en-US', { timeZone: 'Asia/Seoul', day: 'numeric' })}
+                      </b>
+                      <span className="min-w-0">
+                        <span className="gr-rail-ptitle">{m.title}</span>
+                        <span className="gr-rail-meta">
+                          {start.toLocaleString('ko-KR', {
+                            timeZone: 'Asia/Seoul',
+                            month: 'long',
+                            weekday: 'long',
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           </section>
         )}
       </aside>

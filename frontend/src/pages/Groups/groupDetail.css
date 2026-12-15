@@ -127,3 +127,90 @@ html.dark .gd-checkin {
     radial-gradient(80% 120% at 0% 50%, rgba(69, 147, 252, 0.16), transparent 60%),
     var(--brand-soft);
 }
+
+/* ── 오늘의 중보 — 한 문장 무대(2026-12-15). 흰 카드 없이 남색 위 큰 글씨 ── */
+.gd-im { container-type: inline-size; }
+.im-top { font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, 0.8); }
+.im-close {
+  flex-shrink: 0; width: 44px; height: 44px; margin-right: -8px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.85);
+}
+.im-close:hover { background: rgba(255, 255, 255, 0.1); }
+.im-note { font-size: 16px; color: rgba(255, 255, 255, 0.75); }
+
+.im-stage {
+  flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 16px 20px 20px;
+}
+@media (min-width: 640px) { .im-stage { padding: 24px 32px 28px; } }
+.im-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; padding: 8px 0; }
+.im-kicker {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 15px; font-weight: 800; color: #9cc6ff;
+}
+.im-who { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.im-who img, .im-who i {
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; object-fit: cover;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 14px; font-weight: 800;
+  background: rgba(255, 255, 255, 0.14); color: #fff;
+}
+.im-ago { flex-shrink: 0; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.65); }
+.im-head {
+  margin-top: 16px;
+  font-weight: 900; letter-spacing: -0.05em; line-height: 1.18; color: #fff;
+  word-break: keep-all; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.im-head.is-xl { font-size: clamp(38px, 10cqi, 68px); line-height: 1.12; }
+.im-head.is-lg { font-size: clamp(28px, 7cqi, 46px); }
+.im-head.is-md { font-size: clamp(22px, 5.2cqi, 32px); line-height: 1.4; letter-spacing: -0.035em; font-weight: 800; }
+.im-head em { font-style: normal; color: #9cc6ff; }
+.im-line { display: block; animation: im-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes im-rise { from { opacity: 0; transform: translateY(24px); } }
+.im-body {
+  margin-top: 18px; max-width: 34em;
+  font-size: 18px; line-height: 1.75; color: rgba(255, 255, 255, 0.85);
+  white-space: pre-wrap; word-break: keep-all;
+  animation: im-rise 0.6s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.im-body b { color: #9cc6ff; }
+.im-count {
+  flex-shrink: 0; margin-top: 18px; padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 16px; font-weight: 700; color: rgba(255, 255, 255, 0.85);
+}
+.im-count b { font-size: 30px; font-weight: 900; letter-spacing: -0.04em; color: #9cc6ff; margin-right: 2px; }
+.im-mine { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+.im-actions { flex-shrink: 0; margin-top: 16px; }
+.im-cta {
+  width: 100%; height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 9px 0 24px; border-radius: 20px;
+  background: #fff; color: #10204a;
+  font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+  box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s;
+}
+.im-cta:active { transform: scale(0.99); }
+.im-cta-arrow {
+  flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--brand); color: #fff; font-size: 22px;
+  transition: transform 0.3s;
+}
+.im-cta:hover .im-cta-arrow { transform: translateX(3px); }
+.im-nav {
+  margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 15px; color: rgba(255, 255, 255, 0.7);
+}
+.im-nav b { color: #fff; font-weight: 800; }
+.im-nav button { height: 44px; padding: 0 6px; font-weight: 700; color: rgba(255, 255, 255, 0.8); transition: opacity 0.2s; }
+.im-nav button:hover { color: #fff; }
+.im-nav button:disabled { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .im-line, .im-body { animation: none; }
+}
+/* 완료·빈 화면 — 문장은 가운데, 버튼은 문장 바로 아래 */
+.im-stage.is-center { justify-content: center; }
+.im-stage.is-center .im-actions { margin-top: 32px; }
