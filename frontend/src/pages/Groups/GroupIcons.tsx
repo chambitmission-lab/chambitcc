@@ -73,3 +73,27 @@ export const GroupGlyph = ({
   }
   return <Glyph size={size} className={className} style={style} />
 }
+
+/**
+ * 방의 얼굴 — 사진(photo_url)이 있으면 사진, 없으면 선 아이콘(GroupGlyph). 2026-12-15
+ * 사진은 부모 틀을 꽉 채운다(부모에 position:relative + overflow:hidden + 둥근 모서리가 있어야 한다).
+ */
+export const GroupFace = ({
+  icon,
+  photoUrl,
+  size = 20,
+  className,
+  style,
+}: GroupIconProps & { icon?: string | null; photoUrl?: string | null }) =>
+  photoUrl ? (
+    <img
+      src={photoUrl}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+    />
+  ) : (
+    <GroupGlyph emoji={icon || '🙏'} size={size} className={className} style={style} />
+  )

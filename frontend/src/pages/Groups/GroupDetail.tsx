@@ -21,7 +21,7 @@ import IntercessionMode from './components/IntercessionMode'
 import { RailMembers, RailRecentPrayers, RailWeek } from './components/GroupRailWidgets'
 import { shareGroupInvite } from './utils/shareInvite'
 import { kstDateKey, parseKstDate } from '../../utils/kstTime'
-import { GearIcon, GroupGlyph, ShareIcon } from './GroupIcons'
+import { GearIcon, GroupFace, ShareIcon } from './GroupIcons'
 import './groupDetail.css'
 import './groupRoom.css'
 
@@ -273,7 +273,7 @@ const GroupDetail = () => {
         <section className="gr-rail-sec gr-rail-head">
           <div className="flex items-center gap-3">
             <span className="gr-rail-glyph">
-              <GroupGlyph emoji={group.icon || '🙏'} size={24} />
+              <GroupFace icon={group.icon} photoUrl={group.photo_url} size={24} />
             </span>
             {group.theme && (
               <span className="gr-rail-theme" style={{ color: group.theme.color }}>

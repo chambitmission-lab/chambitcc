@@ -190,6 +190,7 @@ export interface PrayerGroup {
   name: string
   description?: string
   icon?: string  // 이모지 또는 아이콘 이름
+  photo_url?: string | null  // 방의 얼굴 사진 — 있으면 icon 대신 (2026-12-15)
   member_count: number
   prayer_count: number
   answered_count?: number  // 응답된 기도 수
@@ -218,6 +219,7 @@ export interface PrayerGroupPreview {
   name: string
   description?: string
   icon?: string
+  photo_url?: string | null
   member_count: number
   prayer_count: number
   answered_count: number

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { showToast } from '../../utils/toast'
-import { fetchAdminGroups, deleteAdminGroup } from '../../api/admin'
+import { fetchAdminGroups, deleteAdminGroup, removeAdminGroupPhoto } from '../../api/admin'
 import { groupInviteUrl } from '../../utils/inviteLink'
 import { copyToClipboard } from '../../utils/clipboard'
 import { confirmDialog } from '../../utils/confirmDialog'
@@ -83,6 +83,27 @@ const GroupManagement = () => {
     }
   }
 
+  const handleRemovePhoto = async (group: AdminGroup) => {
+    if (
+      !(await confirmDialog({
+        title: '사진 내리기',
+        message: `"${group.name}"의 사진을 내릴까요?`,
+        description: '방은 그대로 두고, 방의 얼굴만 아이콘으로 돌아가요.',
+        confirmText: '내릴게요',
+        icon: 'image',
+      }))
+    ) {
+      return
+    }
+    try {
+      await removeAdminGroupPhoto(group.id)
+      setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, photo_url: null } : g)))
+      showToast('사진을 내렸어요', 'success')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : '사진을 내리지 못했어요', 'error')
+    }
+  }
+
   const handleCopyCode = async (group: AdminGroup) => {
     if (!group.invite_code) return
     const ok = await copyToClipboard(group.invite_code)
@@ -118,6 +139,7 @@ const GroupManagement = () => {
       onCopyCode={handleCopyCode}
       onCopyLink={handleCopyLink}
       onDelete={handleDelete}
+      onRemovePhoto={handleRemovePhoto}
     />
   )
 }

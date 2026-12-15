@@ -51,6 +51,15 @@ button.gl-room:active,
   background: var(--gl-ghost-hover);
 }
 .gl-cover > * { position: absolute; z-index: 1; }
+/* 방의 얼굴 사진(2026-12-15) — 사진이 판을 채우고, 아래쪽만 어둡게 깔아 큰 한 단어를 흰 글씨로 읽히게 */
+.gl-cover.has-photo { color: #fff; }
+.gl-cover.has-photo::before { display: none; }
+.gl-cover > .gl-cover-photo { inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+.gl-cover.has-photo::after {
+  content: ''; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.08) 58%, transparent);
+}
+.gl-cover.has-photo .gl-cover-kw, .gl-cover.has-photo .gl-cover-ref { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
 .gl-cover-icon { left: 9%; top: 9%; opacity: 0.9; line-height: 0; }
 .gl-cover-ref {
   top: 9%;

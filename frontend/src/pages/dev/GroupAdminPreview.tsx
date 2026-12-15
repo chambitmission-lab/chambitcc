@@ -73,6 +73,7 @@ const GroupAdminPreview = () => {
       onCopyCode={(x) => showToast(`미리보기 — 코드 ${x.invite_code} 복사`, 'info')}
       onCopyLink={(x) => showToast(`미리보기 — ${x.name} 링크 복사`, 'info')}
       onDelete={(x) => setGroups((list) => list.filter((y) => y.id !== x.id))}
+      onRemovePhoto={(x) => setGroups((list) => list.map((y) => (y.id === x.id ? { ...y, photo_url: null } : y)))}
     />
   )
 }

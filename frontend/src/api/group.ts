@@ -105,6 +105,29 @@ export const updateGroup = async (
   })
 }
 
+// 방의 얼굴 사진 올리기/바꾸기 (방장만) — FormData 라 Content-Type 은 브라우저가 정한다
+export const uploadGroupPhoto = async (groupId: number, file: Blob): Promise<{ photo_url: string }> => {
+  const formData = new FormData()
+  const ext = file.type === 'image/webp' ? 'webp' : file.type === 'image/png' ? 'png' : 'jpg'
+  formData.append('file', file, `group.${ext}`)
+  const res = await request<{ success: boolean; data: { photo_url: string } }>(`/prayer-groups/${groupId}/photo`, {
+    method: 'POST',
+    auth: 'required',
+    body: formData,
+    errorMessage: '사진을 올리지 못했어요',
+  })
+  return res.data
+}
+
+// 방의 얼굴 사진 내리기 (방장) — 선 아이콘으로 돌아간다
+export const deleteGroupPhoto = async (groupId: number): Promise<void> => {
+  await request<{ success: boolean }>(`/prayer-groups/${groupId}/photo`, {
+    method: 'DELETE',
+    auth: 'required',
+    errorMessage: '사진을 내리지 못했어요',
+  })
+}
+
 // 그룹 삭제 (관리자만)
 export const deleteGroup = async (
   groupId: number

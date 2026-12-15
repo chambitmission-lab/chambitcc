@@ -4,7 +4,7 @@
 // 구버전 백엔드엔 필드가 없으므로(null/undefined) 그땐 링·안내 문구 없이 중립으로 그린다.
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
-import { GroupGlyph } from '../../pages/Groups/GroupIcons'
+import { GroupFace } from '../../pages/Groups/GroupIcons'
 import type { PrayerGroup } from '../../types/prayer'
 import './GroupStoryRings.css'
 import { roomColor } from '../../utils/roomColor'
@@ -53,7 +53,7 @@ const GroupStoryRings = ({ groups, selectedGroupId, onSelect, onCreate, onJoin }
               <span className={`gsr-ring${live ? ' is-live' : ''}${done ? ' is-done' : ''}`}>
                 <span className="gsr-gap">
                   <span className="gsr-face">
-                    <GroupGlyph emoji={g.icon} size={26} />
+                    <GroupFace icon={g.icon} photoUrl={g.photo_url} size={26} />
                   </span>
                 </span>
                 {selected && (

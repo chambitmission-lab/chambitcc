@@ -61,6 +61,8 @@
   padding: 3px;
 }
 .gsr-face {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 100%;

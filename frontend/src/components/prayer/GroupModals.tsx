@@ -3,18 +3,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { renderSVG } from 'uqr'
-import { useCreateGroup, useJoinGroup } from '../../hooks/useGroups'
+import { useQueryClient } from '@tanstack/react-query'
+import { groupKeys, useCreateGroup, useJoinGroup } from '../../hooks/useGroups'
+import { uploadGroupPhoto } from '../../api/group'
 import { useSituationCategories } from '../../hooks/useSituation'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { showToast, toastFeedback } from '../../utils/toast'
 import type { PrayerGroup, GroupVisibility } from '../../types/prayer'
 import { groupInviteUrl } from '../../utils/inviteLink'
-import { GroupGlyph } from '../../pages/Groups/GroupIcons'
+import { GroupFace, GroupGlyph } from '../../pages/Groups/GroupIcons'
+import GroupFacePicker from '../../pages/Groups/components/GroupFacePicker'
+import { NO_PHOTO, type FacePhoto } from '../../pages/Groups/components/groupFace'
 import { BarCta, Kicker } from '../../pages/Groups/components/GroupRoomUi'
 import '../../pages/Groups/groupRoom.css'
-
-const ICON_OPTIONS = ['🙏', '⛪', '✝️', '🎵', '📖', '💒', '👥', '🕊️', '🌟', '❤️']
 
 // 생성 템플릿 — 교회에서 실제로 만드는 모임 유형을 프리셋으로.
 // 고르면 아이콘·설명이 채워져 3탭이면 방이 만들어진다
@@ -158,6 +160,7 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [icon, setIcon] = useState('🙏')
+  const [photo, setPhoto] = useState<FacePhoto>(NO_PHOTO)
   const [themeCategoryId, setThemeCategoryId] = useState<number | null>(null)
   const [visibility, setVisibility] = useState<GroupVisibility>('private')
   const [templateKey, setTemplateKey] = useState<string | null>(null)
@@ -165,6 +168,8 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
   const [errorMessage, setErrorMessage] = useState('')
 
   const createMutation = useCreateGroup()
+  const queryClient = useQueryClient()
+  const [photoUploading, setPhotoUploading] = useState(false)
   const { data: themeCategories } = useSituationCategories()
 
   const template = TEMPLATES.find((tpl) => tpl.key === templateKey) ?? null
@@ -205,7 +210,21 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
         theme_category_id: themeCategoryId,
         visibility,
       })
-      setCreatedGroup(result.data)
+      let created = result.data
+      // 방의 얼굴 사진 — 방이 생긴 뒤에 올린다. 실패해도 방은 열렸으니 아이콘으로 두고 알려 준다
+      if (photo.blob) {
+        setPhotoUploading(true)
+        try {
+          const { photo_url } = await uploadGroupPhoto(created.id, photo.blob)
+          created = { ...created, photo_url }
+          void queryClient.invalidateQueries({ queryKey: groupKeys.all })
+        } catch {
+          showToast('사진은 올리지 못했어요. 기도방 설정에서 다시 올려 주세요', 'error')
+        } finally {
+          setPhotoUploading(false)
+        }
+      }
+      setCreatedGroup(created)
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : ''
       if (message.includes('이미 존재하는 그룹 이름')) {
@@ -252,6 +271,7 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
     setName('')
     setDescription('')
     setIcon('🙏')
+    setPhoto(NO_PHOTO)
     setThemeCategoryId(null)
     setVisibility('private')
     setTemplateKey(null)
@@ -275,7 +295,7 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
           <div className="gs-pad">
             <div className="gs-hero">
               <span className="gs-glyph">
-                <GroupGlyph emoji={createdGroup.icon || '👥'} size={28} />
+                <GroupFace icon={createdGroup.icon || '👥'} photoUrl={createdGroup.photo_url} size={28} />
               </span>
               <p className="gr-date !mt-4">방금 열린 기도방</p>
               <h2 className="gs-name-read !mt-1">{createdGroup.name}</h2>
@@ -345,7 +365,7 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
               {/* 이름·소개 — 큰 글씨 그대로 적는다 */}
               <div className="gs-hero">
                 <span className="gs-glyph">
-                  <GroupGlyph emoji={icon} size={28} />
+                  <GroupFace icon={icon} photoUrl={photo.url} size={28} />
                 </span>
                 <label className="gs-label" htmlFor="gc-name">
                   방 이름
@@ -407,20 +427,14 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
               </section>
 
               <section className="gr-sec gs-sec">
-                <Kicker>방의 얼굴</Kicker>
-                <div className="gs-icons">
-                  {ICON_OPTIONS.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setIcon(opt)}
-                      className={icon === opt ? 'is-on' : ''}
-                      aria-pressed={icon === opt}
-                    >
-                      <GroupGlyph emoji={opt} size={24} />
-                    </button>
-                  ))}
-                </div>
+                <Kicker right={<span className="gr-only">사진도 돼요</span>}>방의 얼굴</Kicker>
+                <GroupFacePicker
+                  icon={icon}
+                  onIconChange={setIcon}
+                  photo={photo}
+                  onPhotoChange={setPhoto}
+                  visibility={visibility}
+                />
               </section>
             </div>
 
@@ -491,8 +505,8 @@ export const CreateGroupModal = ({ isOpen, onClose }: CreateGroupModalProps) => 
         <SubmitBar
           label="기도방 열기"
           busyLabel="여는 중…"
-          busy={createMutation.isPending}
-          disabled={!name.trim() || createMutation.isPending}
+          busy={createMutation.isPending || photoUploading}
+          disabled={!name.trim() || createMutation.isPending || photoUploading}
           onCancel={handleClose}
           cancelLabel={t('cancel')}
         />

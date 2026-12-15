@@ -371,6 +371,7 @@ button.gr-mrow:hover .gr-mname > span:first-child { text-decoration: underline; 
 .gr-rail-sec + .gr-rail-sec { border-top: 1px solid var(--gr-ink); }
 .gr-rail-head { padding-top: 22px; }
 .gr-rail-glyph {
+  position: relative; overflow: hidden;
   width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--brand); color: #fff;
@@ -439,6 +440,7 @@ button.gr-mrow:hover .gr-mname > span:first-child { text-decoration: underline; 
 
 .gs-hero { padding: 8px 0 22px; }
 .gs-glyph {
+  position: relative; overflow: hidden;
   width: 56px; height: 56px; border-radius: 18px;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--brand); color: #fff;
@@ -604,3 +606,34 @@ button.gr-mrow:hover .gr-mname > span:first-child { text-decoration: underline; 
   display: flex; align-items: center; justify-content: center;
   background: var(--surface-inset); color: var(--brand);
 }
+
+/* ── 방의 얼굴 사진 (2026-12-15) — 아이콘 줄 끝 '사진' 칸 + 동그랗게 자르기 ── */
+.gs-icons.is-with-photo { grid-template-columns: repeat(6, 1fr); }
+@media (min-width: 1024px) { .gs-icons.is-with-photo { grid-template-columns: repeat(11, 1fr); } }
+.gs-photo-pick {
+  position: relative; overflow: hidden;
+  flex-direction: column; gap: 1px;
+  border: 1.5px dashed var(--gr-ink-28) !important; background: transparent !important;
+  font-size: 11.5px; font-weight: 800; color: var(--gr-ink-65);
+}
+.gs-photo-pick:hover { border-color: var(--gr-ink-65) !important; }
+.gs-photo-pick.is-on { border: 0 !important; box-shadow: 0 0 0 3px var(--text-strong); }
+.gs-photo-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.gpc-backdrop { z-index: 120; }
+.gpc-sheet { max-width: 26rem; }
+.gpc-head { font-size: clamp(26px, 6.5cqi, 32px); margin-top: 6px; }
+.gpc-stage {
+  position: relative; overflow: hidden; margin-top: 18px;
+  width: 100%; aspect-ratio: 1; border-radius: 20px;
+  background: var(--surface-inset); touch-action: none; cursor: grab; user-select: none;
+}
+.gpc-stage:active { cursor: grabbing; }
+.gpc-stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+/* 동그라미 밖은 어둡게 — 둥근 틀의 그림자를 크게 펼쳐 바깥만 덮는다 */
+.gpc-ring {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+.gpc-zoom { margin-top: 16px; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 800; color: var(--gr-ink-65); }
+.gpc-zoom input { flex: 1; accent-color: var(--text-strong); height: 28px; }

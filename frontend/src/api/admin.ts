@@ -174,6 +174,15 @@ export const deleteAdminGroup = async (groupId: number): Promise<void> => {
   })
 }
 
+// 방의 얼굴 사진 내리기 (사이트 관리자) — 방은 그대로, 선 아이콘으로 돌아간다
+export const removeAdminGroupPhoto = async (groupId: number): Promise<void> => {
+  await requestRaw(`/admin/groups/${groupId}/photo`, {
+    method: 'DELETE',
+    auth: 'required',
+    errorMessage: '사진을 내리지 못했어요',
+  })
+}
+
 // ── 관리자 메뉴 '할 일' 배지 ─────────────────────────────
 /** urgent(지금) · warn(곧) · info(쌓여 있음) — 관리자 홈 액션 카드와 같은 등급 */
 export interface AdminMenuBadge {

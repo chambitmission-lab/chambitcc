@@ -28,13 +28,17 @@ export const KeywordCover = ({
   const ref = showRef ? verseRef(group) : null
   return (
     <span
-      className={`gl-cover${solo ? ' is-solo' : ''}`}
+      className={`gl-cover${solo ? ' is-solo' : ''}${group.photo_url ? ' has-photo' : ''}`}
       style={{ ...roomStyle(group), '--w': `${size}px`, '--rad': `${radius}px`, '--fs': `${keywordSize(word, size)}px` } as CSSProperties}
       aria-hidden
     >
-      <span className="gl-cover-icon">
-        <GroupGlyph emoji={group.icon || '👥'} size={Math.max(12, Math.round(size * 0.12))} />
-      </span>
+      {group.photo_url ? (
+        <img className="gl-cover-photo" src={group.photo_url} alt="" loading="lazy" decoding="async" draggable={false} />
+      ) : (
+        <span className="gl-cover-icon">
+          <GroupGlyph emoji={group.icon || '👥'} size={Math.max(12, Math.round(size * 0.12))} />
+        </span>
+      )}
       {ref && size >= 110 && <span className="gl-cover-ref">{ref}</span>}
       <span className="gl-cover-kw">{word}</span>
     </span>

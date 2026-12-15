@@ -4,17 +4,19 @@
 // 일반 멤버: 방 정보 읽기 + 기도방 나가기 (예전엔 멤버 탭 맨 아래에 숨어 있었다)
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUpdateGroup, useDeleteGroup, useLeaveGroup } from '../../../hooks/useGroups'
+import { useQueryClient } from '@tanstack/react-query'
+import { groupKeys, useUpdateGroup, useDeleteGroup, useLeaveGroup } from '../../../hooks/useGroups'
+import { deleteGroupPhoto, uploadGroupPhoto } from '../../../api/group'
 import { useSituationCategories } from '../../../hooks/useSituation'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { confirmDialog } from '../../../utils/confirmDialog'
 import type { PrayerGroup, GroupVisibility } from '../../../types/prayer'
-import { GroupGlyph } from '../GroupIcons'
+import { GroupFace } from '../GroupIcons'
+import GroupFacePicker from './GroupFacePicker'
+import type { FacePhoto } from './groupFace'
 import { Kicker } from './GroupRoomUi'
 import '../groupRoom.css'
-import { toastFeedback } from '../../../utils/toast'
-
-const ICON_OPTIONS = ['🙏', '⛪', '✝️', '🎵', '📖', '💒', '👥', '🕊️', '🌟', '❤️']
+import { showToast, toastFeedback } from '../../../utils/toast'
 
 const VISIBILITY_OPTIONS: { value: GroupVisibility; label: string; desc: string }[] = [
   { value: 'private', label: '비공개', desc: '초대 코드·링크로만 들어올 수 있어요' },
@@ -43,6 +45,9 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
   const [name, setName] = useState(group.name)
   const [description, setDescription] = useState(group.description ?? '')
   const [icon, setIcon] = useState(group.icon || '🙏')
+  const [photo, setPhoto] = useState<FacePhoto>({ url: group.photo_url ?? null, blob: null })
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const queryClient = useQueryClient()
   const [themeCategoryId, setThemeCategoryId] = useState<number | null>(group.theme?.id ?? null)
   const [visibility, setVisibility] = useState<GroupVisibility>(group.visibility ?? 'private')
   const [prayerTimeOn, setPrayerTimeOn] = useState(!!group.prayer_time)
@@ -53,6 +58,21 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+    // 방의 얼굴 사진 — 새로 골랐으면 올리고, 빼기로 했으면 내린다. 실패하면 시트를 닫지 않는다
+    const photoChanged = !!photo.blob || (!!group.photo_url && !photo.url)
+    if (photoChanged) {
+      setPhotoBusy(true)
+      try {
+        if (photo.blob) await uploadGroupPhoto(group.id, photo.blob)
+        else await deleteGroupPhoto(group.id)
+      } catch (err) {
+        showToast(err instanceof Error && err.message ? err.message : '사진을 바꾸지 못했어요', 'error')
+        setPhotoBusy(false)
+        return
+      }
+      setPhotoBusy(false)
+      void queryClient.invalidateQueries({ queryKey: groupKeys.all })
+    }
     try {
       await update.mutateAsync({
         groupId: group.id,
@@ -129,7 +149,7 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
             <div className="gs-pad">
               <div className="gs-hero">
                 <span className="gs-glyph">
-                  <GroupGlyph emoji={group.icon || '🙏'} size={28} />
+                  <GroupFace icon={group.icon} photoUrl={group.photo_url} size={28} />
                 </span>
                 <h2 className="gs-name-read">{group.name}</h2>
                 {group.description && <p className="gr-desc">{group.description}</p>}
@@ -170,7 +190,7 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
                   {/* 이름·소개 — 큰 글씨 그대로 고친다 */}
                   <div className="gs-hero">
                     <span className="gs-glyph">
-                      <GroupGlyph emoji={icon} size={28} />
+                      <GroupFace icon={icon} photoUrl={photo.url} size={28} />
                     </span>
                     <label className="gs-label" htmlFor="gs-name">
                       방 이름
@@ -201,20 +221,14 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
                   </div>
 
                   <section className="gr-sec gs-sec">
-                    <Kicker>방의 얼굴</Kicker>
-                    <div className="gs-icons">
-                      {ICON_OPTIONS.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setIcon(opt)}
-                          className={icon === opt ? 'is-on' : ''}
-                          aria-pressed={icon === opt}
-                        >
-                          <GroupGlyph emoji={opt} size={24} />
-                        </button>
-                      ))}
-                    </div>
+                    <Kicker right={<span className="gr-only">사진도 돼요</span>}>방의 얼굴</Kicker>
+                    <GroupFacePicker
+                      icon={icon}
+                      onIconChange={setIcon}
+                      photo={photo}
+                      onPhotoChange={setPhoto}
+                      visibility={visibility}
+                    />
                   </section>
 
                   {themeCategories && themeCategories.length > 0 && (
@@ -343,8 +357,8 @@ const GroupSettingsSheet = ({ group, onClose }: GroupSettingsSheetProps) => {
               <button type="button" onClick={onClose} className="gs-cancel">
                 취소
               </button>
-              <button type="submit" disabled={!name.trim() || update.isPending} className="gr-cta gs-save">
-                <span>{update.isPending ? '저장하는 중…' : '저장하기'}</span>
+              <button type="submit" disabled={!name.trim() || update.isPending || photoBusy} className="gr-cta gs-save">
+                <span>{update.isPending || photoBusy ? '저장하는 중…' : '저장하기'}</span>
                 <span className="gr-cta-arrow" aria-hidden="true">
                   →
                 </span>

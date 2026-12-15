@@ -12,7 +12,7 @@ import { renderSVG } from 'uqr'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { groupInviteUrl } from '../../../utils/inviteLink'
 import { calendarDaysSince, formatDotDateWeekday } from '../../../utils/dateUtils'
-import { GroupGlyph } from '../../Groups/GroupIcons'
+import { GroupFace } from '../../Groups/GroupIcons'
 import { isQuietGroup, type AdminGroup, type GroupSeg, type GroupSort } from './groupDeskUtils'
 import { I, TextBtn } from './deskBits'
 import { DESK_IC } from './deskIcons'
@@ -43,11 +43,11 @@ const GroupTile = ({ group, size }: { group: AdminGroup; size: 'sm' | 'lg' }) =>
   const quiet = isQuietGroup(group)
   return (
     <span
-      className={`shrink-0 flex items-center justify-center ${
+      className={`relative overflow-hidden shrink-0 flex items-center justify-center ${
         size === 'lg' ? 'w-16 h-16 rounded-[20px]' : 'w-11 h-11 rounded-[14px]'
       } ${quiet ? 'bg-gray-100 dark:bg-white/[0.06] text-gray-400 dark:text-white/40' : 'bg-[var(--brand-soft)] text-brand'}`}
     >
-      <GroupGlyph emoji={group.icon} size={size === 'lg' ? 30 : 21} />
+      <GroupFace icon={group.icon} photoUrl={group.photo_url} size={size === 'lg' ? 30 : 21} />
     </span>
   )
 }
@@ -196,6 +196,7 @@ interface DetailActions {
   onCopyLink: (group: AdminGroup) => void
   onDelete: (group: AdminGroup) => void
   onViewInvite: (group: AdminGroup) => void
+  onRemovePhoto: (group: AdminGroup) => void
 }
 
 const Detail = ({ group, onClose, ...a }: DetailActions & { group: AdminGroup; onClose?: () => void }) => {
@@ -238,6 +239,22 @@ const Detail = ({ group, onClose, ...a }: DetailActions & { group: AdminGroup; o
               )}
             </div>
           </header>
+
+          {/* 방의 얼굴 사진 — 공개방에 맞지 않으면 여기서 내린다(방은 그대로, 선 아이콘으로) */}
+          {group.photo_url && (
+            <div className="rounded-2xl bg-gray-50 dark:bg-white/[0.04] px-4 py-3 flex items-center gap-3">
+              <p className="flex-1 text-[14px] leading-[1.6] font-medium text-gray-700 dark:text-white/75 break-keep">
+                방의 얼굴로 사진을 쓰고 있어요. 교회에 맞지 않는 사진이면 내려 주세요.
+              </p>
+              <button
+                type="button"
+                onClick={() => a.onRemovePhoto(group)}
+                className="shrink-0 h-9 px-3 rounded-xl bg-white dark:bg-white/10 text-[13.5px] font-bold text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-white/15 transition"
+              >
+                사진 내리기
+              </button>
+            </div>
+          )}
 
           {/* 숫자 띠 — 규모·활동·나이 */}
           <dl className="grid grid-cols-3 rounded-2xl bg-gray-50 dark:bg-white/[0.04] divide-x divide-gray-200/70 dark:divide-white/[0.06]">

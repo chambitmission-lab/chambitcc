@@ -6,7 +6,7 @@ import { useGroupPreview, useJoinGroup } from '../../hooks/useGroups'
 import { isAuthenticated } from '../../utils/auth'
 import { escapeKakaoInApp, isInAppBrowser, isKakaoInApp } from '../../utils/inappBrowser'
 import { showToast, toastFeedback } from '../../utils/toast'
-import { GroupGlyph } from './GroupIcons'
+import { GroupFace, GroupGlyph } from './GroupIcons'
 import { redirectAfterLogin } from '../../utils/redirectAfterLogin'
 
 const JoinGroup = () => {
@@ -103,7 +103,13 @@ const JoinGroup = () => {
                   <GroupGlyph emoji={group.icon || '🙏'} size={150} />
                 </span>
                 <div className="relative z-10">
-                  <span className="flex justify-center"><GroupGlyph emoji={group.icon || '🙏'} size={44} /></span>
+                  {group.photo_url ? (
+                    <span className="relative mx-auto block w-[76px] h-[76px] rounded-full overflow-hidden ring-[3px] ring-white/80">
+                      <GroupFace photoUrl={group.photo_url} />
+                    </span>
+                  ) : (
+                    <span className="flex justify-center"><GroupGlyph emoji={group.icon || '🙏'} size={44} /></span>
+                  )}
                   <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/70 mt-2">
                     Invitation
                   </p>
