@@ -269,7 +269,7 @@ const GroupDetail = () => {
 
       {/* 우측 레일 (lg+) — 본문과 같은 한 문장 무대 문법(2026-12-15). 흰 판 하나에 섹션을 잉크 선으로 나눈다.
           방 이름·소개 → 우리 방의 기도(큰 숫자) → 이번 주 숫자 셋 → 최근 기도 → 함께하는 사람 → 기도 시간 → 모임 */}
-      <aside className="rail-lift gr-rail hidden lg:block lg:w-[312px] lg:shrink-0 lg:sticky lg:top-[4.5rem] lg:max-h-[calc((100dvh-5.5rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide">
+      <aside className="gr-rail hidden lg:block lg:w-[312px] lg:shrink-0 lg:sticky lg:top-[4.5rem] lg:max-h-[calc((100dvh-5.5rem)/var(--az,1))] lg:overflow-y-auto scrollbar-hide">
         <section className="gr-rail-sec gr-rail-head">
           <div className="flex items-center gap-3">
             <span className="gr-rail-glyph">
