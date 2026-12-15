@@ -90,13 +90,13 @@ const ModalShell = ({ title, onClose, children, wide }: ModalShellProps) => {
   useModalBackButton(onClose)
 
   return (
-    <div className="gs-backdrop" onClick={onClose}>
+    // 바깥(배경) 클릭으로는 닫지 않는다 — 적던 내용이 날아가지 않게 X·취소·뒤로가기로만 닫기
+    <div className="gs-backdrop">
       <div
         className={`gr-room gs-sheet ${wide ? 'is-admin' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="gs-top">
           <p className="gs-top-title">{title}</p>
