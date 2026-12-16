@@ -48,14 +48,14 @@
 .dark .nx-ledge__lo { stop-color: #aebdd4; }
 .dark .nx-ledge__rim { opacity: 0.7; }
 .nx-ledge--seg { z-index: 4; }
-/* 세밀한 눈(SnowLedge rich) — 그림자·그늘·가루 질감은 SVG 필터가 맡는다(반짝임이 깜박일 때마다 다시 그리지 않게 svg 통째 drop-shadow 는 끈다) */
+/* 세밀한 눈(SnowLedge rich) — 그림자·그늘은 SVG 필터가 맡는다(반짝임이 깜박일 때마다 다시 그리지 않게 svg 통째 drop-shadow 는 끈다) */
 .nx-ledge.nx-ledge--rich svg, .dark .nx-ledge.nx-ledge--rich svg { filter: none; }
-.nx-ledge--rich { --nx-drop: rgba(50, 80, 130, 0.26); --nx-shade: rgba(118, 152, 204, 0.62); }
-.dark .nx-ledge--rich { --nx-drop: rgba(0, 0, 0, 0.55); --nx-shade: rgba(74, 104, 156, 0.7); }
-.nx-ledge__back-hi { stop-color: #eef4fb; }
-.nx-ledge__back-lo { stop-color: #cddbee; }
-.dark .nx-ledge__back-hi { stop-color: #cfdaea; }
-.dark .nx-ledge__back-lo { stop-color: #9eb0cb; }
+.nx-ledge--rich { --nx-drop: rgba(50, 80, 130, 0.14); --nx-shade: rgba(168, 198, 238, 0.4); }
+.dark .nx-ledge--rich { --nx-drop: rgba(0, 0, 0, 0.4); --nx-shade: rgba(120, 150, 200, 0.42); }
+.nx-ledge__back-hi { stop-color: #f6f9fd; }
+.nx-ledge__back-lo { stop-color: #e3ecf8; }
+.dark .nx-ledge__back-hi { stop-color: #dde6f2; }
+.dark .nx-ledge__back-lo { stop-color: #b9c8de; }
 .nx-ice__hi { stop-color: #ffffff; stop-opacity: 0.95; }
 .nx-ice__lo { stop-color: #cfe4fb; stop-opacity: 0.5; }
 .nx-ice { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.4; }

@@ -59,7 +59,7 @@ const cornerFlow = (side: -1 | 1, w: number, R: number, edge: number, tc: number
  *  ① 윗면: 일정한 물결 대신 길고 낮은 굴곡에 군데군데 더미가 솟는다. 뒤쪽 둔덕이 한 겹 더 비쳐 깊이가 생긴다
  *  ② 아랫면: 판 윗변 밖으로 살짝 넘쳐 처진 눈 처마 — 넓고 얕게 늘어지다 몇 곳은 묵직하게 처진다
  *  ③ 고드름: 둥근 물방울 대신 가늘고 끝이 뾰족한 반투명 얼음, 길고 짧은 것이 짝지어 달린다
- *  ④ 재질: 처마 밑 푸른 그늘·윗면 빛·고운 가루 알갱이는 SVG 필터로(렌더에서)
+ *  ④ 재질: 처마 밑 옅은 그늘·윗면 빛은 SVG 필터로(렌더에서) — 알갱이 질감은 쓰지 않는다(희고 깨끗하게)
  */
 const richLedge = (w: number, R: number, height: number, seed: number, glints: number) => {
   const edge = height + 2
@@ -257,13 +257,13 @@ export const SnowLedge = ({
               <stop offset="0" className="nx-ice__hi" />
               <stop offset="1" className="nx-ice__lo" />
             </linearGradient>
-            {/* 눈 재질 — 판에 떨어지는 그림자 + 처마 밑 푸른 그늘 + 윗면 빛 + 고운 가루 알갱이. 반짝임(glint)은 필터 밖이라 다시 그리지 않는다 */}
+            {/* 눈 재질 — 판에 떨어지는 옅은 그림자 + 처마 밑 맑은 하늘빛 그늘 + 윗면 빛. 가루 알갱이(노이즈)는 "거무튀튀·도트" 로 반려(2026-12-16) — 다시 넣지 않는다 */}
             <filter id={`${uid}-v`} filterUnits="userSpaceOnUse" x={-10} y={-14} width={w + 20} height={H + 28} colorInterpolationFilters="sRGB">
               <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="soft" />
-              <feOffset in="soft" dy="2.6" result="dropAt" />
+              <feOffset in="soft" dy="2" result="dropAt" />
               <feFlood style={{ floodColor: 'var(--nx-drop)' }} />
               <feComposite in2="dropAt" operator="in" result="drop" />
-              <feOffset in="soft" dx="-0.8" dy="-3.4" result="up" />
+              <feOffset in="soft" dx="-0.5" dy="-2.2" result="up" />
               <feComposite in="SourceAlpha" in2="up" operator="out" result="underAt" />
               <feFlood style={{ floodColor: 'var(--nx-shade)' }} />
               <feComposite in2="underAt" operator="in" result="under" />
@@ -271,13 +271,9 @@ export const SnowLedge = ({
               <feComposite in="SourceAlpha" in2="down" operator="out" result="topAt" />
               <feFlood floodColor="#fff" floodOpacity="0.9" />
               <feComposite in2="topAt" operator="in" result="lit" />
-              <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed={seed % 97} result="noise" />
-              <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.56  0 0 0 0 0.78  1.2 0 0 0 -0.56" result="specks" />
-              <feComposite in="specks" in2="SourceAlpha" operator="in" result="grain" />
               <feMerge>
                 <feMergeNode in="drop" />
                 <feMergeNode in="SourceGraphic" />
-                <feMergeNode in="grain" />
                 <feMergeNode in="under" />
                 <feMergeNode in="lit" />
               </feMerge>
