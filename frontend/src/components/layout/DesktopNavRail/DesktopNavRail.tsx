@@ -34,6 +34,7 @@ import RailSun from './railWeather/RailSun'
 import RailClouds from './railWeather/RailClouds'
 import RailTree from './railWeather/RailTree'
 import InkTrail from '../../bible/InkTrail'
+import { usePendingNav } from '../../bible/usePendingNav'
 import './DesktopNavRail.css'
 
 /** 라벨이 보이는 폭(xl)인가 — 하단 삽화는 이 폭에서만 쓰므로, 좁은 화면 사용자에게는
@@ -116,6 +117,10 @@ const RailTip = ({
 
 const DesktopNavRail = () => {
   const { pathname } = useLocation()
+  // 누른 즉시 잉크를 먼저 보낸다(성경 메뉴와 같은 처방) — 기준을 경로로 잡아, 경로가 바뀌면 낙관 표시가 물러난다.
+  // 메뉴 키('home'·'bible'…)는 '/'로 시작하지 않아 경로와 겹치지 않는다
+  const [navShown, beginNav] = usePendingNav<string>(pathname)
+  const pendingKey = navShown !== pathname ? navShown : null
   const navigate = useNavigate()
   const { requireAuth, requireAuthWithRedirect, isLoggedIn } = useAuth()
   // lazy 청크를 받는 중인 목적지 경로 — 해당 아이콘 자리에 스피너
@@ -294,7 +299,7 @@ const DesktopNavRail = () => {
   // 활성 = 글리프 칸의 잉크 방울 + 줄 전체의 잉크빛 붓자국(2026-12-16, InkTrail — 성경 메뉴·도크와 같은 문법) + 진한 라벨.
   // 메뉴를 옮기면 방울이 레일을 따라 흘러가고 붓자국은 새 줄에 다시 칠해진다.
   // 이전: 블루 인장 타일(.seal-marker)+수채 붓자국(2026-11-24). 흰 알약·연한 블루 면·좌측 막대는 은퇴
-  const activeKey = sections.flatMap((s) => s.items).find((i) => i.active)?.key ?? 'none'
+  const activeKey = pendingKey ?? sections.flatMap((s) => s.items).find((i) => i.active)?.key ?? 'none'
   const itemClass = (active: boolean) =>
     `group relative isolate flex items-center justify-center xl:justify-start gap-3 min-h-[50px] rounded-2xl px-0 xl:px-2 py-1.5 active:scale-[0.97] transition-[color,background-color,transform] duration-150 ${
       active
@@ -338,10 +343,16 @@ const DesktopNavRail = () => {
               {sec.label}
             </span>
             {si > 0 && <span className="xl:hidden mx-4 my-2 h-px bg-black/[0.07] dark:bg-white/[0.08]" aria-hidden />}
-            {sec.items.map(({ key, label, Icon, active, onClick, path, status }) => (
+            {sec.items.map(({ key, label, Icon, active: routeActive, onClick, path, status }) => {
+              const active = pendingKey ? key === pendingKey : routeActive
+              return (
               <button
                 key={key}
-                onClick={onClick}
+                onClick={() => {
+                  // 비로그인 프로필은 로그인으로 튕기므로 잉크를 보내지 않는다
+                  if (!routeActive && !(key === 'profile' && !isLoggedIn())) beginNav(key)
+                  onClick()
+                }}
                 onMouseEnter={path ? () => void preloadRoute(path) : undefined}
                 aria-label={status ? `${label}, ${status.text}` : label}
                 aria-current={active ? 'page' : undefined}
@@ -378,7 +389,8 @@ const DesktopNavRail = () => {
                 </span>
                 <RailTip label={label} />
               </button>
-            ))}
+              )
+            })}
           </div>
         ))}
       </nav>

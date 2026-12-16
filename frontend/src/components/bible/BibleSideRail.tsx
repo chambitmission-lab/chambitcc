@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import type { BibleNavKey } from './BibleBottomNav'
@@ -9,6 +9,7 @@ import { safeStorage } from '../../utils/safeStorage'
 import { usePageZoomRequest } from '../../utils/textScaleRoutes'
 import { PLAN_HERO, alarmArtPair, warmPair, warmRouteThemeAssets } from '../../utils/themeAssets'
 import InkTrail from './InkTrail'
+import { usePendingNav } from './usePendingNav'
 import './BibleSideRail.css'
 
 // 레일 키 → 경로. 누르기 전(pointerdown)에도 같은 표로 청크·첫 데이터를 데운다(routePreload 테이블에 있는 곳만)
@@ -54,6 +55,8 @@ const readCollapsed = (): boolean => safeStorage.get(COLLAPSED_KEY) === '1'
 const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) => {
   const navigate = useNavigate()
   const { language } = useLanguage()
+  // 누른 즉시 잉크를 먼저 보낸다 — 새 화면 렌더(전환)는 그 뒤에 따라온다 (usePendingNav)
+  const [shown, beginNav] = usePendingNav(active)
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const slotRef = useRef<HTMLDivElement>(null)
   const [slotLeft, setSlotLeft] = useState<number | null>(null)
@@ -101,10 +104,12 @@ const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) =>
   ]
 
   const handleSelect = (key: BibleNavKey) => {
-    if (key === active) return
+    if (key === active || key === shown) return
+    beginNav(key)
     if (key === 'read' || key === 'search') {
       if (onSelectTab) {
-        onSelectTab(key)
+        // 탭 전환(본문 ↔ 검색)은 무거운 동기 렌더였다 — 전환으로 돌려 잉크·눌림 표시가 먼저 그려지게 한다
+        startTransition(() => onSelectTab(key))
       } else {
         navigate(key === 'search' ? '/bible?tab=search' : '/bible')
       }
@@ -187,9 +192,9 @@ const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) =>
 
         <ul className="corl-nav">
           {/* 지금 있는 메뉴 = 잉크 방울(2026-12-16 확정 E안 — 알약 면·펜 동그라미는 써 보고 반려). 모바일 도크와 공용 */}
-          <InkTrail as="li" activeKey={active} layoutKey={collapsed} memoryKey="bible-rail" filterId="ink-goo-rail" />
+          <InkTrail as="li" activeKey={shown} layoutKey={collapsed} memoryKey="bible-rail" filterId="ink-goo-rail" />
           {items.map(({ key, icon, label }) => {
-            const isActive = key === active
+            const isActive = key === shown
             return (
               <li key={key}>
                 <button

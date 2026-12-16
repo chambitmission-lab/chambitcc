@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
 import { preloadRoute } from '../../utils/routePreload'
 import { PLAN_HERO, warmPair, warmRouteThemeAssets } from '../../utils/themeAssets'
 import InkTrail from './InkTrail'
+import { usePendingNav } from './usePendingNav'
 
 /** 'alarm'(구절 알람)·'meditation'(오늘의 묵상)은 목적지로만 존재한다 —
     도크/레일 항목에는 없어 활성 표시가 붙지 않는다.
@@ -56,6 +57,8 @@ interface BibleBottomNavProps {
 const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
   const navigate = useNavigate()
   const { language } = useLanguage()
+  // 누른 즉시 잉크를 먼저 보낸다 — 새 화면 렌더(전환)는 그 뒤에 따라온다 (usePendingNav)
+  const [shown, beginNav] = usePendingNav(active)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
 
   // 네비 목적지(읽기·플랜·지도·가계도) lazy 청크 prefetch — 홈 BottomNavigation과 동일 패턴.
@@ -112,10 +115,12 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
   ]
 
   const handleSelect = (key: BibleNavKey) => {
-    if (key === active) return
+    if (key === active || key === shown) return
+    beginNav(key)
     if (key === 'read' || key === 'search') {
       if (onSelectTab) {
-        onSelectTab(key)
+        // 탭 전환(본문 ↔ 검색)은 무거운 동기 렌더였다 — 전환으로 돌려 잉크·눌림 표시가 먼저 그려지게 한다
+        startTransition(() => onSelectTab(key))
       } else {
         navigate(key === 'search' ? '/bible?tab=search' : '/bible')
       }
@@ -137,9 +142,9 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
           {/* 다크모드 카드 표면 그라데이션 — 카드 시스템과 동일 */}
           <div className="hidden dark:block absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.05] via-transparent to-white/[0.02] pointer-events-none" />
           {/* 지금 있는 메뉴 = 잉크 방울 — PC 성경 레일과 같은 문법(InkTrail), 옆으로 흘러간다 */}
-          <InkTrail activeKey={active} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} />
+          <InkTrail activeKey={shown} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} />
           {items.map(({ key, icon, label }) => {
-            const isActive = key === active
+            const isActive = key === shown
             return (
               <button
                 key={key}

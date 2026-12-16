@@ -15,7 +15,7 @@ import './inkTrail.css'
  * - 필터 id 는 인스턴스마다 달라야 한다 — 숨겨진(display:none) 쪽 필터를 참조하면 브라우저에 따라 안 그려진다.
  */
 
-type Spot = { x: number; y: number; rowTop: number; rowH: number }
+type Spot = { x: number; y: number; rowTop: number; rowH: number; /** 흘러가던 중에 화면이 바뀌어 끊긴 자리 */ flying?: boolean }
 const lastSpot: Record<string, Spot> = {}
 
 interface InkTrailProps {
@@ -66,15 +66,20 @@ const InkTrail = ({
         rowH: btn.offsetHeight,
       }
       lastSpot[memoryKey] = next
-      setSpot((prev) => ({
-        ...next,
-        anim,
-        hop: (prev?.hop ?? 0) + (anim ? 1 : 0),
-        // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
-        far: !!prev && Math.hypot(next.x - prev.x, next.y - prev.y) > size * 2.3,
-        // 흘러가는 동안만 출발점까지 필터 상자를 넓힌다(아래 gooBox)
-        from: anim && prev ? { x: prev.x, y: prev.y } : null,
-      }))
+      setSpot((prev) => {
+        const dist = prev ? Math.hypot(next.x - prev.x, next.y - prev.y) : 0
+        // 이미 그 자리에 와 있으면(누른 즉시 먼저 흘러가 도착한 뒤 새 화면이 마운트된 경우) 다시 떨어뜨리지 않는다
+        const go = anim && (!prev || dist > 1.5)
+        return {
+          ...next,
+          anim: go,
+          hop: (prev?.hop ?? 0) + (go ? 1 : 0),
+          // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
+          far: dist > size * 2.3,
+          // 흘러가는 동안만 출발점까지 필터 상자를 넓힌다(아래 gooBox)
+          from: go && prev ? { x: prev.x, y: prev.y } : null,
+        }
+      })
     }
     let raf = 0
     const remembered = lastSpot[memoryKey]
@@ -101,6 +106,25 @@ const InkTrail = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 메뉴·배치가 바뀔 때만 다시 잰다
   }, [activeKey, layoutKey])
+
+  // 누른 즉시 잉크가 먼저 흘러가므로(usePendingNav) 흐르는 도중에 화면이 바뀌어 메뉴가 새로 마운트될 수 있다.
+  // 떠나는 순간 머리 방울이 실제로 와 있던 자리를 적어 두면, 새 메뉴가 거기서 이어 흘러 끊김(순간 이동)이 없다.
+  // (layout effect 정리는 DOM 이 떨어지기 전에 돌아 진행 중인 transition 값을 읽을 수 있다)
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    return () => {
+      const target = lastSpot[memoryKey]
+      const head = wrap?.querySelector<HTMLElement>('.ink-blob')
+      if (!target || !head) return
+      const tf = getComputedStyle(head).transform
+      if (!tf || tf === 'none') return
+      const m = new DOMMatrixReadOnly(tf)
+      const x = m.m41 + head.offsetWidth / 2
+      const y = m.m42 + head.offsetHeight / 2
+      if (Math.hypot(x - target.x, y - target.y) > 1.5) lastSpot[memoryKey] = { ...target, x, y, flying: true }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 언마운트 때 한 번
+  }, [])
 
   // 다 흘러간 뒤에는 필터 상자를 지금 자리 하나로 다시 좁힌다(가장 늦는 알갱이 0.72s + 여유)
   useEffect(() => {
@@ -168,12 +192,16 @@ const InkTrail = ({
               />
             )}
           {/* 떨어진 자리에 종이로 퍼지는 번짐 + 튄 잔점 — 필터 밖(옅은 면이 goo 문턱에 잘리지 않게) */}
-          <span key={'s' + spot.hop} className="ink-splash" style={{ transform: 'translate(' + spot.x + 'px, ' + spot.y + 'px)' }}>
+          {/* 새로 마운트돼 가만히 앉아 있는 방울(hop 0)은 번짐을 다시 피우지 않는다(is-still) — 화면이 바뀔 때마다 번짐이 깜빡였다.
+              흐르다 끊긴 자리(flying)에는 번짐을 아예 두지 않는다 */}
+          {!(spot.hop === 0 && spot.flying) && (
+          <span key={'s' + spot.hop} className={spot.hop ? 'ink-splash' : 'ink-splash is-still'} style={{ transform: 'translate(' + spot.x + 'px, ' + spot.y + 'px)' }}>
             <i className="ink-bleed" />
             <i className="ink-dot" style={{ left: 19 * k, top: -15 * k, width: 5, height: 5 }} />
             <i className="ink-dot" style={{ left: -21 * k, top: 12 * k, width: 4, height: 4 }} />
             <i className="ink-dot" style={{ left: 22 * k, top: 9 * k, width: 3, height: 3 }} />
           </span>
+          )}
           <span className="ink-goo" style={{ filter: 'url(#' + filterId + ')' }}>
             {drops.map(([d, dur], i) => (
               <span
