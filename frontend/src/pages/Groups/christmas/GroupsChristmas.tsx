@@ -41,6 +41,10 @@ export const CardSnow = ({ amount = 0.8 }: { amount?: number }) => {
 // 화면에 들어오면 눈사람이 별 든 손을 크게 흔들고, 그 별빛이 포물선을 그리며 날아가 꺼져 있던 트리 꼭대기 별을 켠다.
 // 눈사람과 트리는 서로 다른 판에 있어 화면 좌표로 잇는다(fixed 불티). 눈사람이 안 보이면 트리가 스스로 켜진다.
 const LIT_EVENT = 'gx-star-lit'
+// 첫 인사는 화면에 들어올 때 한 번만 — 모바일에서 방을 펼치면 눈사람이 다른 카드로 옮겨 다시 마운트되는데,
+// 그때마다 마법이 또 날아가던 것을 막는다. 화면을 떠나면(머리말 장식 언마운트) 풀려서 다시 들어올 때 또 논다
+let introPlayed = false
+let starLit = false
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const visible = (el: Element | null): el is HTMLElement => {
   if (!el) return false
@@ -229,7 +233,7 @@ const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
  *  introStar: 별이 꺼진 채 시작해 눈사람 별빛(LIT_EVENT)이 닿으면 켜진다 */
 export const WiggleTree = ({ height, className = '', introStar = false }: { height: number; className?: string; introStar?: boolean }) => {
   const [n, setN] = useState(0)
-  const [lit, setLit] = useState(() => !introStar || reducedMotion())
+  const [lit, setLit] = useState(() => !introStar || reducedMotion() || starLit)
   useEffect(() => {
     if (lit) return
     const on = () => setLit(true)
@@ -438,9 +442,10 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
   const h = size * 1.24
   // 첫 인사 — 손을 빙글빙글 돌려 눈 마법을 모았다가, 휙 뻗는 순간 트리 별로 날려 보낸다
   useEffect(() => {
-    if (!intro || reducedMotion()) return
+    if (!intro || reducedMotion() || introPlayed) return
     const t1 = window.setTimeout(() => {
       if (!visible(root.current)) return
+      introPlayed = true
       setWaving(true)
     }, 650)
     const t2 = window.setTimeout(() => {
@@ -451,7 +456,10 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
         const r = star.getBoundingClientRect()
         return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
       }
-      castMagic(at, starPoint(tree), () => window.dispatchEvent(new Event(LIT_EVENT)))
+      castMagic(at, starPoint(tree), () => {
+        starLit = true
+        window.dispatchEvent(new Event(LIT_EVENT))
+      })
     }, 650 + 250)
     const t3 = window.setTimeout(() => setWaving(false), 650 + 2000)
     return () => [t1, t2, t3].forEach((t) => window.clearTimeout(t))
@@ -522,12 +530,21 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
 
 // ── /groups 에 꽂는 묶음 ──────────────────────────────
 /** 머리말 위 가지·금종·전구 줄(+ 모자·눈사람 그라데이션 정의) — 머리말(position: relative) 맨 앞에 */
-export const GroupsXmasHeader = () => (
-  <>
-    <XmasDefs />
-    <NewsXmasLights />
-  </>
-)
+export const GroupsXmasHeader = () => {
+  useEffect(
+    () => () => {
+      introPlayed = false
+      starLit = false
+    },
+    [],
+  )
+  return (
+    <>
+      <XmasDefs />
+      <NewsXmasLights />
+    </>
+  )
+}
 
 /** PC 방 목록 판 — 윗변 눈 + 눈사람. 판을 감싼(position 있는) 틀 안에 */
 export const GroupsXmasLibrary = () => (
