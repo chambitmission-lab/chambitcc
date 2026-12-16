@@ -66,3 +66,10 @@
 @keyframes gx-hat-tip { 0%, 100% { transform: rotate(-9deg); } 35% { transform: rotate(-16deg) translateY(-2px); } 70% { transform: rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .gl-play:hover .gx-playhat { animation: none; } }
 .gx-coversnow { position: absolute; height: 0; z-index: 8; pointer-events: none; }
+
+/* 장식은 글자처럼 잡히지 않게 — 더블클릭·길게 누르기에 파란 선택 상자·이미지 끌기가 생기지 않도록 */
+.gx-tree-seat, .gx-snowman-seat, .gx-coversnow, .gx-playhat, .gx-back, .gl-room .nx-ledge, .nx-fx--header,
+.gx-tree-seat *, .gx-snowman-seat *, .gx-coversnow *, .gx-playhat *, .gx-back * {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.gx-tree-seat img, .gx-snowman-seat img { -webkit-user-drag: none; }
