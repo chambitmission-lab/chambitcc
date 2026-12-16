@@ -136,6 +136,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['chatbot-season', () => import('../pages/dev/ChatbotSeasonLab')],
       // 헤더 "소식" 메가 패널 오른쪽 미리보기 칸 개선 시안 — ?v=now|a 머리 글 크게|b 넘겨보기|c 이번 주 새 소식
       ['news-mega', () => import('../pages/dev/NewsMegaPreviewLab')],
+      // 필사대회 히어로 아래 '대회 소개 + 내 출품' 영역 개편 시안 — ?v=all|now|a|b|c|d &me=enter &w=m
+      ['contest-intro', () => import('../pages/dev/ContestIntroSian')],
     ]
   : []
 

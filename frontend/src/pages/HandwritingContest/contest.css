@@ -270,3 +270,115 @@
     animation: none;
   }
 }
+
+/* 히어로 아래 '한 문장 무대'(ContestIntro, 2026-12-16 C안) — 큰 문장 셋 + 숫자 굴림·형광펜 */
+.hw-stage__meta {
+  color: color-mix(in srgb, var(--text-strong) 78%, transparent);
+}
+.hw-stage__big {
+  font-size: clamp(27px, 6.4vw, 36px);
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.04em;
+  color: var(--text-strong);
+  word-break: keep-all;
+}
+.hw-stage__mid {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+  word-break: keep-all;
+}
+.hw-stage__ref {
+  font-family: 'Noto Serif KR', serif;
+}
+.hw-stage__hr {
+  height: 1px;
+  background: var(--card-border);
+}
+.hw-roll {
+  display: inline-flex;
+  height: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.hw-roll > span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(-1.2em * var(--n)));
+  animation: hw-roll 1.2s cubic-bezier(0.2, 0.9, 0.25, 1) 0.2s both;
+}
+.hw-roll b {
+  height: 1.2em;
+  line-height: 1.2em;
+  font-weight: 800;
+}
+@keyframes hw-roll {
+  from {
+    transform: translateY(0);
+  }
+}
+.hw-stage__line {
+  animation: hw-stage-rise 0.5s var(--d, 0.6s) both;
+}
+@keyframes hw-stage-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.hw-stage__mark {
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--brand) 22%, transparent) 58%) no-repeat;
+  background-size: 100% 100%;
+  animation: hw-stage-mark 0.7s ease-out var(--d, 1.2s) both;
+}
+@keyframes hw-stage-mark {
+  from {
+    background-size: 0% 100%;
+  }
+}
+.hw-stage__link {
+  font-size: 14px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--text-strong) 62%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hw-switch {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-strong) 18%, transparent);
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.hw-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.hw-switch.is-on {
+  background: var(--brand);
+}
+.hw-switch.is-on::after {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-roll > span,
+  .hw-stage__line,
+  .hw-stage__mark {
+    animation: none;
+  }
+}

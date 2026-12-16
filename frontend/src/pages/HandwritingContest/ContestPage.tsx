@@ -23,10 +23,11 @@ import { showToast, toastFeedback } from '../../utils/toast'
 import { timeAgo } from '../../utils/dateUtils'
 import { RECOMMENDED, type PickedVerse } from '../Bible/PhotoVerse/recommendedVerses'
 import { RailCard, SectionTitle, Spinner, SurveyShell } from '../Survey/surveyUi'
+import ContestIntro from './ContestIntro'
 import InkReplay from './InkReplay'
 import StoryViewer from './StoryViewer'
-import { Avatar, CardIcon, CenterNote, HeartIcon, Medal, PaperThumb, PhaseChip, QuillIcon, TrophyIcon } from './contestShared'
-import { RANK_META, errorText, periodText, phaseLine } from './contestFormat'
+import { Avatar, CenterNote, HeartIcon, Medal, PaperThumb, PhaseChip, TrophyIcon } from './contestShared'
+import { RANK_META, errorText, periodText } from './contestFormat'
 import { HERO_PAPER_RATIO } from './paper'
 import './contest.css'
 
@@ -98,7 +99,6 @@ const ContestPage = () => {
 /** 넘겨 보기를 어느 묶음에서 열었는지 — 목록은 늘 최신 캐시에서 다시 뽑는다(표가 바로 반영되게) */
 type StorySource = 'gallery' | 'stories' | 'winners' | 'mine'
 
-const DEFAULT_INVITE = '빠르게 읽던 말씀도 손으로 쓰면 한 글자씩 오래 머물러요.\n마음에 닿는 구절 하나면 충분해요.'
 /** 소감이 있는 작품 중 '고른 이유' 칸에 바로 펼쳐 둘 편수 */
 const STORY_PREVIEW = 3
 const SUGGESTION_COUNT = 3
@@ -149,12 +149,6 @@ const ContestBody = ({
     },
     [loaded, setStory],
   )
-
-  // 함께 쓴 성도 얼굴 몇 개 — 받아 둔 갤러리에서
-  const faces = useMemo(() => {
-    const seen = new Set<number>()
-    return loaded.filter((e) => !seen.has(e.author.id) && seen.add(e.author.id)).slice(0, 4).map((e) => e.author)
-  }, [loaded])
 
   // 아직 아무도 안 쓴 애송 구절 — 갤러리를 다 받았을 때만 '아무도'라고 말한다
   const canEnter = contest.phase === 'open' && !myEntry
@@ -264,109 +258,20 @@ const ContestBody = ({
       </div>
 
       <div className="px-4 lg:px-6">
-        {/* 초대 */}
-        <section className="pt-6">
-          <div className="flex items-center gap-2">
-            <p className="text-[11.5px] font-bold tracking-[0.04em] text-ink-muted">참빛교회 손글씨 성경 필사대회</p>
-            <PhaseChip phase={contest.phase} />
-          </div>
-          <h2 className="hw-headline mt-2 text-ink-strong">{contest.title}</h2>
-          <p className="mt-2.5 text-[14.5px] leading-[1.75] text-ink-muted whitespace-pre-line">{contest.description || DEFAULT_INVITE}</p>
-          <p className="mt-3 text-[12.5px] font-semibold text-ink-muted">
-            {periodText(contest)} · {phaseLine(contest)}
-          </p>
-          {contest.phase !== 'upcoming' ? (
-            <div className="mt-4 flex items-center gap-2.5">
-              {faces.length ? (
-                <span className="flex">
-                  {faces.map((a, i) => (
-                    <span key={a.id} className={`rounded-full ring-2 ring-background-light dark:ring-background-dark ${i ? '-ml-2' : ''}`}>
-                      <Avatar name={a.name} url={a.avatar_url} size={26} />
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-              <p className="text-[13px] text-ink-muted">
-                {contest.entry_count > 0 ? (
-                  <>
-                    벌써 <b className="text-ink-strong tabular-nums">{contest.entry_count}</b>명이 자기 글씨로 말씀을 남겼어요
-                    {contest.voter_count > 0 ? <span className="tabular-nums"> · 투표 {contest.voter_count}명</span> : null}
-                  </>
-                ) : contest.phase === 'open' ? (
-                  '첫 번째 글씨의 주인공이 되어 주세요'
-                ) : (
-                  '출품작이 없었어요'
-                )}
-              </p>
-            </div>
-          ) : null}
-        </section>
-
-        {/* 참여하기 */}
-        {canEnter ? (
-          <div className="mt-5">
-            <button
-              type="button"
-              onClick={() => startWrite()}
-              className="relative w-full inline-flex items-center justify-center gap-2 py-4 rounded-2xl bg-brand text-white text-[16px] font-bold seal-chip [--seal-radius:1rem]"
-            >
-              <QuillIcon />
-              {authed ? '나도 한 구절 써 보기' : '로그인하고 한 구절 써 보기'}
-            </button>
-            <p className="mt-2 text-center text-[12.5px] text-ink-muted">5분이면 충분해요 · 손가락으로도 써져요</p>
-          </div>
-        ) : null}
-
-        {/* 내 작품 */}
-        {myEntry ? (
-          <section className="mt-5 rounded-2xl border border-gray-200/70 dark:border-white/[0.07] bg-white dark:bg-card-dark p-3.5">
-            <div className="flex gap-3">
-              <button type="button" className="w-[84px] shrink-0" onClick={() => openStory('mine')} aria-label="내 작품 크게 보기">
-                <PaperThumb entry={myEntry} maxRatio={1.2} />
-              </button>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11.5px] font-bold text-brand">
-                  {myEntry.rank ? `${RANK_META[myEntry.rank]?.label} 입상` : contest.phase === 'open' ? '출품 완료' : '내 작품'}
-                  {myEntry.is_hidden ? ' · 숨김 처리됨' : ''}
-                </p>
-                <p className="mt-0.5 text-[14px] font-bold text-ink-strong truncate">{myEntry.verse_ref}</p>
-                <p className="mt-0.5 text-[12.5px] text-ink-muted">
-                  {myEntry.vote_count != null ? `${myEntry.vote_count}표 받았어요` : '받은 표는 발표 때 공개돼요'}
-                </p>
-                <label className="mt-2 flex items-center gap-2 text-[12.5px] text-ink-muted cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 accent-[var(--brand)]"
-                    checked={myEntry.card_consent}
-                    disabled={consent.isPending}
-                    onChange={(e) => consent.mutate(e.target.checked)}
-                  />
-                  입상하면 성도들이 내 글씨로 말씀카드를 만들어도 좋아요
-                </label>
-              </div>
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => navigate(`/handwriting/${contest.id}/card/${myEntry.id}`)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[var(--brand-soft)] text-brand text-[13px] font-bold"
-              >
-                <CardIcon size={16} />
-                내 글씨로 말씀카드
-              </button>
-              {contest.phase === 'open' ? (
-                <button
-                  type="button"
-                  onClick={handleWithdraw}
-                  disabled={withdraw.isPending}
-                  className="px-3.5 py-2.5 rounded-xl text-[13px] font-bold text-ink-muted border border-gray-200 dark:border-white/10"
-                >
-                  {withdraw.isPending ? '거두는 중…' : '출품 거두기'}
-                </button>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
+        {/* 대회 소개 + 참여하기/내 작품 — 한 문장 무대 */}
+        <ContestIntro
+          contest={contest}
+          entries={loaded}
+          authed={authed}
+          canEnter={canEnter}
+          onWrite={() => startWrite()}
+          onOpenMine={() => openStory('mine')}
+          onCard={() => myEntry && navigate(`/handwriting/${contest.id}/card/${myEntry.id}`)}
+          onWithdraw={handleWithdraw}
+          withdrawing={withdraw.isPending}
+          onConsent={(on) => consent.mutate(on)}
+          consentBusy={consent.isPending}
+        />
 
         {/* 모바일 — 남은 표 */}
         {voteBox ? <div className="lg:hidden mt-4 rounded-2xl bg-gray-50 dark:bg-white/[0.04] px-4 py-3">{voteBox}</div> : null}
