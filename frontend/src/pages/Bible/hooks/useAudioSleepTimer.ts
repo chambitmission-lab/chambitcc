@@ -22,6 +22,8 @@ export const useAudioSleepTimer = ({ audioRef, onExpire, notify }: UseAudioSleep
   // 재생 중 계속 발생하는 timeupdate 이벤트 + 1초 인터벌에서 실측 시각으로 판정한다.
   const [sleepUntil, setSleepUntil] = useState<number | null>(null)
   const sleepUntilRef = useRef<number | null>(null)
+  // 고른 타이머 길이(분) — 설정 시트에서 어느 칩이 선택됐는지 표시하는 용도
+  const [sleepMinutes, setSleepMinutesState] = useState<number | null>(null)
   // 듣기 범위: 이 장(포함)까지 듣고 연속 재생을 멈춘다. null이면 제한 없음
   const [endChapter, setEndChapter] = useState<number | null>(null)
   // 남은 시간 표시 갱신용 1초 틱 — 타이머가 켜져 있는 동안만 돈다
@@ -49,6 +51,7 @@ export const useAudioSleepTimer = ({ audioRef, onExpire, notify }: UseAudioSleep
   const startSleepFade = () => {
     sleepUntilRef.current = null
     setSleepUntil(null)
+    setSleepMinutesState(null)
     onExpireRef.current()
     const audio = audioRef.current
     // 이미 조용한 상태(수동 일시정지·장 전환 대기 등) — 타이머만 조용히 해제
@@ -96,16 +99,18 @@ export const useAudioSleepTimer = ({ audioRef, onExpire, notify }: UseAudioSleep
       const wasOn = sleepUntilRef.current != null
       sleepUntilRef.current = null
       setSleepUntil(null)
+      setSleepMinutesState(null)
       if (wasOn) notifyRef.current('수면 타이머를 껐어요')
       return
     }
     const until = Date.now() + m * 60_000
     sleepUntilRef.current = until
     setSleepUntil(until)
+    setSleepMinutesState(m)
     notifyRef.current(`${m}분 뒤에 소리를 줄이며 멈출게요 🌙`)
   }
 
   const sleepRemainingMs = sleepUntil != null ? Math.max(0, sleepUntil - Date.now()) : null
 
-  return { sleepRemainingMs, endChapter, setEndChapter, checkSleepTimer, setSleepMinutes }
+  return { sleepRemainingMs, sleepMinutes, endChapter, setEndChapter, checkSleepTimer, setSleepMinutes }
 }

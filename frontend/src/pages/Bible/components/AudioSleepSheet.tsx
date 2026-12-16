@@ -9,6 +9,8 @@ interface AudioSleepSheetProps {
   totalChapters: number
   /** 남은 수면 타이머(ms). 미설정이면 null */
   sleepRemainingMs: number | null
+  /** 고른 타이머 길이(분) — 해당 칩을 선택 상태로 표시. 미설정이면 null */
+  sleepMinutes: number | null
   /** 분 단위 타이머 설정. null이면 해제 */
   onSetSleepMinutes: (minutes: number | null) => void
   /** 듣기 종료 장. 미설정이면 null */
@@ -35,6 +37,7 @@ const AudioSleepSheet = ({
   currentChapter,
   totalChapters,
   sleepRemainingMs,
+  sleepMinutes,
   onSetSleepMinutes,
   endChapter,
   onSetEndChapter,
@@ -106,7 +109,8 @@ const AudioSleepSheet = ({
               <button
                 key={m}
                 type="button"
-                className="chapter-jump"
+                className={chipClass(sleepRemainingMs != null && sleepMinutes === m)}
+                aria-pressed={sleepRemainingMs != null && sleepMinutes === m}
                 onClick={() => onSetSleepMinutes(m)}
               >
                 {m}분

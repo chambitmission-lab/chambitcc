@@ -23,16 +23,25 @@ if (typeof Image !== 'undefined') {
 }
 
 // ── 판 안 눈 ───────────────────────────────────────
-export const CardSnow = ({ amount = 0.8 }: { amount?: number }) => {
+/** afterStar: 트리 별이 켜진 뒤에야 눈이 내리기 시작한다(/groups 첫 인사 — 별이 켜지며 눈이 오는 순서) */
+export const CardSnow = ({ amount = 0.8, afterStar = false }: { amount?: number; afterStar?: boolean }) => {
   // 콜백 ref 로 판·바닥 띠가 붙은 뒤에만 눈을 그린다(LetterSeasonFx 는 RefObject 를 받는다)
   const [box, setBox] = useState<HTMLSpanElement | null>(null)
   const [ground, setGround] = useState<HTMLSpanElement | null>(null)
   const boxRef = useMemo(() => ({ current: box }), [box])
   const groundRef = useMemo(() => ({ current: ground }), [ground])
+  const lit = useStarLit(afterStar)
+  // 이미 켜진 화면(방을 펼쳐 다시 마운트 등)에선 바로, 방금 켜졌으면 별이 번쩍인 뒤 한 박자 쉬고 내린다
+  const [snowing, setSnowing] = useState(lit)
+  useEffect(() => {
+    if (!lit || snowing) return
+    const t = window.setTimeout(() => setSnowing(true), SNOW_AFTER_LIT_MS)
+    return () => window.clearTimeout(t)
+  }, [lit, snowing])
   return (
     <span ref={setBox} className="gx-snow" aria-hidden>
       <span ref={setGround} className="gx-snow__ground" />
-      {box && ground && <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} amount={amount} />}
+      {snowing && box && ground && <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} amount={amount} />}
     </span>
   )
 }
@@ -46,6 +55,30 @@ const LIT_EVENT = 'gx-star-lit'
 let introPlayed = false
 let starLit = false
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+/** 별이 켜진 뒤 눈이 내리기 시작할 때까지 — 별이 번쩍이는 동안은 기다린다 */
+const SNOW_AFTER_LIT_MS = 700
+/** 눈사람이 안 보이는 화면에서 별이 스스로 켜질 때까지 */
+const LIT_FALLBACK_MS = 5200
+/** 트리 별이 켜졌는가 — wait=false 거나 움직임 줄이기면 처음부터 켜진 것으로 본다.
+ *  눈사람 별빛이 닿거나(LIT_EVENT), 눈사람이 없어 기다리다 지치면(폴백) 켜진다.
+ *  폴백도 같은 신호를 쏴서 트리와 눈이 함께 움직이고, 뒤에 마운트되는 것들이 다시 기다리지 않는다 */
+const useStarLit = (wait: boolean) => {
+  const [lit, setLit] = useState(() => !wait || reducedMotion() || starLit)
+  useEffect(() => {
+    if (lit) return
+    const on = () => setLit(true)
+    window.addEventListener(LIT_EVENT, on)
+    const fallback = window.setTimeout(() => {
+      starLit = true
+      window.dispatchEvent(new Event(LIT_EVENT))
+    }, LIT_FALLBACK_MS)
+    return () => {
+      window.removeEventListener(LIT_EVENT, on)
+      window.clearTimeout(fallback)
+    }
+  }, [lit])
+  return lit
+}
 const visible = (el: Element | null): el is HTMLElement => {
   if (!el) return false
   const r = el.getBoundingClientRect()
@@ -233,17 +266,7 @@ const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
  *  introStar: 별이 꺼진 채 시작해 눈사람 별빛(LIT_EVENT)이 닿으면 켜진다 */
 export const WiggleTree = ({ height, className = '', introStar = false }: { height: number; className?: string; introStar?: boolean }) => {
   const [n, setN] = useState(0)
-  const [lit, setLit] = useState(() => !introStar || reducedMotion() || starLit)
-  useEffect(() => {
-    if (lit) return
-    const on = () => setLit(true)
-    window.addEventListener(LIT_EVENT, on)
-    const fallback = window.setTimeout(on, 5200) // 눈사람이 안 보이는 화면
-    return () => {
-      window.removeEventListener(LIT_EVENT, on)
-      window.clearTimeout(fallback)
-    }
-  }, [lit])
+  const lit = useStarLit(introStar)
   const w = Math.round((height * 187) / 280)
   return (
     <span
@@ -579,7 +602,7 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
 /** 카드 판 안 맨 뒤 — 내리는 눈 */
 export const GroupsXmasCardBack = ({ amount }: { amount: number }) => (
   <span className="gx-back">
-    <CardSnow amount={amount} />
+    <CardSnow amount={amount} afterStar />
   </span>
 )
 

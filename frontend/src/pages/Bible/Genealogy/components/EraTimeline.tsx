@@ -359,8 +359,8 @@ export const EraTimeline = ({
                         <small>이 계보가 향하던 곳</small>
                         <span className="gtr-finale__name">{shortName(f.name_ko)}</span>
                         <p>
-                          “여자의 후손이 네 머리를 상하게 할 것이요”(창 3:15) — 에덴에서 하신 첫 약속이
-                          세대를 지나 마침내 이루어졌어요.
+                          <span>“여자의 후손이 네 머리를 상하게 할 것이요” (창 3:15)</span>
+                          <span>에덴에서 하신 첫 약속이 세대를 지나 마침내 이루어졌어요.</span>
                         </p>
                         <Link to="/bible/40/1" className="gtr-finale__cta">
                           마태복음 1장 읽기 →

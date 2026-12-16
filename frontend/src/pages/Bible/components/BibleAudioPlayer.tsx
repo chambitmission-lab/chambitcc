@@ -150,7 +150,7 @@ const BibleAudioPlayer = ({ ref, onStartedChange, bookNumber, chapter, bookId, o
   }, [isPlaying])
 
   // 잠들기 전 듣기 — 수면 타이머·듣기 범위는 별도 훅이 담당한다
-  const { sleepRemainingMs, endChapter, setEndChapter, checkSleepTimer, setSleepMinutes } =
+  const { sleepRemainingMs, sleepMinutes, endChapter, setEndChapter, checkSleepTimer, setSleepMinutes } =
     useAudioSleepTimer({
       audioRef,
       onExpire: () => {
@@ -713,6 +713,7 @@ const BibleAudioPlayer = ({ ref, onStartedChange, bookNumber, chapter, bookId, o
         currentChapter={chapter}
         totalChapters={totalChapters!}
         sleepRemainingMs={sleepRemainingMs}
+        sleepMinutes={sleepMinutes}
         onSetSleepMinutes={setSleepMinutes}
         endChapter={endChapter}
         onSetEndChapter={handleSetEndChapter}

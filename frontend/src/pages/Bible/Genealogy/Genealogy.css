@@ -543,7 +543,10 @@ button.grl-pill:hover { border-color: var(--c); color: var(--grl-ink); }
 }
 .gtr-finale small { position: relative; display: block; margin-top: 16px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; opacity: 0.8; }
 .gtr-finale__name { position: relative; display: block; margin: 4px 0 8px; font-size: 26px; font-weight: 900; letter-spacing: -0.04em; }
-.gtr-finale p { position: relative; max-width: 420px; margin: 0 auto; font-size: 14.5px; line-height: 1.65; opacity: 0.9; }
+/* 한글은 어절 단위로만 줄바꿈(keep-all)하고 줄 길이를 고르게(balance) 맞춘다 — 좁은 화면에서 "요." 한 글자만 떨어지지 않게. */
+.gtr-finale p { position: relative; max-width: 420px; margin: 0 auto; font-size: 14.5px; line-height: 1.65; opacity: 0.9; word-break: keep-all; text-wrap: balance; }
+.gtr-finale p > span { display: block; }
+.gtr-finale p > span + span { margin-top: 4px; opacity: 0.85; }
 .gtr-finale__cta {
   position: relative; display: inline-flex; align-items: center; height: 42px; margin-top: 16px; padding: 0 18px;
   border-radius: 12px; background: #f2b705; color: #3b2a00; font-size: 14px; font-weight: 800; box-shadow: 0 4px 0 #c98f00;
