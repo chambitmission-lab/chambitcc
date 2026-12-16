@@ -119,9 +119,11 @@ interface LetterSeasonFxProps {
   night?: boolean
   /** 입자 양 배율(기본 1) — 화면별로 덜어 낼 때. 반딧불엔 안 걸린다 */
   amount?: number
+  /** 처음에 판을 미리 채우지 않고 위에서부터 내려오기 시작한다(눈이 '방금 오기 시작한' 장면용) */
+  fromTop?: boolean
 }
 
-const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, amount = 1 }: LetterSeasonFxProps) => {
+const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, amount = 1, fromTop = false }: LetterSeasonFxProps) => {
   // 그리기 루프는 effect 안에서 한 번만 만들고, 멈춤 여부는 ref 로만 읽는다(루프를 다시 만들지 않게)
   const pausedRef = useRef(paused)
   useEffect(() => {
@@ -169,7 +171,8 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
       const fall = rand(spec.fall[0], spec.fall[1]) * z
       const x = rand(spec.startX[0], spec.startX[1]) * geo.w
       const willLand = Math.random() < spec.land && geo.t.w > 0
-      const y = prewarm && !willLand ? rand(-0.1, 0.95) * geo.h : rand(-60, -14)
+      // fromTop: 첫 입자들을 판 위쪽 바깥에 판 높이만큼 흩어 둔다 — 한 줄로 몰려 내려오지 않고 몇 송이부터 차츰 늘어난다
+      const y = prewarm ? (fromTop ? -rand(14, Math.max(80, geo.h)) : willLand ? rand(-60, -14) : rand(-0.1, 0.95) * geo.h) : rand(-60, -14)
       let land: P['land'] = null
       let driftVx = spec.wind * z * rand(0.7, 1.3)
       if (willLand) {
@@ -467,7 +470,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
       ro.disconnect()
       io.disconnect()
     }
-  }, [s, boxRef, targetRef, amount])
+  }, [s, boxRef, targetRef, amount, fromTop])
 
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-20" />
 }

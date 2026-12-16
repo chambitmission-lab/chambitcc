@@ -33,6 +33,8 @@ export const CardSnow = ({ amount = 0.8, afterStar = false }: { amount?: number;
   const lit = useStarLit(afterStar)
   // 이미 켜진 화면(방을 펼쳐 다시 마운트 등)에선 바로, 방금 켜졌으면 별이 번쩍인 뒤 한 박자 쉬고 내린다
   const [snowing, setSnowing] = useState(lit)
+  // 별이 방금 켜져 시작하는 눈은 판 위에서부터 내려온다(이미 켜진 화면은 내리던 눈 그대로)
+  const [fromTop] = useState(!lit)
   useEffect(() => {
     if (!lit || snowing) return
     const t = window.setTimeout(() => setSnowing(true), SNOW_AFTER_LIT_MS)
@@ -41,7 +43,7 @@ export const CardSnow = ({ amount = 0.8, afterStar = false }: { amount?: number;
   return (
     <span ref={setBox} className="gx-snow" aria-hidden>
       <span ref={setGround} className="gx-snow__ground" />
-      {snowing && box && ground && <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} amount={amount} />}
+      {snowing && box && ground && <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} amount={amount} fromTop={fromTop} />}
     </span>
   )
 }
