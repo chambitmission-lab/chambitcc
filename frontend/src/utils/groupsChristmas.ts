@@ -1,0 +1,20 @@
+import { computeAdventStart } from './churchCalendar'
+
+/**
+ * /groups 성탄 장식 기간 — /news 와 같게 대림절 첫 주일 ~ 12월 31일.
+ * 개발·확인용: localStorage 'groups-xmas-preview' = 'on' | 'off' 로 기간과 상관없이 켜고 끈다.
+ * 시안: /#/dev/groups-xmas?v=a3
+ */
+export const isGroupsChristmasSeason = (now: Date = new Date()): boolean => {
+  try {
+    const v = localStorage.getItem('groups-xmas-preview')
+    if (v === 'on') return true
+    if (v === 'off') return false
+  } catch {
+    /* 저장소 막힘 — 날짜로만 정한다 */
+  }
+  const y = now.getFullYear()
+  const start = computeAdventStart(y)
+  const end = new Date(y, 11, 31, 23, 59, 59)
+  return now >= start && now <= end
+}

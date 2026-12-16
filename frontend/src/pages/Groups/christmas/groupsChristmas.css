@@ -1,0 +1,60 @@
+/* /groups 성탄 장식(GroupsChristmas.tsx, 대림절 ~ 12/31 지연 청크). 시안: /#/dev/groups-xmas?v=a3
+ * 판 색(--rc, --gl-*)은 그대로 — 눈·트리·모자만 얹는다. */
+
+/* 머리말 위 가지·금종·전구 줄 자리 */
+.gx-header-xmas { position: relative; padding-top: 64px !important; }
+@media (min-width: 1024px) { .gx-header-xmas { padding-top: 62px !important; } }
+
+/* 카드 판 안 맨 뒤 층(눈) — 카드의 나머지 내용은 그 위 */
+.gl-room.has-backdrop > :not(.gx-back) { position: relative; z-index: 1; }
+.gx-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
+.gx-snow { position: absolute; inset: 0; }
+.gx-snow__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
+
+/* ── 트리 숲·눈사람 ── */
+.gx-tree-seat { position: absolute; right: 96px; bottom: calc(100% - 9px); z-index: 7; display: flex; align-items: flex-end; pointer-events: none; }
+.gx-tree-seat.is-m { right: 70px; bottom: calc(100% - 7px); }
+.gx-tree { position: relative; display: inline-block; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
+.gx-tree .nx-tree { position: relative; right: auto; bottom: auto; }
+.gx-tree.is-wiggle { animation: gx-wiggle 0.9s ease-out 1; }
+@keyframes gx-wiggle {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(-5deg) scaleY(0.97); }
+  45% { transform: rotate(4deg) scaleY(1.02); }
+  70% { transform: rotate(-2deg); }
+  100% { transform: rotate(0); }
+}
+.gx-grove { display: flex; align-items: flex-end; }
+.gx-grove > .gx-tree + .gx-tree { margin-left: calc(-12px * var(--sc, 1)); }
+.gx-grove .gx-tree.is-small { z-index: 1; }
+.gx-grove .gx-tree.is-mid { margin-left: calc(-6px * var(--sc, 1)); }
+.gx-gifts { position: relative; z-index: 3; width: auto; margin-left: calc(-24px * var(--sc, 1)); margin-right: calc(-14px * var(--sc, 1)); margin-bottom: -3px; filter: drop-shadow(0 3px 4px rgba(30, 50, 90, 0.2)); }
+
+.gx-snowman-seat { position: absolute; right: 22px; bottom: calc(100% - 8px); z-index: 7; }
+.gx-snowman-seat.is-m { right: 64px; bottom: calc(100% - 6px); }
+.gx-snowman { display: block; cursor: pointer; animation: gx-sway 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.gx-snowman svg { display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(40, 70, 120, 0.22)); }
+.gx-snowman__shadow { fill: rgba(60, 90, 140, 0.18); }
+.dark .gx-snowman__shadow { fill: rgba(0, 0, 0, 0.4); }
+.gx-snowman__arm-r { transform-box: view-box; transform-origin: 36px 36px; animation: gx-wave 2.4s ease-in-out infinite; }
+.gx-snowman__head { transform-box: view-box; transform-origin: 25px 31px; }
+.gx-snowman.is-bow .gx-snowman__head { animation: gx-bow 1s ease-in-out 1; }
+@keyframes gx-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes gx-wave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-22deg); } 80% { transform: rotate(6deg); } 90% { transform: rotate(-18deg); } }
+@keyframes gx-bow { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(14deg) translateY(1px); } 65% { transform: rotate(14deg) translateY(1px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-tree.is-wiggle, .gx-snowman, .gx-snowman__arm-r, .gx-snowman.is-bow .gx-snowman__head { animation: none !important; }
+}
+
+.gx-snowman__star { animation: gx-star-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes gx-star-pulse { 50% { transform: scale(1.18); filter: drop-shadow(0 0 3px rgba(255, 214, 107, 0.9)); } }
+
+/* ── 재생 버튼 산타 모자 · 큰 커버 눈 ── */
+.gl-play.has-hat { position: relative; overflow: visible; }
+.gx-playhat { position: absolute; z-index: 2; pointer-events: none; transform: rotate(-9deg); }
+.gx-playhat svg { display: block; filter: drop-shadow(0 1px 1.2px rgba(60, 10, 10, 0.25)); }
+.gl-play:hover .gx-playhat { animation: gx-hat-tip 0.9s ease-out 1; }
+@keyframes gx-hat-tip { 0%, 100% { transform: rotate(-9deg); } 35% { transform: rotate(-16deg) translateY(-2px); } 70% { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .gl-play:hover .gx-playhat { animation: none; } }
+.gx-coversnow { position: absolute; height: 0; z-index: 8; pointer-events: none; }

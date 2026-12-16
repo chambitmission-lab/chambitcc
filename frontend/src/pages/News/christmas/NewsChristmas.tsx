@@ -330,7 +330,7 @@ const Garland = ({ swags = 3, sag = 14 }: { swags?: number; sag?: number }) => {
 
 // ── 트리 ────────────────────────────────────────────
 /** 눈더미 위 트리 + 바닥 그림자 + 별 자리 빛무리(그림 속 별 중심 = 가로 56.8% · 세로 10.6%) */
-const Tree = ({ height, className }: { height: number; className: string }) => (
+export const Tree = ({ height, className }: { height: number; className: string }) => (
   <span className={`nx-tree ${className}`} style={{ height, width: Math.round((height * 187) / 280) }} aria-hidden="true">
     <span className="nx-tree__shadow" />
     <img src={treeImg} alt="" className="nx-tree__img" style={{ height }} decoding="async" />

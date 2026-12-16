@@ -4,7 +4,7 @@
 // 나머지 방은 작은 커버와 지금 줄 하나 — 누르면 맨 위로 펼친다. PC는 왼쪽 라이브러리 + 오른쪽 무대.
 // 판 색은 방 고유 색(utils/roomColor), 라이트/다크 차이는 theme.css 의 --gl-* 토큰.
 import './groupRoom.css'
-import { useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import {
@@ -28,6 +28,7 @@ import { groupDetailLoader } from '../../utils/routePreload'
 import { ensureFontFamily } from '../../utils/deferredFonts'
 import { smoothScrollToElement } from '../../utils/scrollTo'
 import { fill } from '../../utils/fill'
+import { isGroupsChristmasSeason } from '../../utils/groupsChristmas'
 import {
   KeywordCover,
   RoomCompactCard,
@@ -45,6 +46,16 @@ const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModa
   import('../../components/prayer/GroupModals').then((m) => ({ default: m.JoinGroupModal })),
 )
 
+// 성탄 장식(대림절 ~ 12/31, 시안 /#/dev/groups-xmas?v=a3) — 그 기간에만 받는 지연 청크. 같은 파일이라 한 번만 받는다
+const xmasChunk = () => import('./christmas/GroupsChristmas')
+const XmasHeader = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasHeader })))
+const XmasLibrary = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasLibrary })))
+const XmasStageOuter = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasStageOuter })))
+const XmasCardBack = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasCardBack })))
+const XmasCompactOuter = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasCompactOuter })))
+const XmasPlayHat = lazy(() => xmasChunk().then((m) => ({ default: m.HeadHat })))
+const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
+
 // 커버의 한 단어(Black Han Sans)는 이 화면에서만 쓴다 — 모듈이 로드될 때 붙인다
 void ensureFontFamily('blackHanSans')
 
@@ -61,6 +72,7 @@ const MyGroups = () => {
   const [showAdd, setShowAdd] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const heroRef = useRef<HTMLDivElement>(null)
+  const [xmas] = useState(isGroupsChristmasSeason)
 
   useEffect(() => {
     if (!loggedIn) return
@@ -142,7 +154,12 @@ const MyGroups = () => {
     <div className="min-h-screen bg-[var(--app-canvas)] text-gray-900 dark:text-gray-100 page-stage">
       <div className="max-w-md mx-auto min-h-screen pb-24 lg:max-w-[1240px] lg:px-5 lg:pt-3 lg:pb-12">
         {/* 헤더 — + 하나로 만들기·참여를 모두 연다 */}
-        <header className="px-4 pt-5 pb-3 flex items-center justify-between gap-3 lg:px-1 lg:pt-2">
+        <header className={`px-4 pb-3 flex items-center justify-between gap-3 lg:px-1 ${xmas ? 'relative pt-16 lg:pt-[62px]' : 'pt-5 lg:pt-2'}`}>
+          {xmas && (
+            <Lazy>
+              <XmasHeader />
+            </Lazy>
+          )}
           <div className="min-w-0">
             <h1 className="text-ink-strong text-[24px] lg:text-[28px] font-extrabold leading-tight tracking-[-0.035em]">
               {t('myGroups')}
@@ -163,48 +180,85 @@ const MyGroups = () => {
         ) : isDesktop && selected ? (
           // PC — 왼쪽 라이브러리(방 목록 + 둘러보기) / 오른쪽 무대(고른 방)
           <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
-            <aside className="sticky top-[4.5rem] max-h-[calc((100dvh-5.5rem)/var(--az,1))] overflow-y-auto scrollbar-hide rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
-              <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">
-                {fill(t('groupsLibraryTitle'), { count: groups.length })}
-              </p>
-              {groups.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  className="gl-lib-item"
-                  aria-pressed={g.id === selected.id}
-                  onClick={() => setSelectedId(g.id)}
-                  {...warmProps(g.id)}
-                >
-                  <KeywordCover group={g} size={48} radius={8} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block text-[14px] font-bold truncate ${g.id === selected.id ? 'text-brand' : 'text-ink-strong'}`}>
-                      {g.name}
+            {/* sticky 는 바깥 틀이 맡는다 — 성탄 눈·눈사람이 스크롤 판(overflow) 밖으로 나와도 잘리지 않게 */}
+            <div className="sticky top-[4.5rem]">
+              {xmas && (
+                <Lazy>
+                  <XmasLibrary />
+                </Lazy>
+              )}
+              <aside className="max-h-[calc((100dvh-5.5rem)/var(--az,1))] overflow-y-auto scrollbar-hide rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
+                <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">
+                  {fill(t('groupsLibraryTitle'), { count: groups.length })}
+                </p>
+                {groups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    className="gl-lib-item"
+                    aria-pressed={g.id === selected.id}
+                    onClick={() => setSelectedId(g.id)}
+                    {...warmProps(g.id)}
+                  >
+                    <KeywordCover group={g} size={48} radius={8} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-[14px] font-bold truncate ${g.id === selected.id ? 'text-brand' : 'text-ink-strong'}`}>
+                        {g.name}
+                      </span>
+                      <span className="block text-[11.5px] text-gray-500 dark:text-white/50 truncate">
+                        {(g.new_prayers_week ?? 0) > 0 && (
+                          <span className="text-brand font-bold">● {fill(t('roomNewPrayers'), { count: g.new_prayers_week ?? 0 })} · </span>
+                        )}
+                        {g.recent_prayers?.[0]?.text ?? g.description ?? fill(t('roomMemberCount'), { count: g.member_count })}
+                      </span>
                     </span>
-                    <span className="block text-[11.5px] text-gray-500 dark:text-white/50 truncate">
-                      {(g.new_prayers_week ?? 0) > 0 && (
-                        <span className="text-brand font-bold">● {fill(t('roomNewPrayers'), { count: g.new_prayers_week ?? 0 })} · </span>
-                      )}
-                      {g.recent_prayers?.[0]?.text ?? g.description ?? fill(t('roomMemberCount'), { count: g.member_count })}
-                    </span>
-                  </span>
-                </button>
-              ))}
-              <DiscoverRows />
-            </aside>
-            <div onPointerEnter={() => warmGroupDetail(selected.id)}>
-              <RoomStage group={selected} />
+                  </button>
+                ))}
+                <DiscoverRows />
+              </aside>
+            </div>
+            <div className="relative" onPointerEnter={() => warmGroupDetail(selected.id)}>
+              {xmas && (
+                <Lazy>
+                  <XmasStageOuter />
+                </Lazy>
+              )}
+              <RoomStage
+                group={selected}
+                backdrop={xmas ? <Lazy><XmasCardBack amount={0.9} /></Lazy> : undefined}
+                playHat={xmas ? <Lazy><XmasPlayHat size={56} /></Lazy> : undefined}
+              />
             </div>
           </div>
         ) : selected ? (
           // 모바일 — 펼친 방 하나 + 나머지 compact + 둘러보기 선반
           <div className="px-3.5 space-y-3">
-            <div ref={heroRef} className="scroll-mt-20">
-              <RoomHeroCard key={selected.id} group={selected} onWarm={warmOnPointer(selected.id)} />
+            <div ref={heroRef} className="scroll-mt-20 relative">
+              {xmas && (
+                <Lazy>
+                  <XmasStageOuter mobile />
+                </Lazy>
+              )}
+              <RoomHeroCard
+                key={selected.id}
+                group={selected}
+                onWarm={warmOnPointer(selected.id)}
+                backdrop={xmas ? <Lazy><XmasCardBack amount={0.7} /></Lazy> : undefined}
+                playHat={xmas ? <Lazy><XmasPlayHat size={46} /></Lazy> : undefined}
+              />
             </div>
-            {others.map((g) => (
-              <RoomCompactCard key={g.id} group={g} onExpand={() => expand(g.id)} onWarm={warmOnPointer(g.id)} />
-            ))}
+            {others.map((g, i) =>
+              xmas ? (
+                <div key={g.id} className="relative">
+                  <Lazy>
+                    <XmasCompactOuter seed={g.id} snowman={i === 0} />
+                  </Lazy>
+                  <RoomCompactCard group={g} onExpand={() => expand(g.id)} onWarm={warmOnPointer(g.id)} />
+                </div>
+              ) : (
+                <RoomCompactCard key={g.id} group={g} onExpand={() => expand(g.id)} onWarm={warmOnPointer(g.id)} />
+              ),
+            )}
             <div className="pt-3">
               <DiscoverShelf />
             </div>

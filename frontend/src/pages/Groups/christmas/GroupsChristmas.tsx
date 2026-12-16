@@ -1,0 +1,289 @@
+// /groups 성탄 장식(대림절 ~ 12/31, utils/groupsChristmas.ts) — 그 기간에만 받는 지연 청크.
+// 2026-12-16 시안 A3 확정(/#/dev/groups-xmas?v=a3):
+//  - 머리말 위 /news 와 같은 전나무 가지·금종·전구 줄
+//  - 무대(PC)·펼친 카드(모바일)·방 목록 판 윗변에 눈 쌓임, 무대 판 안에 눈이 내려 바닥에 앉는다
+//  - 무대 오른쪽 위 눈더미에 꼬마 트리 셋 + 선물, 방 목록 판 위엔 산타 모자 쓴 눈사람(별을 들고 손 흔듦·누르면 인사)
+//  - 고른 방 큰 커버 윗변엔 눈, 중보 모드 재생 버튼(흰 동그라미)이 산타 모자를 '쓴다'
+//    (커버·목록 커버에 씌운 모자는 "앞에 붙인 것 같다"로 반려 — 모자는 동그란 머리에만)
+import { useMemo, useState, type CSSProperties } from 'react'
+import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
+import { NewsXmasLights, SnowLedge, Tree } from '../../News/christmas/NewsChristmas'
+import giftsImg from '../../../assets/hero/xmas-gifts.webp'
+import './groupsChristmas.css'
+
+// ── 판 안 눈 ───────────────────────────────────────
+export const CardSnow = ({ amount = 0.8 }: { amount?: number }) => {
+  // 콜백 ref 로 판·바닥 띠가 붙은 뒤에만 눈을 그린다(LetterSeasonFx 는 RefObject 를 받는다)
+  const [box, setBox] = useState<HTMLSpanElement | null>(null)
+  const [ground, setGround] = useState<HTMLSpanElement | null>(null)
+  const boxRef = useMemo(() => ({ current: box }), [box])
+  const groundRef = useMemo(() => ({ current: ground }), [ground])
+  return (
+    <span ref={setBox} className="gx-snow" aria-hidden>
+      <span ref={setGround} className="gx-snow__ground" />
+      {box && ground && <LetterSeasonFx season="winter" boxRef={boxRef} targetRef={groundRef} amount={amount} />}
+    </span>
+  )
+}
+
+// ── 트리 ────────────────────────────────────────────
+/** 트리 — 마우스를 올리면 살랑 흔들린다(/news 트리 그림 그대로) */
+export const WiggleTree = ({ height, className = '' }: { height: number; className?: string }) => {
+  const [n, setN] = useState(0)
+  return (
+    <span key={n} className={`gx-tree ${n ? 'is-wiggle' : ''} ${className}`} style={{ height, width: Math.round((height * 187) / 280) }} onPointerEnter={() => setN((x) => x + 1)} onClick={() => setN((x) => x + 1)}>
+      <Tree height={height} className="gx-tree__inner" />
+    </span>
+  )
+}
+
+/** 꼬마 트리 숲 + 선물 */
+export const TreeGrove = ({ scale = 1 }: { scale?: number }) => (
+  <span className="gx-grove" style={{ '--sc': scale } as CSSProperties}>
+    <WiggleTree height={Math.round(64 * scale)} className="is-small" />
+    <WiggleTree height={Math.round(112 * scale)} />
+    <img src={giftsImg} alt="" className="gx-gifts" style={{ height: Math.round(52 * scale) }} />
+    <WiggleTree height={Math.round(80 * scale)} className="is-mid" />
+  </span>
+)
+
+/** 산타 모자·눈사람이 함께 쓰는 그라데이션·털 필터 — 화면에 한 번만 깐다 */
+export const XmasDefs = () => (
+  <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
+    <defs>
+      <radialGradient id="gxHatRed" cx="35%" cy="30%" r="80%">
+        <stop offset="0" stopColor="#e94a40" />
+        <stop offset="0.6" stopColor="#d02a27" />
+        <stop offset="1" stopColor="#a3151a" />
+      </radialGradient>
+      <linearGradient id="gxFur" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.6" stopColor="#f6f2ec" />
+        <stop offset="1" stopColor="#ddd5ca" />
+      </linearGradient>
+      <radialGradient id="gxFurBall" cx="38%" cy="35%" r="70%">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.7" stopColor="#f3eee7" />
+        <stop offset="1" stopColor="#d8cfc3" />
+      </radialGradient>
+      <radialGradient id="gxSnowBody" cx="36%" cy="30%" r="72%">
+        <stop offset="0" stopColor="#ffffff" />
+        <stop offset="0.65" stopColor="#f1f5fb" />
+        <stop offset="1" stopColor="#c6d5ea" />
+      </radialGradient>
+      <linearGradient id="gxCarrot" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#e9692a" />
+        <stop offset="1" stopColor="#ffa94d" />
+      </linearGradient>
+      {/* 털 — 가장자리를 잘게 흔들어 복슬복슬하게 */}
+      <filter id="gxFuzz" x="-15%" y="-25%" width="130%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+)
+
+/** 산타 모자 그림(viewBox 0 0 64 56) — 가는 고깔이 솟았다가 끝이 뒤로 축 접혀 방울이 매달린다.
+ *  반들거리는 광택 대신 천 주름·그늘로 — 헬멧처럼 보이지 않게(2026-12-16 "어색" 피드백) */
+export const SantaHatArt = () => (
+  <>
+    {/* 몸통 */}
+    <path d="M8 44 C10.5 31 16 18.5 25 10 C31 4.6 39 3 45 6.4 C50.4 9.6 54 15.6 55.4 23.6 C51.6 18.6 47.6 15.8 42.6 15.4 C41.8 25 43 34.6 47.4 44 Z" fill="url(#gxHatRed)" />
+    {/* 접혀 내려온 끝의 안쪽 그늘 */}
+    <path d="M42.6 15.4 C47.6 15.8 51.6 18.6 55.4 23.6 C52 21.2 48 19.6 43.4 19.2 Z" fill="#5e070c" opacity="0.45" />
+    <path d="M42.6 15.4 C41.8 25 43 34.6 47.4 44 L43 44 C39.6 35 38.8 25.4 39.8 16.2 Z" fill="#6e0a10" opacity="0.42" />
+    {/* 천 주름 */}
+    <path d="M27 12 C29 21 29.6 31 28.4 42" stroke="#9c1218" strokeWidth="1.3" fill="none" opacity="0.4" strokeLinecap="round" />
+    <path d="M35 8 C38.6 11 41 13.2 42.6 15.4" stroke="#9c1218" strokeWidth="1.1" fill="none" opacity="0.45" strokeLinecap="round" />
+    <path d="M13.6 38 C15.4 29 19.6 20 26 13" stroke="#f0675d" strokeWidth="1.6" fill="none" opacity="0.5" strokeLinecap="round" />
+    {/* 털 띠 + 방울 */}
+    <g filter="url(#gxFuzz)">
+      <path d="M3.6 47 C3.6 42.4 7.4 41 13 41.3 C23 41.8 35 41.8 46 40.8 C51.8 40.3 54.6 42.2 54.6 46.6 C54.6 51.2 51.4 53 45.6 52.8 C34.6 52.3 23 52.5 12 53.2 C6.6 53.6 3.6 51.6 3.6 47 Z" fill="url(#gxFur)" />
+      <circle cx="56" cy="28" r="6.2" fill="url(#gxFurBall)" />
+    </g>
+    <path d="M8 50.4 C20 49.4 34 49.4 50 50.2" stroke="#cbbfb0" strokeWidth="1" fill="none" opacity="0.7" strokeLinecap="round" />
+    <path d="M7.4 44.6 C12 43.6 18 44 22 44.2" stroke="#fff" strokeWidth="1.2" fill="none" opacity="0.9" strokeLinecap="round" />
+    <circle cx="54.4" cy="26.2" r="1.6" fill="#fff" opacity="0.9" />
+  </>
+)
+
+/** 동그란 머리에 '쓰는' 산타 모자 — 원 중심 (0,0)·반지름 50 좌표계.
+ *  털 띠가 원 윗면을 따라 휘어 감싸고, 그 위 원의 정수리는 고깔 속으로 들어간다. 띠 아래 원 위엔 옅은 그늘 */
+export const HeadHatArt = ({ id }: { id: string }) => (
+  <>
+    <defs>
+      <clipPath id={`${id}-head`}>
+        <circle r="50" />
+      </clipPath>
+    </defs>
+    {/* 띠 아래 머리 위 그늘 — 원 안에서만 */}
+    <g clipPath={`url(#${id}-head)`}>
+      <path d="M-50 -12 Q0 4 50 -12" transform="translate(0 -8)" stroke="#5a1a1a" strokeWidth="9" fill="none" opacity="0.16" strokeLinecap="round" />
+    </g>
+    <g transform="translate(0 -8)">
+    {/* 고깔 — 정수리를 덮고 솟았다가 오른쪽으로 접혀 내려온다 */}
+    <path d="M-47 -24 C-47 -58 -30 -86 -2 -91 C22 -95 42 -82 52 -60 C45 -67 35 -70 25 -68 C29 -52 35 -38 45 -24 Z" fill="url(#gxHatRed)" />
+    <path d="M25 -68 C29 -52 35 -38 45 -24 L37 -24 C29.6 -38 24.4 -52 23.4 -67 Z" fill="#6e0a10" opacity="0.42" />
+    <path d="M25 -68 C35 -70 45 -67 52 -60 C46 -63 38 -64.4 30 -64 Z" fill="#5e070c" opacity="0.4" />
+    <path d="M-6 -88 C-2 -68 -1 -48 -3 -28" stroke="#9c1218" strokeWidth="1.8" fill="none" opacity="0.32" strokeLinecap="round" />
+    <path d="M-38 -34 C-36 -56 -26 -74 -10 -84" stroke="#f0675d" strokeWidth="3" fill="none" opacity="0.42" strokeLinecap="round" />
+    {/* 털 띠 — 머리 윗면 곡선을 따라 휜다 */}
+    <g filter="url(#gxFuzz)">
+      <path d="M-50 -26 Q0 -10 50 -26" stroke="url(#gxFur)" strokeWidth="15" fill="none" strokeLinecap="round" />
+      <circle cx="55" cy="-55" r="10" fill="url(#gxFurBall)" />
+    </g>
+    <path d="M-44 -20 Q0 -6 44 -20" stroke="#cbbfb0" strokeWidth="1.4" fill="none" opacity="0.6" strokeLinecap="round" />
+    <path d="M-44 -31 Q-26 -24 -10 -22" stroke="#fff" strokeWidth="1.8" fill="none" opacity="0.9" strokeLinecap="round" />
+    <circle cx="52" cy="-59" r="2.6" fill="#fff" opacity="0.9" />
+    </g>
+  </>
+)
+
+/** 재생 버튼(지름 size)이 쓰는 산타 모자 — 버튼 안(position: relative)에 넣는다 */
+export const HeadHat = ({ size }: { size: number }) => {
+  const u = size / 100
+  return (
+    <span className="gx-playhat" style={{ width: 136 * u, height: 108 * u, left: -12 * u, top: -56 * u, transformOrigin: `${62 * u}px ${106 * u}px` } as CSSProperties} aria-hidden>
+      <svg viewBox="-62 -106 136 108" width={136 * u} height={108 * u} overflow="visible">
+        <HeadHatArt id={`gxph-${size}`} />
+      </svg>
+    </span>
+  )
+}
+
+/** 큰 커버 윗변에 소복한 눈 — 카드 안 커버 자리(부모 기준 좌표)에 얹는다 */
+export const CoverSnow = ({ x, y, size }: { x: number; y: number; size: number }) => (
+  <span className="gx-coversnow" style={{ left: x, top: y, width: size }} aria-hidden>
+    <SnowLedge radius={size > 150 ? 14 : 10} height={size > 150 ? 10 : 8} seed={size} glints={size > 150 ? 3 : 2} />
+  </span>
+)
+
+/** 산타 모자 쓴 눈사람 — 별을 든 손을 흔들고, 누르면 꾸벅 인사 */
+export const Snowman = ({ size = 58 }: { size?: number }) => {
+  const [bow, setBow] = useState(0)
+  const h = size * 1.24
+  return (
+    <span key={bow} className={`gx-snowman ${bow ? 'is-bow' : ''}`} style={{ width: size, height: h }} onClick={() => setBow((x) => x + 1)} role="presentation">
+      <svg viewBox="0 0 60 74" width={size} height={h} overflow="visible">
+        {/* 발치 눈더미 + 그늘 */}
+        <ellipse cx="30" cy="71" rx="21" ry="3" className="gx-snowman__shadow" />
+        <path d="M9 71 C11 66 18 65 22 67 C26 64 34 64 38 67 C42 65 49 66 51 71 Z" fill="#fff" />
+        {/* 왼팔(아래로) */}
+        <path d="M19 40 L7 46 M10.5 44.4 L8 41 M9.5 45 L6 47.5" stroke="#6b4428" strokeWidth="1.7" strokeLinecap="round" fill="none" />
+        {/* 몸 — 아래·가운데 */}
+        <circle cx="30" cy="56" r="14.5" fill="url(#gxSnowBody)" />
+        <path d="M19 62 C23 68 37 69 42 61" stroke="#b9cbe3" strokeWidth="1.4" fill="none" opacity="0.7" strokeLinecap="round" />
+        <circle cx="30" cy="39" r="11" fill="url(#gxSnowBody)" />
+        <path d="M22 44 C25 48 35 48 38 43" stroke="#b9cbe3" strokeWidth="1.2" fill="none" opacity="0.6" strokeLinecap="round" />
+        {/* 석탄 단추 */}
+        {[39.5, 45, 53.5].map((y) => (
+          <g key={y}>
+            <circle cx="30" cy={y} r="1.5" fill="#2e3440" />
+            <circle cx="29.5" cy={y - 0.5} r="0.45" fill="#8892a6" />
+          </g>
+        ))}
+        {/* 오른팔 — 별을 들고 흔든다 */}
+        <g className="gx-snowman__arm-r">
+          <path d="M40 37 L50 28 M47 30.5 L50.5 32 M48.5 29.4 L48 26" stroke="#6b4428" strokeWidth="1.7" strokeLinecap="round" fill="none" />
+          <g transform="translate(51.5 24.5)">
+            <g className="gx-snowman__star">
+              <circle r="5.5" fill="#ffd66b" opacity="0.35" />
+              <path d="M0 -4.6 L1.25 -1.5 L4.4 -1.4 L1.9 0.6 L2.8 3.8 L0 2 L-2.8 3.8 L-1.9 0.6 L-4.4 -1.4 L-1.25 -1.5 Z" fill="#f7c948" stroke="#fff3c4" strokeWidth="0.5" strokeLinejoin="round" />
+            </g>
+          </g>
+        </g>
+        {/* 머리 */}
+        <g className="gx-snowman__head">
+          <circle cx="30" cy="21.5" r="9.5" fill="url(#gxSnowBody)" />
+          {/* 눈썹·눈 */}
+          <path d="M25 16.6 Q26.4 15.6 27.8 16.4 M32.2 16.4 Q33.6 15.6 35 16.6" stroke="#4c566a" strokeWidth="0.7" fill="none" strokeLinecap="round" />
+          <ellipse cx="26.6" cy="19.4" rx="1.3" ry="1.6" fill="#2b2f3a" />
+          <ellipse cx="33.4" cy="19.4" rx="1.3" ry="1.6" fill="#2b2f3a" />
+          <circle cx="27" cy="18.8" r="0.5" fill="#fff" />
+          <circle cx="33.8" cy="18.8" r="0.5" fill="#fff" />
+          <ellipse cx="24.4" cy="23.6" rx="2.1" ry="1.3" fill="#ff98a4" opacity="0.65" />
+          <ellipse cx="35.6" cy="23.6" rx="2.1" ry="1.3" fill="#ff98a4" opacity="0.65" />
+          {/* 당근 코 */}
+          <path d="M30 21 C33 21 37 21.8 39.6 22.7 C37 23.4 33 23.9 30 24 Z" fill="url(#gxCarrot)" />
+          <path d="M33 21.4 L33.4 23.7 M35.6 21.9 L35.8 23.4" stroke="#c4521d" strokeWidth="0.45" />
+          {/* 석탄 미소 */}
+          {[[26.4, 26.2], [28.1, 27.2], [30, 27.6], [31.9, 27.2], [33.6, 26.2]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="0.62" fill="#2b2f3a" />
+          ))}
+          {/* 산타 모자 — 커버 모자와 같은 그림 */}
+          <svg x="17.5" y="-4" width="29" height="25.4" viewBox="0 0 64 56" overflow="visible" transform="rotate(-8 30 12)">
+            <SantaHatArt />
+          </svg>
+        </g>
+        {/* 목도리 — 줄무늬·매듭·술 */}
+        <path d="M20.6 29.4 Q30 34 39.4 29.4 L39 33 Q30 37.6 21 33 Z" fill="#2f8f5b" />
+        {[24, 28, 32, 36].map((x) => (
+          <path key={x} d={`M${x} ${x < 30 ? 30.6 + (30 - x) * 0.1 : 30.6 + (x - 30) * 0.1} l0.4 3.6`} stroke="#fff" strokeWidth="1" opacity="0.85" />
+        ))}
+        <path d="M34 32.6 L37.4 43.4 L33.4 44 L31.4 33.6 Z" fill="#2f8f5b" />
+        <path d="M33.2 37 L36 36.6 M33.9 40 L36.8 39.6" stroke="#fff" strokeWidth="0.9" opacity="0.85" />
+        <path d="M33.6 44 l-0.3 2 M35 43.8 l-0.1 2.1 M36.4 43.6 l0.1 2" stroke="#2f8f5b" strokeWidth="0.8" strokeLinecap="round" />
+        <circle cx="33.4" cy="32.6" r="1.8" fill="#267a4c" />
+      </svg>
+    </span>
+  )
+}
+
+// ── /groups 에 꽂는 묶음 ──────────────────────────────
+/** 머리말 위 가지·금종·전구 줄(+ 모자·눈사람 그라데이션 정의) — 머리말(position: relative) 맨 앞에 */
+export const GroupsXmasHeader = () => (
+  <>
+    <XmasDefs />
+    <NewsXmasLights />
+  </>
+)
+
+/** PC 방 목록 판 — 윗변 눈 + 눈사람. 판을 감싼(position 있는) 틀 안에 */
+export const GroupsXmasLibrary = () => (
+  <>
+    <SnowLedge radius={24} height={10} seed={21} glints={3} />
+    <span className="gx-snowman-seat">
+      <Snowman size={66} />
+    </span>
+  </>
+)
+
+/** 무대(PC) / 펼친 카드(모바일) 바깥 — 윗변 눈 + 트리 숲 + 큰 커버 윗변 눈 */
+export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =>
+  mobile ? (
+    <>
+      <SnowLedge radius={22} height={11} seed={5} glints={3} />
+      <span className="gx-tree-seat is-m">
+        <TreeGrove scale={0.66} />
+      </span>
+      <CoverSnow x={14} y={14} size={124} />
+    </>
+  ) : (
+    <>
+      <SnowLedge radius={26} height={14} seed={11} glints={5} />
+      <span className="gx-tree-seat">
+        <TreeGrove />
+      </span>
+      <CoverSnow x={30} y={26} size={208} />
+    </>
+  )
+
+/** 카드 판 안 맨 뒤 — 내리는 눈 */
+export const GroupsXmasCardBack = ({ amount }: { amount: number }) => (
+  <span className="gx-back">
+    <CardSnow amount={amount} />
+  </span>
+)
+
+/** 모바일 작은 카드 바깥 — 윗변 눈(+ 첫 카드엔 눈사람) */
+export const GroupsXmasCompactOuter = ({ seed, snowman }: { seed: number; snowman?: boolean }) => (
+  <>
+    <SnowLedge radius={22} height={8} seed={seed} glints={1} />
+    {snowman && (
+      <span className="gx-snowman-seat is-m">
+        <Snowman size={50} />
+      </span>
+    )}
+  </>
+)

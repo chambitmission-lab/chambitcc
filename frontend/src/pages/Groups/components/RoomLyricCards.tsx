@@ -205,13 +205,16 @@ const cardKeyDown = (fn: () => void) => (e: KeyboardEvent) => {
 /** 상세 prefetch 손잡이 — 호버(머문 뒤)·떠남(취소)·누름(즉시)을 한 핸들러가 이벤트 종류로 가른다(MyGroups.warmOnPointer) */
 type WarmHandler = (e: ReactPointerEvent<HTMLElement>) => void
 
-export const RoomHeroCard = ({ group, onWarm }: { group: PrayerGroup; onWarm?: WarmHandler }) => {
+/** 철 장식(성탄 등) 꽂을 자리 — backdrop: 판 안 맨 뒤 층, playHat: 재생 버튼 안(버튼과 함께 움직임) */
+type SeasonDecor = { backdrop?: ReactNode; playHat?: ReactNode }
+
+export const RoomHeroCard = ({ group, onWarm, backdrop, playHat }: { group: PrayerGroup; onWarm?: WarmHandler } & SeasonDecor) => {
   const { t } = useLanguage()
   const a = useRoomActions(group)
   const verse = group.theme_verse?.text
   return (
     <article
-      className="gl-room gl-hero is-hero"
+      className={`gl-room gl-hero is-hero${backdrop ? ' has-backdrop' : ''}`}
       style={roomStyle(group)}
       role="link"
       tabIndex={0}
@@ -222,6 +225,7 @@ export const RoomHeroCard = ({ group, onWarm }: { group: PrayerGroup; onWarm?: W
       onPointerLeave={onWarm}
       onPointerDown={onWarm}
     >
+      {backdrop}
       <div className="gl-hero-band">
         <KeywordCover group={group} size={124} showRef />
         <div className="gl-hero-meta">
@@ -229,8 +233,9 @@ export const RoomHeroCard = ({ group, onWarm }: { group: PrayerGroup; onWarm?: W
           <RoomStatus group={group} />
           <TodayFaces group={group} />
         </div>
-        <button type="button" className="gl-play" style={{ '--p': '46px' } as CSSProperties} onClick={a.pray} aria-label={fill(t('roomPrayAria'), { name: group.name })}>
+        <button type="button" className={`gl-play${playHat ? ' has-hat' : ''}`} style={{ '--p': '46px' } as CSSProperties} onClick={a.pray} aria-label={fill(t('roomPrayAria'), { name: group.name })}>
           <PlayGlyph size={18} />
+          {playHat}
         </button>
       </div>
       {verse ? <p className="gl-verse">“{verse}”</p> : group.description ? <p className="gl-verse">{group.description}</p> : null}
@@ -294,7 +299,7 @@ export const RoomCompactCard = ({
 }
 
 // ── PC 무대 ────────────────────────────────────────
-export const RoomStage = ({ group, children }: { group: PrayerGroup; children?: ReactNode }) => {
+export const RoomStage = ({ group, children, backdrop, playHat }: { group: PrayerGroup; children?: ReactNode } & SeasonDecor) => {
   const { t } = useLanguage()
   const a = useRoomActions(group)
   const verse = group.theme_verse?.text
@@ -303,7 +308,8 @@ export const RoomStage = ({ group, children }: { group: PrayerGroup; children?: 
   const days = useMemo(() => Math.max(0, Math.floor((Date.now() - new Date(group.created_at).getTime()) / 86_400_000)), [group.created_at])
   const newP = group.new_prayers_week ?? 0
   return (
-    <article className="gl-room gl-stage" style={roomStyle(group)}>
+    <article className={`gl-room gl-stage${backdrop ? ' has-backdrop' : ''}`} style={roomStyle(group)}>
+      {backdrop}
       <div className="gl-stage-band">
         <KeywordCover group={group} size={208} radius={14} showRef />
         <div className="gl-stage-info">
@@ -321,8 +327,9 @@ export const RoomStage = ({ group, children }: { group: PrayerGroup; children?: 
       </div>
       <LyricLines group={group} />
       <div className="gl-stage-ft">
-        <button type="button" className="gl-play" style={{ '--p': '56px' } as CSSProperties} onClick={a.pray} aria-label={fill(t('roomPrayAria'), { name: group.name })}>
+        <button type="button" className={`gl-play${playHat ? ' has-hat' : ''}`} style={{ '--p': '56px' } as CSSProperties} onClick={a.pray} aria-label={fill(t('roomPrayAria'), { name: group.name })}>
           <PlayGlyph size={22} />
+          {playHat}
         </button>
         <span className="gl-hint">{newP > 0 ? fill(t('roomHintNew'), { count: newP }) : t('roomHint')}</span>
         <button type="button" className="gl-ghost" onClick={a.compose}>

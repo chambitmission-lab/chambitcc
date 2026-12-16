@@ -83,6 +83,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['photo-verse-church', () => import('../pages/dev/PhotoVerseChurchPreview')],
       // /news 겨울(대림절·성탄) 이벤트 감성 시안 — ?v=now|a 첫눈|b 성탄 밤|c 대림 촛불|d 별을 따라 25밤 &day=1~25
       ['news-xmas', () => import('../pages/dev/NewsChristmasPreview')],
+      // /groups 성탄 시즌 시안(2026-12-16) — ?v=now|a 첫눈|b 촛불|c 새벽송 마을|d 별 &w=m &empty=1
+      ['groups-xmas', () => import('../pages/dev/GroupsXmasSian')],
       // /worship '몇 시에 오실래요?' 시간 고르기 3차 시안 — ?v=a 등불 넷|b 주일 아침 길|c 주보 순서지|all
       ['worship-pick', () => import('../pages/dev/WorshipPickPreview')],
       // /admin/groups 관리 데스크 미리보기 — 표본 6그룹(조용한 그룹 포함)
