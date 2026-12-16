@@ -162,6 +162,20 @@ const TodayPlanCard = () => {
             지금 선 자리엔 일차 말풍선(지도 앱의 현재 위치 핀), 양 끝엔 출발·완주 */}
         <div className="plan-trail">
           <svg viewBox={`0 0 ${TRAIL_W} 44`} preserveAspectRatio="none" className="plan-trail__svg" aria-hidden>
+            {/* 잉크(2026-12-16) — 걸어온 길은 펜으로 그은 잉크 선(가장자리 종이 결), 지금 자리는 맺힌 잉크 방울.
+                버튼의 #plan-ink-goo 도 여기 함께 둔다. 스타일은 TodayPlanCard.css .plan-card 잉크 블록 */}
+            <defs>
+              <filter id="plan-ink-line" filterUnits="userSpaceOnUse" x="-10" y="-10" width={TRAIL_W + 20} height="64">
+                <feTurbulence type="fractalNoise" baseFrequency="0.09 0.2" numOctaves="2" seed="3" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <filter id="plan-ink-goo" x="-5%" y="-25%" width="110%" height="150%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" />
+                <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="1" seed="11" result="n" />
+                <feDisplacementMap in="goo" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
             <path d={TRAIL_D} className="plan-trail__base" />
             <path
               d={TRAIL_D}
@@ -231,6 +245,11 @@ const TodayPlanCard = () => {
         ) : (
           // 주요 액션 — 카드 전폭 플랫 프라이머리 버튼
           <button type="button" onClick={goRead} className="plan-cta">
+            {/* 잉크 면 + 오른쪽 아래 맺힌 방울 — 묵상 카드 버튼(.med-ink)과 한 벌 */}
+            <span className="plan-ink__blot" aria-hidden>
+              <i className="plan-ink__body" />
+              <i className="plan-ink__drop" />
+            </span>
             <span className="truncate">{ctaLabel}</span>
             <svg className="plan-cta__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <polyline points="9 18 15 12 9 6" />
