@@ -178,3 +178,79 @@
     animation: none;
   }
 }
+
+/* ── 잉크 기둥 · 잉크로 그은 목표 선(2026-12-16) ───────────────────────────
+   앱 메뉴의 잉크 방울(InkTrail)과 같은 남색 잉크. 가장자리 종이 결은 PrayerStatsWidget.tsx 의 #pw-ink-rough
+   (userSpaceOnUse 로 막대·선 크기만큼만, 정적이라 처음 한 번만 계산).
+   ★2차: 꼭대기에 방울을 녹여 붙인 오늘 기둥은 병 모양 혹처럼, 선 끝에 고인 방울은 슬라이더 손잡이처럼 보여 뺐다 —
+   기둥은 깔끔한 잉크 면, 선 끝은 붓을 들어 올리듯 가늘어지며 마른다. */
+.pw-ink {
+  --ink-hi: #4a7ff0;
+  --ink: #1f4fd0;
+  --ink-deep: #163a9e;
+  --ink-wash: rgba(31, 79, 208, 0.22);
+}
+[data-theme='dark'] .pw-ink {
+  --ink-hi: #74a6ff;
+  --ink: #3b78ee;
+  --ink-deep: #2654c2;
+  --ink-wash: rgba(90, 140, 240, 0.3);
+}
+.pw-ink-col {
+  position: relative;
+  display: block;
+  filter: url(#pw-ink-rough);
+}
+/* 오늘 기둥은 종이 결을 걸지 않는다 — 진한 면에선 꼭대기 둥근 모서리가 울퉁불퉁 찌그러져 보였다(3차 피드백) */
+.pw-ink-col.is-today { filter: none; }
+.pw-ink-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px 6px 4px 4px;
+  background: var(--ink-wash);
+}
+/* 오늘 — 위는 반원으로 매끈하게 닫고, 위에서 아래로 잉크가 진하게 스민다(꼭대기 흰 광택은 얼룩처럼 보여 뺐다) */
+.pw-ink-col.is-today .pw-ink-body {
+  border-radius: 9999px 9999px 5px 5px;
+  background: linear-gradient(180deg, var(--ink-hi) 0%, var(--ink) 45%, var(--ink-deep) 100%);
+}
+/* 아직 오지 않은 날 — 펜촉을 대 본 점 */
+.pw-ink-nib {
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin-bottom: 1px;
+  border-radius: 50%;
+  background: var(--ink-wash);
+  opacity: 0.8;
+}
+
+/* 목표 선 — 옅은 바탕 선 위에 붓으로 긋는다 */
+.pw-ink-track {
+  position: relative;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--surface-inset);
+}
+.pw-ink-line-layer {
+  position: absolute;
+  inset: 0;
+  filter: url(#pw-ink-rough);
+}
+.pw-ink-line {
+  height: 100%;
+  border-radius: 9999px 0 0 9999px;
+  background: linear-gradient(90deg, var(--ink-deep) 0%, var(--ink) 75%, var(--ink-hi) 100%);
+  /* 끝 18px 는 붓을 들어 올린 자리 — 가늘어지며(위아래로 좁아지고) 옅어진다 */
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), rgba(0, 0, 0, 0.35) 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 14px), rgba(0, 0, 0, 0.35) 100%);
+  transform-origin: left;
+  animation: pw-ink-draw 1.1s cubic-bezier(0.35, 0, 0.25, 1) both;
+}
+@keyframes pw-ink-draw {
+  from { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-ink-line { animation: none; }
+}

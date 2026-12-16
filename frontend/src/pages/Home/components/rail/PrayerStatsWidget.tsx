@@ -105,7 +105,7 @@ const WeekdayBars = ({
   const max = Math.max(1, ...daily.map(value))
   const labels = language === 'en' ? DOW_EN : DOW_KO
   return (
-    <div>
+    <div className="pw-ink">
       <div className="grid grid-cols-7 gap-2.5" style={{ height: 56 }}>
         {daily.slice(0, 7).map((d, i) => {
           const isToday = i === todayIndex
@@ -127,18 +127,18 @@ const WeekdayBars = ({
                   {v}
                 </span>
               )}
-              <span
-                className={`pw-bar w-full max-w-[20px] ${
-                  isFuture
-                    ? 'rounded-t-md border-[1.5px] border-b-0 border-dashed border-[var(--card-border)]'
-                    : `rounded-t-md rounded-b ${isToday ? '' : 'bg-[var(--brand-soft-strong)]'}`
-                }`}
-                style={{
-                  height: `${pct}%`,
-                  animationDelay: `${i * 60}ms`,
-                  ...(isToday ? { background: 'linear-gradient(180deg, #6cb0ff, var(--brand))' } : {}),
-                }}
-              />
+              {/* 잉크 기둥(2026-12-16) — 지난 날은 물에 탄 옅은 잉크, 오늘은 진한 잉크(위가 살짝 밝게 고인),
+                  아직 오지 않은 날은 펜촉을 대 본 점 하나. 필터·색은 prayerWeek.css .pw-ink-* */}
+              {isFuture ? (
+                <span className="pw-ink-nib" />
+              ) : (
+                <span
+                  className={`pw-bar pw-ink-col w-full max-w-[20px] ${isToday ? 'is-today' : ''}`}
+                  style={{ height: `${pct}%`, animationDelay: `${i * 60}ms` }}
+                >
+                  <i className="pw-ink-body" />
+                </span>
+              )}
             </div>
           )
         })}
@@ -177,14 +177,13 @@ const AmenGoalBar = ({ amens, goal }: { amens: number; goal: number }) => {
         </span>
         <b className="font-extrabold text-brand tabular-nums">{done ? t('homeRailAmenGoalDone') : `${pct}%`}</b>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface-inset)]">
-        <div
-          className="h-full rounded-full transition-[width] duration-1000 ease-out"
-          style={{
-            width: `${Math.max(pct, amens > 0 ? 2 : 0)}%`,
-            background: 'linear-gradient(90deg, var(--brand-dim), #6cb0ff)',
-          }}
-        />
+      {/* 잉크로 그은 선(2026-12-16) — 붓이 지나간 자리는 진하고, 멈춘 끝은 붓을 들어 올리듯 가늘어지며 마른다 */}
+      <div className="pw-ink pw-ink-track mt-2">
+        <div className="pw-ink-line-layer">
+          {amens > 0 && (
+            <div className="pw-ink-line" style={{ width: `${Math.max(pct, 2)}%` }} />
+          )}
+        </div>
       </div>
     </div>
   )
@@ -258,6 +257,15 @@ const PrayerStatsWidget = () => {
   return (
     <section className="px-4 pt-3">
       <div className="feed-card overflow-hidden rounded-2xl">
+        {/* 잉크 기둥·목표 선이 함께 쓰는 필터(prayerWeek.css .pw-ink-*) — 막대가 없는 주에도 선이 그려지게 카드에 둔다 */}
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          {/* 잉크 가장자리만 종이 결로 — 기둥·목표 선 공용(투명도를 지킨다). 2026-12-16 2차: 방울을 녹여 붙이던 goo 는
+              오늘 기둥 꼭대기를 병 모양 혹으로, 선 끝을 슬라이더 손잡이처럼 보이게 해서 뺐다 */}
+          <filter id="pw-ink-rough" filterUnits="userSpaceOnUse" x="-8" y="-8" width="420" height="100">
+            <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="1" seed="9" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
         {/* 본당 사진 — 위쪽 천장에 한 문장, 강단에서 아멘만큼 빛 알갱이가 떠오른다 */}
         <div className="pw-art">
           <div
