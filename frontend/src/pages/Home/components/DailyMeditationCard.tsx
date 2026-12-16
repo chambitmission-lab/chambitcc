@@ -613,6 +613,11 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
             <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
             <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
           </filter>
+          {/* 오늘의 질문 왼쪽 붓 획 — 획이 4px 로 가늘어 가로 여유를 획 폭의 몇 배로 크게 잡는다 */}
+          <filter id="med-ink-stroke" x="-150%" y="-4%" width="400%" height="108%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.06 0.14" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
         </svg>
         <div className="meditation-actions">
           <button

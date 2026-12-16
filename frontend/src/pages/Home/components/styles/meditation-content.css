@@ -608,15 +608,50 @@
    핵심 절 박스 바로 아래 박스를 또 쌓으면 무겁고,
    점선 테두리는 '빈 자리(드롭존)'의 언어라 콘텐츠가 담기면 어색하다.
    왼쪽 세로 획 하나로 "말씀이 나에게 건네는 질문"임을 조용히 표시한다 */
+/* 왼쪽 선 = 붓으로 한 번 내리그은 잉크 획(2026-12-16, 아래 버튼들의 잉크와 한 벌 — meditation-actions.css .med-ink-*).
+   예전: 3px 단색 border-left. 붓을 댄 위쪽은 진하고 둥글게 눌리고, 내려가며 가늘어지고 옅어진다.
+   가장자리 떨림은 DailyMeditationCard 의 #med-ink-stroke. */
 .meditation-question-block {
+  --ink-hi: #4a7ff0;
+  --ink: #1f4fd0;
+  --ink-deep: #163a9e;
+  position: relative;
   margin: 2px 0 18px;
   padding: 2px 2px 2px 14px;
-  border-left: 3px solid var(--brand-soft-strong);
 }
-
-/* 다크에서는 --brand-soft-strong 이 배경에 묻혀 획이 거의 안 보인다 */
-.dark .meditation-question-block {
-  border-left-color: rgba(69, 147, 252, 0.5);
+[data-theme='dark'] .meditation-question-block {
+  --ink-hi: #74a6ff;
+  --ink: #3b78ee;
+  --ink-deep: #2654c2;
+}
+.meditation-question-block::before {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 9999px 9999px 2px 2px;
+  background: linear-gradient(180deg, var(--ink-deep) 0%, var(--ink) 40%, var(--ink-hi) 100%);
+  /* 붓을 들어 올리는 끝 — 폭이 반으로 줄며 */
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 72% 100%, 28% 100%, 0 70%);
+  /* 옅어진다(마른 붓) */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.3) 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.3) 100%);
+  opacity: 0.75;
+  filter: url(#med-ink-stroke);
+  transform-origin: top;
+  animation: med-ink-stroke-draw 0.9s cubic-bezier(0.35, 0, 0.25, 1) both;
+  pointer-events: none;
+}
+[data-theme='dark'] .meditation-question-block::before {
+  opacity: 0.7;
+}
+@keyframes med-ink-stroke-draw {
+  from { transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meditation-question-block::before { animation: none; }
 }
 
 .meditation-question-label {
