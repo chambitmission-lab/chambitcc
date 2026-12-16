@@ -98,8 +98,8 @@ export const navigation = {
   navFeedbackDesc: '안 되는 것 · 불편한 것 · 바라는 것',
   navFeedbackCampaign: '앱 쓰다 불편한 점 있으셨어요?',
   navFeedbackCampaignCta: '알려주기',
-  // 전체 메뉴의 설치 고정 항목 — PC 에서는 place() 가 '바탕화면'으로 바꿔 읽는다
-  navInstall: '홈 화면에 두기',
+  // 전체 메뉴의 설치 고정 항목 — 바로가기가 아니라 앱 설치(PWA)임이 드러나게
+  navInstall: '앱으로 설치하기',
   // 메뉴 검색에서 '닉네임'·'비밀번호'·'카카오'로 찾을 때 붙는 내 정보 행
   navAccountSearchDesc: '이름 · 비밀번호 · 카카오 연결 · 로그아웃',
   // PC 메가 메뉴 — 자주 찾는 카드 · 메뉴 안 검색

@@ -1,10 +1,9 @@
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import { openInstallSheet } from '../../../../utils/installNudge'
 import { isStandalonePWA } from '../../../../utils/pwa'
-import { place } from '../../../common/installNudge/copy'
 import { MENU_CLOSE_EVENT } from '../hooks/useMenuState'
 
-/* 전체 메뉴의 '홈 화면에 두기' — 설치 말풍선을 놓쳤거나 앱을 지웠다 다시 까는 사람이 언제든 누를 수 있는 고정 자리.
+/* 전체 메뉴의 '앱으로 설치하기' —설치 말풍선을 놓쳤거나 앱을 지웠다 다시 까는 사람이 언제든 누를 수 있는 고정 자리.
    말풍선과 달리 쉬는 기간·방문 날 수와 무관하게 늘 보이고, 이미 홈 화면 앱으로 열었을 때만 숨는다.
    설치 신호가 없는 브라우저에서는 시트가 브라우저 메뉴로 가는 길을 안내한다(InstallSheet manual). */
 const InstallMenuLink = () => {
@@ -38,7 +37,7 @@ const InstallMenuLink = () => {
           <path d="M12 8v6" />
           <path d="M9.5 11.5 12 14l2.5-2.5" />
         </svg>
-        <span>{place(t('navInstall'))}</span>
+        <span>{t('navInstall')}</span>
       </button>
     </div>
   )
