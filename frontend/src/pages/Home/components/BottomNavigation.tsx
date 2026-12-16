@@ -3,6 +3,7 @@ import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import SharePostcards from '../../../components/share/SharePostcards'
 import SharePostcardButton from '../../../components/share/SharePostcardButton'
 import { prewarmPostcardFont, type PostcardKey } from '../../../components/share/sharePostcardsShared'
+import InkTrail from '../../../components/bible/InkTrail'
 
 interface BottomNavigationProps {
   onProfileClick: () => void
@@ -102,7 +103,9 @@ const BottomNavigation = ({
           display: grid; place-items: center; width: 52px; height: 30px; border-radius: 9999px;
           color: var(--text-muted); transition: background-color .15s, color .15s;
         }
-        .dock-pill.is-active { background: var(--brand-soft); color: var(--brand); }
+        /* 지금 여기 = 잉크 방울(InkTrail, 2026-12-16 — 성경 메뉴·PC 레일과 같은 참빛 아이덴티티).
+           예전: 연한 브랜드 알약 면 */
+        .dock-pill.is-active { color: #fff; }
         .dock-tab:active .dock-pill:not(.is-active) { background: var(--surface-inset); color: var(--text-body); }
         .dock-label {
           font-size: 11px; line-height: 1; font-weight: 600; letter-spacing: -0.02em;
@@ -143,6 +146,8 @@ const BottomNavigation = ({
           ★ 아이콘은 같은 선 굵기(1.8) 선화로 통일 — 성경만 Material 면 아이콘이라 혼자 무거웠다.
           ★ 라벨은 노안 성도도 알아보게. 이 도크는 홈에만 있으므로 홈 탭이 늘 '지금 여기'. */}
       <nav className="relative rounded-[22px] bg-[color-mix(in_srgb,var(--surface-container)_92%,transparent)] backdrop-blur-xl border border-[var(--card-border)] shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.6)] px-2 pt-1.5 pb-1.5 grid grid-cols-5 items-end">
+        {/* 지금 여기(홈) 아이콘 뒤 잉크 방울 — 이 도크는 홈에만 있어 늘 홈 자리에 맺혀 있다 */}
+        <InkTrail activeKey="home" memoryKey="home-dock" filterId="ink-goo-home-dock" size={34} anchorSelector=".dock-pill" />
         {/* Home — 지금 여기 */}
         <button
           onClick={onScrollToTop}
