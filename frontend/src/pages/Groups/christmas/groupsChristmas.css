@@ -73,3 +73,44 @@
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 .gx-tree-seat img, .gx-snowman-seat img { -webkit-user-drag: none; }
+
+/* ── 첫 인사: 눈사람이 손 흔들어 트리 별 켜기 ── */
+.gx-snowman.is-intro .gx-snowman__arm-r { animation: gx-cast 2s cubic-bezier(.4, 0, .3, 1) 1; }
+.gx-snowman.is-intro .gx-snowman__star { animation: gx-star-flare 2s ease-out 1; }
+/* 마법 부리기 — 팔을 들어 작게 빙글빙글(모으기) 돌리다 휙 앞으로 뻗고(날리기) 제자리 */
+@keyframes gx-cast {
+  0% { transform: rotate(0); } 14% { transform: rotate(-36deg); } 22% { transform: rotate(-24deg); } 30% { transform: rotate(-42deg); }
+  38% { transform: rotate(-26deg); } 46% { transform: rotate(-44deg); } 52% { transform: rotate(-50deg); }
+  60% { transform: rotate(14deg); } 72% { transform: rotate(8deg); } 100% { transform: rotate(0); }
+}
+@keyframes gx-star-flare {
+  0%, 10% { transform: scale(1); filter: none; }
+  50% { transform: scale(1.6); filter: drop-shadow(0 0 4px rgba(200, 235, 255, 1)) drop-shadow(0 0 9px rgba(120, 190, 255, 0.85)); }
+  60% { transform: scale(1.9); filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px rgba(120, 190, 255, 0.9)); }
+  100% { transform: scale(1); filter: none; }
+}
+/* 눈 마법 캔버스 — 화면 전체, 누르기 통과 */
+.gx-magic { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 80; pointer-events: none; }
+/* 꺼진 별 — 별 자리만 오린 같은 그림을 흑백·어둡게 덮는다 */
+.gx-tree__unlit { position: absolute; left: 0; bottom: 0; z-index: 8; pointer-events: none; transition: opacity 0.9s ease; clip-path: circle(13.5% at 56.8% 11%); }
+.gx-tree__unlit img { display: block; max-width: none; filter: grayscale(1) brightness(0.72) contrast(0.92); }
+.dark .gx-tree__unlit img { filter: grayscale(1) brightness(0.55) contrast(0.85); }
+.gx-tree.is-star-on .gx-tree__unlit { opacity: 0; }
+.gx-tree.is-star-off .nx-tree__star { opacity: 0; animation: none; }
+.gx-tree.is-star-on .nx-tree__star { animation: gx-star-ignite 1.3s ease-out 1, nx-star-soft 4s ease-in-out 1.3s infinite; }
+@keyframes gx-star-ignite {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.45); }
+  100% { opacity: 0.75; transform: translate(-50%, -50%) scale(0.98); }
+}
+/* 켜지는 순간 퍼지는 빛 고리 */
+.gx-tree__ignite {
+  position: absolute; left: 56.8%; top: 10.6%; width: 44%; aspect-ratio: 1; z-index: 9; pointer-events: none; border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0); border: 1.5px solid rgba(255, 226, 140, 0.95);
+  box-shadow: 0 0 10px rgba(255, 214, 107, 0.8), inset 0 0 8px rgba(255, 214, 107, 0.6);
+  animation: gx-ignite-ring 1s ease-out 1 forwards;
+}
+@keyframes gx-ignite-ring { 0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gx-snowman.is-intro .gx-snowman__arm-r, .gx-snowman.is-intro .gx-snowman__star, .gx-tree__ignite { animation: none !important; }
+}

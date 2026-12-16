@@ -5,10 +5,12 @@
 //  - 무대 오른쪽 위 눈더미에 꼬마 트리 셋 + 선물, 방 목록 판 위엔 산타 모자 쓴 눈사람(별을 들고 손 흔듦·누르면 인사)
 //  - 고른 방 큰 커버 윗변엔 눈, 중보 모드 재생 버튼(흰 동그라미)이 산타 모자를 '쓴다'
 //    (커버·목록 커버에 씌운 모자는 "앞에 붙인 것 같다"로 반려 — 모자는 동그란 머리에만)
-import { useMemo, useState, type CSSProperties } from 'react'
+//  - 들어오면 눈사람이 손을 돌려 눈 마법을 모았다가 날려 가운데 큰 트리의 꺼진 별을 켠다(castMagic)
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
 import { NewsXmasLights, SnowLedge, Tree } from '../../News/christmas/NewsChristmas'
 import giftsImg from '../../../assets/hero/xmas-gifts.webp'
+import treeImg from '../../../assets/news/xmas-tree.webp'
 import './groupsChristmas.css'
 
 // ── 판 안 눈 ───────────────────────────────────────
@@ -26,13 +28,229 @@ export const CardSnow = ({ amount = 0.8 }: { amount?: number }) => {
   )
 }
 
+// ── 첫 인사: 눈사람이 손을 흔들어 트리 별을 켠다 ───────────────
+// 화면에 들어오면 눈사람이 별 든 손을 크게 흔들고, 그 별빛이 포물선을 그리며 날아가 꺼져 있던 트리 꼭대기 별을 켠다.
+// 눈사람과 트리는 서로 다른 판에 있어 화면 좌표로 잇는다(fixed 불티). 눈사람이 안 보이면 트리가 스스로 켜진다.
+const LIT_EVENT = 'gx-star-lit'
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const visible = (el: Element | null): el is HTMLElement => {
+  if (!el) return false
+  const r = el.getBoundingClientRect()
+  return r.width > 0 && r.height > 0
+}
+/** 트리 별 자리(트리 그림 안 56.8%, 10.6%) */
+const starPoint = (tree: HTMLElement) => {
+  const r = tree.getBoundingClientRect()
+  return { x: r.left + r.width * 0.568, y: r.top + r.height * 0.106 }
+}
+type Pt = { x: number; y: number }
+type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; flake: boolean; rot: number; vr: number }
+const MOTE_COLORS = ['#ffffff', '#ffffff', '#dff4ff', '#a8dcff', '#7cc4ff', '#ffe6a0']
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
+const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
+
+/** 눈 마법 — 손끝에 반짝이가 소용돌이로 모였다가(gather), 두 갈래 리본으로 꼬이며 날아가(flight),
+ *  별 둘레를 빙 돌아 빨려 들고(converge) 눈 결정이 터지며 별이 켜진다. 화면 전체 fixed 캔버스 한 장 */
+const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
+  const GATHER = 900
+  const FLIGHT = 1250
+  const CONVERGE = 380
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  const cv = document.createElement('canvas')
+  cv.className = 'gx-magic'
+  cv.width = Math.round(innerWidth * dpr)
+  cv.height = Math.round(innerHeight * dpr)
+  document.body.appendChild(cv)
+  const ctx = cv.getContext('2d')
+  if (!ctx) {
+    cv.remove()
+    onArrive()
+    return
+  }
+  ctx.scale(dpr, dpr)
+  const dark = document.documentElement.classList.contains('dark')
+  const motes: Mote[] = []
+  const add = (x: number, y: number, vx: number, vy: number, max: number, size = rand(1, 2.4), flake = Math.random() < 0.16) =>
+    motes.push({ x, y, vx, vy, life: 0, max, size: flake ? size + 2.2 : size, color: pick(MOTE_COLORS), flake, rot: rand(0, Math.PI), vr: rand(-0.008, 0.008) })
+
+  let from = getFrom() ?? to
+  let launch: Pt = from
+  let ctrl: Pt = from
+  const bez = (p: number): Pt => ({
+    x: (1 - p) * (1 - p) * launch.x + 2 * (1 - p) * p * ctrl.x + p * p * to.x,
+    y: (1 - p) * (1 - p) * launch.y + 2 * (1 - p) * p * ctrl.y + p * p * to.y,
+  })
+  const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)
+  let arrived = false
+  let lit = false
+  let flash = 0
+  let last = performance.now()
+  const t0 = last
+  const heads: Pt[] = []
+
+  const drawFlake = (m: Mote, a: number) => {
+    ctx.save()
+    ctx.translate(m.x, m.y)
+    ctx.rotate(m.rot)
+    ctx.strokeStyle = m.color
+    ctx.globalAlpha = a
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (let k = 0; k < 3; k++) {
+      const ang = (k * Math.PI) / 3
+      ctx.moveTo(Math.cos(ang) * -m.size, Math.sin(ang) * -m.size)
+      ctx.lineTo(Math.cos(ang) * m.size, Math.sin(ang) * m.size)
+    }
+    ctx.stroke()
+    ctx.restore()
+  }
+  const glow = (p: Pt, r: number, a: number) => {
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
+    g.addColorStop(0, `rgba(255,255,255,${a})`)
+    g.addColorStop(0.35, `rgba(190,230,255,${a * 0.7})`)
+    g.addColorStop(1, 'rgba(140,200,255,0)')
+    ctx.globalAlpha = 1
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  const frame = (now: number) => {
+    const t = now - t0
+    const dt = Math.min(40, now - last)
+    last = now
+    heads.length = 0
+
+    if (t < GATHER) {
+      // 손끝 소용돌이 — 둘레에서 안쪽으로 감기며 모인다
+      from = getFrom() ?? from
+      const k = t / GATHER
+      for (let i = 0; i < 6; i++) {
+        const ang = rand(0, Math.PI * 2)
+        const r = rand(14, 32) * (1 - k * 0.35)
+        // 둘레를 돌며(접선) 안쪽으로 감겨 드는 속도
+        add(from.x + Math.cos(ang) * r, from.y + Math.sin(ang) * r, -Math.sin(ang) * 0.09 - Math.cos(ang) * 0.035, Math.cos(ang) * 0.09 - Math.sin(ang) * 0.035, rand(420, 640), rand(1.2, 2.6))
+      }
+      heads.push(from)
+      glow(from, 12 + k * 12, 0.55 + k * 0.4)
+      launch = from
+      ctrl = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - Math.min(46, Math.max(24, Math.abs(to.x - from.x) * 0.05)) }
+    } else if (t < GATHER + FLIGHT) {
+      // 두 갈래 리본 — 길을 따라 서로 꼬이며 날고, 지난 자리에 반짝이가 눈처럼 흩날린다
+      const p = ease((t - GATHER) / FLIGHT)
+      const c = bez(p)
+      const n = bez(Math.min(1, p + 0.01))
+      const len = Math.hypot(n.x - c.x, n.y - c.y) || 1
+      const nx = -(n.y - c.y) / len
+      const ny = (n.x - c.x) / len
+      const amp = 11 * Math.sin(p * Math.PI)
+      for (const ph of [0, Math.PI]) {
+        const w = Math.sin(p * Math.PI * 5 + ph) * amp
+        const h = { x: c.x + nx * w, y: c.y + ny * w }
+        heads.push(h)
+        for (let i = 0; i < 4; i++) add(h.x + rand(-2, 2), h.y + rand(-2, 2), rand(-0.03, 0.03), rand(-0.02, 0.03), rand(520, 900))
+      }
+      glow(c, 14, 0.55)
+    } else if (!arrived) {
+      arrived = true
+      // 별 둘레를 빙 돌며 빨려 드는 반짝이
+      for (let i = 0; i < 46; i++) {
+        const ang = (i / 46) * Math.PI * 2
+        const r = rand(22, 34)
+        const x = to.x + Math.cos(ang) * r
+        const y = to.y + Math.sin(ang) * r
+        add(x, y, (-Math.sin(ang) * r * 0.9 - Math.cos(ang) * r) / CONVERGE, (Math.cos(ang) * r * 0.9 - Math.sin(ang) * r) / CONVERGE, CONVERGE, rand(1, 2.2), false)
+      }
+    } else if (!lit && t >= GATHER + FLIGHT + CONVERGE) {
+      lit = true
+      onArrive()
+      // 켜지는 순간 — 눈 결정과 반짝이가 사방으로 터진다
+      for (let i = 0; i < 72; i++) {
+        const ang = rand(0, Math.PI * 2)
+        const sp = rand(0.05, 0.16)
+        add(to.x, to.y, Math.cos(ang) * sp, Math.sin(ang) * sp - 0.025, rand(700, 1150), rand(1.2, 3), Math.random() < 0.35)
+      }
+      flash = 1
+    } else if (!lit) {
+      glow(to, 10 + ((t - GATHER - FLIGHT) / CONVERGE) * 12, 0.75)
+    }
+
+    ctx.clearRect(0, 0, innerWidth, innerHeight)
+    ctx.shadowColor = dark ? 'rgba(160,215,255,0.9)' : 'rgba(70,150,235,0.85)'
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i]
+      m.life += dt
+      if (m.life >= m.max) {
+        motes.splice(i, 1)
+        continue
+      }
+      m.vy += 0.00006 * dt // 눈처럼 천천히 가라앉는다
+      m.x += m.vx * dt
+      m.y += m.vy * dt
+      m.rot += m.vr * dt
+      const k = m.life / m.max
+      const tw = 0.65 + 0.35 * Math.sin((m.life + i * 37) / 70) // 반짝임
+      const a = (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * tw
+      ctx.shadowBlur = m.flake ? 4 : 6
+      if (m.flake) drawFlake(m, a)
+      else {
+        ctx.globalAlpha = a
+        ctx.fillStyle = m.color
+        ctx.beginPath()
+        ctx.arc(m.x, m.y, m.size * (1 - k * 0.4), 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.shadowBlur = 0
+    for (const h of heads) glow(h, 7, 0.9)
+    if (flash > 0) {
+      glow(to, 26 + (1 - flash) * 20, flash * 0.9) // 켜지는 순간 번쩍
+      flash = Math.max(0, flash - dt / 420)
+    }
+
+    if (lit && motes.length === 0) cv.remove()
+    else requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+
 // ── 트리 ────────────────────────────────────────────
-/** 트리 — 마우스를 올리면 살랑 흔들린다(/news 트리 그림 그대로) */
-export const WiggleTree = ({ height, className = '' }: { height: number; className?: string }) => {
+/** 트리 — 마우스를 올리면 살랑 흔들린다(/news 트리 그림 그대로).
+ *  introStar: 별이 꺼진 채 시작해 눈사람 별빛(LIT_EVENT)이 닿으면 켜진다 */
+export const WiggleTree = ({ height, className = '', introStar = false }: { height: number; className?: string; introStar?: boolean }) => {
   const [n, setN] = useState(0)
+  const [lit, setLit] = useState(() => !introStar || reducedMotion())
+  useEffect(() => {
+    if (lit) return
+    const on = () => setLit(true)
+    window.addEventListener(LIT_EVENT, on)
+    const fallback = window.setTimeout(on, 5200) // 눈사람이 안 보이는 화면
+    return () => {
+      window.removeEventListener(LIT_EVENT, on)
+      window.clearTimeout(fallback)
+    }
+  }, [lit])
+  const w = Math.round((height * 187) / 280)
   return (
-    <span key={n} className={`gx-tree ${n ? 'is-wiggle' : ''} ${className}`} style={{ height, width: Math.round((height * 187) / 280) }} onPointerEnter={() => setN((x) => x + 1)} onClick={() => setN((x) => x + 1)}>
+    <span
+      key={n}
+      className={`gx-tree ${n ? 'is-wiggle' : ''} ${introStar ? (lit ? 'is-star-on' : 'is-star-off') : ''} ${className}`}
+      style={{ height, width: w }}
+      data-gx-star-target={introStar ? '' : undefined}
+      onPointerEnter={() => setN((x) => x + 1)}
+      onClick={() => setN((x) => x + 1)}
+    >
       <Tree height={height} className="gx-tree__inner" />
+      {introStar && (
+        <>
+          {/* 꺼진 별 — 같은 그림을 별 자리만 동그랗게 오려 흑백·어둡게 덮는다. 켜지면 스르르 걷힌다 */}
+          <span className="gx-tree__unlit" aria-hidden>
+            <img src={treeImg} alt="" style={{ height, width: w }} draggable={false} />
+          </span>
+          {lit && <span className="gx-tree__ignite" aria-hidden />}
+        </>
+      )}
     </span>
   )
 }
@@ -51,10 +269,10 @@ const DRIFT_BEADS: [number, number, number][] = [[88, 39.5, 1.9], [174, 40.5, 2]
 const DRIFT_SPARKS: [number, number][] = [[48, 10], [116, 8.4], [170, 9.2], [205, 12]]
 
 /** 꼬마 트리 숲 + 선물 */
-export const TreeGrove = ({ scale = 1 }: { scale?: number }) => (
+export const TreeGrove = ({ scale = 1, intro = false }: { scale?: number; intro?: boolean }) => (
   <span className="gx-grove" style={{ '--sc': scale } as CSSProperties}>
     <WiggleTree height={Math.round(64 * scale)} className="is-small" />
-    <WiggleTree height={Math.round(112 * scale)} />
+    <WiggleTree height={Math.round(112 * scale)} introStar={intro} />
     <img src={giftsImg} alt="" className="gx-gifts" style={{ height: Math.round(52 * scale) }} />
     <WiggleTree height={Math.round(80 * scale)} className="is-mid" />
     <span className="gx-grove__drift" aria-hidden>
@@ -204,11 +422,33 @@ export const CoverSnow = ({ x, y, size }: { x: number; y: number; size: number }
 )
 
 /** 산타 모자 쓴 눈사람 — 별을 든 손을 흔들고, 누르면 꾸벅 인사 */
-export const Snowman = ({ size = 58 }: { size?: number }) => {
+export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: boolean }) => {
   const [bow, setBow] = useState(0)
+  const [waving, setWaving] = useState(false)
+  const root = useRef<HTMLSpanElement>(null)
   const h = size * 1.24
+  // 첫 인사 — 손을 빙글빙글 돌려 눈 마법을 모았다가, 휙 뻗는 순간 트리 별로 날려 보낸다
+  useEffect(() => {
+    if (!intro || reducedMotion()) return
+    const t1 = window.setTimeout(() => {
+      if (!visible(root.current)) return
+      setWaving(true)
+    }, 650)
+    const t2 = window.setTimeout(() => {
+      const star = root.current?.querySelector('.gx-snowman__star')
+      const tree = [...document.querySelectorAll('[data-gx-star-target]')].find(visible)
+      if (!visible(root.current) || !star || !tree) return
+      const at = () => {
+        const r = star.getBoundingClientRect()
+        return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      }
+      castMagic(at, starPoint(tree), () => window.dispatchEvent(new Event(LIT_EVENT)))
+    }, 650 + 250)
+    const t3 = window.setTimeout(() => setWaving(false), 650 + 2000)
+    return () => [t1, t2, t3].forEach((t) => window.clearTimeout(t))
+  }, [intro])
   return (
-    <span key={bow} className={`gx-snowman ${bow ? 'is-bow' : ''}`} style={{ width: size, height: h }} onClick={() => setBow((x) => x + 1)} role="presentation">
+    <span ref={root} key={bow} className={`gx-snowman ${bow ? 'is-bow' : ''} ${waving ? 'is-intro' : ''}`} style={{ width: size, height: h }} onClick={() => setBow((x) => x + 1)} role="presentation">
       <svg viewBox="0 0 60 74" width={size} height={h} overflow="visible">
         {/* 왼팔(아래로) */}
         <path d="M19 40 L7 46 M10.5 44.4 L8 41 M9.5 45 L6 47.5" stroke="#6b4428" strokeWidth="1.7" strokeLinecap="round" fill="none" />
@@ -285,7 +525,7 @@ export const GroupsXmasLibrary = () => (
   <>
     <SnowLedge radius={24} height={10} seed={21} glints={3} />
     <span className="gx-snowman-seat">
-      <Snowman size={66} />
+      <Snowman size={66} intro />
     </span>
   </>
 )
@@ -296,7 +536,7 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
     <>
       <SnowLedge radius={22} height={11} seed={5} glints={3} />
       <span className="gx-tree-seat is-m">
-        <TreeGrove scale={0.66} />
+        <TreeGrove scale={0.66} intro />
       </span>
       <CoverSnow x={14} y={14} size={124} />
     </>
@@ -304,7 +544,7 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
     <>
       <SnowLedge radius={26} height={14} seed={11} glints={5} />
       <span className="gx-tree-seat">
-        <TreeGrove />
+        <TreeGrove intro />
       </span>
       <CoverSnow x={30} y={26} size={208} />
     </>
@@ -323,7 +563,7 @@ export const GroupsXmasCompactOuter = ({ seed, snowman }: { seed: number; snowma
     <SnowLedge radius={22} height={8} seed={seed} glints={1} />
     {snowman && (
       <span className="gx-snowman-seat is-m">
-        <Snowman size={50} />
+        <Snowman size={50} intro />
       </span>
     )}
   </>

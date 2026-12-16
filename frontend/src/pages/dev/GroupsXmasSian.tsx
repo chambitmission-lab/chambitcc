@@ -300,7 +300,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
       <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
         <div className="relative isolate">
           {isA(v) && <SnowLedge radius={24} height={10} seed={21} glints={3} />}
-          {isA2(v) && <span className="gx-snowman-seat"><Snowman size={66} /></span>}
+          {isA2(v) && <span className="gx-snowman-seat"><Snowman size={66} intro={v === 'a3'} /></span>}
         <aside className="rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
           <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">내 기도방 {groups.length}</p>
           {groups.map((g) => (
@@ -324,7 +324,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
         <div ref={setStageRoot} key={`${v}-${selected.id}`} className={`gx-wrap gx-v-${v}`}>
           {isA(v) && <SnowLedge radius={26} height={14} seed={11} glints={5} />}
           {(v === 'a1' || v === 'a2') && <span className="gx-tree-seat"><WiggleTree height={120} /></span>}
-          {v === 'a3' && <span className="gx-tree-seat"><TreeGrove /></span>}
+          {v === 'a3' && <span className="gx-tree-seat"><TreeGrove intro /></span>}
           <RoomStage group={selected} playHat={isA2(v) ? <HeadHat size={56} /> : undefined} />
           {isA2(v) && <CoverSnow x={30} y={26} size={208} />}
           <Slot root={stageRoot} selector=".gl-stage">
@@ -345,7 +345,7 @@ const CompactWrap = ({ v, group, first, onExpand }: { v: VKey; group: PrayerGrou
   return (
     <div className={`gx-wrap gx-v-${v} is-m is-compact`}>
       {isA(v) && <SnowLedge radius={22} height={8} seed={group.id} glints={1} />}
-      {isA2(v) && first && <span className="gx-snowman-seat is-m"><Snowman size={50} /></span>}
+      {isA2(v) && first && <span className="gx-snowman-seat is-m"><Snowman size={50} intro={v === 'a3'} /></span>}
       <RoomCompactCard group={group} onExpand={onExpand} />
     </div>
   )
@@ -364,7 +364,7 @@ const MobileScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
           <div ref={setHeroRoot} key={`${v}-${selected.id}`} className={`gx-wrap gx-v-${v} is-m`}>
             {isA(v) && <SnowLedge radius={22} height={11} seed={5} glints={3} />}
             {(v === 'a1' || v === 'a2') && <span className="gx-tree-seat is-m"><WiggleTree height={78} /></span>}
-            {v === 'a3' && <span className="gx-tree-seat is-m"><TreeGrove scale={0.66} /></span>}
+            {v === 'a3' && <span className="gx-tree-seat is-m"><TreeGrove scale={0.66} intro /></span>}
             <RoomHeroCard group={selected} playHat={isA2(v) ? <HeadHat size={46} /> : undefined} />
             {isA2(v) && <CoverSnow x={14} y={14} size={124} />}
             <Slot root={heroRoot} selector=".gl-hero">
@@ -396,10 +396,11 @@ const GroupsXmasSian = () => {
     setParams(next, { replace: true })
   }
   const cur = VARIANTS.find((x) => x.key === v)!
+  const [replay, setReplay] = useState(0)
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] text-gray-900 dark:text-gray-100 pb-40">
       <XmasDefs />
-      {mobile ? <MobileScreen key={`m-${empty}`} v={v} groups={groups} /> : <PcScreen key={`pc-${empty}`} v={v} groups={groups} />}
+      {mobile ? <MobileScreen key={`m-${empty}-${replay}`} v={v} groups={groups} /> : <PcScreen key={`pc-${empty}-${replay}`} v={v} groups={groups} />}
 
       <div className="gx-panel">
         <div className="gx-panel__row">
@@ -421,6 +422,11 @@ const GroupsXmasSian = () => {
           <button type="button" className={`gx-chip ${empty ? 'is-on' : ''}`} onClick={() => set('empty', empty ? null : '1')}>
             {empty ? '기도 있는 방' : '빈 방'}
           </button>
+          {v === 'a3' && (
+            <button type="button" className="gx-chip" onClick={() => setReplay((x) => x + 1)}>
+              별 켜기 다시 보기
+            </button>
+          )}
           <button type="button" className="gx-chip" onClick={toggleTheme}>
             {theme === 'dark' ? '라이트로' : '다크로'}
           </button>
