@@ -76,7 +76,9 @@ export const usePrayerToggle = ({
 
     previousListEntries.forEach(([listKey]) => {
       queryClient.setQueryData<PrayerListCache>(listKey, (old) => {
-        if (!old) return old
+        // lists() 아래에는 무한 목록이 아닌 캐시도 산다(기도방 레일 'group-recent' = { data: { items } }).
+        // pages 가 없는 모양은 건너뛴다 — 안 그러면 old.pages.map 에서 터져 토글 전체가 실패한다
+        if (!old?.pages) return old
 
         // 기도 수 업데이트
         const updatedPages = old.pages.map((page) => ({
