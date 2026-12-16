@@ -15,7 +15,8 @@ import './inkTrail.css'
  * - 필터 id 는 인스턴스마다 달라야 한다 — 숨겨진(display:none) 쪽 필터를 참조하면 브라우저에 따라 안 그려진다.
  */
 
-const lastSpot: Record<string, { x: number; y: number }> = {}
+type Spot = { x: number; y: number; rowTop: number; rowH: number }
+const lastSpot: Record<string, Spot> = {}
 
 interface InkTrailProps {
   /** 지금 메뉴 키 — 바뀔 때 흘러간다 */
@@ -28,30 +29,55 @@ interface InkTrailProps {
   size?: number
   /** ul 안이면 'li' */
   as?: 'li' | 'div'
+  /** 방울을 앉힐 아이콘을 버튼 안에서 찾는 선택자 */
+  anchorSelector?: string
+  /** 지금 줄 전체에 까는 면(예: 수채 붓자국)의 className — 방울 뒤에 깔리고 줄을 따라 옮겨 다시 칠해진다 */
+  rowClassName?: string
 }
 
-const InkTrail = ({ activeKey, layoutKey, memoryKey, filterId, size = 34, as = 'div' }: InkTrailProps) => {
+const InkTrail = ({
+  activeKey,
+  layoutKey,
+  memoryKey,
+  filterId,
+  size = 34,
+  as = 'div',
+  anchorSelector = '.material-icons-outlined',
+  rowClassName,
+}: InkTrailProps) => {
   const wrapRef = useRef<HTMLElement>(null)
-  const [spot, setSpot] = useState<{ x: number; y: number; anim: boolean; hop: number } | null>(null)
+  const [spot, setSpot] = useState<(Spot & { anim: boolean; hop: number; far: boolean }) | null>(null)
 
   useLayoutEffect(() => {
     const box = wrapRef.current?.parentElement
     if (!box) return
     const place = (anim: boolean) => {
       const btn = box.querySelector<HTMLElement>('[aria-current="page"]')
-      const icon = btn?.querySelector<HTMLElement>('.material-icons-outlined')
-      if (!btn || !icon) return
+      const icon = btn?.querySelector<HTMLElement>(anchorSelector)
+      if (!btn || !icon) {
+        // 지금 메뉴가 없는 화면(레일에 없는 목적지) — 방울을 거둔다. 자리는 기억해 두어 돌아올 때 거기서 흘러온다
+        setSpot(null)
+        return
+      }
       const next = {
         x: btn.offsetLeft + icon.offsetLeft + icon.offsetWidth / 2,
         y: btn.offsetTop + icon.offsetTop + icon.offsetHeight / 2,
+        rowTop: btn.offsetTop,
+        rowH: btn.offsetHeight,
       }
       lastSpot[memoryKey] = next
-      setSpot((prev) => ({ ...next, anim, hop: (prev?.hop ?? 0) + (anim ? 1 : 0) }))
+      setSpot((prev) => ({
+        ...next,
+        anim,
+        hop: (prev?.hop ?? 0) + (anim ? 1 : 0),
+        // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
+        far: !!prev && Math.hypot(next.x - prev.x, next.y - prev.y) > size * 2.3,
+      }))
     }
     let raf = 0
     const remembered = lastSpot[memoryKey]
     if (remembered && !spot) {
-      setSpot({ ...remembered, anim: false, hop: 0 })
+      setSpot({ ...remembered, anim: false, hop: 0, far: false })
       raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => place(true)) })
     } else {
       place(!!spot)
@@ -76,7 +102,11 @@ const InkTrail = ({ activeKey, layoutKey, memoryKey, filterId, size = 34, as = '
 
   const k = size / 34
   // [지름, 따라오는 시간(s)] — 쉴 때는 전부 한 점에 겹쳐 하나로 보인다
-  const drops: [number, number][] = [[size, 0.3], [24 * k, 0.44], [17 * k, 0.58], [11 * k, 0.72]]
+  // 가까운 이동은 알갱이가 시차로 따라와 줄기가 생기지만, 먼 이동에서 같은 시차를 쓰면 줄기가 메뉴 여러 칸에 걸쳐
+  // 길게 늘어져 산만했다(2026-12-16 피드백). 멀면 전부 같은 시간에 한 덩어리로 미끄러지고 착지만 똑같이 한다.
+  const drops: [number, number][] = spot?.far
+    ? [[size, 0.42], [24 * k, 0.42], [17 * k, 0.42], [11 * k, 0.42]]
+    : [[size, 0.3], [24 * k, 0.44], [17 * k, 0.58], [11 * k, 0.72]]
   const Wrap = as
 
   return (
@@ -100,6 +130,13 @@ const InkTrail = ({ activeKey, layoutKey, memoryKey, filterId, size = 34, as = '
       <Wrap ref={wrapRef as never} className="ink-trail" aria-hidden style={{ ['--ink-k' as string]: k }}>
         {spot && (
           <>
+            {rowClassName && (
+              <span
+                key={'r' + spot.hop}
+                className={rowClassName + (spot.hop ? ' is-repaint' : '')}
+                style={{ top: spot.rowTop, height: spot.rowH }}
+              />
+            )}
           {/* 떨어진 자리에 종이로 퍼지는 번짐 + 튄 잔점 — 필터 밖(옅은 면이 goo 문턱에 잘리지 않게) */}
           <span key={'s' + spot.hop} className="ink-splash" style={{ transform: 'translate(' + spot.x + 'px, ' + spot.y + 'px)' }}>
             <i className="ink-bleed" />
@@ -117,6 +154,7 @@ const InkTrail = ({ activeKey, layoutKey, memoryKey, filterId, size = 34, as = '
                   height: d,
                   transform: 'translate(' + (spot.x - d / 2) + 'px, ' + (spot.y - d / 2) + 'px)',
                   transitionDuration: spot.anim ? dur + 's' : '0s',
+                  transitionTimingFunction: spot.far ? 'cubic-bezier(0.45, 0, 0.2, 1)' : undefined,
                 }}
               >
                 {i === 0 && <span key={spot.hop} className={spot.hop ? 'ink-blob-body is-land' : 'ink-blob-body'} />}

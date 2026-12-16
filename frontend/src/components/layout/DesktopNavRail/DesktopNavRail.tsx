@@ -33,6 +33,7 @@ import RailWeatherFx from './railWeather/RailWeatherFx'
 import RailSun from './railWeather/RailSun'
 import RailClouds from './railWeather/RailClouds'
 import RailTree from './railWeather/RailTree'
+import InkTrail from '../../bible/InkTrail'
 import './DesktopNavRail.css'
 
 /** 라벨이 보이는 폭(xl)인가 — 하단 삽화는 이 폭에서만 쓰므로, 좁은 화면 사용자에게는
@@ -290,8 +291,10 @@ const DesktopNavRail = () => {
     },
   ]
 
-  // 활성 = 글리프 칸의 블루 인장 + 줄 전체의 수채 붓자국(2026-11-24, .rail-brush) + 진한 라벨.
-  // 흰 알약·연한 블루 면·좌측 막대는 은퇴 — 반듯한 면 대신 물감 자국만 둔다(비활성 호버만 옅은 면)
+  // 활성 = 글리프 칸의 잉크 방울 + 줄 전체의 잉크빛 붓자국(2026-12-16, InkTrail — 성경 메뉴·도크와 같은 문법) + 진한 라벨.
+  // 메뉴를 옮기면 방울이 레일을 따라 흘러가고 붓자국은 새 줄에 다시 칠해진다.
+  // 이전: 블루 인장 타일(.seal-marker)+수채 붓자국(2026-11-24). 흰 알약·연한 블루 면·좌측 막대는 은퇴
+  const activeKey = sections.flatMap((s) => s.items).find((i) => i.active)?.key ?? 'none'
   const itemClass = (active: boolean) =>
     `group relative isolate flex items-center justify-center xl:justify-start gap-3 min-h-[50px] rounded-2xl px-0 xl:px-2 py-1.5 active:scale-[0.97] transition-[color,background-color,transform] duration-150 ${
       active
@@ -316,7 +319,15 @@ const DesktopNavRail = () => {
           <feDisplacementMap in="SourceGraphic" scale="9" />
         </filter>
       </svg>
-      <nav className="flex flex-col">
+      <nav className="relative flex flex-col">
+        <InkTrail
+          activeKey={activeKey}
+          memoryKey="app-rail"
+          filterId="ink-goo-app-rail"
+          size={40}
+          anchorSelector="[data-ink-anchor]"
+          rowClassName="rail-ink-row"
+        />
         {sections.map((sec, si) => (
           <div key={sec.key} role="group" aria-label={sec.label} className="rail-sec flex flex-col gap-0.5">
             {/* 묶음 제목(xl) / 구분선(lg). 높이 티어가 낮으면 제목을 접는다 — DesktopNavRail.css */}
@@ -337,19 +348,18 @@ const DesktopNavRail = () => {
                 aria-busy={path ? pendingPath === path : undefined}
                 className={itemClass(active)}
               >
-                {/* 지금 있는 줄 — 아래 언덕과 같은 물감으로 한 번 쓸어 칠한 붓자국(xl 에서만, DesktopNavRail.css) */}
-                {active && <span className="rail-brush" aria-hidden />}
                 {/* 글리프 자리 — 모든 줄이 같은 38px 칸을 써서 활성이 바뀌어도 라벨이 흔들리지 않는다.
-                    활성만 인장(블루 그라데이션 + 안쪽 점선 압인 링, common.css .seal-marker)이 찍힌다 */}
+                    활성은 이 칸 뒤에 잉크 방울이 맺힌다(InkTrail 이 data-ink-anchor 로 찾는다) */}
                 <span
-                  className={`relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-xl transition-[background-color,box-shadow] duration-150 ${
-                    active ? 'rail-seal seal-marker text-white [--seal-radius:12px]' : ''
+                  data-ink-anchor
+                  className={`relative grid h-[38px] w-[38px] shrink-0 place-items-center rounded-xl transition-colors duration-200 ${
+                    active ? 'text-white delay-150' : ''
                   }`}
                 >
                   {path && pendingPath === path ? (
                     <RailSpinner />
                   ) : (
-                    <Icon size={active ? GLYPH - 4 : GLYPH} weight={active ? 'duotone' : 'bold'} />
+                    <Icon size={active ? GLYPH - 2 : GLYPH} weight={active ? 'fill' : 'bold'} />
                   )}
                 </span>
                 <span className="hidden xl:flex min-w-0 flex-col text-left leading-tight">
