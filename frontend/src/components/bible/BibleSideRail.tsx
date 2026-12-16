@@ -8,6 +8,7 @@ import { useFeedTextScale } from '../../utils/feedTextScale'
 import { safeStorage } from '../../utils/safeStorage'
 import { usePageZoomRequest } from '../../utils/textScaleRoutes'
 import { PLAN_HERO, alarmArtPair, warmPair, warmRouteThemeAssets } from '../../utils/themeAssets'
+import InkTrail from './InkTrail'
 import './BibleSideRail.css'
 
 // 레일 키 → 경로. 누르기 전(pointerdown)에도 같은 표로 청크·첫 데이터를 데운다(routePreload 테이블에 있는 곳만)
@@ -35,6 +36,7 @@ interface BibleSideRailProps {
 }
 
 const COLLAPSED_KEY = 'bible-rail-collapsed'
+
 
 const readCollapsed = (): boolean => safeStorage.get(COLLAPSED_KEY) === '1'
 
@@ -184,6 +186,8 @@ const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) =>
         </div>
 
         <ul className="corl-nav">
+          {/* 지금 있는 메뉴 = 잉크 방울(2026-12-16 확정 E안 — 알약 면·펜 동그라미는 써 보고 반려). 모바일 도크와 공용 */}
+          <InkTrail as="li" activeKey={active} layoutKey={collapsed} memoryKey="bible-rail" filterId="ink-goo-rail" />
           {items.map(({ key, icon, label }) => {
             const isActive = key === active
             return (

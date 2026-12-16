@@ -110,6 +110,7 @@
   padding: 0;
 }
 .corl-nav {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -118,6 +119,8 @@
   gap: 2px;
 }
 .corl-nav-item {
+  position: relative;
+  z-index: 1;
   width: 100%;
   display: flex;
   align-items: center;
@@ -136,12 +139,23 @@
   flex-shrink: 0;
 }
 .corl-nav-item:hover {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-strong);
 }
-.corl-nav-item.active {
-  background: var(--brand-soft-strong);
-  color: var(--brand);
+[data-theme='dark'] .corl-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+/* 지금 있는 메뉴 — 면 대신 아이콘 뒤 잉크 방울(InkTrail.tsx, 2026-12-16 확정 E안).
+   예전: --brand-soft-strong 알약 면 + 브랜드 글자 */
+.corl-nav-item.active,
+.corl-nav-item.active:hover {
+  background: transparent;
+  color: var(--text-strong);
+  font-weight: 800;
+}
+.corl-nav-item.active .material-icons-outlined {
+  color: #fff;
+  transition: color 0.2s 0.15s;
 }
 .corl-nav-text {
   white-space: nowrap;

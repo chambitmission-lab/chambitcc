@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
 import { preloadRoute } from '../../utils/routePreload'
 import { PLAN_HERO, warmPair, warmRouteThemeAssets } from '../../utils/themeAssets'
+import InkTrail from './InkTrail'
 
 /** 'alarm'(구절 알람)·'meditation'(오늘의 묵상)은 목적지로만 존재한다 —
     도크/레일 항목에는 없어 활성 표시가 붙지 않는다.
@@ -135,6 +136,8 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
         <div className="relative backdrop-blur-xl bg-white/80 dark:bg-[#201f1f]/90 border border-black/[0.04] dark:border-white/[0.08] rounded-2xl px-3 py-2 flex items-center justify-between shadow-[0_4px_16px_rgba(0,0,0,0.08),0_8px_24px_var(--brand-soft)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.5),0_12px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
           {/* 다크모드 카드 표면 그라데이션 — 카드 시스템과 동일 */}
           <div className="hidden dark:block absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.05] via-transparent to-white/[0.02] pointer-events-none" />
+          {/* 지금 있는 메뉴 = 잉크 방울 — PC 성경 레일과 같은 문법(InkTrail), 옆으로 흘러간다 */}
+          <InkTrail activeKey={active} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} />
           {items.map(({ key, icon, label }) => {
             const isActive = key === active
             return (
@@ -147,8 +150,8 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-xl transition-[color,background-color,transform] duration-150 active:scale-90 ${
                   isActive
-                    ? 'text-brand bg-[var(--brand-soft)]'
-                    : 'text-gray-500 dark:text-white/70 hover:text-brand hover:bg-[var(--brand-soft)] active:text-brand active:bg-[var(--brand-soft)]'
+                    ? 'text-white [transition-delay:150ms]'
+                    : 'text-gray-500 dark:text-white/70 hover:text-[var(--text-strong)] active:text-[var(--text-strong)]'
                 }`}
               >
                 <span className="material-icons-outlined text-[26px] leading-none">

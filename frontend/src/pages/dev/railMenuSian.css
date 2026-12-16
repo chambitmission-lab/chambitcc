@@ -1,0 +1,161 @@
+/* /#/dev/rail-menu — 레일 활성 표시 시안 (2026-12-16) */
+.rms-page {
+  min-height: 100vh;
+  padding: 32px 40px 80px;
+  background: var(--desktop-chrome);
+  color: var(--text-strong);
+}
+.rms-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+.rms-head h1 { font-size: 24px; font-weight: 800; margin: 0; }
+.rms-head p { margin: 6px 0 0; color: var(--text-muted); font-size: 15px; }
+.rms-theme {
+  padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  background: var(--surface-container); color: var(--text-strong); box-shadow: var(--card-shadow);
+}
+.rms-grid { display: flex; flex-wrap: wrap; gap: 28px 24px; }
+.rms-panel { width: 300px; }
+.rms-panel h2 { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
+.rms-panel > p { min-height: 64px; margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+.rms-frame {
+  display: flex; height: 640px; overflow: hidden;
+  border-radius: 20px;
+  background: var(--desktop-chrome);
+  outline: 1px solid rgba(0, 0, 0, 0.08);
+}
+[data-theme='dark'] .rms-frame { outline-color: rgba(255, 255, 255, 0.08); }
+.rms-rail { width: 248px; flex: none; padding: 20px 16px; }
+.rms-v-c .rms-rail { width: 252px; padding-right: 0; }
+.rms-nav { position: relative; display: flex; flex-direction: column; }
+.rms-sec { display: flex; flex-direction: column; gap: 2px; }
+.rms-sec-label { padding: 0 12px 6px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.rms-sec-label.pt { padding-top: 16px; }
+
+.rms-item {
+  position: relative; isolation: isolate; z-index: 1;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 50px; padding: 6px 8px; border-radius: 16px;
+  text-align: left; color: rgb(75, 85, 99);
+  transition: color 0.2s, background-color 0.15s;
+}
+[data-theme='dark'] .rms-item { color: rgba(255, 255, 255, 0.7); }
+.rms-item:not(.is-on):hover { background: rgba(0, 0, 0, 0.04); color: var(--text-strong); }
+[data-theme='dark'] .rms-item:not(.is-on):hover { background: rgba(255, 255, 255, 0.06); }
+.rms-item.is-on { color: var(--text-strong); }
+[data-theme='dark'] .rms-item.is-on { color: #fff; }
+.rms-glyph { position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px; transition: color 0.3s, filter 0.3s; }
+.rms-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.rms-label { position: relative; font-size: 17px; font-weight: 600; white-space: nowrap; width: fit-content; }
+.rms-item.is-on .rms-label { font-weight: 800; }
+.rms-status { margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+/* ── 지금: 인장 + 붓자국 (실제 레일 CSS 를 시안 칸에 옮겨 둠) ── */
+.rms-v-now { --seal-radius: 12px; --rail-wash: rgba(140, 170, 208, 0.42); --rail-wash-thin: rgba(140, 170, 208, 0.2); }
+[data-theme='dark'] .rms-v-now { --rail-wash: rgba(118, 150, 196, 0.3); --rail-wash-thin: rgba(118, 150, 196, 0.12); }
+.rms-v-now .rail-brush {
+  display: block; position: absolute; inset: 3px -4px 3px -6px; z-index: -1;
+  border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
+  background: linear-gradient(97deg, var(--rail-wash-thin) 0, var(--rail-wash) 14%, var(--rail-wash) 62%, var(--rail-wash-thin) 84%, transparent 100%);
+  filter: url(#rail-rough); pointer-events: none;
+}
+.rms-v-now .is-on .rms-glyph { color: #fff; }
+[data-theme='dark'] .rms-v-now .rail-seal {
+  --seal-from: #6aaeff; --seal-to: #3182f6;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 3px rgba(69,147,252,.2), 0 4px 18px 0 rgba(69,147,252,.55);
+}
+
+/* ── A: 계절 잎 ── */
+.rms-v-a .is-on .rms-glyph { color: var(--brand, #3182f6); }
+.rms-leaf-pos {
+  position: absolute; left: 30px; top: 0; z-index: 2; width: 22px; height: 22px; pointer-events: none;
+  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.rms-leaf { display: block; width: 100%; height: 100%; transform-origin: 50% 20%; animation: rms-leaf-idle 4.5s ease-in-out infinite; }
+.rms-leaf.is-hop { animation: rms-leaf-drift 0.9s ease-out, rms-leaf-idle 4.5s 0.9s ease-in-out infinite; }
+.rms-mark { width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.18)); }
+.rms-mark--snow { stroke: #8fbaf0; stroke-width: 1.8; stroke-linecap: round; }
+[data-theme='dark'] .rms-mark--snow { stroke: #dbe9ff; filter: drop-shadow(0 0 4px rgba(180,210,255,.7)); }
+@keyframes rms-leaf-drift {
+  0% { transform: translate(-10px, -18px) rotate(-60deg); opacity: 0.3; }
+  35% { transform: translate(8px, -8px) rotate(25deg); opacity: 1; }
+  65% { transform: translate(-4px, -2px) rotate(-22deg); }
+  85% { transform: translate(1px, 1px) rotate(-6deg); }
+  100% { transform: translate(0, 0) rotate(-12deg); }
+}
+@keyframes rms-leaf-idle {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(-4deg); }
+}
+.rms-seasons { display: flex; gap: 6px; margin-top: 10px; }
+.rms-seasons button {
+  padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: var(--text-muted); background: rgba(0,0,0,.04);
+}
+[data-theme='dark'] .rms-seasons button { background: rgba(255,255,255,.06); }
+.rms-seasons button.is-on { color: var(--surface-container); background: var(--text-strong); }
+
+/* ── B: 빛줄기 ── */
+.rms-v-b { --beam: 255, 190, 90; --beam-a: 0.26; }
+[data-theme='dark'] .rms-v-b { --beam: 196, 214, 255; --beam-a: 0.2; }
+.rms-beam {
+  position: absolute; z-index: 0; left: -16px; right: -16px; top: -60px; pointer-events: none;
+  clip-path: polygon(30% 0, 52% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(var(--beam), 0) 0%, rgba(var(--beam), calc(var(--beam-a) * .25)) 55%, rgba(var(--beam), var(--beam-a)) 100%);
+  filter: blur(3px);
+  transition: height 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.rms-pool {
+  position: absolute; z-index: 0; left: -8px; right: -8px; top: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 40% 60%, rgba(var(--beam), calc(var(--beam-a) * 1.5)), rgba(var(--beam), 0) 75%);
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.rms-v-b .is-on .rms-glyph { color: rgb(214, 140, 30); filter: drop-shadow(0 0 6px rgba(var(--beam), .9)); }
+[data-theme='dark'] .rms-v-b .is-on .rms-glyph { color: #eef3ff; filter: drop-shadow(0 0 8px rgba(var(--beam), .9)); }
+
+/* ── C: 인덱스 탭 ── */
+.rms-canvas {
+  flex: 1; margin: 12px 0 0; border-radius: 20px 0 0 0;
+  background: var(--surface-container); padding: 22px 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.rms-canvas i { display: block; height: 10px; border-radius: 6px; background: rgba(0,0,0,.06); }
+.rms-canvas i:nth-child(1) { width: 70%; height: 14px; }
+.rms-canvas i:nth-child(4) { width: 50%; }
+[data-theme='dark'] .rms-canvas i { background: rgba(255,255,255,.07); }
+.rms-tab {
+  position: absolute; z-index: 0; left: 0; right: 0; top: 0;
+  background: var(--surface-container);
+  border-radius: 16px 0 0 16px;
+  transition: transform 0.45s cubic-bezier(0.3, 0.75, 0.3, 1), height 0.3s;
+}
+.rms-tab::before, .rms-tab::after {
+  content: ''; position: absolute; right: 0; width: 16px; height: 16px;
+}
+.rms-tab::before { top: -16px; background: radial-gradient(circle at 0 0, transparent 15.5px, var(--surface-container) 16px); }
+.rms-tab::after { bottom: -16px; background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--surface-container) 16px); }
+.rms-v-c .rms-item { border-radius: 16px 0 0 16px; }
+.rms-v-c .is-on .rms-glyph { color: var(--brand, #3182f6); }
+
+/* ── D: 펜 동그라미 ── */
+.rms-v-d .is-on .rms-glyph { color: var(--brand, #3182f6); }
+.rms-pen {
+  position: absolute; left: -16px; right: -18px; top: -9px; bottom: -9px;
+  width: calc(100% + 34px); height: calc(100% + 18px); overflow: visible; pointer-events: none;
+}
+.rms-pen path {
+  fill: none; stroke: var(--brand, #3182f6); stroke-width: 2.2; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: rms-pen-draw 0.55s 0.05s cubic-bezier(0.5, 0.1, 0.4, 1) forwards;
+}
+[data-theme='dark'] .rms-pen path { stroke: #7fb6ff; }
+@keyframes rms-pen-draw { to { stroke-dashoffset: 0; } }
+
+/* ── E: 잉크 방울 ── */
+.rms-goo { position: absolute; inset: 0; z-index: 0; filter: url(#rms-goo); pointer-events: none; }
+.rms-blob {
+  position: absolute; left: 8px; top: 0; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--brand, #3182f6);
+}
+.rms-blob--head { transition: transform 0.32s cubic-bezier(0.5, 0, 0.3, 1); }
+.rms-blob--tail { width: 30px; height: 30px; margin: 4px; transition: transform 0.7s cubic-bezier(0.6, 0, 0.25, 1); }
+.rms-v-e .is-on .rms-glyph { color: #fff; transition-delay: 0.15s; }

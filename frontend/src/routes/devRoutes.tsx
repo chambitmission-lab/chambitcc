@@ -77,6 +77,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['bulletin-hero', () => import('../pages/dev/BulletinHeroPreview')],
       // PC 좌측 레일 하단 삽화 사계절 나무 시연 — 봄·여름·가을·겨울(눈) + 한 해 흘려 보기
       ['rail-seasons', () => import('../pages/dev/RailSeasonsPreview')],
+      // PC 좌측 레일 '지금 있는 메뉴' 표시 전면 개편 시안(2026-12-16) — 지금·A 계절 잎·B 빛줄기·C 인덱스 탭·D 펜 동그라미·E 잉크 방울
+      ['rail-menu', () => import('../pages/dev/RailMenuSian')],
       // 설교 극장 사계절 색 시안 — ?s=none|spring|summer|autumn|winter, &fx=1 계절 입자
       ['sermon-seasons', () => import('../pages/dev/SermonSeasonsPreview')],
       // 말씀 카드 감성 배경 첫 칸 '오늘의 참빛교회' — 계절·낮밤 예배당 사진 시안
