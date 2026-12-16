@@ -4,7 +4,7 @@
 // 나머지 방은 작은 커버와 지금 줄 하나 — 누르면 맨 위로 펼친다. PC는 왼쪽 라이브러리 + 오른쪽 무대.
 // 판 색은 방 고유 색(utils/roomColor), 라이트/다크 차이는 theme.css 의 --gl-* 토큰.
 import './groupRoom.css'
-import { Suspense, lazy, useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import {
@@ -28,7 +28,7 @@ import { groupDetailLoader } from '../../utils/routePreload'
 import { ensureFontFamily } from '../../utils/deferredFonts'
 import { smoothScrollToElement } from '../../utils/scrollTo'
 import { fill } from '../../utils/fill'
-import { isGroupsChristmasSeason } from '../../utils/groupsChristmas'
+import { isGroupsChristmasSeason, loadGroupsXmas, useGroupsXmas } from '../../utils/groupsChristmas'
 import {
   KeywordCover,
   RoomCompactCard,
@@ -46,18 +46,10 @@ const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModa
   import('../../components/prayer/GroupModals').then((m) => ({ default: m.JoinGroupModal })),
 )
 
-// 성탄 장식(대림절 ~ 12/31, 시안 /#/dev/groups-xmas?v=a3) — 그 기간에만 받는 지연 청크. 같은 파일이라 한 번만 받는다
-const xmasChunk = () => import('./christmas/GroupsChristmas')
-// 화면이 그려진 뒤에야 장식 청크를 부르면 목록 → 장식 두 박자로 뜬다. 이 모듈이 로드될 때(유휴 프리로드·레일 호버 포함)
-// 같이 받아 두면 진입 순간 장식이 목록과 함께 붙는다
-if (isGroupsChristmasSeason()) void xmasChunk().catch(() => undefined)
-const XmasHeader = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasHeader })))
-const XmasLibrary = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasLibrary })))
-const XmasStageOuter = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasStageOuter })))
-const XmasCardBack = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasCardBack })))
-const XmasCompactOuter = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasCompactOuter })))
-const XmasPlayHat = lazy(() => xmasChunk().then((m) => ({ default: m.HeadHat })))
-const Lazy = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>
+// 성탄 장식(대림절 ~ 12/31, 시안 /#/dev/groups-xmas?v=a3) — 그 기간에만 받는 지연 청크.
+// 라우트 로더(routePreload '/groups')가 이 화면 청크와 나란히 받아 둔다. 여기선 다른 길로 들어온 경우만 챙긴다.
+// 장식은 lazy·Suspense 없이 받아 둔 모듈(useGroupsXmas)로 바로 그린다 — 목록과 같은 커밋에 붙는다
+if (isGroupsChristmasSeason()) void loadGroupsXmas()
 
 // 커버의 한 단어(Black Han Sans)는 이 화면에서만 쓴다 — 모듈이 로드될 때 붙인다
 void ensureFontFamily('blackHanSans')
@@ -76,6 +68,7 @@ const MyGroups = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const heroRef = useRef<HTMLDivElement>(null)
   const [xmas] = useState(isGroupsChristmasSeason)
+  const X = useGroupsXmas(xmas)
 
   useEffect(() => {
     if (!loggedIn) return
@@ -158,11 +151,7 @@ const MyGroups = () => {
       <div className="max-w-md mx-auto min-h-screen pb-24 lg:max-w-[1240px] lg:px-5 lg:pt-3 lg:pb-12">
         {/* 헤더 — + 하나로 만들기·참여를 모두 연다 */}
         <header className={`px-4 pb-3 flex items-center justify-between gap-3 lg:px-1 ${xmas ? 'relative pt-16 lg:pt-[62px]' : 'pt-5 lg:pt-2'}`}>
-          {xmas && (
-            <Lazy>
-              <XmasHeader />
-            </Lazy>
-          )}
+          {X && <X.GroupsXmasHeader />}
           <div className="min-w-0">
             <h1 className="text-ink-strong text-[24px] lg:text-[28px] font-extrabold leading-tight tracking-[-0.035em]">
               {t('myGroups')}
@@ -185,11 +174,7 @@ const MyGroups = () => {
           <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
             {/* sticky 는 바깥 틀이 맡는다 — 성탄 눈·눈사람이 스크롤 판(overflow) 밖으로 나와도 잘리지 않게 */}
             <div className="sticky top-[4.5rem]">
-              {xmas && (
-                <Lazy>
-                  <XmasLibrary />
-                </Lazy>
-              )}
+              {X && <X.GroupsXmasLibrary />}
               <aside className="max-h-[calc((100dvh-5.5rem)/var(--az,1))] overflow-y-auto scrollbar-hide rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
                 <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">
                   {fill(t('groupsLibraryTitle'), { count: groups.length })}
@@ -221,15 +206,11 @@ const MyGroups = () => {
               </aside>
             </div>
             <div className="relative isolate" onPointerEnter={() => warmGroupDetail(selected.id)}>
-              {xmas && (
-                <Lazy>
-                  <XmasStageOuter />
-                </Lazy>
-              )}
+              {X && <X.GroupsXmasStageOuter />}
               <RoomStage
                 group={selected}
-                backdrop={xmas ? <Lazy><XmasCardBack amount={0.9} /></Lazy> : undefined}
-                playHat={xmas ? <Lazy><XmasPlayHat size={56} /></Lazy> : undefined}
+                backdrop={X ? <X.GroupsXmasCardBack amount={0.9} /> : undefined}
+                playHat={X ? <X.HeadHat size={56} /> : undefined}
               />
             </div>
           </div>
@@ -237,25 +218,19 @@ const MyGroups = () => {
           // 모바일 — 펼친 방 하나 + 나머지 compact + 둘러보기 선반
           <div className="px-3.5 space-y-3">
             <div ref={heroRef} className="scroll-mt-20 relative isolate">
-              {xmas && (
-                <Lazy>
-                  <XmasStageOuter mobile />
-                </Lazy>
-              )}
+              {X && <X.GroupsXmasStageOuter mobile />}
               <RoomHeroCard
                 key={selected.id}
                 group={selected}
                 onWarm={warmOnPointer(selected.id)}
-                backdrop={xmas ? <Lazy><XmasCardBack amount={0.7} /></Lazy> : undefined}
-                playHat={xmas ? <Lazy><XmasPlayHat size={46} /></Lazy> : undefined}
+                backdrop={X ? <X.GroupsXmasCardBack amount={0.7} /> : undefined}
+                playHat={X ? <X.HeadHat size={46} /> : undefined}
               />
             </div>
             {others.map((g, i) =>
               xmas ? (
                 <div key={g.id} className="relative isolate">
-                  <Lazy>
-                    <XmasCompactOuter seed={g.id} snowman={i === 0} />
-                  </Lazy>
+                  {X && <X.GroupsXmasCompactOuter seed={g.id} snowman={i === 0} />}
                   <RoomCompactCard group={g} onExpand={() => expand(g.id)} onWarm={warmOnPointer(g.id)} />
                 </div>
               ) : (

@@ -50,6 +50,7 @@
 .nx-ledge--seg { z-index: 4; }
 /* 세밀한 눈(SnowLedge rich) — 그림자·그늘은 SVG 필터가 맡는다(반짝임이 깜박일 때마다 다시 그리지 않게 svg 통째 drop-shadow 는 끈다) */
 .nx-ledge.nx-ledge--rich svg, .dark .nx-ledge.nx-ledge--rich svg { filter: none; }
+.nx-ledge svg.nx-ledge__sparks { position: absolute; left: 0; top: 0; }
 .nx-ledge--rich { --nx-drop: rgba(50, 80, 130, 0.14); --nx-shade: rgba(168, 198, 238, 0.4); }
 .dark .nx-ledge--rich { --nx-drop: rgba(0, 0, 0, 0.4); --nx-shade: rgba(120, 150, 200, 0.42); }
 .nx-ledge__back-hi { stop-color: #f6f9fd; }

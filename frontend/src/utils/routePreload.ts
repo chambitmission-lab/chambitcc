@@ -9,6 +9,7 @@ import { warmLampMap } from '../pages/Mission/lampMapLoader'
 import { withRequestPriority } from '../api/utils/request'
 import { loadHome } from './homeChunk'
 import { isNewsChristmasSeason } from './newsChristmas'
+import { isGroupsChristmasSeason, loadGroupsXmas } from './groupsChristmas'
 
 type RouteLoader = () => Promise<{ default: ComponentType }>
 
@@ -104,7 +105,14 @@ export const menuRouteLoaders: Record<string, RouteLoader> = {
   '/sermon': () => import('../pages/Sermon/Sermon'),
   '/bible': () => import('../pages/Bible/BibleStudy'),
   '/ministry': () => import('../pages/Ministry/Ministry'),
-  '/groups': () => import('../pages/Groups/MyGroups'),
+  // 성탄 기간엔 장식 청크(+트리·선물 그림)를 화면 청크와 나란히 받는다 — 화면이 로드된 뒤에야 불러 줄을 서던 것.
+  // 장식까지 받고 열어야 목록과 장식이 한 번에 뜬다. 다만 느린 망에서 화면을 붙잡지 않게 1.2초만 기다린다
+  '/groups': () => {
+    const page = import('../pages/Groups/MyGroups')
+    if (!isGroupsChristmasSeason()) return page
+    const decor = Promise.race([loadGroupsXmas(), new Promise<null>((r) => setTimeout(() => r(null), 1200))])
+    return Promise.all([page, decor]).then(([m]) => m)
+  },
   '/companion': () => import('../pages/Companion/CompanionList'),
   // 선교사 명단(섬기는 사람들 DB)을 먼저 채우고 연다 — 화면이 명단을 동기로 읽는다
   // 등불 지도 청크(세계 지도 데이터)는 명단·화면 청크를 기다리지 않고 나란히 받는다 — 화면이 뜬 뒤에야

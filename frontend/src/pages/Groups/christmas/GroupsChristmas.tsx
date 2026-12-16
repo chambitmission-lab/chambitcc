@@ -13,14 +13,7 @@ import giftsImg from '../../../assets/hero/xmas-gifts.webp'
 import treeImg from '../../../assets/news/xmas-tree.webp'
 import './groupsChristmas.css'
 
-// 트리·선물 그림은 장식이 렌더된 뒤에야 요청됐다 — 청크가 로드되는 순간 받아 디코드까지 해 둔다(그림이 한 박자 늦게 붙지 않게)
-if (typeof Image !== 'undefined') {
-  for (const src of [treeImg, giftsImg]) {
-    const img = new Image()
-    img.src = src
-    void img.decode?.().catch(() => undefined)
-  }
-}
+// 트리·선물 그림은 utils/groupsChristmas.ts 의 loadGroupsXmas 가 이 청크와 나란히 받아 디코드해 둔다
 
 // ── 판 안 눈 ───────────────────────────────────────
 /** afterStar: 트리 별이 켜진 뒤에야 눈이 내리기 시작한다(/groups 첫 인사 — 별이 켜지며 눈이 오는 순서) */

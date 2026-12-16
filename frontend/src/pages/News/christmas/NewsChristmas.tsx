@@ -286,6 +286,11 @@ export const SnowLedge = ({
             <path d={richShape.back} fill={`url(#${uid}-b)`} />
             <path d={richShape.body} fill={`url(#${uid}-f)`} />
           </g>
+        </svg>
+      )}
+      {/* 반짝임은 따로 얹은 svg 에 — 눈 그림과 한 svg 에 두면 깜박일 때마다 눈 재질 필터(흐림·합성)를 통째로 다시 그린다 */}
+      {richShape && richShape.gl.length > 0 && (
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} className="nx-ledge__sparks">
           {richShape.gl.map((g, i) => (
             <g key={i} transform={`translate(${g.x} ${g.y})`} className="nx-ledge__glint" style={{ animationDelay: `${g.d}s` }}>
               <path d="M0 -3.4 L0.6 -0.6 L3.4 0 L0.6 0.6 L0 3.4 L-0.6 0.6 L-3.4 0 L-0.6 -0.6 Z" />
