@@ -2,7 +2,7 @@
 // 2026-12-15 한 문장 무대 개편: 첫머리 "N명이 서로를 위해 기도하고 있어요", 멤버 목록 = 중보 릴레이 순서
 // 관리자 액션(이양·내보내기)은 행마다 상시 노출하지 않고, 멤버를 탭하면 뜨는 시트로.
 // 나가기는 설정 시트로 이전됐다.
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { renderSVG } from 'uqr'
 import {
   useGroupMembers,
@@ -23,7 +23,9 @@ import type { PrayerGroup, GroupMember } from '../../../types/prayer'
 import { confirmDialog } from '../../../utils/confirmDialog'
 import { BarCta, Kicker, RoomAvatar, Stage } from './GroupRoomUi'
 import { relayIndex, relayOrder } from '../utils/relay'
-import { shareGroupInvite } from '../utils/shareInvite'
+
+// 초대 쪽지 시트 — 누를 때만 받는다 (손글씨 글꼴·종이 그림도 같이)
+const InviteNoteSheet = lazy(() => import('./inviteNote/InviteNoteSheet'))
 
 interface GroupMembersTabProps {
   group: PrayerGroup
@@ -88,7 +90,7 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
     }
   }
 
-  const handleShare = () => shareGroupInvite(group)
+  const [showNote, setShowNote] = useState(false)
 
   const handleInviteUser = async (user: CapsuleRecipient) => {
     try {
@@ -316,7 +318,7 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
           </p>
           <p className="gr-note">이 코드를 알려주거나, 모임 자리에서 QR을 보여주세요</p>
           <div className="gr-invite">
-            <BarCta label="초대 링크 보내기" onClick={() => void handleShare()} />
+            <BarCta label="초대 쪽지 보내기" onClick={() => setShowNote(true)} />
             <button
               type="button"
               className="gr-btn-ghost gr-btn-lg"
@@ -364,6 +366,12 @@ const GroupMembersTab = ({ group }: GroupMembersTabProps) => {
           onKick={() => void handleKick(selectedMember)}
           onClose={() => setSelectedMember(null)}
         />
+      )}
+
+      {showNote && group.invite_code && (
+        <Suspense fallback={null}>
+          <InviteNoteSheet group={group} onClose={() => setShowNote(false)} />
+        </Suspense>
       )}
     </div>
   )

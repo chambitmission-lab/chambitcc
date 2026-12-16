@@ -24,6 +24,7 @@ const Thanks = lazy(thanksLoader)
 const MyGroups = lazy(menuRouteLoaders['/groups'])
 const GroupDetail = lazy(groupDetailLoader)
 const JoinGroup = lazy(() => import('../pages/Groups/JoinGroup'))
+const InviteNoteArrival = lazy(() => import('../pages/Groups/InviteNoteArrival'))
 const ClassList = lazy(menuRouteLoaders['/classes'])
 const ClassHome = lazy(() => import('../pages/ClassRoom/ClassHome'))
 const JoinClass = lazy(() => import('../pages/ClassRoom/JoinClass'))
@@ -60,6 +61,7 @@ export const communityRoutes = (
     <Route path="/thanks" element={<Thanks />} />
     <Route path="/groups" element={<MyGroups />} />
     <Route path="/groups/join/:code" element={<JoinGroup />} />
+    <Route path="/groups/note/:token" element={<InviteNoteArrival />} />
     <Route path="/groups/:id" element={<GroupDetail />} />
     <Route path="/classes" element={<ClassList />} />
     <Route path="/classes/join/:code" element={<JoinClass />} />

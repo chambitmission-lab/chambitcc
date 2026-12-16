@@ -237,3 +237,66 @@ export const fetchGroupCare = async (
 ): Promise<{ success: boolean; data: { items: GroupCareMember[]; total: number } }> => {
   return request<{ success: boolean; data: { items: GroupCareMember[]; total: number } }>(`/prayer-groups/${groupId}/care`, { auth: 'required', errorMessage: '케어 정보를 불러오는데 실패했습니다' })
 }
+
+// ── 초대 쪽지 (카톡 손글씨 카드) ──
+// 보내는 쪽: 서버가 쪽지 카드를 그려 올리고 카톡 피드 카드 재료를 돌려준다 (방 관리자만)
+// 받는 쪽: 토큰으로 같은 쪽지와 들어갈 방을 본다 (비로그인 가능)
+
+export type InvitePen = 'blue' | 'black'
+
+export interface InviteNoteCreate {
+  recipient?: string
+  line?: string
+  choices?: string[]
+  sender?: string
+  pen?: InvitePen
+}
+
+export interface InviteNoteCard {
+  token: string
+  title: string
+  description: string
+  image_url: string
+  image_width: number
+  image_height: number
+  /** /g/{token} — 링크 복사·카드 그림을 누르면 */
+  url: string
+  /** 보기 2·3번 버튼 — 누르면 /g/{token}/2·3 */
+  buttons: { title: string; url: string }[]
+}
+
+export interface InviteNote {
+  token: string
+  sender_name: string
+  recipient: string | null
+  line: string
+  choices: string[]
+  image_url: string
+  image_width: number
+  image_height: number
+  /** 보기 칸 가운데 — 그림 폭·높이에 대한 비율 */
+  picks: { x: number; y: number }[]
+  invite_code: string
+  prayer_time: string | null
+  group: {
+    id: number
+    name: string
+    icon?: string | null
+    photo_url?: string | null
+    member_count: number
+    is_member: boolean
+  }
+}
+
+export const createInviteNote = (groupId: number, body: InviteNoteCreate) =>
+  request<{ success: boolean; data: InviteNoteCard }>(`/prayer-groups/${groupId}/invite-notes`, {
+    method: 'POST',
+    auth: 'required',
+    json: body,
+    errorMessage: '쪽지를 만들지 못했어요',
+  })
+
+export const fetchInviteNote = (token: string) =>
+  request<{ success: boolean; data: InviteNote }>(`/group-invite-notes/${encodeURIComponent(token)}`, {
+    errorMessage: '쪽지를 찾을 수 없어요',
+  })

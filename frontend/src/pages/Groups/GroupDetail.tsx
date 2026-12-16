@@ -5,7 +5,7 @@
 // 기도: 그룹 피드 임베드 + 은혜의 기록 / 우리: 멤버·초대(QR)·가입 신청·케어
 // "오늘의 중보" 가이드 모드: 기도제목을 한 장씩 넘기며 기도 → 마지막 장에서 체크인 자동 기록
 // PC: 상단바에 탭을 인라인으로 올리고, 우측 레일에 방 카드·최근 기도·최근 활동·멤버 미리보기
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useGroup, useGroupMembers, useGroupDigest } from '../../hooks/useGroups'
@@ -19,11 +19,13 @@ import GroupSettingsSheet from './components/GroupSettingsSheet'
 import { Kicker, Stage } from './components/GroupRoomUi'
 import IntercessionMode from './components/IntercessionMode'
 import { RailMembers, RailRecentPrayers, RailWeek } from './components/GroupRailWidgets'
-import { shareGroupInvite } from './utils/shareInvite'
 import { kstDateKey, parseKstDate } from '../../utils/kstTime'
 import { GearIcon, GroupFace, ShareIcon } from './GroupIcons'
 import './groupDetail.css'
 import './groupRoom.css'
+
+// 초대 쪽지 시트 — 누를 때만 받는다
+const InviteNoteSheet = lazy(() => import('./components/inviteNote/InviteNoteSheet'))
 
 type TabKey = 'today' | 'prayers' | 'members'
 
@@ -60,6 +62,7 @@ const GroupDetail = () => {
   const [showCreate, setShowCreate] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showIntercession, setShowIntercession] = useState(false)
+  const [showNote, setShowNote] = useState(false)
   // 홈 '내 그룹' 시트의 "중보하러 가기" — ?pray=1 로 들어오면 중보 모드를 바로 열고 파라미터는 지운다
   useEffect(() => {
     if (searchParams.get('pray') !== '1') return
@@ -178,10 +181,10 @@ const GroupDetail = () => {
           {canShare && (
             <button
               type="button"
-              onClick={() => void shareGroupInvite(group)}
+              onClick={() => setShowNote(true)}
               className="gr-icon"
-              aria-label="초대 링크 공유"
-              title="초대 링크 공유"
+              aria-label="초대 쪽지 보내기"
+              title="초대 쪽지 보내기"
             >
               <ShareIcon size={20} />
             </button>
@@ -381,6 +384,12 @@ const GroupDetail = () => {
       />
 
       {showSettings && <GroupSettingsSheet group={group} onClose={() => setShowSettings(false)} />}
+
+      {showNote && group.invite_code && (
+        <Suspense fallback={null}>
+          <InviteNoteSheet group={group} onClose={() => setShowNote(false)} />
+        </Suspense>
+      )}
 
       {showIntercession && (
         <IntercessionMode
