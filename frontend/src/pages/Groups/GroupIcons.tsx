@@ -5,7 +5,7 @@
  * 매핑에 없는 이모지는 원래 글자를 그대로 출력한다.
  */
 import type { CSSProperties, ReactElement } from 'react'
-import { CalendarBlank, ChatsCircle, Check, Feather, FlowerTulip, GearSix, BookOpen, Church, Cross, HandsPraying, Heart, MusicNote, Plant, ShareNetwork, Sparkle, Star, Ticket, User, Users, type Icon } from '../../components/icons/phosphor'
+import { CalendarBlank, ChatsCircle, Feather, FlowerTulip, GearSix, BookOpen, Church, Cross, HandsPraying, Heart, MusicNote, Plant, ShareNetwork, Sparkle, Star, Ticket, User, Users, type Icon } from '../../components/icons/phosphor'
 
 export type GroupIconProps = { size?: number; className?: string; style?: CSSProperties }
 
@@ -31,7 +31,13 @@ export const TulipIcon = duotone(FlowerTulip)
 export const CalendarIcon = duotone(CalendarBlank)
 export const ShareIcon = duotone(ShareNetwork)
 export const GearIcon = duotone(GearSix)
-export const CheckIcon = duotone(Check)
+// 체크는 듀오톤을 쓰지 않는다 — Phosphor 듀오톤 Check 는 뒤에 옅은 네모 판이 깔려
+// 흰 버튼·작은 원 안에서 "상자 속 상자"처럼 어색하게 보인다. 선만 그린다.
+export const CheckIcon = ({ size = 20, className, style }: GroupIconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden="true">
+    <polyline points="5 12.5 10 17.5 19.5 7" />
+  </svg>
+)
 export const SparkleIcon = duotone(Sparkle)
 export const ChatsIcon = duotone(ChatsCircle)
 

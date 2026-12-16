@@ -64,7 +64,7 @@ export const BarCta = ({
   onClick?: () => void
 }) => (
   <button type="button" className={`gr-cta ${done ? 'is-done' : ''}`} onClick={onClick} disabled={disabled}>
-    <span className="min-w-0 truncate">{label}</span>
+    <span className="gr-cta-label min-w-0 truncate">{label}</span>
     <span className="gr-cta-arrow" aria-hidden="true">
       {done ? <CheckIcon size={20} /> : '→'}
     </span>

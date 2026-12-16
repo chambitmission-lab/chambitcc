@@ -71,6 +71,14 @@
 }
 .gr-line { display: block; animation: gr-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .gr-head em { font-style: normal; color: var(--brand); }
+/* 넓은 열(PC) — 줄마다 끊어 세우지 않고 한 문장으로 흐른다.
+   좁은 폭에서 3줄로 쌓던 것을 그대로 두면 오른쪽 절반이 비어 보인다.
+   구절(.gr-line)은 inline-block 이라 구절 중간에서는 끊기지 않는다 */
+@container (min-width: 720px) {
+  .gr-head { text-wrap: balance; }
+  .gr-line { display: inline-block; }
+  .gr-line:not(:last-child) { margin-right: 0.24em; }
+}
 @keyframes gr-rise { from { transform: translateY(50%); opacity: 0; } }
 .gr-who { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gr-stack { display: flex; }
@@ -113,6 +121,43 @@
 }
 .gr-quiet:disabled { opacity: 0.6; }
 .gr-quiet:hover { color: var(--gr-ink); }
+/* 다시 기도하기 앞 가운뎃점 — 막대(모바일)에서만 */
+.gr-cta-again::before { content: ' · '; white-space: pre; }
+
+/* 넓은 열(PC) — 무대 CTA는 막대가 아니라 "문장에 이어지는 큰 글씨".
+   이 화면은 글자가 주인공이라 알약 버튼이 혼자 뜬다 → 상자를 벗기고 굵은 파란 밑줄만 남긴다.
+   올리면 밑줄이 차올라 형광펜처럼 글을 덮는다. 다 한 날은 파란 체크 + '다시 기도하기'만 밑줄 */
+@container (min-width: 720px) {
+  .gr-stage > .gr-cta {
+    display: inline-flex; justify-content: flex-start; width: auto; height: auto;
+    margin-top: 30px; padding: 0; gap: 12px; border-radius: 0;
+    background: none; color: var(--gr-ink);
+    font-size: 30px; font-weight: 900; letter-spacing: -0.045em; vertical-align: baseline;
+  }
+  .gr-stage > .gr-cta:not(.is-done) .gr-cta-label,
+  .gr-stage > .gr-cta .gr-cta-again {
+    padding: 3px 6px 7px; margin-left: -6px;
+    background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 100% / 100% 4px;
+    transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.25s;
+  }
+  .gr-stage > .gr-cta:hover:not(.is-done) .gr-cta-label,
+  .gr-stage > .gr-cta:hover .gr-cta-again,
+  .gr-stage > .gr-cta:focus-visible:not(.is-done) .gr-cta-label,
+  .gr-stage > .gr-cta:focus-visible .gr-cta-again { background-size: 100% 100%; color: #fff; }
+  .gr-stage > .gr-cta .gr-cta-arrow,
+  .gr-stage > .gr-cta.is-done .gr-cta-arrow {
+    width: auto; height: auto; border-radius: 0; background: none;
+    color: var(--brand); font-size: 30px; font-weight: 900;
+  }
+  .gr-stage > .gr-cta:hover .gr-cta-arrow { transform: translateX(6px); }
+  /* 다 한 날 — 체크가 앞으로, '오늘 기도했어요'는 파랑(상태), '다시 기도하기'가 행동 */
+  .gr-stage > .gr-cta.is-done .gr-cta-arrow { order: -1; transform: none; }
+  .gr-stage > .gr-cta.is-done .gr-cta-arrow svg { width: 28px; height: 28px; }
+  .gr-stage > .gr-cta .gr-cta-done { color: var(--brand); }
+  .gr-stage > .gr-cta .gr-cta-again { margin-left: 16px; display: inline-block; }
+  .gr-stage > .gr-cta .gr-cta-again::before { content: none; }
+  .gr-stage > .gr-cta + .gr-quiet { margin: 0 0 0 26px; vertical-align: baseline; }
+}
 
 /* ── 섹션 ── */
 .gr-sec { padding: 26px 0; border-top: 1px solid var(--gr-ink); }

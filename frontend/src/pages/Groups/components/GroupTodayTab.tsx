@@ -143,7 +143,16 @@ const GroupTodayTab = ({
         )}
         {hasPrayers ? (
           <BarCta
-            label={checkedIn ? '오늘 기도했어요 · 다시 기도하기' : '오늘의 중보 시작하기'}
+            label={
+              checkedIn ? (
+                <>
+                  <span className="gr-cta-done">오늘 기도했어요</span>
+                  <span className="gr-cta-again">다시 기도하기</span>
+                </>
+              ) : (
+                '오늘의 중보 시작하기'
+              )
+            }
             done={checkedIn}
             onClick={onStartIntercession}
           />
