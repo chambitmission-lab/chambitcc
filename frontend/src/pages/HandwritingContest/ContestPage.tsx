@@ -549,7 +549,8 @@ const ContestBody = ({
 
 /** 히어로 — 받아 둔 작품 몇 편이 쓴 순서대로 번갈아 다시 써진다. 탭하면 그 작품부터 넘겨 보기 */
 const HERO_RATIO = HERO_PAPER_RATIO
-const HERO_TURNS = 3
+/** 한 바퀴에 돌리는 최대 편수 — 첫 페이지에 받아 둔 작품은 사실상 모두 */
+const HERO_TURNS = 30
 const HERO_REST_MS = 2800
 
 const LiveInkHero = ({
@@ -565,8 +566,12 @@ const LiveInkHero = ({
   onOpen: (id: number) => void
 }) => {
   const picks = useMemo(() => {
-    const withInk = entries.filter((e) => e.has_ink && !e.is_hidden)
-    return (withInk.length ? withInk : entries.filter((e) => e.image_url && !e.is_hidden)).slice(0, HERO_TURNS)
+    // 받아 둔 작품을 모두 돌린다(앞 몇 편만 자르면 뒤에 쓴 성도 글씨가 영영 안 나옴).
+    // 획 기록이 있는 작품을 먼저, 사진으로만 올린 작품도 빠짐없이 뒤에 잇는다.
+    const visible = entries.filter((e) => !e.is_hidden)
+    const withInk = visible.filter((e) => e.has_ink)
+    const imageOnly = visible.filter((e) => !e.has_ink && e.image_url)
+    return [...withInk, ...imageOnly].slice(0, HERO_TURNS)
   }, [entries])
   const [turn, setTurn] = useState(0)
   const timer = useRef(0)
