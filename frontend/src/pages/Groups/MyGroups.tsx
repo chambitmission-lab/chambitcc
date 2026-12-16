@@ -217,7 +217,7 @@ const MyGroups = () => {
                 <DiscoverRows />
               </aside>
             </div>
-            <div className="relative" onPointerEnter={() => warmGroupDetail(selected.id)}>
+            <div className="relative isolate" onPointerEnter={() => warmGroupDetail(selected.id)}>
               {xmas && (
                 <Lazy>
                   <XmasStageOuter />
@@ -233,7 +233,7 @@ const MyGroups = () => {
         ) : selected ? (
           // 모바일 — 펼친 방 하나 + 나머지 compact + 둘러보기 선반
           <div className="px-3.5 space-y-3">
-            <div ref={heroRef} className="scroll-mt-20 relative">
+            <div ref={heroRef} className="scroll-mt-20 relative isolate">
               {xmas && (
                 <Lazy>
                   <XmasStageOuter mobile />
@@ -249,7 +249,7 @@ const MyGroups = () => {
             </div>
             {others.map((g, i) =>
               xmas ? (
-                <div key={g.id} className="relative">
+                <div key={g.id} className="relative isolate">
                   <Lazy>
                     <XmasCompactOuter seed={g.id} snowman={i === 0} />
                   </Lazy>

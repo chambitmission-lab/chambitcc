@@ -150,7 +150,7 @@
 .gx-panel__note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, 0.8); }
 
 /* 2차 이후 공통 장식은 pages/Groups/christmas/groupsChristmas.css 로 옮김 */
-.gx-wrap { position: relative; }
+.gx-wrap { position: relative; isolation: isolate; }
 .gx-wrap .gl-room > :not(.gx-back) { position: relative; z-index: 1; }
 .gx-chip.is-old { opacity: 0.6; font-size: 11.5px; height: 28px; }
 .gx-chip.is-old.is-on { opacity: 1; }

@@ -37,6 +37,19 @@ export const WiggleTree = ({ height, className = '' }: { height: number; classNa
   )
 }
 
+/** 트리 발치 눈덩이(cx, cy, rx, ry) — 둥근 덩이를 겹쳐 울퉁불퉁 쌓는다. 양 끝은 작게 잦아든다(칠한 띠처럼 보이지 않게) */
+const DRIFT_LUMPS: [number, number, number, number][] = [
+  [14, 18, 9, 4], [30, 16, 13, 6], [52, 15, 16, 7.5], [76, 14, 15, 8], [98, 15.5, 14, 7],
+  [120, 14, 16, 8.5], [143, 15, 15, 7.5], [165, 14.5, 16, 8], [188, 15.5, 15, 7], [210, 16.5, 13, 6], [232, 18, 10, 4.2],
+]
+/** 흘러내림(cx, 반폭, 길이) — 길고 짧게 섞어 자연스럽게, 몇 개는 끝에 물방울 */
+const DRIFT_DRIPS: [number, number, number][] = [
+  [22, 4, 8], [44, 5.4, 15], [63, 3.6, 10], [88, 6, 19], [110, 4, 11],
+  [131, 5.2, 16], [152, 3.6, 9], [174, 5.8, 20], [197, 4.2, 12], [219, 3.8, 8],
+]
+const DRIFT_BEADS: [number, number, number][] = [[88, 39.5, 1.9], [174, 40.5, 2], [131, 36, 1.5]]
+const DRIFT_SPARKS: [number, number][] = [[48, 10], [116, 8.4], [170, 9.2], [205, 12]]
+
 /** 꼬마 트리 숲 + 선물 */
 export const TreeGrove = ({ scale = 1 }: { scale?: number }) => (
   <span className="gx-grove" style={{ '--sc': scale } as CSSProperties}>
@@ -44,6 +57,27 @@ export const TreeGrove = ({ scale = 1 }: { scale?: number }) => (
     <WiggleTree height={Math.round(112 * scale)} />
     <img src={giftsImg} alt="" className="gx-gifts" style={{ height: Math.round(52 * scale) }} />
     <WiggleTree height={Math.round(80 * scale)} className="is-mid" />
+    <span className="gx-grove__drift" aria-hidden>
+      <svg viewBox="0 0 250 22" preserveAspectRatio="none">
+        {/* 판 윗변 아래로 흘러내린 눈 — 눈덩이 밑에 먼저 그려 위가 덩이에 묻힌다 */}
+        {DRIFT_DRIPS.map(([cx, w, len], i) => (
+          <path
+            key={`d${i}`}
+            d={`M${cx - w} 15 C${cx - w} ${18 + len * 0.55} ${cx - w * 0.6} ${16 + len} ${cx} ${16 + len} C${cx + w * 0.6} ${16 + len} ${cx + w} ${18 + len * 0.55} ${cx + w} 15 Z`}
+            fill="url(#gxDrip)"
+          />
+        ))}
+        {DRIFT_BEADS.map(([cx, cy, r], i) => (
+          <circle key={`b${i}`} cx={cx} cy={cy} r={r} fill="url(#gxDrip)" />
+        ))}
+        {DRIFT_LUMPS.map(([cx, cy, rx, ry], i) => (
+          <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#gxLump)" />
+        ))}
+        {DRIFT_SPARKS.map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="0.9" className="gx-grove__spark" style={{ animationDelay: `${i * 0.9}s` }} />
+        ))}
+      </svg>
+    </span>
   </span>
 )
 
@@ -70,6 +104,16 @@ export const XmasDefs = () => (
         <stop offset="0" stopColor="#ffffff" />
         <stop offset="0.65" stopColor="#f1f5fb" />
         <stop offset="1" stopColor="#c6d5ea" />
+      </radialGradient>
+      {/* 트리 발치 눈덩이 — 판 윗변 눈(nx-ledge)과 같은 색, 다크도 그 토큰을 따른다 */}
+      <linearGradient id="gxDrip" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" className="nx-ledge__mid" />
+        <stop offset="1" className="nx-ledge__lo" />
+      </linearGradient>
+      <radialGradient id="gxLump" cx="42%" cy="28%" r="75%">
+        <stop offset="0" className="nx-ledge__hi" />
+        <stop offset="0.6" className="nx-ledge__mid" />
+        <stop offset="1" className="nx-ledge__lo" />
       </radialGradient>
       <linearGradient id="gxCarrot" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#e9692a" />
@@ -166,9 +210,6 @@ export const Snowman = ({ size = 58 }: { size?: number }) => {
   return (
     <span key={bow} className={`gx-snowman ${bow ? 'is-bow' : ''}`} style={{ width: size, height: h }} onClick={() => setBow((x) => x + 1)} role="presentation">
       <svg viewBox="0 0 60 74" width={size} height={h} overflow="visible">
-        {/* 발치 눈더미 + 그늘 */}
-        <ellipse cx="30" cy="71" rx="21" ry="3" className="gx-snowman__shadow" />
-        <path d="M9 71 C11 66 18 65 22 67 C26 64 34 64 38 67 C42 65 49 66 51 71 Z" fill="#fff" />
         {/* 왼팔(아래로) */}
         <path d="M19 40 L7 46 M10.5 44.4 L8 41 M9.5 45 L6 47.5" stroke="#6b4428" strokeWidth="1.7" strokeLinecap="round" fill="none" />
         {/* 몸 — 아래·가운데 */}

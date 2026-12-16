@@ -298,9 +298,10 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
     <div className="max-w-[1240px] mx-auto px-5 pt-3 pb-12">
       <Header v={v} />
       <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
-        <aside className="relative rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
+        <div className="relative isolate">
           {isA(v) && <SnowLedge radius={24} height={10} seed={21} glints={3} />}
           {isA2(v) && <span className="gx-snowman-seat"><Snowman size={66} /></span>}
+        <aside className="rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
           <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">내 기도방 {groups.length}</p>
           {groups.map((g) => (
             <button key={g.id} type="button" className="gl-lib-item" aria-pressed={g.id === selected.id} onClick={() => setSelectedId(g.id)}>
@@ -319,6 +320,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
             </button>
           ))}
         </aside>
+        </div>
         <div ref={setStageRoot} key={`${v}-${selected.id}`} className={`gx-wrap gx-v-${v}`}>
           {isA(v) && <SnowLedge radius={26} height={14} seed={11} glints={5} />}
           {(v === 'a1' || v === 'a2') && <span className="gx-tree-seat"><WiggleTree height={120} /></span>}

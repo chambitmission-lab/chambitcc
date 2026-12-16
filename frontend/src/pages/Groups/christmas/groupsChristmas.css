@@ -12,8 +12,16 @@
 .gx-snow__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
 
 /* ── 트리 숲·눈사람 ── */
-.gx-tree-seat { position: absolute; right: 96px; bottom: calc(100% - 9px); z-index: 7; display: flex; align-items: flex-end; pointer-events: none; }
-.gx-tree-seat.is-m { right: 70px; bottom: calc(100% - 7px); }
+.gx-tree-seat { position: absolute; right: 96px; bottom: calc(100% + 1px); z-index: 7; display: flex; align-items: flex-end; pointer-events: none; }
+.gx-tree-seat.is-m { right: 70px; bottom: calc(100% + 1px); }
+.gx-tree .nx-tree__shadow { display: none; }
+/* 트리·선물 발치를 한 번에 덮는 낮은 눈더미 — 그림마다 붙은 둥근 눈받침이 따로 떠 보이지 않게, 판 윗변 눈과 이어진다 */
+.gx-grove { position: relative; }
+.gx-grove__drift { position: absolute; left: calc(-26px * var(--sc, 1)); right: calc(-26px * var(--sc, 1)); bottom: calc(-7px * var(--sc, 1)); height: calc(20px * var(--sc, 1)); z-index: 4; pointer-events: none; }
+.gx-grove__drift svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gx-grove__drift svg { filter: drop-shadow(0 1px 1.2px rgba(60, 90, 140, 0.16)); }
+.dark .gx-grove__drift svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.gx-grove__spark { fill: #fff; opacity: 0; animation: nx-glint 4.2s ease-in-out infinite; filter: drop-shadow(0 0 1.5px rgba(150, 200, 255, 0.9)); }
 .gx-tree { position: relative; display: inline-block; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
 .gx-tree .nx-tree { position: relative; right: auto; bottom: auto; }
 .gx-tree.is-wiggle { animation: gx-wiggle 0.9s ease-out 1; }
@@ -30,12 +38,12 @@
 .gx-grove .gx-tree.is-mid { margin-left: calc(-6px * var(--sc, 1)); }
 .gx-gifts { position: relative; z-index: 3; width: auto; margin-left: calc(-24px * var(--sc, 1)); margin-right: calc(-14px * var(--sc, 1)); margin-bottom: -3px; filter: drop-shadow(0 3px 4px rgba(30, 50, 90, 0.2)); }
 
-.gx-snowman-seat { position: absolute; right: 22px; bottom: calc(100% - 8px); z-index: 7; }
-.gx-snowman-seat.is-m { right: 64px; bottom: calc(100% - 6px); }
+/* 눈사람은 판 뒤에 선다(z -1) — 몸 아래가 판과 윗변 눈에 가려 '판 너머에 서 있는' 느낌.
+ * 감싼 틀이 쌓임 맥락(sticky·isolate)이어야 페이지 바탕 뒤로 사라지지 않는다 */
+.gx-snowman-seat { position: absolute; right: 22px; bottom: calc(100% - 12px); z-index: -1; }
+.gx-snowman-seat.is-m { right: 64px; bottom: calc(100% - 10px); }
 .gx-snowman { display: block; cursor: pointer; animation: gx-sway 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
 .gx-snowman svg { display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(40, 70, 120, 0.22)); }
-.gx-snowman__shadow { fill: rgba(60, 90, 140, 0.18); }
-.dark .gx-snowman__shadow { fill: rgba(0, 0, 0, 0.4); }
 .gx-snowman__arm-r { transform-box: view-box; transform-origin: 36px 36px; animation: gx-wave 2.4s ease-in-out infinite; }
 .gx-snowman__head { transform-box: view-box; transform-origin: 25px 31px; }
 .gx-snowman.is-bow .gx-snowman__head { animation: gx-bow 1s ease-in-out 1; }
