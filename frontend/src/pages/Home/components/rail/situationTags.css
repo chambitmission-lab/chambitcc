@@ -1,0 +1,47 @@
+/* 이번 주 기도에 담긴 마음 — '이 마음에 닿는 말씀 보기' 잉크 버튼(2026-12-16)
+   예전: brand-soft 채움 rounded-xl. 물에 탄 옅은 잉크가 번진 자리 — 가장자리만 종이 결(#st-ink-rough, SituationTagsWidget.tsx).
+   묵상 카드 '오늘 본문 완료'(meditation-actions.css .med-ink__wash)와 같은 재질. 올리면 잉크가 한 번 더 스며 진해진다. */
+.st-ink-cta {
+  --ink-hi: #4a7ff0;
+  --ink: #1f4fd0;
+  --ink-wash: rgba(31, 79, 208, 0.12);
+  --ink-wash-strong: rgba(31, 79, 208, 0.2);
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+}
+[data-theme='dark'] .st-ink-cta {
+  --ink-hi: #74a6ff;
+  --ink: #3b78ee;
+  --ink-wash: rgba(90, 140, 240, 0.18);
+  --ink-wash-strong: rgba(90, 140, 240, 0.28);
+  color: var(--ink-hi);
+}
+.st-ink-cta__wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--ink-wash);
+  filter: url(#st-ink-rough);
+  transition: background-color 0.3s ease, transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  pointer-events: none;
+}
+.st-ink-cta:hover .st-ink-cta__wash,
+.st-ink-cta:focus-visible .st-ink-cta__wash {
+  background-color: var(--ink-wash-strong);
+}
+.st-ink-cta:active .st-ink-cta__wash {
+  transform: scale(1.015, 0.94);
+  transition-duration: 0.12s;
+}
+.st-ink-cta__arrow {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+.st-ink-cta:hover .st-ink-cta__arrow {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-ink-cta__wash, .st-ink-cta__arrow { transition: none; }
+}

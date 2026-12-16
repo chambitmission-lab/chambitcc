@@ -8,6 +8,7 @@ import { useSituationCategories } from '../../../../hooks/useSituation'
 import type { SituationCategory } from '../../../../types/situation'
 import { EMOTION_META, pick } from './shared'
 import { useWeeklyPrayerStats } from './queries'
+import './situationTags.css'
 
 // ── 2. 기도 태그 ──────────────────────────────────────────────────────
 
@@ -107,13 +108,22 @@ const SituationTagsWidget = () => {
             )
           })()}
         </p>
+        {/* 잉크(2026-12-16) — 물에 탄 옅은 잉크가 번진 자리(묵상 카드 '오늘 본문 완료'와 같은 재질). situationTags.css */}
+        <svg width="0" height="0" className="absolute" aria-hidden>
+          <filter id="st-ink-rough" x="-4%" y="-15%" width="108%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
         <button
           type="button"
           onClick={() => navigate('/bible/situation')}
-          className="mt-3 flex w-full items-center justify-between rounded-xl bg-[var(--brand-soft)] px-3.5 py-[11px] text-[13px] font-bold text-brand transition-colors duration-150 hover:bg-[var(--brand-soft-strong)] active:scale-[0.99]"
+          className="st-ink-cta mt-3 flex w-full items-center justify-between px-3.5 py-[11px] text-[13px] font-bold"
         >
+          <span className="st-ink-cta__wash" aria-hidden />
           {t('homeRailTagsCta')}
           <svg
+            className="st-ink-cta__arrow"
             viewBox="0 0 24 24"
             width="16"
             height="16"
