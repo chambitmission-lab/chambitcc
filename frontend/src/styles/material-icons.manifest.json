@@ -67,7 +67,6 @@
     "create",
     "crisis_alert",
     "crop_portrait",
-    "cut",
     "dark_mode",
     "dashboard",
     "date_range",
@@ -136,6 +135,7 @@
     "handshake",
     "headphones",
     "healing",
+    "hearing",
     "height",
     "help",
     "help_outline",
@@ -208,6 +208,7 @@
     "notifications",
     "notifications_active",
     "notifications_off",
+    "numbers",
     "opacity",
     "open_in_full",
     "open_in_new",
@@ -259,6 +260,8 @@
     "restart_alt",
     "restore",
     "room",
+    "rotate_left",
+    "rotate_right",
     "route",
     "rsvp",
     "sailing",
@@ -294,7 +297,6 @@
     "start",
     "sticky_note_2",
     "stop",
-    "stop_circle",
     "storage",
     "storm",
     "style",
@@ -319,6 +321,7 @@
     "touch_app",
     "tour",
     "train",
+    "transform",
     "translate",
     "travel_explore",
     "trending_down",
@@ -352,17 +355,17 @@
     "wb_twilight",
     "west",
     "wifi_off",
-    "window",
     "woman",
     "work_outline",
-    "workspace_premium"
+    "workspace_premium",
+    "zoom_in"
   ],
   "outlined": {
     "file": "material-icons-outlined.woff2",
-    "bytes": 28412
+    "bytes": 28864
   },
   "round": {
     "file": "material-icons-round.woff2",
-    "bytes": 31464
+    "bytes": 32108
   }
 }

@@ -1319,3 +1319,13 @@
     font-size: 0.98rem;
   }
 }
+
+/* 시험판 줄(살아 있는 성경 마을) — 숫자 대신 작은 알약 */
+.story-special-row__count.story-special-row__count--beta {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}

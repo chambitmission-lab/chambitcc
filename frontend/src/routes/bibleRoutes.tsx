@@ -28,6 +28,8 @@ const BibleTypingRelayJoin = lazy(() => import('../pages/Bible/Typing/TypingRela
 const PhotoVerse = lazy(menuRouteLoaders['/bible/photo-verse'])
 const MeditationPage = lazy(meditationLoader)
 const VerseAlarmPage = lazy(verseAlarmLoader)
+// 살아 있는 성경 마을(시험판) — 산상수훈 그림 무대. 이 화면에서만 받는 청크
+const BibleDiorama = lazy(() => import('../pages/Bible/Diorama/DioramaPage'))
 
 export const bibleRoutes = (
   <>
@@ -44,6 +46,9 @@ export const bibleRoutes = (
     <Route path="/bible/story" element={<BibleStoryMap />} />
     <Route path="/bible/atlas" element={<BibleAtlas />} />
     <Route path="/bible/story/:episodeId" element={<BibleStoryEpisode />} />
+    {/* 살아 있는 성경 마을(3D 시험판). /3d 는 예전 주소 — 같은 화면 */}
+    <Route path="/bible/diorama" element={<BibleDiorama />} />
+    <Route path="/bible/diorama/3d" element={<BibleDiorama />} />
     <Route path="/bible/photo-verse" element={<PhotoVerse />} />
     <Route path="/bible/meditation" element={<MeditationPage />} />
     <Route path="/bible/alarm" element={<VerseAlarmPage />} />
