@@ -6,7 +6,7 @@
 //  - 탭 막대 오른쪽 눈더미 위 트리(제미나이 그림, 라이트·다크 같은 그림) + 별 자리 은은한 빛무리
 //  - 소식 카드 배경 = 눈 덮인 참빛교회(인사말 겨울 그림과 같은 파일, news-hero.css .nh-hero--xmas)
 // 동작 줄이기면 눈·반짝임을 멈춘다(LetterSeasonFx 자체도 그리지 않는다).
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
 import treeImg from '../../../assets/news/xmas-tree.webp'
 import { mulberry32 } from '../../../utils/random'
@@ -27,6 +27,119 @@ const useWidth = <T extends HTMLElement>() => {
 }
 
 // ── 눈 쌓임 ─────────────────────────────────────────
+const fx = (n: number) => n.toFixed(2)
+const polyLine = (list: [number, number][]) => list.map(([px, py]) => ` L${fx(px)} ${fx(py)}`).join('')
+
+/** 모서리 호를 타고 흘러내리는 눈 한 줄기. side=-1 왼쪽, 1 오른쪽.
+ *  호의 각 a(0=윗변 끝 → A=옆면 쪽)마다 카드 윤곽 점과 바깥 법선으로 두께를 준다 */
+const cornerFlow = (side: -1 | 1, w: number, R: number, edge: number, tc: number, A: number) => {
+  const cx = side < 0 ? R : w - R
+  const steps = 18
+  const inner: [number, number][] = []
+  const outer: [number, number][] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const ang = A * t
+    const sn = Math.sin(ang)
+    const cs = Math.cos(ang)
+    // 카드 윤곽에서 0.6px 안쪽(테두리를 덮는다)
+    const ix = cx + side * (R - 0.6) * sn
+    const iy = edge + R - (R - 0.6) * cs
+    // 위는 두툼하게, 끝으로 갈수록 부드럽게 얇아져 카드 옆면에 녹아든다(smoothstep — 끝에서 기울기 0)
+    const ease = 1 - t * t * (3 - 2 * t)
+    const th = tc * ease
+    inner.push([ix, iy])
+    outer.push([ix + side * th * sn, iy - th * cs])
+  }
+  return { inner, outer }
+}
+
+/**
+ * 세밀한 눈(rich) — 실제로 쌓인 눈처럼 보이게 하는 네 가지(2026-12-16 /groups "정말 눈이 쌓인 느낌"):
+ *  ① 윗면: 일정한 물결 대신 길고 낮은 굴곡에 군데군데 더미가 솟는다. 뒤쪽 둔덕이 한 겹 더 비쳐 깊이가 생긴다
+ *  ② 아랫면: 판 윗변 밖으로 살짝 넘쳐 처진 눈 처마 — 넓고 얕게 늘어지다 몇 곳은 묵직하게 처진다
+ *  ③ 고드름: 둥근 물방울 대신 가늘고 끝이 뾰족한 반투명 얼음, 길고 짧은 것이 짝지어 달린다
+ *  ④ 재질: 처마 밑 푸른 그늘·윗면 빛·고운 가루 알갱이는 SVG 필터로(렌더에서)
+ */
+const richLedge = (w: number, R: number, height: number, seed: number, glints: number) => {
+  const edge = height + 2
+  const r = mulberry32(seed + Math.round(w / 40))
+  const tc = height * 0.62
+  const hs = Math.min(1.2, Math.max(0.6, height / 12))
+  const L = cornerFlow(-1, w, R, edge, tc, ((50 + r() * 16) * Math.PI) / 180)
+  const Rt = cornerFlow(1, w, R, edge, tc, ((50 + r() * 16) * Math.PI) / 180)
+  const x0 = R
+  const x1 = w - R
+
+  // 겹친 사인 물결(0..1) — 파장이 서로 달라 되풀이가 눈에 띄지 않는다
+  const AMP = [0.5, 0.3, 0.2]
+  const wave = (lens: number[]) => {
+    const ph = lens.map(() => r() * Math.PI * 2)
+    return (x: number) => 0.5 + 0.5 * lens.reduce((s, l, i) => s + AMP[i] * Math.sin((x / l) * Math.PI * 2 + ph[i]), 0)
+  }
+  type Bump = { x: number; a: number; s: number }
+  const bump = (list: Bump[], x: number) => list.reduce((s, b) => s + b.a * Math.exp(-(((x - b.x) / b.s) ** 2)), 0)
+  const nTop = wave([96, 41, 19])
+  const nBack = wave([120, 53, 23])
+  const nLip = wave([58, 27, 13])
+
+  // 군데군데 솟은 더미
+  const heaps: Bump[] = []
+  for (let hx = x0 + 30 + r() * 90; hx < x1 - 30; hx += 110 + r() * 170) heaps.push({ x: hx, a: 0.3 + r() * 0.3, s: 12 + r() * 12 })
+  // 묵직하게 처진 처마
+  const sags: Bump[] = []
+  for (let sx = x0 + 24 + r() * 60; sx < x1 - 24; sx += 70 + r() * 130) sags.push({ x: sx, a: (2 + r() * 2.8) * hs, s: 4.5 + r() * 5 })
+
+  const ramp = (x: number) => Math.sin((Math.min(1, Math.max(0, Math.min(x - x0, x1 - x)) / (R + 30)) * Math.PI) / 2)
+  const thick = (x: number, k: number) => tc + (height * Math.min(1.5, k) - tc) * ramp(x)
+  const kFront = (x: number) => 0.48 + 0.52 * nTop(x) + bump(heaps, x)
+  const kBack = (x: number) => 0.74 + 0.4 * nBack(x) + bump(heaps, x - 9) * 0.8
+  const lipRamp = (x: number) => {
+    const t = Math.min(1, Math.max(0, Math.min(x - x0, x1 - x) / (R * 0.5 + 12)))
+    return t * t * (3 - 2 * t)
+  }
+  const lip = (x: number) => lipRamp(x) * ((0.6 + 2.4 * Math.pow(nLip(x), 1.7)) * hs + bump(sags, x))
+
+  const STEP = 3
+  const xs: number[] = []
+  for (let x = x0; x < x1; x += STEP) xs.push(x)
+  xs.push(x1)
+
+  // 앞 눈: 왼쪽 흘러내린 끝 → 윗면 → 오른쪽 끝 → 처마(아랫면) → 왼쪽 끝
+  const lOuterUp = [...L.outer].reverse()
+  let body = `M${fx(lOuterUp[0][0])} ${fx(lOuterUp[0][1])}` + polyLine(lOuterUp.slice(1))
+  for (const x of xs) body += ` L${fx(x)} ${fx(edge - thick(x, kFront(x)))}`
+  body += polyLine(Rt.outer.slice(1)) + polyLine([...Rt.inner].reverse())
+  for (let i = xs.length - 1; i >= 0; i--) body += ` L${fx(xs[i])} ${fx(edge + 0.6 + lip(xs[i]))}`
+  body += polyLine(L.inner) + ' Z'
+
+  // 뒤 둔덕 — 앞 눈이 낮은 곳에서만 비친다
+  let back = `M${fx(x0)} ${fx(edge)}`
+  for (const x of xs) back += ` L${fx(x)} ${fx(edge - thick(x, kBack(x)))}`
+  back += ` L${fx(x1)} ${fx(edge)} Z`
+
+  // 고드름 — 처진 곳 몇 군데에, 가끔 짧은 것이 곁에 하나 더
+  const icicles: string[] = []
+  const icicle = (x: number, len: number, wd: number) => {
+    const y0 = edge + lip(x) * 0.5
+    icicles.push(
+      `M${fx(x - wd)} ${fx(y0)} Q${fx(x - wd * 0.3)} ${fx(y0 + len * 0.5)} ${fx(x)} ${fx(y0 + lip(x) * 0.5 + len)} Q${fx(x + wd * 0.3)} ${fx(y0 + len * 0.5)} ${fx(x + wd)} ${fx(y0)} Z`,
+    )
+  }
+  for (const s of sags) {
+    if (lipRamp(s.x) < 0.95 || r() > 0.5) continue
+    const len = (6 + r() * 8) * hs
+    icicle(s.x + (r() - 0.5) * 3, len, 1.5 + r() * 1.1)
+    if (r() < 0.55) icicle(s.x + (r() < 0.5 ? -1 : 1) * (4.5 + r() * 4), len * (0.35 + r() * 0.3), 1.2 + r() * 0.6)
+  }
+
+  const gl = Array.from({ length: glints }, () => {
+    const gx = x0 + (x1 - x0) * (0.08 + r() * 0.84)
+    return { x: gx, y: edge - thick(gx, kFront(gx)) * 0.6, d: r() * 4 }
+  })
+  return { body, back, icicles, gl }
+}
+
 /**
  * 판 윗변에 얹힌 눈. 안쪽으로 두툼한 둔덕이 둥근 모서리를 타고 내려가며 점점 얇아져 옆면에 녹아든다
  * (2026-12-02 "붕 떠 보인다" — 모서리에서 뚝 끊기던 것을 카드 윤곽에 붙였다). 가장자리 고드름 몇 개,
@@ -40,7 +153,10 @@ export const SnowLedge = ({
   className = '',
   style,
   groundRef,
+  rich = false,
 }: {
+  /** 세밀한 눈(richLedge) — 굴곡진 더미·처진 처마·고드름·그늘과 가루 질감 */
+  rich?: boolean
   radius?: number
   height?: number
   glints?: number
@@ -54,39 +170,18 @@ export const SnowLedge = ({
   const edge = height + 2
   // 둥근 모서리를 타고 옆면으로 흘러내린 눈까지 담는 높이
   const H = edge + radius + 8
+  const uid = useId().replace(/:/g, '')
+  const richShape = useMemo(() => (rich && w >= 40 ? richLedge(w, radius, height, seed, glints) : null), [rich, w, radius, height, seed, glints])
   const shape = useMemo(() => {
-    if (w < 40) return null
+    if (rich || w < 40) return null
     // 같은 폭이면 같은 모양 — 다시 그려도 눈 둔덕이 흔들리지 않게
     const r = mulberry32(seed + Math.round(w / 40))
     const R = radius
-    const f = (n: number) => n.toFixed(2)
+    const f = fx
     // 모서리 눈 두께(윗변과 만나는 곳) — 윗변 둔덕보다 조금 얇다
     const tc = height * 0.62
-    /** 모서리 호를 타고 흘러내리는 눈 한 줄기. side=-1 왼쪽, 1 오른쪽.
-     *  호의 각 a(0=윗변 끝 → A=옆면 쪽)마다 카드 윤곽 점과 바깥 법선으로 두께를 준다 */
-    const corner = (side: -1 | 1) => {
-      // 모서리를 다 돌지 않고 옆면에 닿기 전에 잦아든다(2026-12-02 "끝 둥근 방울이 어색" → 방울 없이 매끈하게)
-      const A = ((50 + r() * 16) * Math.PI) / 180
-      const cx = side < 0 ? R : w - R
-      const steps = 18
-      const inner: [number, number][] = []
-      const outer: [number, number][] = []
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps
-        const ang = A * t
-        const sn = Math.sin(ang)
-        const cs = Math.cos(ang)
-        // 카드 윤곽에서 0.6px 안쪽(테두리를 덮는다)
-        const ix = cx + side * (R - 0.6) * sn
-        const iy = edge + R - (R - 0.6) * cs
-        // 위는 두툼하게, 끝으로 갈수록 부드럽게 얇아져 카드 옆면에 녹아든다(smoothstep — 끝에서 기울기 0)
-        const ease = 1 - t * t * (3 - 2 * t)
-        const th = tc * ease
-        inner.push([ix, iy])
-        outer.push([ix + side * th * sn, iy - th * cs])
-      }
-      return { inner, outer }
-    }
+    // 모서리를 다 돌지 않고 옆면에 닿기 전에 잦아든다(2026-12-02 "끝 둥근 방울이 어색" → 방울 없이 매끈하게)
+    const corner = (side: -1 | 1) => cornerFlow(side, w, R, edge, tc, ((50 + r() * 16) * Math.PI) / 180)
     const L = corner(-1)
     const Rt = corner(1)
 
@@ -115,7 +210,7 @@ export const SnowLedge = ({
       top += ` Q${f(a.x + (mx - a.x) * 0.5)} ${f(a.y - 1.2)} ${f(mx)} ${f(Math.max(mid, hi))}`
       top += ` Q${f(mx + (b.x - mx) * 0.5)} ${f(b.y - 1.2)} ${f(b.x)} ${f(b.y)}`
     }
-    const poly = (list: [number, number][]) => list.map(([px, py]) => ` L${f(px)} ${f(py)}`).join('')
+    const poly = polyLine
     // 윗면(빛줄): 왼쪽 흘러내린 끝 → 왼쪽 모서리 → 윗변 → 오른쪽 모서리 → 오른쪽 끝
     const lOuterUp = [...L.outer].reverse()
     const rim =
@@ -141,11 +236,67 @@ export const SnowLedge = ({
       return { x: gx, y: topY(gx, 0.55), d: r() * 4 }
     })
     return { body: `${rim} ${bottom}`, rim, gl }
-  }, [w, radius, height, glints, seed, edge])
+  }, [rich, w, radius, height, glints, seed, edge])
 
   return (
-    <span ref={ref} className={`nx-ledge ${className}`} style={{ ...style, height: H, top: -edge }} aria-hidden="true">
+    <span ref={ref} className={`nx-ledge ${rich ? 'nx-ledge--rich' : ''} ${className}`} style={{ ...style, height: H, top: -edge }} aria-hidden="true">
       {groundRef && <span ref={groundRef} className="nx-ledge__ground" style={{ top: 2, height: edge - 2 }} />}
+      {richShape && (
+        <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`}>
+          <defs>
+            <linearGradient id={`${uid}-f`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="nx-ledge__hi" />
+              <stop offset="0.55" className="nx-ledge__mid" />
+              <stop offset="1" className="nx-ledge__lo" />
+            </linearGradient>
+            <linearGradient id={`${uid}-b`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="nx-ledge__back-hi" />
+              <stop offset="0.6" className="nx-ledge__back-lo" />
+            </linearGradient>
+            <linearGradient id={`${uid}-i`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="nx-ice__hi" />
+              <stop offset="1" className="nx-ice__lo" />
+            </linearGradient>
+            {/* 눈 재질 — 판에 떨어지는 그림자 + 처마 밑 푸른 그늘 + 윗면 빛 + 고운 가루 알갱이. 반짝임(glint)은 필터 밖이라 다시 그리지 않는다 */}
+            <filter id={`${uid}-v`} filterUnits="userSpaceOnUse" x={-10} y={-14} width={w + 20} height={H + 28} colorInterpolationFilters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="soft" />
+              <feOffset in="soft" dy="2.6" result="dropAt" />
+              <feFlood style={{ floodColor: 'var(--nx-drop)' }} />
+              <feComposite in2="dropAt" operator="in" result="drop" />
+              <feOffset in="soft" dx="-0.8" dy="-3.4" result="up" />
+              <feComposite in="SourceAlpha" in2="up" operator="out" result="underAt" />
+              <feFlood style={{ floodColor: 'var(--nx-shade)' }} />
+              <feComposite in2="underAt" operator="in" result="under" />
+              <feOffset in="soft" dx="0.6" dy="2.4" result="down" />
+              <feComposite in="SourceAlpha" in2="down" operator="out" result="topAt" />
+              <feFlood floodColor="#fff" floodOpacity="0.9" />
+              <feComposite in2="topAt" operator="in" result="lit" />
+              <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed={seed % 97} result="noise" />
+              <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.56  0 0 0 0 0.78  1.2 0 0 0 -0.56" result="specks" />
+              <feComposite in="specks" in2="SourceAlpha" operator="in" result="grain" />
+              <feMerge>
+                <feMergeNode in="drop" />
+                <feMergeNode in="SourceGraphic" />
+                <feMergeNode in="grain" />
+                <feMergeNode in="under" />
+                <feMergeNode in="lit" />
+              </feMerge>
+            </filter>
+          </defs>
+          {richShape.icicles.map((d, i) => (
+            <path key={i} d={d} fill={`url(#${uid}-i)`} className="nx-ice" />
+          ))}
+          <g filter={`url(#${uid}-v)`}>
+            <path d={richShape.back} fill={`url(#${uid}-b)`} />
+            <path d={richShape.body} fill={`url(#${uid}-f)`} />
+          </g>
+          {richShape.gl.map((g, i) => (
+            <g key={i} transform={`translate(${g.x} ${g.y})`} className="nx-ledge__glint" style={{ animationDelay: `${g.d}s` }}>
+              <path d="M0 -3.4 L0.6 -0.6 L3.4 0 L0.6 0.6 L0 3.4 L-0.6 0.6 L-3.4 0 L-0.6 -0.6 Z" />
+            </g>
+          ))}
+        </svg>
+      )}
       {shape && (
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`}>
           <defs>

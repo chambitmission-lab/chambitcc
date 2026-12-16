@@ -271,6 +271,11 @@ const HintTail = ({ v, group }: { v: VKey; group: PrayerGroup }) => {
 // ── A1~A3 귀여운 소품 ──────────────────────────────
 const isA = (v: VKey) => v === 'a' || v === 'a1' || v === 'a2' || v === 'a3'
 const isA2 = (v: VKey) => v === 'a2' || v === 'a3'
+/** 판 윗변 눈 — 기본은 세밀한 눈(2026-12-16), &snow=old 면 예전 눈과 견줘 본다 */
+const Ledge = (p: { radius: number; height: number; seed: number; glints: number }) => {
+  const [params] = useSearchParams()
+  return <SnowLedge {...p} rich={params.get('snow') !== 'old'} />
+}
 
 // ── 화면 ───────────────────────────────────────────
 const Header = ({ v }: { v: VKey }) => (
@@ -299,7 +304,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
       <Header v={v} />
       <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-5 items-start">
         <div className="relative isolate">
-          {isA(v) && <SnowLedge radius={24} height={10} seed={21} glints={3} />}
+          {isA(v) && <Ledge radius={24} height={10} seed={21} glints={3} />}
           {isA2(v) && <span className="gx-snowman-seat"><Snowman size={66} intro={v === 'a3'} /></span>}
         <aside className="rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
           <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">내 기도방 {groups.length}</p>
@@ -322,7 +327,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
         </aside>
         </div>
         <div ref={setStageRoot} key={`${v}-${selected.id}`} className={`gx-wrap gx-v-${v}`}>
-          {isA(v) && <SnowLedge radius={26} height={14} seed={11} glints={5} />}
+          {isA(v) && <Ledge radius={26} height={14} seed={11} glints={5} />}
           {(v === 'a1' || v === 'a2') && <span className="gx-tree-seat"><WiggleTree height={120} /></span>}
           {v === 'a3' && <span className="gx-tree-seat"><TreeGrove intro /></span>}
           <RoomStage group={selected} playHat={isA2(v) ? <HeadHat size={56} /> : undefined} />
@@ -344,7 +349,7 @@ const PcScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
 const CompactWrap = ({ v, group, first, onExpand }: { v: VKey; group: PrayerGroup; first: boolean; onExpand: () => void }) => {
   return (
     <div className={`gx-wrap gx-v-${v} is-m is-compact`}>
-      {isA(v) && <SnowLedge radius={22} height={8} seed={group.id} glints={1} />}
+      {isA(v) && <Ledge radius={22} height={8} seed={group.id} glints={1} />}
       {isA2(v) && first && <span className="gx-snowman-seat is-m"><Snowman size={50} intro={v === 'a3'} /></span>}
       <RoomCompactCard group={group} onExpand={onExpand} />
     </div>
@@ -362,7 +367,7 @@ const MobileScreen = ({ v, groups }: { v: VKey; groups: PrayerGroup[] }) => {
         <Header v={v} />
         <div className="px-3.5 space-y-3 pb-10">
           <div ref={setHeroRoot} key={`${v}-${selected.id}`} className={`gx-wrap gx-v-${v} is-m`}>
-            {isA(v) && <SnowLedge radius={22} height={11} seed={5} glints={3} />}
+            {isA(v) && <Ledge radius={22} height={11} seed={5} glints={3} />}
             {(v === 'a1' || v === 'a2') && <span className="gx-tree-seat is-m"><WiggleTree height={78} /></span>}
             {v === 'a3' && <span className="gx-tree-seat is-m"><TreeGrove scale={0.66} intro /></span>}
             <RoomHeroCard group={selected} playHat={isA2(v) ? <HeadHat size={46} /> : undefined} />
@@ -421,6 +426,9 @@ const GroupsXmasSian = () => {
           </button>
           <button type="button" className={`gx-chip ${empty ? 'is-on' : ''}`} onClick={() => set('empty', empty ? null : '1')}>
             {empty ? '기도 있는 방' : '빈 방'}
+          </button>
+          <button type="button" className={`gx-chip ${params.get('snow') === 'old' ? '' : 'is-on'}`} onClick={() => set('snow', params.get('snow') === 'old' ? null : 'old')}>
+            {params.get('snow') === 'old' ? '세밀한 눈으로' : '예전 눈으로'}
           </button>
           {v === 'a3' && (
             <button type="button" className="gx-chip" onClick={() => setReplay((x) => x + 1)}>

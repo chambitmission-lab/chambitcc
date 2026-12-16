@@ -455,7 +455,7 @@ export const HeadHat = ({ size }: { size: number }) => {
 /** 큰 커버 윗변에 소복한 눈 — 카드 안 커버 자리(부모 기준 좌표)에 얹는다 */
 export const CoverSnow = ({ x, y, size }: { x: number; y: number; size: number }) => (
   <span className="gx-coversnow" style={{ left: x, top: y, width: size }} aria-hidden>
-    <SnowLedge radius={size > 150 ? 14 : 10} height={size > 150 ? 10 : 8} seed={size} glints={size > 150 ? 3 : 2} />
+    <SnowLedge rich radius={size > 150 ? 14 : 10} height={size > 150 ? 10 : 8} seed={size} glints={size > 150 ? 3 : 2} />
   </span>
 )
 
@@ -574,7 +574,7 @@ export const GroupsXmasHeader = () => {
 /** PC 방 목록 판 — 윗변 눈 + 눈사람. 판을 감싼(position 있는) 틀 안에 */
 export const GroupsXmasLibrary = () => (
   <>
-    <SnowLedge radius={24} height={10} seed={21} glints={3} />
+    <SnowLedge rich radius={24} height={10} seed={21} glints={3} />
     <span className="gx-snowman-seat">
       <Snowman size={66} intro />
     </span>
@@ -585,7 +585,7 @@ export const GroupsXmasLibrary = () => (
 export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =>
   mobile ? (
     <>
-      <SnowLedge radius={22} height={11} seed={5} glints={3} />
+      <SnowLedge rich radius={22} height={11} seed={5} glints={3} />
       <span className="gx-tree-seat is-m">
         <TreeGrove scale={0.66} intro />
       </span>
@@ -593,7 +593,7 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
     </>
   ) : (
     <>
-      <SnowLedge radius={26} height={14} seed={11} glints={5} />
+      <SnowLedge rich radius={26} height={14} seed={11} glints={5} />
       <span className="gx-tree-seat">
         <TreeGrove intro />
       </span>
@@ -611,7 +611,7 @@ export const GroupsXmasCardBack = ({ amount }: { amount: number }) => (
 /** 모바일 작은 카드 바깥 — 윗변 눈(+ 첫 카드엔 눈사람) */
 export const GroupsXmasCompactOuter = ({ seed, snowman }: { seed: number; snowman?: boolean }) => (
   <>
-    <SnowLedge radius={22} height={8} seed={seed} glints={1} />
+    <SnowLedge rich radius={22} height={8} seed={seed} glints={1} />
     {snowman && (
       <span className="gx-snowman-seat is-m">
         <Snowman size={50} intro />
