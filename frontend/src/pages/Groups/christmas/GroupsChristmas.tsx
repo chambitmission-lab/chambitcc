@@ -13,6 +13,15 @@ import giftsImg from '../../../assets/hero/xmas-gifts.webp'
 import treeImg from '../../../assets/news/xmas-tree.webp'
 import './groupsChristmas.css'
 
+// 트리·선물 그림은 장식이 렌더된 뒤에야 요청됐다 — 청크가 로드되는 순간 받아 디코드까지 해 둔다(그림이 한 박자 늦게 붙지 않게)
+if (typeof Image !== 'undefined') {
+  for (const src of [treeImg, giftsImg]) {
+    const img = new Image()
+    img.src = src
+    void img.decode?.().catch(() => undefined)
+  }
+}
+
 // ── 판 안 눈 ───────────────────────────────────────
 export const CardSnow = ({ amount = 0.8 }: { amount?: number }) => {
   // 콜백 ref 로 판·바닥 띠가 붙은 뒤에만 눈을 그린다(LetterSeasonFx 는 RefObject 를 받는다)

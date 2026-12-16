@@ -48,6 +48,9 @@ const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModa
 
 // 성탄 장식(대림절 ~ 12/31, 시안 /#/dev/groups-xmas?v=a3) — 그 기간에만 받는 지연 청크. 같은 파일이라 한 번만 받는다
 const xmasChunk = () => import('./christmas/GroupsChristmas')
+// 화면이 그려진 뒤에야 장식 청크를 부르면 목록 → 장식 두 박자로 뜬다. 이 모듈이 로드될 때(유휴 프리로드·레일 호버 포함)
+// 같이 받아 두면 진입 순간 장식이 목록과 함께 붙는다
+if (isGroupsChristmasSeason()) void xmasChunk().catch(() => undefined)
 const XmasHeader = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasHeader })))
 const XmasLibrary = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasLibrary })))
 const XmasStageOuter = lazy(() => xmasChunk().then((m) => ({ default: m.GroupsXmasStageOuter })))

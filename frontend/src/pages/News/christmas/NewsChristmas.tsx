@@ -252,7 +252,9 @@ const Garland = ({ swags = 3, sag = 14 }: { swags?: number; sag?: number }) => {
       }
     }
     const bows = Array.from({ length: swags + 1 }, (_, s) => ({ x: seg * s, y: 6 }))
-    return { needles, berries, bows, bell: { x: seg * Math.floor(swags / 2) + seg / 2, y: 4 + sag + 6 } }
+    // 솔잎 한 올마다 <path> 를 만들면 PC 폭에서 DOM 이 1,500개를 넘는다 — 같은 색끼리 한 path 로 묶는다(색 5개 = path 5개)
+    const strands = NEEDLE.map((c) => ({ c, d: needles.filter((n) => n.c === c).map((n) => n.d).join(' ') })).filter((g) => g.d)
+    return { needles: strands, berries, bows, bell: { x: seg * Math.floor(swags / 2) + seg / 2, y: 4 + sag + 6 } }
   }, [w, swags, sag])
 
   return (
@@ -268,7 +270,7 @@ const Garland = ({ swags = 3, sag = 14 }: { swags?: number; sag?: number }) => {
             </linearGradient>
           </defs>
           <g className="nx-garland__green">
-            {data.needles.map((n, i) => <path key={i} d={n.d} stroke={n.c} />)}
+            {data.needles.map((n) => <path key={n.c} d={n.d} stroke={n.c} />)}
           </g>
           {data.berries.map((b, i) => (
             <g key={i}>
