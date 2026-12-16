@@ -19,6 +19,7 @@
   --ink: #3b78ee;
   --ink-deep: #2350b8;
 }
+/* 필터 계산 영역은 InkTrail 이 <filter> 의 x·y·width·height(userSpaceOnUse)로 방울이 지나는 자리만큼만 준다 */
 .ink-goo {
   position: absolute;
   inset: 0;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './inkTrail.css'
 
 /**
@@ -46,7 +46,7 @@ const InkTrail = ({
   rowClassName,
 }: InkTrailProps) => {
   const wrapRef = useRef<HTMLElement>(null)
-  const [spot, setSpot] = useState<(Spot & { anim: boolean; hop: number; far: boolean }) | null>(null)
+  const [spot, setSpot] = useState<(Spot & { anim: boolean; hop: number; far: boolean; from: { x: number; y: number } | null }) | null>(null)
 
   useLayoutEffect(() => {
     const box = wrapRef.current?.parentElement
@@ -72,12 +72,14 @@ const InkTrail = ({
         hop: (prev?.hop ?? 0) + (anim ? 1 : 0),
         // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
         far: !!prev && Math.hypot(next.x - prev.x, next.y - prev.y) > size * 2.3,
+        // 흘러가는 동안만 출발점까지 필터 상자를 넓힌다(아래 gooBox)
+        from: anim && prev ? { x: prev.x, y: prev.y } : null,
       }))
     }
     let raf = 0
     const remembered = lastSpot[memoryKey]
     if (remembered && !spot) {
-      setSpot({ ...remembered, anim: false, hop: 0, far: false })
+      setSpot({ ...remembered, anim: false, hop: 0, far: false, from: null })
       raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => place(true)) })
     } else {
       place(!!spot)
@@ -100,7 +102,28 @@ const InkTrail = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 메뉴·배치가 바뀔 때만 다시 잰다
   }, [activeKey, layoutKey])
 
+  // 다 흘러간 뒤에는 필터 상자를 지금 자리 하나로 다시 좁힌다(가장 늦는 알갱이 0.72s + 여유)
+  useEffect(() => {
+    if (!spot?.from) return
+    const id = setTimeout(() => setSpot((s) => (s ? { ...s, anim: false, from: null } : s)), 900)
+    return () => clearTimeout(id)
+  }, [spot?.hop, spot?.from])
+
   const k = size / 34
+  // goo 필터(블러·노이즈·변위)는 걸린 상자 넓이만큼 매 프레임 다시 계산된다. 예전엔 메뉴 전체(inset 0)에 걸어
+  // PC 레일 두 개가 함께 움직일 때 CPU 4배 감속에서 프레임이 ~10ms → ~50ms 로 떨어졌다(2026-12-16 측정).
+  // 방울이 지나는 자리(지금 자리 + 흘러가는 동안의 출발점)만 감싸는 필터 영역(userSpaceOnUse)으로 줄인다.
+  // ★요소 자체를 그 상자로 옮기면 상자가 바뀌는 순간 방울이 튄다 — 요소는 그대로 두고 filter 영역만 바꾼다.
+  const pad = size / 2 + 16 * k
+  const gooBox = spot
+    ? (() => {
+        const xs = [spot.x, spot.from?.x ?? spot.x]
+        const ys = [spot.y, spot.from?.y ?? spot.y]
+        const left = Math.min(...xs) - pad
+        const top = Math.min(...ys) - pad
+        return { left, top, width: Math.max(...xs) + pad - left, height: Math.max(...ys) + pad - top }
+      })()
+    : null
   // [지름, 따라오는 시간(s)] — 쉴 때는 전부 한 점에 겹쳐 하나로 보인다
   // 가까운 이동은 알갱이가 시차로 따라와 줄기가 생기지만, 먼 이동에서 같은 시차를 쓰면 줄기가 메뉴 여러 칸에 걸쳐
   // 길게 늘어져 산만했다(2026-12-16 피드백). 멀면 전부 같은 시간에 한 덩어리로 미끄러지고 착지만 똑같이 한다.
@@ -112,7 +135,14 @@ const InkTrail = ({
   return (
     <>
       <svg width="0" height="0" className="ink-defs" aria-hidden>
-        <filter id={filterId} x="-20%" y="-20%" width="140%" height="140%">
+        <filter
+          id={filterId}
+          filterUnits="userSpaceOnUse"
+          x={gooBox?.left ?? 0}
+          y={gooBox?.top ?? 0}
+          width={gooBox?.width ?? 0}
+          height={gooBox?.height ?? 0}
+        >
           <feGaussianBlur in="SourceGraphic" stdDeviation={4 * k} result="b" />
           <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
           <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
