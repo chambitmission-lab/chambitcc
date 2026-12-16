@@ -599,12 +599,35 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           </button>
         </div>
 
+        {/* 잉크 버튼(2026-12-16) — 메뉴 잉크 방울·PC 작성 카드 '나누기'(inkTrail.css .ink-btn)와 같은 잉크.
+          * 읽기 전/중: 진한 잉크 면 + 오른쪽 아래 맺힌 방울(goo) · 완료: 물에 탄 옅은 잉크가 마른 자리 ·
+          * 보조: 펜으로 그은 테두리. 필터는 버튼 크기만큼만 계산된다(objectBoundingBox). 스타일은 meditation-actions.css .med-ink-* */}
+        <svg width="0" height="0" className="med-ink-defs" aria-hidden>
+          <filter id="med-ink-goo" x="-10%" y="-25%" width="120%" height="150%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" />
+            <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="1" seed="11" result="n" />
+            <feDisplacementMap in="goo" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id="med-ink-rough" x="-5%" y="-15%" width="110%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
         <div className="meditation-actions">
           <button
             type="button"
-            className={`meditation-cta is-primary${isDone ? ' is-done' : ''}`}
+            className={`meditation-cta is-primary med-ink${isDone ? ' is-done' : ''}`}
             onClick={handleContinueReading}
           >
+            {isDone ? (
+              <span className="med-ink__wash" aria-hidden />
+            ) : (
+              <span className="med-ink__blot" aria-hidden>
+                <i className="med-ink__body" />
+                <i className="med-ink__drop" />
+              </span>
+            )}
             {isDone ? (
               <>
                 <span className="material-icons-round" aria-hidden>check_circle</span>
@@ -627,9 +650,10 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           {onWriteMeditation && (
             <button
               type="button"
-              className="meditation-cta"
+              className="meditation-cta med-ink-ghost"
               onClick={onWriteMeditation}
             >
+              <span className="med-ink__outline" aria-hidden />
               <span className="material-icons-round" aria-hidden>edit_note</span>
               <span className="meditation-cta-label">{t('homeShareMeditation')}</span>
             </button>
