@@ -144,7 +144,10 @@ html.dark .gd-checkin {
   padding: 16px 20px 20px;
 }
 @media (min-width: 640px) { .im-stage { padding: 24px 32px 28px; } }
-.im-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; padding: 8px 0; }
+/* 세로 가운데 정렬은 justify-content:center 가 아니라 위아래 auto 여백으로 —
+   center 는 글이 넘칠 때 윗부분이 스크롤 범위 밖(음수 쪽)으로 잘려 올라가 볼 수 없다 */
+.im-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 8px 0; }
+.im-scroll::before, .im-scroll::after { content: ''; margin: auto; }
 .im-kicker {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   font-size: 15px; font-weight: 800; color: #9cc6ff;
