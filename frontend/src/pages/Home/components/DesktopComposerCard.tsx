@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMyIdentity } from '../../../hooks/useProfile'
+import '../../../components/bible/inkTrail.css'
 
 interface DesktopComposerCardProps {
   onCompose: () => void
@@ -94,12 +95,23 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
           <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
           <path d="m3.5 15.5 4.5-4 4 3.5 3-2.5 5.5 4.5" />
         </QuickAction>
-        <button
-          type="button"
-          onClick={onCompose}
-          className="ml-auto px-4 py-1.5 rounded-full brand-gradient text-[13px] font-bold active:scale-[0.97] transition-transform"
-        >
-          나누기
+        {/* 나누기 = 잉크 한 방울(2026-12-16 — 메뉴의 잉크 방울과 같은 참빛 아이덴티티, inkTrail.css .ink-btn).
+            예전: 둥근 브랜드 그라데이션 알약 */}
+        <button type="button" onClick={onCompose} className="ink-btn ml-auto">
+          <svg width="0" height="0" className="ink-defs" aria-hidden>
+            {/* 알약 + 맺힌 물방울을 녹여 붙이고(goo) 가장자리만 아주 살짝 종이 결로 */}
+            <filter id="ink-btn-goo" x="-15%" y="-30%" width="130%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="b" />
+              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="1" seed="11" result="n" />
+              <feDisplacementMap in="goo" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </svg>
+          <span className="ink-btn__blot" aria-hidden>
+            <i className="ink-btn__body" />
+            <i className="ink-btn__drop" />
+          </span>
+          <span className="relative">나누기</span>
         </button>
       </div>
     </div>
