@@ -99,7 +99,13 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
 
 /** 눈 마법 — 손끝에 반짝이가 소용돌이로 모였다가(gather), 두 갈래 리본으로 꼬이며 날아가(flight),
  *  별 둘레를 빙 돌아 빨려 들고(converge) 눈 결정이 터지며 별이 켜진다. 화면 전체 fixed 캔버스 한 장 */
+// 날아가는 중인 마법을 거두는 손잡이 — 캔버스가 body 에 붙은 fixed 라, 화면을 떠나도 그대로 두면
+// 다음 화면 위에서 마저 날아가 터진다. /groups 를 떠날 때(GroupsXmasHeader 언마운트) 불러 지운다
+let cancelMagic: (() => void) | null = null
 const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
+  cancelMagic?.()
+  let cancelled = false
+  let raf = 0
   const GATHER = 900
   const FLIGHT = 1250
   const CONVERGE = 380
@@ -116,7 +122,14 @@ const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
     return
   }
   ctx.scale(dpr, dpr)
-  const dark = document.documentElement.classList.contains('dark')
+  const stop = () => {
+    cancelled = true
+    cancelAnimationFrame(raf)
+    cv.remove()
+    if (cancelMagic === stop) cancelMagic = null
+  }
+  cancelMagic = stop
+  const dark =document.documentElement.classList.contains('dark')
   const motes: Mote[] = []
   const add = (x: number, y: number, vx: number, vy: number, max: number, size = rand(1, 2.4), flake = Math.random() < 0.16) =>
     motes.push({ x, y, vx, vy, life: 0, max, size: flake ? size + 2.2 : size, color: pick(MOTE_COLORS), flake, rot: rand(0, Math.PI), vr: rand(-0.008, 0.008) })
@@ -165,6 +178,7 @@ const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
   }
 
   const frame = (now: number) => {
+    if (cancelled) return
     const t = now - t0
     const dt = Math.min(40, now - last)
     last = now
@@ -257,10 +271,10 @@ const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
       flash = Math.max(0, flash - dt / 420)
     }
 
-    if (lit && motes.length === 0) cv.remove()
-    else requestAnimationFrame(frame)
+    if (lit && motes.length === 0) stop()
+    else raf = requestAnimationFrame(frame)
   }
-  requestAnimationFrame(frame)
+  raf = requestAnimationFrame(frame)
 }
 
 // ── 트리 ────────────────────────────────────────────
@@ -558,6 +572,7 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
 export const GroupsXmasHeader = () => {
   useEffect(
     () => () => {
+      cancelMagic?.()
       introPlayed = false
       starLit = false
     },
