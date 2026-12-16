@@ -92,11 +92,15 @@
 }
 /* 눈 마법 캔버스 — 화면 전체, 누르기 통과 */
 .gx-magic { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 80; pointer-events: none; }
-/* 꺼진 별 — 별 자리만 오린 같은 그림을 흑백·어둡게 덮는다 */
-.gx-tree__unlit { position: absolute; left: 0; bottom: 0; z-index: 8; pointer-events: none; transition: opacity 0.9s ease; clip-path: circle(13.5% at 56.8% 11%); }
-.gx-tree__unlit img { display: block; max-width: none; filter: grayscale(1) brightness(0.72) contrast(0.92); }
-.dark .gx-tree__unlit img { filter: grayscale(1) brightness(0.55) contrast(0.85); }
+/* 불 꺼진 트리 — 별 자리만 동그랗게 흑백으로 오려 덮던 것은 회색 딱지처럼 보여 어색했다.
+ * 트리 전체가 불이 꺼져 차분히 가라앉아 있다가(같은 그림을 어둡고 옅게), 별빛이 닿으면 통째로 환해진다.
+ * 켜진 그림은 꺼진 동안 숨긴다 — 별 둘레 빛무리가 꺼진 그림 뒤로 비쳐 보이지 않게 */
+.gx-tree__unlit { position: absolute; left: 0; bottom: 0; z-index: 8; pointer-events: none; transition: opacity 1.1s ease; }
+.gx-tree__unlit img { display: block; max-width: none; filter: saturate(0.4) brightness(0.62) drop-shadow(0 6px 10px rgba(20, 40, 70, 0.22)); }
+.dark .gx-tree__unlit img { filter: saturate(0.35) brightness(0.46); }
 .gx-tree.is-star-on .gx-tree__unlit { opacity: 0; }
+.gx-tree.is-star-off .nx-tree__img, .gx-tree.is-star-on .nx-tree__img { transition: opacity 0.35s ease; }
+.gx-tree.is-star-off .nx-tree__img { opacity: 0; }
 .gx-tree.is-star-off .nx-tree__star { opacity: 0; animation: none; }
 .gx-tree.is-star-on .nx-tree__star { animation: gx-star-ignite 1.3s ease-out 1, nx-star-soft 4s ease-in-out 1.3s infinite; }
 @keyframes gx-star-ignite {

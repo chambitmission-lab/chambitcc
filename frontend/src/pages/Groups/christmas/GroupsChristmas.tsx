@@ -282,7 +282,7 @@ export const WiggleTree = ({ height, className = '', introStar = false }: { heig
       <Tree height={height} className="gx-tree__inner" />
       {introStar && (
         <>
-          {/* 꺼진 별 — 같은 그림을 별 자리만 동그랗게 오려 흑백·어둡게 덮는다. 켜지면 스르르 걷힌다 */}
+          {/* 불 꺼진 트리 — 같은 그림을 통째로 어둡고 옅게 덮는다. 켜지면 스르르 걷히며 트리 전체가 환해진다 */}
           <span className="gx-tree__unlit" aria-hidden>
             <img src={treeImg} alt="" style={{ height, width: w }} draggable={false} />
           </span>
