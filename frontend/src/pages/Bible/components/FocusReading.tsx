@@ -520,11 +520,19 @@ const FocusReading = ({
                   </feMerge>
                 </filter>
               </svg>
-              <div className="focus-end__icon">
-                <span className="material-icons-round" aria-hidden>
-                  auto_awesome
-                </span>
-              </div>
+              {/* 장 끝 = 황금빛 십자가의 빈티지 성경 수채 삽화(2026-12-17, 덮어 둔 성경과 비교 후 채택).
+                  집중 읽기는 라이트에서도 늘 어두운 몰입 배경이라 어두운 판 한 장만 쓴다 —
+                  남색 바탕은 투명·가장자리 원형 페이드로 오버레이에 녹였다 */}
+              <img
+                className="focus-end__art"
+                src="/images/bible/focus-end-bible-gold.webp"
+                alt=""
+                width={360}
+                height={360}
+                decoding="async"
+                fetchPriority="low"
+                draggable={false}
+              />
               <h3 className="focus-end__title">
                 {bookName} {chapter}장 끝
               </h3>
