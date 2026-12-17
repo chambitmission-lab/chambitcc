@@ -541,7 +541,35 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
         {data ? (
         <div className={`meditation-content${enteredFromSkeleton ? ' is-entering' : ''}`}>
         <div className="meditation-passage">
-          <span className="meditation-passage-label">{data.passage.label}</span>
+          {/* 본문 제목 = 잉크로 쓴 글자 + 옅은 붓 밑칠 + 가는 붓 한 획(2026-12-17 B+C안).
+            * 성경 레일 붓자국(#rail-rough)과 같은 잉크·붓 결. 필터는 이 카드 안에만 둔다 */}
+          <span className="meditation-passage-label">
+            <svg width="0" height="0" className="mpl-defs" aria-hidden>
+              <filter id="mpl-ink" x="-10%" y="-30%" width="120%" height="160%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="d" />
+                <feGaussianBlur in="d" stdDeviation="1.2" result="h" />
+                <feComponentTransfer in="h" result="bleed">
+                  <feFuncA type="linear" slope="0.35" />
+                </feComponentTransfer>
+                <feMerge>
+                  <feMergeNode in="bleed" />
+                  <feMergeNode in="d" />
+                </feMerge>
+              </filter>
+              <filter id="mpl-wash" x="-5%" y="-40%" width="110%" height="180%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" />
+                <feDisplacementMap in="SourceGraphic" scale="7" />
+              </filter>
+              <filter id="mpl-stroke" x="-5%" y="-60%" width="110%" height="220%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.05 0.3" numOctaves="2" seed="11" />
+                <feDisplacementMap in="SourceGraphic" scale="4" />
+              </filter>
+            </svg>
+            <span className="mpl-wash" aria-hidden><i /></span>
+            <span className="mpl-text">{data.passage.label}</span>
+            <span className="mpl-stroke" aria-hidden><i /></span>
+          </span>
           {/* 주제·소요시간은 제목의 곁말 — 크기·높이를 맞춘 한 쌍으로 묶어
             * 우측에 붙인다(따로 놓으면 크기가 달라 흐트러져 보인다) */}
           <span className="meditation-passage-meta">

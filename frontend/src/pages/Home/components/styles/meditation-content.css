@@ -7,13 +7,78 @@
   flex-wrap: wrap;
 }
 
-/* 본문 표기는 액션(브랜드 블루)이 아닌 제목 — 원색 대신 채도를 낮춘
- * 스틸 블루로 은은하게만 물들인다 (원색 블루는 [오늘 본문 읽기] 버튼 몫) */
+/* 본문 표기 = 잉크로 쓴 제목(2026-12-17 B+C안: 잉크 글자 + 옅은 붓 밑칠 + 가는 붓 한 획).
+ * 마크업은 DailyMeditationCard.tsx, 필터 #mpl-ink·#mpl-wash·#mpl-stroke 도 거기 있다 */
 .meditation-passage-label {
+  /* 잉크 색 — 성경 레일 잉크(inkTrail.css)와 같은 남색 */
+  --mpl-ink-hi: #3f74ea;
+  --mpl-ink: #1a46c4;
+  --mpl-ink-deep: #12318f;
+  --mpl-wash: rgba(32, 72, 196, 0.18);
+  --mpl-wash-thin: rgba(32, 72, 196, 0.1);
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--brand);
+  color: var(--mpl-ink);
+}
+.dark .meditation-passage-label {
+  --mpl-ink-hi: #8db6ff;
+  --mpl-ink: #6ea2ff;
+  --mpl-ink-deep: #3b78ee;
+  --mpl-wash: rgba(72, 124, 236, 0.26);
+  --mpl-wash-thin: rgba(72, 124, 236, 0.12);
+}
+.mpl-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* 잉크로 쓴 글자 — 위는 밝고 아래로 고이는 농담 + 가장자리 옅은 번짐 */
+.mpl-text {
+  position: relative;
+  background: linear-gradient(170deg, var(--mpl-ink-hi) 0%, var(--mpl-ink) 45%, var(--mpl-ink-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#mpl-ink);
+}
+/* 옅은 형광펜 붓 — 글자 아래 절반, 왼쪽 진하게 → 오른쪽 끝 마름 */
+.mpl-wash,
+.mpl-stroke {
+  position: absolute;
+  pointer-events: none;
+}
+.mpl-wash {
+  z-index: -1;
+  left: -6px;
+  right: -10px;
+  bottom: 3px;
+  height: 16px;
+  filter: url(#mpl-wash);
+}
+.mpl-wash i {
+  position: absolute;
+  inset: 0;
+  border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
+  background: linear-gradient(97deg, var(--mpl-wash-thin) 0, var(--mpl-wash) 10%, var(--mpl-wash) 70%, transparent 100%);
+}
+/* 가는 진한 붓 한 획 — 눌러 시작해 오른쪽으로 빼며 가늘어진다 */
+.mpl-stroke {
+  left: -2px;
+  right: -4px;
+  bottom: -3px;
+  height: 5px;
+  filter: url(#mpl-stroke);
+}
+.mpl-stroke i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(97deg, var(--mpl-ink-hi) 0%, var(--mpl-ink) 30%, var(--mpl-ink) 70%, var(--mpl-ink-deep) 100%);
+  clip-path: polygon(0 30%, 3% 0, 45% 20%, 100% 50%, 100% 60%, 45% 85%, 3% 100%, 0 70%);
 }
 
 /* 주제·소요시간 칩 묶음 — 제목 오른쪽에 한 덩어리로.
