@@ -24,6 +24,8 @@ const DAYLIGHTS: { id: Daylight; label: string; icon: string }[] = [
 const INTRO_KEY = "diorama-intro-seen-v1";
 // 내 인형 — 성경 속 인물이 아니라 "오늘 이 말씀을 듣는 나". 옛 옷빛과 다른 또렷한 색으로 구분한다
 const ME_ROBE_KEY = "diorama-me-robe-v1";
+// 내 인형 패널 펼침 여부 — 고른 대로 기억한다. 처음엔 넓은 화면만 펼쳐 둔다(휴대폰에선 장면을 가린다)
+const ME_OPEN_KEY = "diorama-me-open-v1";
 const ME_ROBES = [
   { color: "#3182f6", label: "파랑" },
   { color: "#e0655a", label: "다홍" },
@@ -94,6 +96,24 @@ export default function DioramaPage() {
     return ME_ROBES[0].color;
   });
   const [meWalked, setMeWalked] = useState(false);
+  const [meOpen, setMeOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ME_OPEN_KEY);
+      if (saved) return saved === "1";
+    } catch {
+      /* 저장소를 못 쓰면 화면 폭대로 */
+    }
+    return window.matchMedia?.("(min-width: 641px)").matches ?? true;
+  });
+  const toggleMe = () => {
+    const next = !meOpen;
+    setMeOpen(next);
+    try {
+      localStorage.setItem(ME_OPEN_KEY, next ? "1" : "0");
+    } catch {
+      /* 저장 안 돼도 그만 */
+    }
+  };
   // 내 인형은 이야기마다 선다(WebGL 을 못 쓰는 기기만 빼고)
   const meOn = !failed;
   const me = useMemo(() => (meOn ? { robe: meRobe } : null), [meOn, meRobe]);
@@ -489,17 +509,33 @@ export default function DioramaPage() {
 
       {/* ── 왼쪽: 내 인형 — 찾기 · 몸짓 · 옷 색 */}
       {meOn && !turning && !intro && !failed && (
-        <div className="dio-me">
-          <button
-            type="button"
-            className="dio-me__find"
-            onClick={() => setSelected("me")}
-          >
-            <span className="material-icons-round">person</span>내 인형
-          </button>
-          {!meWalked && (
+        <div className={`dio-me${meOpen ? "" : " is-folded"}`}>
+          <div className="dio-me__head">
+            <button
+              type="button"
+              className="dio-me__find"
+              onClick={() => setSelected("me")}
+              aria-label="내가 있는 곳으로"
+            >
+              <span className="material-icons-round">person</span>나
+            </button>
+            <button
+              type="button"
+              className="dio-me__fold"
+              onClick={toggleMe}
+              aria-expanded={meOpen}
+              aria-label={meOpen ? "몸짓 패널 접기" : "몸짓 패널 펼치기"}
+            >
+              <span className="material-icons-round">
+                {meOpen ? "expand_less" : "expand_more"}
+              </span>
+            </button>
+          </div>
+          {meOpen && !meWalked && (
             <p className="dio-me__hint">땅을 누르면 그리로 걸어가요</p>
           )}
+          {meOpen && (
+          <>
           <p className="dio-me__with">
             {!together.loggedIn
               ? "로그인하면 함께 듣는 성도가 보여요"
@@ -543,6 +579,8 @@ export default function DioramaPage() {
               />
             ))}
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -773,7 +811,7 @@ export default function DioramaPage() {
               </li>
               <li>
                 <span className="material-icons-round">directions_walk</span>
-                땅을 누르면 내 인형이 걸어가요
+                땅을 누르면 내가 걸어가요
               </li>
             </ul>
             <p className="dio-intro__note">
