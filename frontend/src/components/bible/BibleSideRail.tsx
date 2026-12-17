@@ -190,9 +190,25 @@ const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) =>
           </button>
         </div>
 
+        <svg width="0" height="0" className="corl-ink-defs" aria-hidden>
+          <filter id="corl-rough" x="-5%" y="-30%" width="110%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" />
+            <feDisplacementMap in="SourceGraphic" scale="8" />
+          </filter>
+        </svg>
         <ul className="corl-nav">
           {/* 지금 있는 메뉴 = 잉크 방울(2026-12-16 확정 E안 — 알약 면·펜 동그라미는 써 보고 반려). 모바일 도크와 공용 */}
-          <InkTrail as="li" activeKey={shown} layoutKey={collapsed} memoryKey="bible-rail" filterId="ink-goo-rail" />
+          {/* 펼친 레일은 전역 레일(DesktopNavRail .rail-ink-row)처럼 지금 줄 전체에 잉크빛 붓자국을 깐다 — 방울만 있으면
+              아이콘에 얼룩이 묻은 것처럼 보였다(2026-12-17 피드백). 필터(#corl-rough)는 아래 svg */}
+          <InkTrail
+            as="li"
+            activeKey={shown}
+            layoutKey={collapsed}
+            memoryKey="bible-rail"
+            filterId="ink-goo-rail"
+            size={32}
+            rowClassName={collapsed ? undefined : 'corl-ink-row'}
+          />
           {items.map(({ key, icon, label }) => {
             const isActive = key === shown
             return (
