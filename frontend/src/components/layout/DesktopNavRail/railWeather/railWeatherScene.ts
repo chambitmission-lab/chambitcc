@@ -23,7 +23,7 @@ import { claimStrike } from './railStrike'
 
 export type RailWeatherMode = 'drizzle' | 'rain' | 'storm' | 'snow' | 'blizzard'
 /* 엔진이 그릴 수 있는 장면 — 날씨 다섯 + 눈 그친 뒤 */
-export type RailSceneMode = RailWeatherMode | 'thaw'
+export type RailSceneMode = RailWeatherMode | 'thaw' | 'frost'
 export type RailTheme = 'light' | 'dark'
 
 const W = 248
@@ -88,6 +88,8 @@ interface Variant {
   drift?: boolean
   /** 눈 그친 뒤 — 눈송이 없이 쌓인 눈만 녹아 내린다 */
   thaw?: boolean
+  /** 겨울 잔설 — 내리는 것도 녹는 것도 없이, 능선·지붕에 옅게 남은 눈. 값은 두께(한도의 몇 배) */
+  rest?: number
 }
 
 /* 입자 수는 시안의 약 75% — 레일은 모든 화면에 떠 있으므로 가볍게 */
@@ -113,6 +115,9 @@ const VARIANTS: Record<RailSceneMode, Variant> = {
     maxDepth: 6.4, growth: 0.32, fog: true, bolt: 'snow', every: [16, 28], first: 3.5, glow: 1.1, drift: true },
   // 눈 그친 뒤: 하늘은 이미 갰다(해·구름은 RailSun·RailClouds 몫) — 흐린 하늘도 먹구름도 창 불빛 번짐도 없다
   thaw: { kind: 'snow', thaw: true, count: 0, overlay: 0, clouds: 0, cloudSpeed: 0, maxDepth: 5, glow: 0 },
+  // 겨울 잔설(2026-12-17 B안): 날씨와 무관하게 12~2월에 깔아 두는 옅은 눈 — 하늘은 맑다(해·구름은 그대로).
+  // 두께는 바깥(railSnowMemory.winterRestLevel)이 넘긴다
+  frost: { kind: 'snow', rest: 0.42, count: 0, overlay: 0, clouds: 0, cloudSpeed: 0, maxDepth: 5, glow: 0 },
 }
 
 /* 눈이 녹는 빠르기(두께/초) — 소복이 쌓인 눈(≈5)이 20분쯤에 걸쳐 사라진다 */
@@ -267,6 +272,11 @@ function noise1d(seedCount = 4): Float32Array {
   return out
 }
 
+/* 능선 잡음은 한 번 뽑아 계속 쓴다 — 잔설 ↔ 눈 ↔ 눈 그친 뒤로 장면이 바뀔 때 눈 더미 모양이 튀지 않게.
+ * 0~2 = 능선 울퉁불퉁함, 3~5 = 잔설이 남은 자리 */
+const sessionNoise: Float32Array[] = []
+const sessionNoiseOf = (i: number) => (sessionNoise[i] ??= noise1d(i < 3 ? 4 : 3))
+
 /* 중점 변위로 번개 줄기 + 곁가지 */
 function makeBolt(x0: number, y0: number, x1: number, y1: number, rough: number, depth: number): Bolt {
   let pts: Pt[] = [[x0, y0], [x1, y1]]
@@ -370,15 +380,22 @@ export class RailWeatherScene {
   private roof = 0
   /* 우체통 위에 쌓인 눈 두께 */
   private mbox = 0
+  /* 겨울 잔설 바닥 — 눈은 이 위에서부터 쌓이고, 그친 뒤에도 여기까지만 녹는다(겨울이 아니면 0) */
+  private floorLevel = 0
+  private floorD: Float32Array[] | null = null
+  private floorRoof = 0
+  private floorMbox = 0
   private clouds: Cloud[] = []
   private veils: Veil[] = []
   private curSlant: number
   private lamp = 1
 
-  constructor(canvas: HTMLCanvasElement, mode: RailSceneMode, opts: { still?: boolean; demo?: boolean; heavy?: boolean; calm?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement, mode: RailSceneMode, opts: { still?: boolean; demo?: boolean; heavy?: boolean; calm?: boolean; rest?: number } = {}) {
     this.cv = canvas
     this.mode = mode
     this.cfg = mode !== 'rain' ? VARIANTS[mode] : rainVariant(!!opts.heavy, !!opts.calm)
+    if (mode === 'frost' && opts.rest != null) this.cfg = { ...this.cfg, rest: opts.rest }
+    this.floorLevel = mode === 'frost' ? this.cfg.rest ?? 0 : opts.rest ?? 0
     this.still = !!opts.still
     this.demo = !!opts.demo
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D
@@ -409,12 +426,16 @@ export class RailWeatherScene {
     this.bgRgb = rgbOf(bg)
     if (first) {
       this.ridges = [
-        { y: res.sky, k: 0.62, noise: noise1d(), d: new Float32Array(W) },
-        { y: res.ridgeL, k: 0.82, noise: noise1d(), d: new Float32Array(W) },
-        { y: res.ridgeF, k: 1, noise: noise1d(), d: new Float32Array(W) },
+        { y: res.sky, k: 0.62, noise: sessionNoiseOf(0), d: new Float32Array(W) },
+        { y: res.ridgeL, k: 0.82, noise: sessionNoiseOf(1), d: new Float32Array(W) },
+        { y: res.ridgeF, k: 1, noise: sessionNoiseOf(2), d: new Float32Array(W) },
       ]
-      const mem = this.cfg.kind === 'snow' ? readSnowMemory() : null
-      if (mem) {
+      if (this.cfg.kind === 'snow' && this.floorLevel > 0) this.buildFloor(this.floorLevel)
+      const mem = this.cfg.kind === 'snow' && !this.cfg.rest ? readSnowMemory() : null
+      if (this.cfg.rest) {
+        // 잔설은 지어낸 눈이다 — 기억에 남기지 않는다
+        this.fake = true
+      } else if (mem) {
         mem.ridges.forEach((d, i) => this.ridges[i].d.set(d))
         this.roof = mem.roof
         this.mbox = mem.mbox
@@ -425,6 +446,12 @@ export class RailWeatherScene {
       } else if (this.still && this.cfg.kind === 'snow') {
         // 정지 화면: 눈송이가 없으니 쌓인 눈으로 "눈 오는 날"을 알린다
         this.fillSnow(0.5)
+      }
+      // 겨울: 무엇이 쌓여 있든 잔설보다 얇지는 않다
+      if (this.floorD) {
+        this.ridges.forEach((R, i) => { const fl = (this.floorD as Float32Array[])[i]; for (let x = 0; x < W; x++) if (R.d[x] < fl[x]) R.d[x] = fl[x] })
+        this.roof = Math.max(this.roof, this.floorRoof)
+        this.mbox = Math.max(this.mbox, this.floorMbox)
       }
       if (!this.still) this.spawnAll()
     } else {
@@ -443,6 +470,25 @@ export class RailWeatherScene {
     this.roof = maxDepth * 0.85 * k
     this.mbox = maxDepth * 0.5 * k
     this.fake = true
+  }
+
+  /* 겨울 잔설 — 고르게 덮지 않고 군데군데 남긴다(볕 드는 자리는 녹고 응달에 남은 눈).
+   * 먼 능선일수록 성글게, 지붕·우체통은 얇게 */
+  private buildFloor(k: number) {
+    const maxDepth = this.cfg.maxDepth ?? 4
+    const smooth = (v: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+    this.floorD = this.ridges.map((R, i) => {
+      const patch = sessionNoiseOf(3 + i), out = new Float32Array(W)
+      // 두꺼울수록 빈 자리가 줄어든다
+      const lo = 0.5 - k * 0.6 + (2 - i) * 0.06
+      for (let x = 0; x < W; x++) {
+        if (Number.isNaN(R.y[x])) continue
+        out[x] = maxDepth * R.k * (0.6 + 0.4 * R.noise[x]) * k * smooth(patch[x], lo, lo + 0.28)
+      }
+      return out
+    })
+    this.floorRoof = maxDepth * 0.85 * k
+    this.floorMbox = maxDepth * 0.4 * k
   }
 
   /* cssW·cssH 는 칸의 실제 크기(px) */
@@ -683,6 +729,7 @@ export class RailWeatherScene {
   private updateSnow(dt: number) {
     const c = this.cfg, w = this.wind(this.time), maxDepth = c.maxDepth ?? 4
     if (c.thaw) { this.melt(dt); this.tickSparkles(dt); return }
+    if (c.rest) { this.tickSparkles(dt); return }
     for (let i = 0; i < this.flakes.length; i++) {
       const p = this.flakes[i]
       p.y += p.v * dt
@@ -752,17 +799,19 @@ export class RailWeatherScene {
   /* 눈 그친 뒤 — 얇은 곳부터 조금씩 녹아 사라진다 */
   private melt(dt: number) {
     let left = 0
-    for (const R of this.ridges) {
-      const d = R.d
+    // 겨울에는 잔설 바닥까지만 녹는다 — 다 녹으면 바깥이 잔설 장면으로 이어받는다
+    this.ridges.forEach((R, i) => {
+      const d = R.d, fl = this.floorD?.[i]
       for (let x = 0; x < W; x++) {
-        if (d[x] <= 0) continue
-        d[x] = Math.max(0, d[x] - THAW_RATE * (0.6 + 0.8 * R.noise[x]) * dt)
-        if (d[x] > left) left = d[x]
+        const f = fl ? fl[x] : 0
+        if (d[x] <= f) continue
+        d[x] = Math.max(f, d[x] - THAW_RATE * (0.6 + 0.8 * R.noise[x]) * dt)
+        if (d[x] - f > left) left = d[x] - f
       }
-    }
-    this.roof = Math.max(0, this.roof - THAW_RATE * 1.2 * dt)
-    this.mbox = Math.max(0, this.mbox - THAW_RATE * 1.2 * dt)
-    if (Math.max(left, this.roof, this.mbox) < 0.1) this.done = true
+    })
+    this.roof = Math.max(this.floorRoof, this.roof - THAW_RATE * 1.2 * dt)
+    this.mbox = Math.max(this.floorMbox, this.mbox - THAW_RATE * 1.2 * dt)
+    if (Math.max(left, this.roof - this.floorRoof, this.mbox - this.floorMbox) < 0.1) this.done = true
   }
 
   /* 반짝임 */

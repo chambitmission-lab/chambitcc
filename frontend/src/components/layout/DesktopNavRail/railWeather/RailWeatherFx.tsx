@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useCurrentWeather } from '../../../../hooks/useWeather'
 import type { RailSceneMode, RailWeatherMode, RailTheme, RailWeatherScene as Scene } from './railWeatherScene'
 import { weatherToRailMode } from './railWeatherMode'
-import { clearSnowMemory, hasSnowLeft } from './railSnowMemory'
+import { useTickingNow } from '../../../../hooks/useTickingNow'
+import { clearSnowMemory, hasSnowLeft, winterRestLevel } from './railSnowMemory'
 
 /* 레일 하단 삽화 위 날씨 연출 — 비·뇌우·눈·폭설일 때만 캔버스를 띄운다.
  * 맑은 날·흐림·안개는 아무것도 그리지 않고, 엔진(railWeatherScene)도 받지 않는다.
@@ -10,6 +11,7 @@ import { clearSnowMemory, hasSnowLeft } from './railSnowMemory'
  * 소리는 없다(묵상 화면 자동 소리 금지 원칙).
  *
  * - 눈이 그치면 곧바로 거두지 않는다: 쌓인 눈만 남겨 천천히 녹인다(thaw). 비로 바뀌면 눈은 씻겨 나간다.
+ * - 겨울(12~2월)에는 맑은 날에도 옅은 잔설(frost)을 깔아 둔다. 눈은 그 위에 쌓이고, 그친 뒤에도 거기까지만 녹는다.
  * - 날씨가 개면 캔버스는 0.8초에 걸쳐 스러진 뒤 내려간다(들어올 때와 같은 빠르기).
  * - 동작 줄이기 설정이면 루프 없이 정지 화면 한 장만 그린다 — 흐린 하늘·먹구름·쌓인 눈으로
  *   날씨는 알리되 움직이는 것은 없다. (예전에는 통째로 꺼서 궂은 날 빈 삽화만 남았다) */
@@ -18,7 +20,7 @@ import { clearSnowMemory, hasSnowLeft } from './railSnowMemory'
  * 장대비(비 + 잦은 먼 번쩍임)는 'downpour' */
 const PREVIEW_KEY = 'rail-weather-preview'
 const PREVIEW_HEAVY = 'downpour'
-const PREVIEW_MODES: RailSceneMode[] = ['drizzle', 'rain', 'storm', 'snow', 'blizzard', 'thaw']
+const PREVIEW_MODES: RailSceneMode[] = ['drizzle', 'rain', 'storm', 'snow', 'blizzard', 'thaw', 'frost']
 
 const readPreview = (): RailSceneMode | null => {
   try {
@@ -67,9 +69,11 @@ interface Props {
   theme: RailTheme
   /** 시연용 — 실제 날씨·미리보기 키 대신 이 장면을 띄운다 */
   forceMode?: RailSceneMode
+  /** 시연용 — 겨울 잔설(frost) 두께 */
+  restLevel?: number
 }
 
-export default function RailWeatherFx({ src, theme, forceMode }: Props) {
+export default function RailWeatherFx({ src, theme, forceMode, restLevel }: Props) {
   const { weather } = useCurrentWeather()
   const reduced = usePrefersReducedMotion()
   const [storedPreview] = useState(readPreview)
@@ -92,7 +96,12 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
   }, [live])
 
   // 정지 화면에서는 녹는 과정을 보여 줄 수 없으니 thaw 를 쓰지 않는다
-  const mode: RailSceneMode | null = preview ?? live ?? (thaw && !reduced ? 'thaw' : null)
+  /* 겨울 잔설 두께 — 시연(forceMode)은 넘겨받은 값만 쓴다. 하루에 한 번쯤만 바뀐다 */
+  const now = useTickingNow(1000 * 60 * 10)
+  const winterRest = winterRestLevel(new Date(now))
+  const rest = restLevel ?? (forceMode ? undefined : winterRest || undefined)
+  const mode: RailSceneMode | null =
+    preview ?? live ?? (thaw && !reduced ? 'thaw' : null) ?? (winterRest > 0 ? 'frost' : null)
   /* 장대비 — 비 장면의 먼 번쩍임이 잦아진다(미리보기는 'downpour' 키로만) */
   const heavy = mode === 'rain' && (preview ? previewHeavy && !forceMode : !!weather?.isHeavyRain)
   /* 약한 비 — 비는 내리되 번쩍임은 없다(미리보기 'rain' 은 보통 비로 본다) */
@@ -142,7 +151,7 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
         }),
       ])
       if (disposed || !img) return
-      const scene = new RailWeatherScene(canvas, mode, { still: reduced, demo: preview === 'thaw', ...toneRef.current })
+      const scene = new RailWeatherScene(canvas, mode, { still: reduced, demo: preview === 'thaw', rest, ...toneRef.current })
       sceneRef.current = scene
       const bg =
         getComputedStyle(document.documentElement).getPropertyValue('--desktop-chrome').trim() ||
@@ -169,7 +178,7 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
       setReady(true)
       if (reduced) return
 
-      const frameMs = mode === 'thaw' ? THAW_FRAME_MS : FRAME_MS
+      const frameMs = mode === 'thaw' || mode === 'frost' ? THAW_FRAME_MS : FRAME_MS
       // 한 걸음의 상한 — 프레임 간격보다 조금 넉넉하게(느린 프레임에서 시간이 느려지지 않게)
       const maxStep = Math.max(0.05, (frameMs / 1000) * 1.5)
       let last = performance.now()
@@ -201,7 +210,7 @@ export default function RailWeatherFx({ src, theme, forceMode }: Props) {
       ro?.disconnect()
       cleanupScene?.()
     }
-  }, [mode, src, theme, reduced, preview])
+  }, [mode, src, theme, reduced, preview, rest])
 
   if (!mounted) return null
   /* ready 는 장면이 바뀌어도 내리지 않는다 — 새 장면이 첫 장을 그릴 때까지 앞 장면의 마지막 그림이

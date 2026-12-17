@@ -31,16 +31,24 @@ const PANELS: { key: string; title: string; note: string; date: Date; mode: Rail
   { key: 'winter', title: '겨울 · 눈 오는 날', note: '빈 가지 윗면·갈라진 오금에 눈이 소복이 쌓인다(약 25초)', date: d(1, 12), mode: 'snow' },
 ]
 
+/* 겨울 잔설 시안(2026-12-17) — 12~2월에는 날씨와 무관하게 능선·지붕에 옅은 눈을 깔아 둔다. 두께 비교 */
+const FROST: { key: string; title: string; note: string; rest: number | null }[] = [
+  { key: 'f0', title: '지금 · 12월 17일 맑은 날', note: '빈 가지와 남은 낙엽 몇 장뿐 — 겨울인지 잘 안 읽힌다', rest: null },
+  { key: 'f1', title: 'A 옅게', note: '응달에만 군데군데 남은 눈. 지붕은 살짝 희끗', rest: 0.25 },
+  { key: 'f2', title: 'B 보통', note: '능선을 따라 띠가 이어지고 지붕이 하얗게 덮인다', rest: 0.42 },
+  { key: 'f3', title: 'C 소복', note: '눈 온 다음 날처럼 — 실제 눈 오는 날과 차이가 줄어든다', rest: 0.7 },
+]
+
 const MONTH_NAMES = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월']
 
-function Art({ date, mode, round, placement }: { date: Date; mode: RailSceneMode | null; round: number; placement: TreePlacement }) {
+function Art({ date, mode, round, placement, rest }: { date: Date; mode: RailSceneMode | null; round: number; placement: TreePlacement; rest?: number }) {
   const { theme } = useTheme()
   const src = pairSrc(RAIL_BOTTOM, theme)
   return (
     <div className="rsn-rail">
       <div className="rail-bottom-art is-loaded rsn-art" style={{ backgroundImage: `url(${src})` }}>
-        {mode && <RailWeatherFx key={`w${round}`} src={src} theme={theme} forceMode={mode} />}
-        <RailTree key={`t${round}-${placement}`} theme={theme} date={date} weatherMode={mode} placement={placement} demo />
+        {mode && <RailWeatherFx key={`w${round}`} src={src} theme={theme} forceMode={mode} restLevel={rest} />}
+        <RailTree key={`t${round}-${placement}`} theme={theme} date={date} weatherMode={mode === 'frost' ? null : mode} placement={placement} demo />
       </div>
     </div>
   )
@@ -103,6 +111,18 @@ export default function RailSeasonsPreview() {
           <button type="button" onClick={toggleTheme}>{theme === 'dark' ? '라이트로 보기' : '다크로 보기'}</button>
         </div>
       </header>
+      <h2 style={{ margin: '8px 0 4px', fontSize: 18 }}>겨울 잔설 시안 — 눈이 오지 않는 12~2월의 기본 모습</h2>
+      <div className="rsn-grid" style={{ marginBottom: 40 }}>
+        {FROST.map((p) => (
+          <figure key={p.key} className="rsn-col">
+            <figcaption>
+              <b>{p.title}</b>
+              <span>{p.note}</span>
+            </figcaption>
+            <Art date={d(12, 17)} mode={p.rest == null ? null : 'frost'} round={round} placement={placement} rest={p.rest ?? undefined} />
+          </figure>
+        ))}
+      </div>
       <div className="rsn-grid">
         {PANELS.map((p) => (
           <figure key={p.key} className="rsn-col">

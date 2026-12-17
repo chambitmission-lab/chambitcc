@@ -28,9 +28,23 @@ export const clearSnowMemory = () => {
 }
 
 export const hasSnowLeft = (): boolean => {
+  // 기억은 실제 눈 장면만 남긴다(잔설 장면은 남기지 않는다) — 잔설만 남았으면 thaw 가 곧바로 끝나고 잔설로 넘어간다
   const m = readSnowMemory()
   if (!m) return false
   let max = Math.max(m.roof, m.mbox)
   for (const d of m.ridges) for (let x = 0; x < d.length; x++) if (d[x] > max) max = d[x]
   return max > SNOW_LEFT_MIN
+}
+
+/* 겨울 잔설(2026-12-17 B안) — 12~2월에는 눈이 오지 않는 날에도 능선·지붕에 옅은 눈을 깔아 둔다.
+ * 맑은 겨울날이 "빈 가지 + 낙엽 몇 장"뿐이라 가을처럼 보인다는 피드백.
+ * 12월 첫 주에 서서히 들고 2월 마지막 주에 서서히 걷힌다. 0 이면 잔설 없음 */
+export const WINTER_REST = 0.42
+export const winterRestLevel = (date: Date): number => {
+  const m = date.getMonth(), day = date.getDate()
+  let k = 0
+  if (m === 11) k = Math.min(1, day / 8)
+  else if (m === 0) k = 1
+  else if (m === 1) k = Math.min(1, Math.max(0, (29 - day) / 8))
+  return Math.round(WINTER_REST * k * 100) / 100
 }
