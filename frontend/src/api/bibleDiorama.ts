@@ -25,7 +25,7 @@ export interface DioramaEcho {
 export interface DioramaPresence {
   me: string
   others: DioramaDoll[]
-  /** 나를 뺀 전체 사람 수(others 는 최대 24명) */
+  /** 나를 뺀 장면 전체 사람 수(others 는 같은 모둠 최대 15명 — 서버가 16명씩 모둠을 짓는다) */
   total: number
   echo?: DioramaEcho
 }

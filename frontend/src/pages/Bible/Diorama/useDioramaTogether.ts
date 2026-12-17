@@ -37,7 +37,7 @@ export const useDioramaTogether = ({ scene, robe, at, onGesture }: Options) => {
   const loggedIn = !!tokenStore.getAccess()
   const active = loggedIn ? scene : null
   const [peers, setPeers] = useState<DioramaDoll[]>(NO_PEERS)
-  /** 화면에 세우지 못한 사람 수(서버는 최대 24명만 내려준다) */
+  /** 화면에 서지 않는 사람 수(서버는 같은 모둠 최대 15명만 내려준다 — 신호도 모둠 안에서만 오간다) */
   const [hidden, setHidden] = useState(0)
   /** 오늘 이 장면의 여운 — 함께 들은 수·아멘 수 */
   const [echo, setEcho] = useState<DioramaEcho | null>(null)
