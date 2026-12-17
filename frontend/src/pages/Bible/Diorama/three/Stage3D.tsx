@@ -13,7 +13,7 @@ import { JESUS, type Expr, type Look, type Person, type Said, type Walker } from
 import { rng } from './build'
 import { basketGeo, birdGeo, donkeyGeo, donkeyLegGeo, loavesGeo, lookOf, sheepGeo } from './figures'
 import type { StageProp } from '../chapters'
-import { BLOCK_BOTTOM, FLOCK, HALF_X, JESUS_AT, WILD_CROWD_R, inland, setBoard, type Board, PEN, PLAZA, ROADS, SIZE_X, SIZE_Z, Z_N, Z_S, at, groundH, shoreZ, type RoadName } from './layout'
+import { BLOCK_BOTTOM, FLOCK, HALF_X, HOUSES, JESUS_AT, WILD_CROWD_R, inland, setBoard, type Board, PEN, PLAZA, ROADS, SIZE_X, SIZE_Z, Z_N, Z_S, at, groundH, shoreZ, type RoadName } from './layout'
 import { buildNature } from './nature'
 import { PEG_JESUS_H, PEG_JESUS_SHOULDER, PEG_ME_SHOULDER, PEG_SEATED_H, PEG_STAND_H, meLook, pegBreadGeo, pegJesusArm, pegJesusGeo, pegMaterial, pegMeArmGeo, pegMeBodyGeo, pegSeatedGeo, pegStandingGeo } from './pegdoll'
 import { buildSea, buildTerrain, paintGround } from './terrain'
@@ -50,7 +50,7 @@ interface Props {
   daylight: Daylight
   /** 이야기 무대 — village 바닷가 마을 / wild 빈 들(집·길·밭 없음). 장을 넘길 때 종이가 덮은 사이에 바꿔 낀다 */
   board?: Board
-  /** 내 인형(오늘 이 말씀을 듣는 나) — 빈 들 판에서만 선다. null 이면 숨긴다 */
+  /** 내 인형(오늘 이 말씀을 듣는 나). null 이면 숨긴다 */
   me?: { robe: string } | null
   /** 같은 장면을 보는 다른 성도의 인형 — x·z 는 가려는 자리(바뀌면 이 화면에서 걸어간다) */
   peers?: { id: string; robe: string; x: number; z: number }[]
@@ -777,7 +777,28 @@ export default function Stage3D(props: Props) {
       }
       push(jxs, jzs - 0.5, ME_KEEP)
       for (const st of seats.values()) push(st.mesh.position.x, st.mesh.position.z, 0.42)
-      for (const q of farSpots) push(q.x, q.z, 0.4)
+      if (board === 'wild') for (const q of farSpots) push(q.x, q.z, 0.4)
+      else {
+        // 마을 판 — 집(마당 없는 몸통 네모)과 양 우리는 돌아간다
+        for (const h of HOUSES) {
+          const hx = h.w / 2 + 0.35
+          const hz = h.d / 2 + 0.35
+          const dx = x - h.x
+          const dz = z - h.z
+          if (Math.abs(dx) > hx + hz || Math.abs(dz) > hx + hz) continue
+          const c = Math.cos(h.ry)
+          const s = Math.sin(h.ry)
+          // 집 기준 좌표로 돌려 네모 안이면 가까운 벽 쪽으로 밀어낸다
+          let lx = dx * c - dz * s
+          let lz = dx * s + dz * c
+          if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) continue
+          if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = (lx < 0 ? -1 : 1) * hx
+          else lz = (lz < 0 ? -1 : 1) * hz
+          x = h.x + lx * c + lz * s
+          z = h.z - lx * s + lz * c
+        }
+        push(PEN.x, PEN.z, PEN.r + 0.4)
+      }
       if (withPeers) for (const q of peers.values()) push(q.x, q.z, 0.46)
       return [x, z]
     }
@@ -948,11 +969,14 @@ export default function Stage3D(props: Props) {
         }
       }
     }
+    let meBoard: Board | null = null
     const stepMe = (dt: number, t: number) => {
       const want = p.current.me
-      const show = !!want && board === 'wild'
-      if (show !== meG.visible) {
+      const show = !!want
+      // 처음 설 때와 판이 바뀔 때(책장을 넘겨 다른 이야기로)마다 자리를 다시 잡는다
+      if (show !== meG.visible || (show && meBoard !== board)) {
         meG.visible = show
+        meBoard = show ? board : null
         if (show) {
           // 판에 들어설 때마다 무리 가장자리에서 다시 시작 — 함께 온 성도와 겹치지 않게 조금씩 흩어 선다
           ;[me.x, me.z] = dollOut(ME_START[0] + (Math.random() - 0.5) * 5, ME_START[1] + (Math.random() - 0.5) * 4)

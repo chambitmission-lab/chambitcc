@@ -94,8 +94,8 @@ export default function DioramaPage() {
     return ME_ROBES[0].color;
   });
   const [meWalked, setMeWalked] = useState(false);
-  // 내 인형은 빈 들 판(오병이어)에서만 선다
-  const meOn = chapter.board === "wild";
+  // 내 인형은 이야기마다 선다(WebGL 을 못 쓰는 기기만 빼고)
+  const meOn = !failed;
   const me = useMemo(() => (meOn ? { robe: meRobe } : null), [meOn, meRobe]);
   // 내 인형이 가려는 자리 — 함께 듣는 성도에게 알린다(판에 서고 난 뒤부터)
   const meAt = useRef<[number, number]>([0, 0]);
@@ -770,6 +770,10 @@ export default function DioramaPage() {
               <li>
                 <span className="material-icons-round">touch_app</span>사람을
                 누르면 누구인지 알려 드려요
+              </li>
+              <li>
+                <span className="material-icons-round">directions_walk</span>
+                땅을 누르면 내 인형이 걸어가요
               </li>
             </ul>
             <p className="dio-intro__note">
