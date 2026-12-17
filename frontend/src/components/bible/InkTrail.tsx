@@ -15,8 +15,30 @@ import './inkTrail.css'
  * - 필터 id 는 인스턴스마다 달라야 한다 — 숨겨진(display:none) 쪽 필터를 참조하면 브라우저에 따라 안 그려진다.
  */
 
-type Spot = { x: number; y: number; rowTop: number; rowH: number; /** 흘러가던 중에 화면이 바뀌어 끊긴 자리 */ flying?: boolean }
+type Spot = { x: number; y: number; rowTop: number; rowH: number; /** 이어받은 흐름의 출발점에 잠깐 놓인 상태(번짐 없음) */ flying?: boolean }
 const lastSpot: Record<string, Spot> = {}
+
+/**
+ * 지금 흘러가는 중인 이동 — 누른 즉시 잉크가 먼저 출발하므로(usePendingNav) 흐르는 도중에 화면이 바뀌어
+ * 메뉴가 새로 마운트된다. 새 메뉴는 이 기록으로 같은 흐름을 '경과 시간만큼 건너뛴 채' 그대로 이어 그린다.
+ * 예전(12-16)엔 떠날 때 머리 방울의 실제 위치만 적어 두고 새 메뉴가 거기서 2프레임 뒤 '새로 출발'했는데,
+ * 모바일에서 잉크가 멈칫(속도 0에서 재가속)·흔들(알갱이가 머리 자리로 모였다 다시 늘어짐 + 눌림 애니메이션 재시작)
+ * 하다가 가는 것으로 보였다(2026-12-17).
+ */
+type Flight = { from: { x: number; y: number }; to: { x: number; y: number }; far: boolean; t0: number }
+const flights: Record<string, Flight> = {}
+/** 한 번의 이동이 다 끝나는 시간(s) — 가장 늦는 알갱이 0.72s + 여유. 필터 상자를 다시 좁히는 때와 같다 */
+const FLIGHT_S = 0.9
+type SpotState = Spot & {
+  anim: boolean
+  hop: number
+  far: boolean
+  from: { x: number; y: number } | null
+  /** 이어받은 흐름에서 이미 지나간 시간(s) — transition·착지 애니메이션을 그만큼 건너뛴다 */
+  skip: number
+  /** 출발점에 놓은 직후(같은 프레임, 그리기 전) 넘어갈 착지 상태 */
+  pending?: SpotState
+}
 
 interface InkTrailProps {
   /** 지금 메뉴 키 — 바뀔 때 흘러간다 */
@@ -46,45 +68,86 @@ const InkTrail = ({
   rowClassName,
 }: InkTrailProps) => {
   const wrapRef = useRef<HTMLElement>(null)
-  const [spot, setSpot] = useState<(Spot & { anim: boolean; hop: number; far: boolean; from: { x: number; y: number } | null }) | null>(null)
+  const [spot, setSpot] = useState<SpotState | null>(null)
+  // place 가 직전 상태를 순수하지 않은 기록(flights)과 함께 다루므로 updater 대신 ref 로 읽는다
+  const spotRef = useRef<SpotState | null>(null)
+  const put = (s: SpotState | null) => {
+    spotRef.current = s
+    setSpot(s)
+  }
 
   useLayoutEffect(() => {
     const box = wrapRef.current?.parentElement
     if (!box) return
-    const place = (anim: boolean) => {
+    const measure = (): Spot | null => {
       const btn = box.querySelector<HTMLElement>('[aria-current="page"]')
       const icon = btn?.querySelector<HTMLElement>(anchorSelector)
-      if (!btn || !icon) {
-        // 지금 메뉴가 없는 화면(레일에 없는 목적지) — 방울을 거둔다. 자리는 기억해 두어 돌아올 때 거기서 흘러온다
-        setSpot(null)
-        return
-      }
-      const next = {
+      if (!btn || !icon) return null
+      return {
         x: btn.offsetLeft + icon.offsetLeft + icon.offsetWidth / 2,
         y: btn.offsetTop + icon.offsetTop + icon.offsetHeight / 2,
         rowTop: btn.offsetTop,
         rowH: btn.offsetHeight,
       }
+    }
+    const place = (anim: boolean) => {
+      const next = measure()
+      if (!next) {
+        // 지금 메뉴가 없는 화면(레일에 없는 목적지) — 방울을 거둔다. 자리는 기억해 두어 돌아올 때 거기서 흘러온다
+        delete flights[memoryKey]
+        put(null)
+        return
+      }
       lastSpot[memoryKey] = next
-      setSpot((prev) => {
-        const dist = prev ? Math.hypot(next.x - prev.x, next.y - prev.y) : 0
-        // 이미 그 자리에 와 있으면(누른 즉시 먼저 흘러가 도착한 뒤 새 화면이 마운트된 경우) 다시 떨어뜨리지 않는다
-        const go = anim && (!prev || dist > 1.5)
-        return {
-          ...next,
-          anim: go,
-          hop: (prev?.hop ?? 0) + (go ? 1 : 0),
-          // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
-          far: dist > size * 2.3,
-          // 흘러가는 동안만 출발점까지 필터 상자를 넓힌다(아래 gooBox)
-          from: go && prev ? { x: prev.x, y: prev.y } : null,
-        }
+      const prev = spotRef.current?.pending ?? spotRef.current
+      const dist = prev ? Math.hypot(next.x - prev.x, next.y - prev.y) : 0
+      // 이미 그 자리에 와 있으면(누른 즉시 먼저 흘러가 도착한 뒤 새 화면이 마운트된 경우) 다시 떨어뜨리지 않는다
+      const go = anim && (!prev || dist > 1.5)
+      // 자리도 줄도 그대로면 손대지 않는다 — 흐르는 중에 다시 재도(ResizeObserver) transition·착지 애니메이션이 끊기지 않게
+      if (prev && dist <= 1.5 && prev.rowTop === next.rowTop && prev.rowH === next.rowH) return
+      // 멀리 건너뛰는지 — 바로 옆 칸(약 1.5칸 이내)만 잉크 줄기로 늘어나고, 그보다 멀면 한 방울로 미끄러진다
+      const far = dist > size * 2.3
+      if (prev && dist > 1.5) {
+        const f = flights[memoryKey]
+        const midFlight = !!f && performance.now() - f.t0 < FLIGHT_S * 1000
+        // 가만히 있던 자리에서 출발한 흐름만 새 메뉴가 이어받을 수 있다 —
+        // 흐르는 도중 방향을 바꿨거나(출발점이 실제 위치와 다름) 애니메이션 없이 옮긴 경우는 기록을 지운다
+        if (go && !midFlight) flights[memoryKey] = { from: { x: prev.x, y: prev.y }, to: { x: next.x, y: next.y }, far, t0: performance.now() }
+        else delete flights[memoryKey]
+      }
+      put({
+        ...next,
+        anim: go,
+        hop: (prev?.hop ?? 0) + (go ? 1 : 0),
+        far,
+        // 흘러가는 동안만 출발점까지 필터 상자를 넓힌다(아래 gooBox)
+        from: go && prev ? { x: prev.x, y: prev.y } : null,
+        skip: 0,
       })
     }
     let raf = 0
     const remembered = lastSpot[memoryKey]
-    if (remembered && !spot) {
-      setSpot({ ...remembered, anim: false, hop: 0, far: false, from: null })
+    const flight = flights[memoryKey]
+    const skip = flight ? (performance.now() - flight.t0) / 1000 : Infinity
+    const target = !spot && flight && skip < FLIGHT_S ? measure() : null
+    if (flight && target && Math.hypot(target.x - flight.to.x, target.y - flight.to.y) <= 1.5) {
+      // 직전 화면의 메뉴가 흘려보내던 잉크를 이어받는다 — 같은 출발점에 놓고(그리기 전), 아래 layout effect 가
+      // 같은 transition 을 음수 delay(지나간 시간)로 걸어 곡선의 그 지점부터 그대로 이어지게 한다
+      lastSpot[memoryKey] = target
+      put({
+        ...target,
+        x: flight.from.x,
+        y: flight.from.y,
+        anim: false,
+        hop: 0,
+        far: flight.far,
+        from: null,
+        skip: 0,
+        flying: true,
+        pending: { ...target, anim: true, hop: 1, far: flight.far, from: flight.from, skip },
+      })
+    } else if (remembered && !spot) {
+      put({ ...remembered, anim: false, hop: 0, far: false, from: null, skip: 0 })
       raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => place(true)) })
     } else {
       place(!!spot)
@@ -107,30 +170,27 @@ const InkTrail = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 메뉴·배치가 바뀔 때만 다시 잰다
   }, [activeKey, layoutKey])
 
-  // 누른 즉시 잉크가 먼저 흘러가므로(usePendingNav) 흐르는 도중에 화면이 바뀌어 메뉴가 새로 마운트될 수 있다.
-  // 떠나는 순간 머리 방울이 실제로 와 있던 자리를 적어 두면, 새 메뉴가 거기서 이어 흘러 끊김(순간 이동)이 없다.
-  // (layout effect 정리는 DOM 이 떨어지기 전에 돌아 진행 중인 transition 값을 읽을 수 있다)
+  // 이어받은 흐름: 출발점에 놓인 스타일을 한 번 확정(강제 계산)한 뒤 곧바로 착지 상태로 넘긴다.
+  // layout effect 안의 setState 는 그리기 전에 반영되므로 출발점에 멈춰 선 프레임은 화면에 나오지 않는다.
+  const pending = spot?.pending
   useLayoutEffect(() => {
-    const wrap = wrapRef.current
-    return () => {
-      const target = lastSpot[memoryKey]
-      const head = wrap?.querySelector<HTMLElement>('.ink-blob')
-      if (!target || !head) return
-      const tf = getComputedStyle(head).transform
-      if (!tf || tf === 'none') return
-      const m = new DOMMatrixReadOnly(tf)
-      const x = m.m41 + head.offsetWidth / 2
-      const y = m.m42 + head.offsetHeight / 2
-      if (Math.hypot(x - target.x, y - target.y) > 1.5) lastSpot[memoryKey] = { ...target, x, y, flying: true }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 언마운트 때 한 번
-  }, [])
+    if (!pending) return
+    const head = wrapRef.current?.querySelector<HTMLElement>('.ink-blob')
+    if (head) void getComputedStyle(head).transform
+    put(pending)
+  }, [pending])
 
-  // 다 흘러간 뒤에는 필터 상자를 지금 자리 하나로 다시 좁힌다(가장 늦는 알갱이 0.72s + 여유)
+  // 다 흘러간 뒤에는 필터 상자를 지금 자리 하나로 다시 좁힌다(가장 늦는 알갱이 0.72s + 여유).
+  // skip 은 그대로 둔다 — 아직 도는 번짐 애니메이션의 delay 가 바뀌면 튄다
+  const skipS = spot?.skip ?? 0
   useEffect(() => {
     if (!spot?.from) return
-    const id = setTimeout(() => setSpot((s) => (s ? { ...s, anim: false, from: null } : s)), 900)
+    const id = setTimeout(() => {
+      const s = spotRef.current
+      if (s && !s.pending) put({ ...s, anim: false, from: null })
+    }, Math.max(0, FLIGHT_S - skipS) * 1000)
     return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 이동(hop)마다 한 번
   }, [spot?.hop, spot?.from])
 
   const k = size / 34
@@ -181,7 +241,7 @@ const InkTrail = ({
           </feMerge>
         </filter>
       </svg>
-      <Wrap ref={wrapRef as never} className="ink-trail" aria-hidden style={{ ['--ink-k' as string]: k }}>
+      <Wrap ref={wrapRef as never} className="ink-trail" aria-hidden style={{ ['--ink-k' as string]: k, ['--ink-skip' as string]: skipS + 's' }}>
         {spot && (
           <>
             {rowClassName && (
@@ -193,7 +253,7 @@ const InkTrail = ({
             )}
           {/* 떨어진 자리에 종이로 퍼지는 번짐 + 튄 잔점 — 필터 밖(옅은 면이 goo 문턱에 잘리지 않게) */}
           {/* 새로 마운트돼 가만히 앉아 있는 방울(hop 0)은 번짐을 다시 피우지 않는다(is-still) — 화면이 바뀔 때마다 번짐이 깜빡였다.
-              흐르다 끊긴 자리(flying)에는 번짐을 아예 두지 않는다 */}
+              이어받은 흐름의 출발점(flying)에는 번짐을 아예 두지 않는다 */}
           {!(spot.hop === 0 && spot.flying) && (
           <span key={'s' + spot.hop} className={spot.hop ? 'ink-splash' : 'ink-splash is-still'} style={{ transform: 'translate(' + spot.x + 'px, ' + spot.y + 'px)' }}>
             <i className="ink-bleed" />
@@ -212,6 +272,8 @@ const InkTrail = ({
                   height: d,
                   transform: 'translate(' + (spot.x - d / 2) + 'px, ' + (spot.y - d / 2) + 'px)',
                   transitionDuration: spot.anim ? dur + 's' : '0s',
+                  // 이어받은 흐름은 지나간 시간만큼 건너뛴 지점부터(음수 delay) — 이미 끝난 알갱이는 바로 제자리
+                  transitionDelay: spot.anim && spot.skip ? -spot.skip + 's' : '0s',
                   transitionTimingFunction: spot.far ? 'cubic-bezier(0.45, 0, 0.2, 1)' : undefined,
                 }}
               >

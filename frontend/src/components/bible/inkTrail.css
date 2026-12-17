@@ -43,7 +43,8 @@
 }
 /* 떨어질 때 한 번 눌렸다 퍼진다 */
 .ink-blob-body.is-land {
-  animation: ink-land 0.6s 0.22s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  /* --ink-skip: 직전 화면에서 이미 지나간 시간(InkTrail 이어받기) — 그만큼 건너뛴 지점부터 돈다. 아래 번짐·잔점도 같다 */
+  animation: ink-land 0.6s calc(0.22s - var(--ink-skip, 0s)) cubic-bezier(0.3, 0.7, 0.3, 1) both;
 }
 @keyframes ink-land {
   0% { transform: scale(0.82, 1.12); }
@@ -67,7 +68,7 @@
   height: calc(52px * var(--ink-k, 1));
   border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
   background: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 30%, transparent 70%);
-  animation: ink-bleed 1s 0.3s ease-out both;
+  animation: ink-bleed 1s calc(0.3s - var(--ink-skip, 0s)) ease-out both;
 }
 @keyframes ink-bleed {
   from { transform: scale(0.5); opacity: 0; }
@@ -81,7 +82,7 @@
   border-radius: 50%;
   background: var(--ink);
   opacity: 0;
-  animation: ink-dot 0.4s 0.38s ease-out forwards;
+  animation: ink-dot 0.4s calc(0.38s - var(--ink-skip, 0s)) ease-out forwards;
 }
 @keyframes ink-dot {
   from { opacity: 0; transform: scale(0.2); }
