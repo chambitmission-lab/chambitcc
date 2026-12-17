@@ -95,22 +95,32 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
           <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
           <path d="m3.5 15.5 4.5-4 4 3.5 3-2.5 5.5 4.5" />
         </QuickAction>
-        {/* 나누기 = 잉크 한 방울(2026-12-16 — 메뉴의 잉크 방울과 같은 참빛 아이덴티티, inkTrail.css .ink-btn).
-            예전: 둥근 브랜드 그라데이션 알약 */}
+        {/* 나누기 = 뭉글뭉글한 잉크 알약 + 튄 잔점(2026-12-17 B안 — 메뉴·홈 도크 잉크 방울과 같은 필터, inkTrail.css .ink-btn).
+            예전(12-16): 매끈한 알약 + goo 방울 하나 */}
         <button type="button" onClick={onCompose} className="ink-btn ml-auto">
           <svg width="0" height="0" className="ink-defs" aria-hidden>
-            {/* 알약 + 맺힌 물방울을 녹여 붙이고(goo) 가장자리만 아주 살짝 종이 결로 */}
-            <filter id="ink-btn-goo" x="-15%" y="-30%" width="130%" height="160%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="b" />
-              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
-              <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="1" seed="11" result="n" />
-              <feDisplacementMap in="goo" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+            {/* InkTrail 방울과 같은 짜임: goo로 둥글게 녹이고 → 저주파로 크게 일렁이고 → 옅은 둘레 번짐을 밑에 깐다 */}
+            <filter id="ink-btn-goo" x="-20%" y="-30%" width="140%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b" />
+              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
+              <feDisplacementMap in="goo" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+              <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+              <feComponentTransfer in="halo" result="bleed">
+                <feFuncA type="linear" slope="0.38" />
+              </feComponentTransfer>
+              <feMerge>
+                <feMergeNode in="bleed" />
+                <feMergeNode in="rough" />
+              </feMerge>
             </filter>
           </svg>
           <span className="ink-btn__blot" aria-hidden>
             <i className="ink-btn__body" />
-            <i className="ink-btn__drop" />
           </span>
+          <i className="ink-btn__dot" aria-hidden style={{ width: 5, height: 5, right: -9, top: -5 }} />
+          <i className="ink-btn__dot" aria-hidden style={{ width: 3.5, height: 3.5, left: -8, bottom: -3 }} />
+          <i className="ink-btn__dot" aria-hidden style={{ width: 3, height: 3, right: -11, bottom: 4 }} />
           <span className="relative">나누기</span>
         </button>
       </div>
