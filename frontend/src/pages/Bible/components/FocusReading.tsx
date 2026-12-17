@@ -86,6 +86,18 @@ const currentTint = (): string => {
   return 'night'
 }
 
+/** 장 끝 버튼 뒤의 잉크 알약 + 튄 잔점 셋(잔점은 goo 문턱에 지워지지 않게 필터 밖) */
+const focusEndInk = (
+  <>
+    <span className="focus-end__blot" aria-hidden>
+      <i className="focus-end__body" />
+    </span>
+    <i className="focus-end__dot" aria-hidden style={{ width: 6, height: 6, right: -12, top: -6 }} />
+    <i className="focus-end__dot" aria-hidden style={{ width: 4, height: 4, left: -11, bottom: -4 }} />
+    <i className="focus-end__dot" aria-hidden style={{ width: 3.5, height: 3.5, right: -15, bottom: 6 }} />
+  </>
+)
+
 const FocusReading = ({
   bookId,
   bookNumber,
@@ -490,6 +502,24 @@ const FocusReading = ({
         {totalVerses > 0 && (
           <section className={`focus-slide${hstepClass(verses.length)}`}>
             <div className={`focus-slide__inner${isEndSlide ? ' is-active' : ''}`}>
+              {/* 장 끝 버튼 = 뭉글뭉글한 잉크 알약(2026-12-17 B안) — 홈 '나누기'(.ink-btn, #ink-btn-goo)와 같은 짜임:
+                  goo로 둥글게 녹이고 → 저주파로 크게 일렁이고 → 옅은 둘레 번짐을 밑에 깐다 */}
+              <svg width="0" height="0" className="focus-end__defs" aria-hidden>
+                <filter id="focus-end-goo" x="-20%" y="-30%" width="140%" height="160%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b" />
+                  <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+                  <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
+                  <feDisplacementMap in="goo" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+                  <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+                  <feComponentTransfer in="halo" result="bleed">
+                    <feFuncA type="linear" slope="0.38" />
+                  </feComponentTransfer>
+                  <feMerge>
+                    <feMergeNode in="bleed" />
+                    <feMergeNode in="rough" />
+                  </feMerge>
+                </filter>
+              </svg>
               <div className="focus-end__icon">
                 <span className="material-icons-round" aria-hidden>
                   auto_awesome
@@ -505,6 +535,7 @@ const FocusReading = ({
               </p>
               {hasNextChapter ? (
                 <button type="button" className="focus-end__next" onClick={() => goToChapter(chapter + 1)}>
+                  {focusEndInk}
                   {chapter + 1}장 이어 읽기
                   <span className="material-icons-round" aria-hidden>
                     arrow_downward
@@ -512,6 +543,7 @@ const FocusReading = ({
                 </button>
               ) : (
                 <button type="button" className="focus-end__next" onClick={requestClose}>
+                  {focusEndInk}
                   집중 읽기 마치기
                 </button>
               )}

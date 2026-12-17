@@ -583,24 +583,74 @@
   color: rgba(238, 242, 248, 0.55);
 }
 
+/* 장 끝 버튼 = 뭉글뭉글한 잉크 알약 + 튄 잔점(2026-12-17 B안).
+   홈 '나누기'(inkTrail.css .ink-btn)와 같은 방울 필터 #focus-end-goo(FocusReading 장 끝 카드)를 쓴다.
+   색은 어두운 바탕용 — /bible 이어서 읽기 다크 값. 둘레 번짐은 필터가 그리므로 그림자는 두지 않는다.
+   예전: 브랜드 파랑 매끈한 알약 + 파란 그림자 */
+.focus-end__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 .focus-end__next {
+  --ink-hi: #6ea2f4;
+  --ink: #4a80e0;
+  --ink-deep: #3a6ac8;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.85rem 1.75rem;
+  padding: 0.8rem 1.85rem;
   border: none;
-  border-radius: 999px;
-  background: var(--brand, #3182f6);
+  background: none;
   color: #fff;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(49, 130, 246, 0.35);
-  transition: filter 0.15s, transform 0.12s;
 }
 
-.focus-end__next:hover { filter: brightness(1.08); }
-.focus-end__next:active { transform: scale(0.97); }
+/* 필터 상자는 번짐이 잘리지 않게 버튼보다 둘레로 넉넉히 */
+.focus-end__blot {
+  position: absolute;
+  inset: -12px -14px;
+  z-index: -1;
+  filter: url(#focus-end-goo);
+  pointer-events: none;
+}
+
+.focus-end__body {
+  position: absolute;
+  display: block;
+  inset: 12px 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse 80% 90% at 34% 30%, var(--ink-hi) 0%, var(--ink) 55%, var(--ink-deep) 100%);
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.focus-end__dot {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.focus-end__next:hover .focus-end__body,
+.focus-end__next:focus-visible .focus-end__body { transform: scale(1.03); }
+.focus-end__next:active .focus-end__body {
+  transform: scale(1.07, 0.9);
+  transition-duration: 0.12s;
+}
+.focus-end__next:focus-visible { outline: none; }
+.focus-end__next:focus-visible .focus-end__blot { filter: url(#focus-end-goo) brightness(1.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-end__body { transition: none; }
+}
 
 .focus-end__next .material-icons-round { font-size: 1.1rem; }
 
