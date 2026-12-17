@@ -119,7 +119,24 @@ const ResumeReadingCard = ({ latest, weekDays, onResume, bookNameEn }: ResumeRea
         )}
 
         <span className="resume-foot">
+          {/* 잉크 붓 한 획(2026-12-17) — 성경 메뉴 잉크(InkTrail 방울 번짐 · 레일 #rail-rough 붓자국)와 같은 필터·색.
+            * 붓 모양 + 둘레 옅은 번짐만, 튄 점은 넣지 않는다. 스타일은 dashboard.css .resume-cta__stroke */}
           <span className="resume-cta">
+            <svg width="0" height="0" className="resume-cta__defs" aria-hidden="true">
+              <filter id="resume-ink-brush" x="-10%" y="-40%" width="120%" height="180%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="rough" />
+                <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+                <feComponentTransfer in="halo" result="bleed">
+                  <feFuncA type="linear" slope="0.35" />
+                </feComponentTransfer>
+                <feMerge>
+                  <feMergeNode in="bleed" />
+                  <feMergeNode in="rough" />
+                </feMerge>
+              </filter>
+            </svg>
+            <span className="resume-cta__stroke" aria-hidden="true" />
             {language === 'en' ? 'Keep reading' : '이어서 읽기'}
             <span className="material-icons-round" aria-hidden="true">arrow_forward</span>
           </span>

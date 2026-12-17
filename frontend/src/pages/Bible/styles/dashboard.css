@@ -167,30 +167,67 @@
   align-items: center;
   gap: 0.375rem 0.625rem;
 }
+/* 이어서 읽기 = 잉크 붓 한 획(2026-12-17). 성경 메뉴의 잉크(inkTrail.css 방울 색·번짐,
+   DesktopNavRail #rail-rough 붓 모양)를 진한 잉크로 칠한 것 — 필터는 ResumeReadingCard 의 #resume-ink-brush.
+   붓자국 둘레 번짐은 필터가 그리므로 그림자는 두지 않는다. 튄 잉크 점은 산만해 넣지 않는다. */
 .resume-cta {
+  --ink-hi: #3f74ea;
+  --ink: #1a46c4;
+  --ink-deep: #12318f;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.5rem 0.75rem 0.5rem 0.95rem;
-  border-radius: 999px;
-  background: var(--brand);
+  padding: 0.5625rem 1.125rem 0.5625rem 1rem;
   color: #fff;
-  font-size: 0.84rem;
-  font-weight: 700;
-  box-shadow: 0 8px 18px -8px var(--brand);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+[data-theme="dark"] .resume-cta {
+  --ink-hi: #6ea2ff;
+  --ink: #3b78ee;
+  --ink-deep: #2350b8;
+}
+.resume-cta__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.resume-cta__stroke {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: url(#resume-ink-brush);
+  pointer-events: none;
+}
+.resume-cta__stroke::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
+  background: linear-gradient(97deg, var(--ink-hi) 0%, var(--ink) 35%, var(--ink) 75%, var(--ink-deep) 100%);
 }
 .resume-cta .material-icons-round {
   font-size: 1.05rem;
-  transition: transform 0.18s ease;
+  transition: transform 0.25s ease;
 }
 @media (hover: hover) {
-  .dash-card--resume:hover .resume-cta {
-    box-shadow: 0 10px 22px -8px var(--brand);
+  /* 올리면 붓이 왼쪽에서 오른쪽으로 다시 칠해진다(레일 .rail-ink-row.is-repaint 와 같은 손놀림) */
+  .dash-card--resume:hover .resume-cta__stroke::before {
+    animation: resume-ink-paint 0.5s 0.05s cubic-bezier(0.3, 0.6, 0.3, 1) both;
   }
   .dash-card--resume:hover .resume-cta .material-icons-round {
     transform: translateX(2px);
   }
+}
+@keyframes resume-ink-paint {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-card--resume:hover .resume-cta__stroke::before { animation: none; }
 }
 .resume-streak {
   font-size: 0.75rem;
