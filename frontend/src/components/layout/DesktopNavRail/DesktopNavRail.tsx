@@ -332,6 +332,7 @@ const DesktopNavRail = () => {
           size={40}
           anchorSelector="[data-ink-anchor]"
           rowClassName="rail-ink-row"
+          still
         />
         {sections.map((sec, si) => (
           <div key={sec.key} role="group" aria-label={sec.label} className="rail-sec flex flex-col gap-0.5">
@@ -349,8 +350,9 @@ const DesktopNavRail = () => {
               <button
                 key={key}
                 onClick={() => {
-                  // 비로그인 프로필은 로그인으로 튕기므로 잉크를 보내지 않는다
-                  if (!routeActive && !(key === 'profile' && !isLoggedIn())) beginNav(key)
+                  // 비로그인 프로필은 로그인으로 튕기므로 잉크를 보내지 않는다.
+                  // 집중 기도는 레일이 사라지는 몰입 화면(useDesktopRailVisible)이라 잉크가 잠깐 맺혔다 화면째 사라질 뿐이다(2026-12-17)
+                  if (!routeActive && key !== 'focus' && !(key === 'profile' && !isLoggedIn())) beginNav(key)
                   onClick()
                 }}
                 onMouseEnter={path ? () => void preloadRoute(path) : undefined}

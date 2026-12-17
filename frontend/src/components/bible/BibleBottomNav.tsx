@@ -141,8 +141,8 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
         <div className="relative backdrop-blur-xl bg-white/80 dark:bg-[#201f1f]/90 border border-black/[0.04] dark:border-white/[0.08] rounded-2xl px-3 py-2 flex items-center justify-between shadow-[0_4px_16px_rgba(0,0,0,0.08),0_8px_24px_var(--brand-soft)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.5),0_12px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
           {/* 다크모드 카드 표면 그라데이션 — 카드 시스템과 동일 */}
           <div className="hidden dark:block absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.05] via-transparent to-white/[0.02] pointer-events-none" />
-          {/* 지금 있는 메뉴 = 잉크 방울 — PC 성경 레일과 같은 문법(InkTrail), 옆으로 흘러간다 */}
-          <InkTrail activeKey={shown} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} />
+          {/* 지금 있는 메뉴 = 잉크 방울 — PC 성경 레일과 같은 모양(InkTrail). 모바일은 흘러가지 않고 바로 그 자리에 맺힌다(still) */}
+          <InkTrail activeKey={shown} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} still />
           {items.map(({ key, icon, label }) => {
             const isActive = key === shown
             return (

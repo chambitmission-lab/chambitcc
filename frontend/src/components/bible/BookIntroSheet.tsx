@@ -248,12 +248,17 @@ const BookIntroSheet = ({
 
           {intro.christ_connection && (
             <section
-              className="mt-6 rounded-2xl px-4 py-3.5 border-l-[3px]"
-              style={{
-                background: 'var(--genre-soft)',
-                borderLeftColor: 'var(--genre)',
-              }}
+              className="bis-christ-card mt-6 rounded-2xl pl-[24px] pr-4 py-3.5"
+              style={{ background: 'var(--genre-soft)' }}
             >
+              {/* 왼쪽 선 = 붓으로 내리그은 잉크 획(홈 '오늘의 질문'과 한 벌, BookIntroSheet.css .bis-christ-card).
+                * 가장자리 떨림 필터 — 획이 4px 로 가늘어 가로 여유를 크게 잡는다 */}
+              <svg width="0" height="0" className="absolute" aria-hidden>
+                <filter id="bis-ink-stroke" x="-150%" y="-4%" width="400%" height="108%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.06 0.14" numOctaves="2" seed="7" result="n" />
+                  <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+              </svg>
               <p
                 className="bis-christ-label flex items-center gap-1.5 text-[12px] font-bold mb-1.5"
                 style={{ color: 'var(--genre)' }}
@@ -295,8 +300,20 @@ const BookIntroSheet = ({
           <button
             type="button"
             onClick={onClose}
-            className="bis-cta w-full h-12 rounded-2xl bg-brand text-white text-[15px] font-bold active:scale-[0.99] transition-transform"
+            className="bis-cta bis-cta-aged w-full h-12 rounded-2xl text-white text-[15px] font-bold active:scale-[0.99] transition-transform"
           >
+            {/* 오래된 잉크(2026-12-17) — 가장자리는 종이에 스민 듯 거칠고, 면은 군데군데 바랜 결.
+              * 스타일은 BookIntroSheet.css .bis-cta-aged, 필터는 버튼 크기만큼만 계산(objectBoundingBox) */}
+            <svg width="0" height="0" className="absolute" aria-hidden>
+              <filter id="bis-ink-aged" x="-5%" y="-15%" width="110%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="g" />
+                <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.55 0 0 0 1.12" result="ga" />
+                <feComposite in="d" in2="ga" operator="in" />
+              </filter>
+            </svg>
+            <span className="bis-cta-aged__ink" aria-hidden />
             {bookNameKo} {currentChapter}장 읽기
           </button>
         </div>

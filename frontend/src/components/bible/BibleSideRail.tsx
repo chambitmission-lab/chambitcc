@@ -208,6 +208,7 @@ const BibleSideRail = ({ active, onSelectTab, children }: BibleSideRailProps) =>
             filterId="ink-goo-rail"
             size={32}
             rowClassName={collapsed ? undefined : 'corl-ink-row'}
+            still
           />
           {items.map(({ key, icon, label }) => {
             const isActive = key === shown

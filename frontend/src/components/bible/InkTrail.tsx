@@ -55,6 +55,9 @@ interface InkTrailProps {
   anchorSelector?: string
   /** 지금 줄 전체에 까는 면(예: 수채 붓자국)의 className — 방울 뒤에 깔리고 줄을 따라 옮겨 다시 칠해진다 */
   rowClassName?: string
+  /** 흘러가지 않고 늘 제자리에 바로 맺힌다(이동·착지·번짐·붓자국 다시 칠하기 애니메이션 없음) — 모바일 성경 도크·PC 성경 레일·PC 좌측 레일(2026-12-17).
+      화면이 바뀌는 순간(청크 해석·새 화면 렌더)과 필터 재계산이 겹쳐 흐름이 됐다 안 됐다 하고 버벅였다 */
+  still?: boolean
 }
 
 const InkTrail = ({
@@ -66,6 +69,7 @@ const InkTrail = ({
   as = 'div',
   anchorSelector = '.material-icons-outlined',
   rowClassName,
+  still = false,
 }: InkTrailProps) => {
   const wrapRef = useRef<HTMLElement>(null)
   const [spot, setSpot] = useState<SpotState | null>(null)
@@ -130,7 +134,9 @@ const InkTrail = ({
     const flight = flights[memoryKey]
     const skip = flight ? (performance.now() - flight.t0) / 1000 : Infinity
     const target = !spot && flight && skip < FLIGHT_S ? measure() : null
-    if (flight && target && Math.hypot(target.x - flight.to.x, target.y - flight.to.y) <= 1.5) {
+    if (still) {
+      place(false)
+    } else if (flight && target && Math.hypot(target.x - flight.to.x, target.y - flight.to.y) <= 1.5) {
       // 직전 화면의 메뉴가 흘려보내던 잉크를 이어받는다 — 같은 출발점에 놓고(그리기 전), 아래 layout effect 가
       // 같은 transition 을 음수 delay(지나간 시간)로 걸어 곡선의 그 지점부터 그대로 이어지게 한다
       lastSpot[memoryKey] = target
