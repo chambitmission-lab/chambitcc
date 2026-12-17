@@ -11,6 +11,7 @@ import { sessionStore, tokenStore } from '../../../../utils/tokenStore'
 import { ACCOUNT_KEYWORDS, matchesKeywords } from '../../../command/accountSearch'
 import { safeStorage } from '../../../../utils/safeStorage'
 import MenuTapLink from './MenuTapLink'
+import '../../../bible/inkTrail.css'
 
 // 항목에 손이 닿는 순간 그 화면의 청크·데이터를 띄운다. 메뉴가 열릴 때 전체를 순차로 받고 있지만
 // 뒤쪽 항목은 아직 차례가 안 왔을 수 있다 — 모바일은 호버가 없으니 pointerdown(탭 시작)에 건다.
@@ -462,11 +463,14 @@ const LauncherItem = ({
   item,
   label,
   accent = false,
+  ink,
   pin,
 }: {
   item: NavEntry
   label: string
   accent?: boolean
+  /** 자주 찾는 줄 — 아이콘 칩을 잉크 방울로(몇 번째인지로 모양·잔점·떨어지는 순서를 달리한다) */
+  ink?: number
   pin?: PinProps
 }) => {
   const { t } = useLanguage()
@@ -475,10 +479,14 @@ const LauncherItem = ({
     group relative flex flex-col items-center gap-1.5
     rounded-2xl px-1 py-2.5
     transition-colors duration-150
-    hover:bg-[var(--brand-soft)] active:bg-[var(--brand-soft-strong)]
+    ${ink !== undefined
+      // 잉크 칩은 방울이 눌려 반응한다 — 칸 면(파랑 10%)은 다크 바탕에서 방울 뒤 회색 판으로 떠 보였다(2026-12-17)
+      ? ''
+      : 'hover:bg-[var(--brand-soft)] active:bg-[var(--brand-soft-strong)]'}
   `
   const body = (
     <>
+      {ink !== undefined ? <InkChip index={ink}>{Icon && <Icon />}</InkChip> : (
       <span
         className={`
           flex items-center justify-center w-11 h-11 rounded-2xl shrink-0
@@ -490,6 +498,7 @@ const LauncherItem = ({
       >
         {Icon && <Icon />}
       </span>
+      )}
       <span className="text-[11.5px] font-medium leading-tight text-center text-ink">
         {label}
       </span>
@@ -525,6 +534,27 @@ const LauncherItem = ({
   )
 }
 
+/* 자주 찾는 칩 = 잉크 방울(2026-12-17) — 뭉글한 가장자리·옅은 번짐·튄 잔점, 흰 아이콘.
+   필터의 노이즈가 칩마다 같으므로 방울 면(blot)을 칸마다 돌려 모양을 달리하고, 잔점 자리도 칸마다 바꾼다.
+   메뉴가 열릴 때 왼쪽부터 차례로 똑 떨어진다(ink-land). 필터 #menu-ink-chip-goo 는 MobileLauncher 에 한 번. */
+const INK_CHIP_TURN = [0, 128, 236, 52, 172, 300]
+const INK_CHIP_DOTS: [number, number, number][][] = [
+  [[5, 40, -3], [3.5, -5, 34], [3, 44, 30]],
+  [[4.5, -6, 2], [3.5, 42, 38], [3, 46, 10]],
+  [[5, 38, 41], [3.5, -7, 8], [3, 18, -6]],
+]
+const InkChip = ({ index, children }: { index: number; children: ReactNode }) => (
+  <span className="menu-ink-chip" style={{ ['--ink-i' as string]: index }}>
+    <span className="menu-ink-chip__blot" style={{ transform: `rotate(${INK_CHIP_TURN[index % INK_CHIP_TURN.length]}deg)` }}>
+      <i className="menu-ink-chip__body" />
+    </span>
+    {INK_CHIP_DOTS[index % INK_CHIP_DOTS.length].map(([d, x, y], j) => (
+      <i key={j} className="menu-ink-chip__dot" style={{ width: d, height: d, left: x, top: y }} />
+    ))}
+    <span className="menu-ink-chip__icon">{children}</span>
+  </span>
+)
+
 /* 모바일 런처 — 맨 위 "자주 찾는" 줄 + 기존 묶음. 터치엔 호버가 없어 ☆ 을 늘 띄우면 런처가 지저분해진다
    → 제목 옆 [편집]을 눌렀을 때만 모든 칸에 ☆ 이 붙고, 탭이 이동 대신 넣기/빼기가 된다 */
 const MobileLauncher = ({ visible }: { visible: (item: NavEntry) => boolean }) => {
@@ -536,6 +566,30 @@ const MobileLauncher = ({ visible }: { visible: (item: NavEntry) => boolean }) =
   const activityItems = ACTIVITY_ITEMS.filter(visible)
   return (
     <nav className="p-3 space-y-5">
+      {/* 자주 찾는 잉크 칩 필터 — 홈 '나누기' 잉크 버튼(#ink-btn-goo)과 같은 짜임 */}
+      <svg width="0" height="0" className="ink-defs" aria-hidden>
+        <filter id="menu-ink-chip-goo" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="goo" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+          <feComponentTransfer in="halo" result="bleed">
+            <feFuncA type="linear" slope="0.38" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="bleed" />
+            <feMergeNode in="rough" />
+          </feMerge>
+        </filter>
+        {/* 다크 — 둘레 번짐(파랑 38%)이 검은 바탕 위에선 회색 원판처럼 떠 보여(2026-12-17) 번짐을 걷어낸다 */}
+        <filter id="menu-ink-chip-goo-dark" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="goo" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <div>
         <div className="flex items-center justify-between pr-1">
           <h3 className="px-1.5 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-brand">
@@ -557,8 +611,8 @@ const MobileLauncher = ({ visible }: { visible: (item: NavEntry) => boolean }) =
         )}
         {featuredItems.length > 0 ? (
           <div className="grid grid-cols-4 gap-0.5">
-            {featuredItems.map(item => (
-              <LauncherItem key={item.path} item={item} label={t(item.labelKey)} accent pin={pinFor(item)} />
+            {featuredItems.map((item, i) => (
+              <LauncherItem key={item.path} item={item} label={t(item.labelKey)} ink={i} pin={pinFor(item)} />
             ))}
           </div>
         ) : (

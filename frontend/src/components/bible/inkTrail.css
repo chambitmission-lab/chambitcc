@@ -155,3 +155,69 @@
 @media (prefers-reduced-motion: reduce) {
   .ink-btn__body { transition: none; }
 }
+
+/* ── 잉크 칩(2026-12-17, 모바일 전체 메뉴 '자주 찾는' 줄 — NavigationMenu InkChip) ─────────────
+   .ink-btn 과 같은 색·필터 짜임(#menu-ink-chip-goo)의 동그란 방울 + 튄 잔점, 아이콘은 흰색.
+   메뉴가 열릴 때 칸 순서대로(--ink-i) 떨어져 눌렸다 퍼진다. */
+.menu-ink-chip {
+  --ink-hi: #6a97ec;
+  --ink: #3a68d4;
+  --ink-deep: #2c52ad;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: #fff;
+}
+[data-theme='dark'] .menu-ink-chip {
+  --ink-hi: #7aa6f5;
+  --ink: #4a7ee0;
+  --ink-deep: #3762bf;
+}
+.menu-ink-chip__blot {
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  filter: url(#menu-ink-chip-goo);
+  pointer-events: none;
+}
+[data-theme='dark'] .menu-ink-chip__blot {
+  filter: url(#menu-ink-chip-goo-dark);
+}
+.menu-ink-chip__body {
+  position: absolute;
+  display: block;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, var(--ink-hi) 0%, var(--ink) 50%, var(--ink-deep) 100%);
+  animation: ink-land 0.6s calc(0.06s + var(--ink-i, 0) * 0.07s) cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.menu-ink-chip__dot {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  animation: ink-dot 0.4s calc(0.22s + var(--ink-i, 0) * 0.07s) ease-out forwards;
+}
+.menu-ink-chip__icon {
+  position: relative;
+  display: flex;
+}
+.group:hover .menu-ink-chip__body {
+  transform: scale(1.04);
+}
+.group:active .menu-ink-chip__body {
+  transform: scale(1.08, 0.9);
+  transition-duration: 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-ink-chip__body { animation: none; transition: none; }
+  .menu-ink-chip__dot { animation: none; opacity: 0.8; }
+}
