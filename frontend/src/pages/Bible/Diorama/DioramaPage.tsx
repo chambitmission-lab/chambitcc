@@ -5,11 +5,12 @@
 // - 이야기가 끝나면 책장을 넘겨 다음 이야기(다른 무대 판)로.
 // 성도 의견을 듣기 위한 시험판이라 '의견 보내기'를 늘 위에 둔다.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { WALKERS, buildCrowd, isKid, type Expr, type Said } from "./scene";
 import { feedbackHref } from "../../../utils/feedbackContext";
 import { CHAPTERS, rangeOf } from "./chapters";
-import type { Daylight, Stage3DCmd } from "./three/Stage3D";
+import type { Daylight, MeGesture, Stage3DCmd } from "./three/Stage3D";
+import { useDioramaTogether } from "./useDioramaTogether";
 import "./Diorama.css";
 
 // three.js 는 이 화면에 들어올 때만 내려받는다
@@ -21,19 +22,49 @@ const DAYLIGHTS: { id: Daylight; label: string; icon: string }[] = [
 ];
 
 const INTRO_KEY = "diorama-intro-seen-v1";
+// 내 인형 — 성경 속 인물이 아니라 "오늘 이 말씀을 듣는 나". 옛 옷빛과 다른 또렷한 색으로 구분한다
+const ME_ROBE_KEY = "diorama-me-robe-v1";
+const ME_ROBES = [
+  { color: "#3182f6", label: "파랑" },
+  { color: "#e0655a", label: "다홍" },
+  { color: "#3fa37a", label: "초록" },
+  { color: "#e2a93b", label: "노랑" },
+  { color: "#8b6fc9", label: "보라" },
+];
+const ME_GESTURES: { id: MeGesture; label: string; icon: string }[] = [
+  { id: "amen", label: "아멘", icon: "volunteer_activism" },
+  { id: "pray", label: "기도", icon: "self_improvement" },
+  { id: "praise", label: "찬양", icon: "music_note" },
+];
 const CROWD = buildCrowd();
+const NO_GESTURES: Record<MeGesture, number> = {
+  amen: 0,
+  pray: 0,
+  praise: 0,
+  joy: 0,
+};
+/** "함께 아멘" 띠가 떠 있는 시간 */
+const WAVE_MS = 3200;
 let saidSeq = 0;
 const BUBBLE_FADE = 360;
 
 export default function DioramaPage() {
   const walkers = WALKERS;
   const cmd3d = useRef<Stage3DCmd | null>(null);
-  const [daylight, setDaylight] = useState<Daylight>("noon");
+  // 주소에 ?ch=feeding 처럼 이야기 id 를 주면 그 이야기부터 연다
+  const [params] = useSearchParams();
+  const startIdx = Math.max(
+    0,
+    CHAPTERS.findIndex((c) => c.id === params.get("ch")),
+  );
+  const [daylight, setDaylight] = useState<Daylight>(
+    CHAPTERS[startIdx].daylight,
+  );
   // WebGL 을 못 쓰는 기기 — 3D 무대 대신 안내
   const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
   // 이야기(장) — 끝까지 들으면 책장을 넘겨 다음 이야기로
-  const [chapterIdx, setChapterIdx] = useState(0);
+  const [chapterIdx, setChapterIdx] = useState(startIdx);
   const chapter = CHAPTERS[chapterIdx];
   const verses = chapter.verses;
   const quest = chapter.quest;
@@ -53,6 +84,26 @@ export default function DioramaPage() {
     }
   });
   const [allHeard, setAllHeard] = useState(false);
+  const [meRobe, setMeRobe] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ME_ROBE_KEY);
+      if (saved && ME_ROBES.some((r) => r.color === saved)) return saved;
+    } catch {
+      /* 저장소를 못 써도 기본 색으로 */
+    }
+    return ME_ROBES[0].color;
+  });
+  const [meWalked, setMeWalked] = useState(false);
+  // 내 인형은 빈 들 판(오병이어)에서만 선다
+  const meOn = chapter.board === "wild";
+  const me = useMemo(() => (meOn ? { robe: meRobe } : null), [meOn, meRobe]);
+  // 내 인형이 가려는 자리 — 함께 듣는 성도에게 알린다(판에 서고 난 뒤부터)
+  const meAt = useRef<[number, number]>([0, 0]);
+  const [mePlaced, setMePlaced] = useState(false);
+  // 이 이야기를 듣는 동안 내가 한 몸짓 수 — 끝난 뒤 여운 카드에
+  const [myGestures, setMyGestures] = useState<Record<MeGesture, number>>(
+    NO_GESTURES,
+  );
 
   const verse = verses[verseIdx];
   const jesusSpeaking = verse.speaker === "jesus" && playing && !turning;
@@ -192,6 +243,8 @@ export default function DioramaPage() {
         setAllHeard(false);
         setExprs({});
         setSelected(null);
+        setMePlaced(false);
+        setMyGestures(NO_GESTURES);
         setDaylight(CHAPTERS[to].daylight);
         setPlaying(true);
       };
@@ -206,6 +259,74 @@ export default function DioramaPage() {
     },
     [turning],
   );
+  // ── 함께 듣는 성도 — 같은 장면에 선 다른 인형(자리·몸짓 신호만 오간다)
+  const together = useDioramaTogether({
+    scene: meOn && mePlaced && !failed ? chapter.id : null,
+    robe: meRobe,
+    at: meAt,
+    onGesture: (id, g) => {
+      cmd3d.current?.peerGesture(id, g);
+      if (g === "amen") say(`peer:${id}`, "아멘", 1500);
+    },
+  });
+  const { sendMove, sendGesture } = together;
+  const onMeAt = useCallback(
+    (x: number, z: number, walked: boolean) => {
+      meAt.current = [x, z];
+      if (walked) {
+        setMeWalked(true);
+        sendMove(x, z);
+      } else setMePlaced(true);
+    },
+    [sendMove],
+  );
+
+  // 함께 아멘 — 몇 초 사이 여럿이 아멘하면 잠깐 띠를 띄운다
+  const { amenWave, echo } = together;
+  const [waveShown, setWaveShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (!amenWave) return;
+    setWaveShown(amenWave.key);
+    const t = window.setTimeout(() => setWaveShown(null), WAVE_MS);
+    return () => window.clearTimeout(t);
+  }, [amenWave]);
+  // 여운 — 이야기를 다 들은 뒤: 오늘 함께 들은 수·아멘 수·내가 한 몸짓
+  const myLine = (
+    [
+      ["amen", "아멘"],
+      ["pray", "기도"],
+      ["praise", "찬양"],
+    ] as const
+  )
+    .filter(([g]) => myGestures[g] > 0)
+    .map(([g, label]) => `${label} ${myGestures[g]}번`)
+    .join(" · ");
+  // 혼자일 때는 사람 수 줄을 띄우지 않는다(서버가 다시 켜지면 0부터 세므로 "처음"이라 단정하지 않는다)
+  const echoHeard =
+    echo && echo.heard >= 2
+      ? `오늘 이 말씀을 ${echo.heard}명이 함께 들었어요`
+      : "";
+  const echoAmens =
+    echo && echo.amens > 0 ? `아멘이 ${echo.amens}번 올라갔어요` : "";
+  const showEcho = meOn && !!(echoHeard || echoAmens || myLine);
+
+  const pickRobe = (color: string) => {
+    setMeRobe(color);
+    try {
+      localStorage.setItem(ME_ROBE_KEY, color);
+    } catch {
+      /* 저장 안 돼도 그만 */
+    }
+  };
+  const doGesture = (g: MeGesture) => {
+    cmd3d.current?.gesture(g);
+    sendGesture(g);
+    setMyGestures((m) => ({ ...m, [g]: m[g] + 1 }));
+    if (g === "amen") say("me", "아멘", 1500);
+  };
+  // 기뻐하기는 모두 배불리 먹은 뒤(20절~)에만 — 말씀 도중에는 아멘·기도·찬양만
+  const joyOpen = stageProps.includes("bread");
+
   const goNextVerse = () => {
     if (verseIdx === verses.length - 1) setEnded(true);
     else setVerseIdx((i) => i + 1);
@@ -235,6 +356,23 @@ export default function DioramaPage() {
         made: false,
       };
     }
+    if (selected === "me") {
+      return {
+        title: "나",
+        sub: "오늘 이 말씀을 듣는 나예요. 성경 속 인물이 아니라, 무리 곁에서 함께 듣는 자리예요.",
+        ref: undefined,
+        made: false,
+      };
+    }
+    if (selected.startsWith("peer:")) {
+      if (!together.peers.some((q) => `peer:${q.id}` === selected)) return null;
+      return {
+        title: "함께 듣는 성도",
+        sub: "지금 이 장면에서 같은 말씀을 함께 듣고 있는 참빛 성도예요. 누구인지는 서로 보이지 않아요.",
+        ref: undefined,
+        made: false,
+      };
+    }
     const c = CROWD.find((p) => p.id === selected);
     if (c)
       return {
@@ -252,7 +390,7 @@ export default function DioramaPage() {
         made: true,
       };
     return null;
-  }, [selected, walkers, chapter]);
+  }, [selected, walkers, chapter, together.peers]);
 
   const dl = DAYLIGHTS.find((d) => d.id === daylight) ?? DAYLIGHTS[0];
 
@@ -274,6 +412,9 @@ export default function DioramaPage() {
         >
           <Stage3D
             board={chapter.board}
+            me={me}
+            peers={together.peers}
+            onMeAt={onMeAt}
             crowd={CROWD}
             walkers={walkers}
             exprs={exprs}
@@ -343,6 +484,72 @@ export default function DioramaPage() {
           <b>
             {heard.size}/{quest.verses.length}
           </b>
+        </div>
+      )}
+
+      {/* ── 왼쪽: 내 인형 — 찾기 · 몸짓 · 옷 색 */}
+      {meOn && !turning && !intro && !failed && (
+        <div className="dio-me">
+          <button
+            type="button"
+            className="dio-me__find"
+            onClick={() => setSelected("me")}
+          >
+            <span className="material-icons-round">person</span>내 인형
+          </button>
+          {!meWalked && (
+            <p className="dio-me__hint">땅을 누르면 그리로 걸어가요</p>
+          )}
+          <p className="dio-me__with">
+            {!together.loggedIn
+              ? "로그인하면 함께 듣는 성도가 보여요"
+              : together.total > 0
+                ? <>지금 <b>{together.total}명</b>과 함께 들어요</>
+                : "지금은 혼자 듣고 있어요"}
+          </p>
+          <div className="dio-me__acts">
+            {ME_GESTURES.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className="dio-me__act"
+                onClick={() => doGesture(g.id)}
+              >
+                <span className="material-icons-round">{g.icon}</span>
+                {g.label}
+              </button>
+            ))}
+            {joyOpen && (
+              <button
+                type="button"
+                className="dio-me__act is-joy"
+                onClick={() => doGesture("joy")}
+              >
+                <span className="material-icons-round">celebration</span>
+                기뻐하기
+              </button>
+            )}
+          </div>
+          <div className="dio-me__robes" role="group" aria-label="옷 색">
+            {ME_ROBES.map((r) => (
+              <button
+                key={r.color}
+                type="button"
+                className={`dio-me__robe${r.color === meRobe ? " is-on" : ""}`}
+                style={{ background: r.color }}
+                onClick={() => pickRobe(r.color)}
+                aria-label={`옷 색 ${r.label}`}
+                aria-pressed={r.color === meRobe}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {meOn && !turning && amenWave && waveShown === amenWave.key && (
+        <div key={amenWave.key} className="dio-wave" role="status">
+          <span className="material-icons-round">volunteer_activism</span>
+          {amenWave.n}명이 함께 아멘했어요
         </div>
       )}
 
@@ -429,6 +636,18 @@ export default function DioramaPage() {
           </div>
         )}
 
+        {ended && !turning && showEcho && (
+          <div className="dio-echo" role="status">
+            <span className="material-icons-round dio-echo__icon">
+              favorite
+            </span>
+            <div className="dio-echo__txt">
+              {echoHeard && <b>{echoHeard}</b>}
+              {echoAmens && <span>{echoAmens}</span>}
+              {myLine && <span>나는 {myLine}</span>}
+            </div>
+          </div>
+        )}
         {ended && !turning && (
           <div className="dio-next" role="status">
             <span className="material-icons-round dio-next__icon">

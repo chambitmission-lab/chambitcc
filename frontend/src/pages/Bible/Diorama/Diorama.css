@@ -150,6 +150,114 @@
 .dio-quest b { color: #ffd77a; font-variant-numeric: tabular-nums; }
 .dio-quest.is-done .material-icons-round { color: #8fe3a0; }
 
+/* ── 왼쪽 내 인형 — 찾기·몸짓·옷 색 */
+.dio-me {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 14px;
+  width: 124px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--dio-glass);
+  border: 1px solid var(--dio-glass-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: dio-rise 0.25s ease-out;
+}
+.dio-me button { font: inherit; cursor: pointer; }
+.dio-me button:focus-visible { outline: 3px solid #ffd77a; outline-offset: 2px; }
+.dio-me__find {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 2px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.dio-me__find .material-icons-round { font-size: 20px; color: #ffd77a; }
+.dio-me__hint { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); word-break: keep-all; }
+.dio-me__with { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); word-break: keep-all; }
+.dio-me__with b { color: #ffd77a; }
+.dio-me__acts { display: flex; flex-direction: column; gap: 6px; }
+.dio-me__act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #3a2a1c;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dio-me__act:hover { background: #f3ece0; }
+.dio-me__act:active { scale: 0.97; }
+.dio-me__act .material-icons-round { font-size: 20px; color: #a0742f; }
+.dio-me__act.is-joy { background: #ffd77a; color: #4a3410; }
+.dio-me__robes { display: flex; justify-content: space-between; padding-top: 2px; }
+.dio-me__robe {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+}
+.dio-me__robe.is-on { border-color: #fff; box-shadow: 0 0 0 2px #ffd77a; }
+
+/* ── 함께 아멘 — 여럿이 아멘한 순간 잠깐 뜨는 띠 */
+.dio-wave {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #3a2a1c;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(40, 25, 10, 0.26);
+  pointer-events: none;
+  animation: dio-wave 3.2s ease both;
+}
+.dio-wave .material-icons-round { font-size: 22px; color: #b3832f; }
+@keyframes dio-wave {
+  0% { opacity: 0; scale: 0.9; }
+  10%, 80% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+
+/* ── 여운 — 이야기를 다 들은 뒤: 오늘 함께 들은 수·아멘 수 */
+.dio-echo {
+  width: min(720px, 100%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--dio-glass);
+  border: 1px solid var(--dio-glass-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: dio-rise 0.35s ease-out;
+}
+.dio-echo__icon { font-size: 24px; color: #ffd77a; }
+.dio-echo__txt { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.88); word-break: keep-all; }
+.dio-echo__txt b { font-size: 17px; color: #fff; }
+
 /* ── 오른쪽 확대·돌리기 */
 .dio-side {
   position: absolute;
@@ -385,6 +493,9 @@
   .dio-top__right .dio-btn--round { display: none; }
   .dio-quest { top: calc(env(safe-area-inset-top, 0px) + 66px); font-size: 13px; }
   .dio-side { top: calc(env(safe-area-inset-top, 0px) + 66px); }
+  .dio-me { top: calc(env(safe-area-inset-top, 0px) + 66px); width: 104px; padding: 8px; gap: 6px; }
+  .dio-me__act { min-height: 40px; padding: 0 10px; font-size: 15px; gap: 6px; }
+  .dio-me__robe { width: 16px; height: 16px; }
   .dio-zoom .dio-btn--round { width: 40px; height: 40px; }
   .dio-caption__text { font-size: 17px; }
   .dio-caption__dots { display: none; }
@@ -425,6 +536,8 @@
   transition: opacity 0.25s;
 }
 .dio3-overlay[data-near='1'] .dio3-name { opacity: 1; }
+/* 내 인형 이름표 — 멀리서도 찾을 수 있게 늘 보인다 */
+.dio3-name.dio3-name--me { opacity: 1; background: #3182f6; }
 .dio3-bubble {
   translate: -50% calc(-100% - 10px);
   max-width: 11em;

@@ -241,6 +241,33 @@ export const pegJesusArm = () => {
 export const PEG_JESUS_SHOULDER = new THREE.Vector3(-0.15 * PEG_JESUS_S, PEG_ROCK_TOP + 0.46 * PEG_JESUS_S, 0)
 export const PEG_JESUS_H = PEG_ROCK_TOP + 0.82 * PEG_JESUS_S
 
+/** 내 인형 — 성경 속 인물이 아니라 "오늘 이 말씀을 듣는 나". 몸과 두 팔을 따로 지어 몸짓(기도·찬양)을 한다.
+ *  옛 옷빛이 아닌 또렷한 색 + 흰 띠로 무리와 구분한다 */
+export const meLook = (robe: string): Look => ({ robe, trim: '#fbf6ea', skin: '#e3c398', hair: 'short', hairColor: '#2f2118' })
+export const pegMeBodyGeo = (k: Look) => {
+  const b = new Builder()
+  const P = STAND_PROF
+  b.add(lathe(P), k.robe, 0, 0, 0)
+  b.add(new THREE.CylinderGeometry(0.23, 0.23, 0.03, 28), BEECH, 0, 0.015, 0)
+  ring(b, P, 0.05, k.trim, 0.013)
+  ring(b, P, 0.52, k.trim, 0.012)
+  head(b, 1.12, k, 0.14)
+  return b.build()
+}
+/** 내 인형 어깨 자리(발밑 기준) — 팔은 여기에 달아 돌린다 */
+export const PEG_ME_SHOULDER: V3 = [0.14, 0.9, 0]
+/** 내 인형 팔 — 어깨가 원점, 가만히 있을 때는 몸 옆으로 내려와 있다. rotation.x 를 음수로 돌리면 앞·위로 든다 */
+export const pegMeArmGeo = (k: Look, s: 1 | -1) => {
+  const b = new Builder()
+  b.add(new THREE.SphereGeometry(0.05, 12, 9), k.robe, 0, 0, 0)
+  const e: V3 = [s * 0.05, -0.18, 0.04]
+  const w: V3 = [s * 0.01, -0.34, 0.1]
+  limb(b, k.robe, [0, 0, 0], e, 0.045)
+  limb(b, k.robe, e, w, 0.041)
+  hand(b, w)
+  return b.build()
+}
+
 /** 무릎에 받아 든 떡 한 덩이 */
 export const pegBreadGeo = () => {
   const b = new Builder()
