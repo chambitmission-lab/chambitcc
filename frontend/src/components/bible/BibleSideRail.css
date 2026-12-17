@@ -41,6 +41,14 @@
     scrollbar-width: thin;
     z-index: 5;
   }
+  /* overflow-y: auto 는 가로도 자른다 — 왼쪽 여백 0 이라 잉크 방울·번짐·붓자국 왼쪽이 칼로 벤 듯 잘렸다(2026-12-17).
+     판을 여백만큼 왼쪽으로 물리고(margin-left) 그만큼 넓혀, 메뉴 글자·아이콘 자리는 그대로 두고 잉크가 번질 틈만 연다.
+     접힌 아이콘 바는 아이콘이 가운데라 잘리지 않는다. :where 로 특이도를 .corl 과 같게 둬 지도여행(.atl-page .corl)이 자기 값으로 덮는다 */
+  .corl:where(:not(.corl--collapsed)) {
+    margin-left: -0.75rem;
+    padding-left: 0.75rem;
+    width: calc(var(--corl-w) + 0.75rem);
+  }
   .corl--nav {
     --corl-w: 176px;
   }
