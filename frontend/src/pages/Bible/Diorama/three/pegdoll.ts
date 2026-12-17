@@ -194,12 +194,39 @@ export const PEG_STAND_H = 1.28
 export const PEG_JESUS_LOOK: Look = { robe: '#f1e8d6', trim: '#b23a34', skin: '#e9bf98', hair: 'long', hairColor: '#6b472c' }
 export const PEG_ROCK_TOP = 0.36
 export const PEG_JESUS_S = 1.16
+/** 바위 — 울퉁불퉁한 잿빛 돌(아래는 땅에 묻힌다) */
+const addRock = (b: Builder) => {
+  const rock = jitter(new THREE.IcosahedronGeometry(0.42, 2), 0.07, rng(77))
+  b.add(rock, '#9a948a', 0, 0.06, -0.02, { sx: 1.35, sy: 0.75, sz: 1.15, shade: 0.35 })
+}
+/** 빈 바위 — 예수님이 내려가신 뒤 */
+export const pegRockGeo = () => {
+  const b = new Builder()
+  addRock(b)
+  return b.build()
+}
+/** 서 계신 예수님(물 위를 걸으실 때) — 같은 크림색 옷·붉은 띠·긴 머리. 오른팔은 무대가 따로 단다(pegMeArmGeo) */
+export const pegJesusStandGeo = () => {
+  const k = PEG_JESUS_LOOK
+  const b = new Builder()
+  const P = STAND_PROF
+  b.add(lathe(P), k.robe, 0, 0, 0)
+  ring(b, P, 0.05, '#d6c5a2', 0.013)
+  for (let i = 0; i <= 64; i++) {
+    const t = i / 64
+    const th = 0.75 + t * 4.6
+    const y = 0.92 - t * 0.44
+    const rr = radiusAt(P, y) + 0.008
+    b.add(new THREE.SphereGeometry(0.06, 10, 8), k.trim, Math.sin(th) * rr, y, Math.cos(th) * rr, { ry: th, sx: 1.15, sy: 1.25, sz: 0.28 })
+  }
+  arm(b, k.robe, 1, [0.14, 0.9, 0], [0.19, 0.72, 0.04], [0.15, 0.56, 0.1], 0.045)
+  head(b, 1.12, k, 0.14)
+  return b.build()
+}
 export const pegJesusGeo = () => {
   const k = PEG_JESUS_LOOK
   const b = new Builder()
-  // 바위 — 울퉁불퉁한 잿빛 돌(아래는 땅에 묻힌다)
-  const rock = jitter(new THREE.IcosahedronGeometry(0.42, 2), 0.07, rng(77))
-  b.add(rock, '#9a948a', 0, 0.06, -0.02, { sx: 1.35, sy: 0.75, sz: 1.15, shade: 0.35 })
+  addRock(b)
   const keep = b.base.clone()
   b.base.multiply(new THREE.Matrix4().makeScale(PEG_JESUS_S, PEG_JESUS_S, PEG_JESUS_S).setPosition(0, PEG_ROCK_TOP, 0))
   const P = SEAT_PROF

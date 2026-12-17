@@ -19,6 +19,7 @@ const DAYLIGHTS: { id: Daylight; label: string; icon: string }[] = [
   { id: "noon", label: "한낮", icon: "light_mode" },
   { id: "evening", label: "저녁", icon: "wb_twilight" },
   { id: "morning", label: "아침", icon: "wb_sunny" },
+  { id: "night", label: "밤", icon: "dark_mode" },
 ];
 
 const INTRO_KEY = "diorama-intro-seen-v1";
@@ -193,7 +194,7 @@ export default function DioramaPage() {
     if (!playing || ended) return;
     // 무리 반응 — "무리들이 그의 가르치심에 놀라니"(마 7:28)
     const timers: number[] = [];
-    if (v.speaker === "jesus") {
+    if (v.speaker === "jesus" && chapter.reactions.length) {
       const pool = CROWD.filter((p) => !p.name);
       const a = pool[(verseIdx * 7) % pool.length];
       const b = pool[(verseIdx * 11 + 3) % pool.length];
@@ -345,7 +346,9 @@ export default function DioramaPage() {
     if (g === "amen") say("me", "아멘", 1500);
   };
   // 기뻐하기는 모두 배불리 먹은 뒤(20절~)에만 — 말씀 도중에는 아멘·기도·찬양만
-  const joyOpen = stageProps.includes("bread");
+  //  (물 위를 걸으심은 바람이 그치고 제자들이 절한 33절부터)
+  const joyOpen =
+    stageProps.includes("bread") || stageProps.includes("worship");
 
   const goNextVerse = () => {
     if (verseIdx === verses.length - 1) setEnded(true);
@@ -393,7 +396,9 @@ export default function DioramaPage() {
         made: false,
       };
     }
-    const c = CROWD.find((p) => p.id === selected);
+    // 물 위에 내려선 베드로도 같은 베드로
+    const cid = selected === "sea-peter" ? "peter" : selected;
+    const c = CROWD.find((p) => p.id === cid);
     if (c)
       return {
         title: c.name ?? (isKid(c.kind) ? "아이" : "말씀을 듣는 사람"),

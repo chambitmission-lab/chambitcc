@@ -249,6 +249,17 @@ export const buildTerrain = (tex: THREE.Texture) => {
 }
 
 /** 갈릴리 바다 — 잔물결 이는 수면 + 유리처럼 비치는 물 단면 */
+/** 물결 높이 — storm 0 잔잔 ~ 1 큰 물결(바람이 거스를 때). 배·물 위를 걷는 사람이 이 높이를 탄다 */
+export const seaWave = (x: number, z: number, t: number, storm = 0) => {
+  // 뭍에 닿는 쪽은 큰 물결을 누그러뜨린다(기슭 위로 물이 솟지 않게)
+  const s = storm * Math.min(1, Math.max(0, (shoreZ(x) - z) / 10))
+  return (
+    WATER_Y +
+    (Math.sin(x * 0.35 + t * 1.1) * 0.07 + Math.cos(z * 0.5 + t * 0.8 + x * 0.12) * 0.06) * (1 + s * 1.6) +
+    s * (Math.sin(x * 0.16 + t * 1.7) * 0.42 + Math.cos(z * 0.23 + t * 1.3 + x * 0.07) * 0.34)
+  )
+}
+
 export const buildSea = () => {
   const group = new THREE.Group()
   // 수면은 바닷가 선보다 조금 뭍 쪽까지 깔아 둔다(땅이 물 위로 올라오며 자연스럽게 가린다)
@@ -293,13 +304,13 @@ export const buildSea = () => {
     wall(Array.from({ length: 21 }, (_, i) => [x, Z_N + (i / 20) * (zs - Z_N)] as [number, number]))
   }
 
-  const update = (t: number) => {
+  const update = (t: number, storm = 0) => {
     for (let i = 0; i < pos.count; i++) {
       const x = base[i * 3]
       const z = base[i * 3 + 2]
       // 가장자리는 가만히 둬야 물 단면과 틈이 안 생긴다
       const k = Math.abs(x) > HALF_X - 0.1 || z < Z_N + 0.1 ? 0 : 1
-      pos.setY(i, WATER_Y + k * (Math.sin(x * 0.35 + t * 1.1) * 0.07 + Math.cos(z * 0.5 + t * 0.8 + x * 0.12) * 0.06))
+      pos.setY(i, k ? seaWave(x, z, t, storm) : WATER_Y)
     }
     pos.needsUpdate = true
   }

@@ -332,6 +332,13 @@ export const buildVillage = () => {
 }
 
 /** 돛배 하나(바다 위를 떠다니는 배) */
+/** 빈 배(돛을 내린) — 사람은 무대가 따로 태운다 */
+export const buildBoatHull = (seed: number) => {
+  const b = new Builder()
+  boat(b, rng(seed), false, 0)
+  return b.build()
+}
+
 export const buildSailBoat = (seed: number) => {
   const b = new Builder()
   boat(b, rng(seed), true, 2)
