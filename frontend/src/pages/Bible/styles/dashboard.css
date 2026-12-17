@@ -169,7 +169,8 @@
 }
 /* 이어서 읽기 = 잉크 붓 한 획(2026-12-17). 성경 메뉴의 잉크(inkTrail.css 방울 색·번짐,
    DesktopNavRail #rail-rough 붓 모양)를 진한 잉크로 칠한 것 — 필터는 ResumeReadingCard 의 #resume-ink-brush.
-   붓자국 둘레 번짐은 필터가 그리므로 그림자는 두지 않는다. 튄 잉크 점은 산만해 넣지 않는다. */
+   붓자국 둘레 번짐은 필터가 그리므로 그림자는 두지 않는다. 튄 잉크 점은 산만해 넣지 않는다.
+   호버 때 붓을 다시 칠하는 연출은 '그냥 바로 나오면 된다'로 뺐다(2026-12-17). */
 .resume-cta {
   --ink-hi: #3f74ea;
   --ink: #1a46c4;
@@ -214,20 +215,9 @@
   transition: transform 0.25s ease;
 }
 @media (hover: hover) {
-  /* 올리면 붓이 왼쪽에서 오른쪽으로 다시 칠해진다(레일 .rail-ink-row.is-repaint 와 같은 손놀림) */
-  .dash-card--resume:hover .resume-cta__stroke::before {
-    animation: resume-ink-paint 0.5s 0.05s cubic-bezier(0.3, 0.6, 0.3, 1) both;
-  }
   .dash-card--resume:hover .resume-cta .material-icons-round {
     transform: translateX(2px);
   }
-}
-@keyframes resume-ink-paint {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dash-card--resume:hover .resume-cta__stroke::before { animation: none; }
 }
 .resume-streak {
   font-size: 0.75rem;
