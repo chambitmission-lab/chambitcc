@@ -97,7 +97,54 @@
   min-width: 0;
 }
 
-/* 이번 주 리듬 — 읽은 날 = 브랜드 원 + 체크, 오늘 = 테두리 강조, 나머지 = 점선 빈 원 */
+/* 잉크(2026-12-17) — 성경 메뉴 잉크(inkTrail.css)와 같은 필터. 아이콘·요일 점·버튼이 한 잉크로 이어진다.
+   색은 메뉴 남색(#1a46c4)이 카드 안에서 튀어, 카드 글자 파랑 밝기로 한 톤 낮췄다(T2). */
+.dash-card--resume {
+  --ink-hi: #6aa4f6;
+  --ink: #4a84e8;
+  --ink-deep: #3a70d6;
+  --ink-line: rgba(74, 132, 232, 0.32);
+}
+[data-theme="dark"] .dash-card--resume {
+  --ink-hi: #6ea2f4;
+  --ink: #4a80e0;
+  --ink-deep: #3a6ac8;
+  --ink-line: rgba(110, 162, 255, 0.38);
+}
+.resume-ink-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* 잉크 방울 = InkTrail 머리 방울(웅덩이 그라데이션 + goo 거친 가장자리 + 둘레 번짐).
+   필터 상자는 번짐이 잘리지 않게 방울보다 사방으로 넓힌다 */
+.resume-ink-blob {
+  position: absolute;
+  pointer-events: none;
+}
+.resume-ink-blob i {
+  position: absolute;
+  border-radius: 50%;
+}
+.resume-ink-blob--lg {
+  inset: -16px;
+  filter: url(#resume-ink-goo-lg);
+}
+.resume-ink-blob--lg i {
+  inset: 16px;
+  background: radial-gradient(circle at 38% 34%, var(--ink-hi) 0%, var(--ink) 45%, var(--ink-deep) 100%);
+}
+.resume-ink-blob--sm {
+  inset: -9px;
+  filter: url(#resume-ink-goo-sm);
+}
+.resume-ink-blob--sm i {
+  inset: 9px;
+  background: radial-gradient(circle at 38% 34%, var(--ink-hi) 0%, var(--ink) 50%, var(--ink-deep) 100%);
+}
+
+/* 이번 주 리듬 — 읽은 날 = 잉크 방울 + 흰 체크, 오늘 = 진한 잉크 원, 나머지 = 펜으로 그린 옅은 원 */
 .resume-week {
   display: flex;
   gap: 0.375rem;
@@ -117,47 +164,44 @@
   font-weight: 600;
   color: var(--ig-secondary-text);
 }
-.resume-week__day i {
+.resume-week__day > i {
+  position: relative;
   display: grid;
   place-items: center;
   width: 1.375rem;
   height: 1.375rem;
+}
+.resume-week__check {
+  position: relative;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.resume-week__check path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.resume-week__ring {
+  position: absolute;
+  inset: 1px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(49, 130, 246, 0.35);
+  border: 1.5px solid var(--ink-line);
+  filter: url(#resume-ink-pen);
 }
-.resume-week__day.is-read i {
-  border: none;
-  background: var(--brand);
-  box-shadow: 0 3px 8px -3px var(--brand);
-}
-.resume-week__day.is-read i::after {
-  content: '';
-  width: 0.5rem;
-  height: 0.3rem;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: translate(0, -1px) rotate(-45deg);
+.resume-week__day.is-today .resume-week__ring {
+  border: 2px solid var(--ink);
 }
 .resume-week__day.is-today {
   color: var(--brand);
   font-weight: 800;
 }
-.resume-week__day.is-today:not(.is-read) i {
-  border: 2px solid var(--brand);
-  background: #fff;
-}
 [data-theme="dark"] .resume-week__day {
   color: rgba(255, 255, 255, 0.55);
 }
-[data-theme="dark"] .resume-week__day i {
-  border-color: rgba(125, 180, 255, 0.35);
-}
 [data-theme="dark"] .resume-week__day.is-today {
   color: #7db4ff;
-}
-[data-theme="dark"] .resume-week__day.is-today:not(.is-read) i {
-  border-color: #7db4ff;
-  background: #091128;
 }
 
 /* 버튼 + 이번 주 한 줄 요약 — 좁은 폭에선 요약이 버튼 아래로 내려간다 */
@@ -168,33 +212,19 @@
   gap: 0.375rem 0.625rem;
 }
 /* 이어서 읽기 = 잉크 붓 한 획(2026-12-17). 성경 메뉴의 잉크(inkTrail.css 방울 색·번짐,
-   DesktopNavRail #rail-rough 붓 모양)를 진한 잉크로 칠한 것 — 필터는 ResumeReadingCard 의 #resume-ink-brush.
+   DesktopNavRail #rail-rough 붓 모양)를 진한 잉크로 칠한 것 — 필터는 ResumeReadingCard 의 #resume-ink-brush, 색은 .dash-card--resume 의 --ink-*.
    붓자국 둘레 번짐은 필터가 그리므로 그림자는 두지 않는다. 튄 잉크 점은 산만해 넣지 않는다.
    호버 때 붓을 다시 칠하는 연출은 '그냥 바로 나오면 된다'로 뺐다(2026-12-17). */
 .resume-cta {
-  --ink-hi: #3f74ea;
-  --ink: #1a46c4;
-  --ink-deep: #12318f;
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.5625rem 1.125rem 0.5625rem 1rem;
+  padding: 0.375rem 1.125rem 0.375rem 1rem;
   color: #fff;
   font-size: 0.9rem;
   font-weight: 800;
-}
-[data-theme="dark"] .resume-cta {
-  --ink-hi: #6ea2ff;
-  --ink: #3b78ee;
-  --ink-deep: #2350b8;
-}
-.resume-cta__defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
 }
 .resume-cta__stroke {
   position: absolute;
@@ -284,6 +314,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 0 0 3px rgba(69, 147, 252, 0.09),
     0 8px 20px -8px var(--brand-glow);
+}
+/* 잉크 아이콘 — 메뉴 '성경' 줄과 같은 잉크 방울 속 책. 타일 그라데이션·링·후광은 걷어낸다(스켈레톤은 예전 타일 그대로) */
+.dash-card--resume .dash-card__icon--ink,
+[data-theme="dark"] .dash-card--resume .dash-card__icon--ink {
+  background: none;
+  box-shadow: none;
+}
+.dash-card--resume .dash-card__icon--ink::after {
+  display: none;
+}
+.dash-card__icon--ink .dash-card__glyph {
+  position: relative;
 }
 .dash-card--resume .dash-card__icon .dash-card__glyph {
   width: 1.85rem;

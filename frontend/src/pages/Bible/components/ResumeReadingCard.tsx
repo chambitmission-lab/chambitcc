@@ -38,6 +38,9 @@ const formatRelativeTime = (iso: string, language: 'ko' | 'en'): string => {
   return date.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })
 }
 
+// 요일마다 잉크 필터를 다른 각도로 돌려 찍어, 방울·펜 원의 거친 결이 날마다 조금씩 달라 보이게 한다
+const DAY_TILT = [0, 70, 150, 220, 290, 40, 110]
+
 const DAY_LABELS = {
   ko: ['월', '화', '수', '목', '금', '토', '주일'],
   en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
@@ -85,9 +88,59 @@ const ResumeReadingCard = ({ latest, weekDays, onResume, bookNameEn }: ResumeRea
 
   return (
     <button type="button" onClick={() => onResume(latest)} className="dash-card dash-card--resume">
+      {/* 잉크 필터(2026-12-17) — 성경 메뉴 잉크(InkTrail 방울 goo+번짐 · 레일 #rail-rough 붓자국)와 같은 값.
+        * 머리 아이콘 = 메뉴 '성경' 줄과 같은 잉크 방울, 읽은 날 = 작은 잉크 방울 + 흰 체크,
+        * 안 읽은 날 = 펜으로 그린 옅은 원, 버튼 = 진한 붓 한 획. 튄 점은 넣지 않는다. 스타일은 dashboard.css */}
+      <svg width="0" height="0" className="resume-ink-defs" aria-hidden="true">
+        <filter id="resume-ink-goo-lg" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="goo" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="4" result="halo" />
+          <feComponentTransfer in="halo" result="bleed">
+            <feFuncA type="linear" slope="0.38" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="bleed" />
+            <feMergeNode in="rough" />
+          </feMerge>
+        </filter>
+        <filter id="resume-ink-goo-sm" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="goo" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="2" result="halo" />
+          <feComponentTransfer in="halo" result="bleed">
+            <feFuncA type="linear" slope="0.35" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="bleed" />
+            <feMergeNode in="rough" />
+          </feMerge>
+        </filter>
+        <filter id="resume-ink-pen" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="7" />
+          <feDisplacementMap in="SourceGraphic" scale="2.5" />
+        </filter>
+        <filter id="resume-ink-brush" x="-10%" y="-40%" width="120%" height="180%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+          <feComponentTransfer in="halo" result="bleed">
+            <feFuncA type="linear" slope="0.35" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="bleed" />
+            <feMergeNode in="rough" />
+          </feMerge>
+        </filter>
+      </svg>
       <span className="resume-stack">
         <span className="resume-head">
-          <span className="dash-card__icon">
+          <span className="dash-card__icon dash-card__icon--ink">
+            <span className="resume-ink-blob resume-ink-blob--lg" aria-hidden="true"><i /></span>
             <BibleBookIcon className="dash-card__glyph" />
           </span>
           <span className="dash-card__body">
@@ -98,7 +151,7 @@ const ResumeReadingCard = ({ latest, weekDays, onResume, bookNameEn }: ResumeRea
           </span>
         </span>
 
-        {/* 이번 주 리듬 — 읽은 날은 체크 점, 오늘은 테두리 강조, 아직 안 온 날은 점선 */}
+        {/* 이번 주 리듬 — 읽은 날은 잉크 방울+체크(날마다 돌려 모양이 조금씩 다름), 오늘은 진한 잉크 원, 나머지는 옅은 펜 원 */}
         {weekDays && (
           <span className="resume-week" aria-label={language === 'en' ? `Read ${count} days this week` : `이번 주 ${count}일 읽음`}>
             {dates.map((d, i) => (
@@ -111,7 +164,18 @@ const ResumeReadingCard = ({ latest, weekDays, onResume, bookNameEn }: ResumeRea
                   i === todayIndex && 'is-today',
                 ].filter(Boolean).join(' ')}
               >
-                <i />
+                <i>
+                  {read.has(d) ? (
+                    <>
+                      <span className="resume-ink-blob resume-ink-blob--sm" style={{ transform: `rotate(${DAY_TILT[i]}deg)` }}><i /></span>
+                      <svg className="resume-week__check" viewBox="0 0 12 12">
+                        <path d="M2.5 6.3 L5 8.6 L9.6 3.6" />
+                      </svg>
+                    </>
+                  ) : (
+                    <span className="resume-week__ring" style={{ transform: `rotate(${DAY_TILT[i]}deg)` }} />
+                  )}
+                </i>
                 {DAY_LABELS[language][i]}
               </span>
             ))}
@@ -119,23 +183,7 @@ const ResumeReadingCard = ({ latest, weekDays, onResume, bookNameEn }: ResumeRea
         )}
 
         <span className="resume-foot">
-          {/* 잉크 붓 한 획(2026-12-17) — 성경 메뉴 잉크(InkTrail 방울 번짐 · 레일 #rail-rough 붓자국)와 같은 필터·색.
-            * 붓 모양 + 둘레 옅은 번짐만, 튄 점은 넣지 않는다. 스타일은 dashboard.css .resume-cta__stroke */}
           <span className="resume-cta">
-            <svg width="0" height="0" className="resume-cta__defs" aria-hidden="true">
-              <filter id="resume-ink-brush" x="-10%" y="-40%" width="120%" height="180%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n" />
-                <feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="rough" />
-                <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
-                <feComponentTransfer in="halo" result="bleed">
-                  <feFuncA type="linear" slope="0.35" />
-                </feComponentTransfer>
-                <feMerge>
-                  <feMergeNode in="bleed" />
-                  <feMergeNode in="rough" />
-                </feMerge>
-              </filter>
-            </svg>
             <span className="resume-cta__stroke" aria-hidden="true" />
             {language === 'en' ? 'Keep reading' : '이어서 읽기'}
             <span className="material-icons-round" aria-hidden="true">arrow_forward</span>
