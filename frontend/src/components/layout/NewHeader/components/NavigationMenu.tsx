@@ -53,7 +53,7 @@ const ACTIVITY_ITEMS = navEntries(['/garden', '/bluemarble', '/bible/typing', '/
 // 고른 메뉴도 목록 제자리에 ★로 남긴다 — 고정할 때마다 목록이 당겨지면 손이 위치를 못 외운다.
 const DEFAULT_FEATURED = ['/worship', '/bible', '/events']
 /* 카드 칸이 4칸 목록보다 길어지지 않을 만큼. 4장부터는 설명 줄을 접은 낮은 카드로 그린다 */
-const FEATURED_MAX = 6
+const FEATURED_MAX = 8
 
 const DESKTOP_SECTIONS: NavSection[] = DESKTOP_MENU_SECTIONS.map((s) => ({ titleKey: s.titleKey, items: navEntries(s.paths) }))
 
