@@ -59,3 +59,6 @@
   .hx-composer:hover .hx-head .gx-playhat { animation: none; }
   .hx-bubble { transition: opacity 0.25s ease; transform: none; }
 }
+
+/* 라이트 테마 흰 판 위 눈 — 흰 눈 그대로, 송이마다 푸른 그늘을 살짝(LetterSeasonFx --fx-snow-light). 2026-12-18 시안 L2 */
+:root:not(.dark) .hx-composer { --fx-snow-light: shadow; }

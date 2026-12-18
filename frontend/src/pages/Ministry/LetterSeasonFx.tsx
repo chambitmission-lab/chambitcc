@@ -347,10 +347,32 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
           }
         : null
 
+    // 라이트에서 흰 판 위 눈 — 판(box)의 CSS 변수 --fx-snow-light 로 정한다(그 화면 CSS 가 고른다):
+    //   (없음) 기본: 내려앉을 띠 안에서만 하늘빛  · sky: 전부 옅은 하늘빛  · shadow: 흰 눈에 푸른 그늘
+    let lightMode = ''
+    let lightModeAt = -1
+    const readLightMode = (now: number) => {
+      if (now - lightModeAt < 500) return
+      lightModeAt = now
+      lightMode = getComputedStyle(box).getPropertyValue('--fx-snow-light').trim()
+    }
+
     const drawSnow = (p: P) => {
-      const onPaper =
-        (p.landed >= 0 || (p.x > geo.t.x && p.x < geo.t.x + geo.t.w && p.y > geo.t.y && p.y < geo.t.y + geo.t.h)) &&
-        !isNight()
+      const night = isNight()
+      const inTarget = p.landed >= 0 || (p.x > geo.t.x && p.x < geo.t.x + geo.t.w && p.y > geo.t.y && p.y < geo.t.y + geo.t.h)
+      const onPaper = !night && (lightMode === 'sky' || inTarget)
+      const shade = !night && !onPaper && lightMode === 'shadow'
+      if (shade) {
+        ctx.save()
+        ctx.shadowColor = 'rgba(70, 100, 150, 0.6)'
+        ctx.shadowBlur = 3
+        ctx.shadowOffsetY = 0.8
+      }
+      drawFlake(p, onPaper)
+      if (shade) ctx.restore()
+    }
+
+    const drawFlake = (p: P, onPaper: boolean) => {
       if (p.kind === 0 || !sprites) {
         // 먼 가루 — 작고 흐린 점
         const r = p.size * 0.8
@@ -387,6 +409,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
       // 천천히 바뀌는 돌풍 — 서로 다른 주기 둘을 겹쳐 반복이 티 나지 않게
       const gust = Math.sin(windT * 0.23) * 0.6 + Math.sin(windT * 0.071 + 1.3) * 0.4
       const isDark = isNight()
+      readLightMode(now)
 
       ctx.clearRect(0, 0, geo.w, geo.h)
 
