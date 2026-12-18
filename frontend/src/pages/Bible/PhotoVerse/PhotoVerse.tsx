@@ -2,6 +2,8 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useR
 import { markPostcardSent } from '../../../components/share/sharePostcardsShared'
 import type { ChangeEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { countPhotoVerse } from '../../../api/photoVerse'
+import type { PhotoVerseEvent, WallCard } from '../../../api/photoVerse'
 import { useLanguage } from '../../../contexts/LanguageContext'
 import { useBibleBooks } from '../../../hooks/useBible'
 import { useDailyVerse } from '../../../hooks/useDailyVerse'
@@ -47,7 +49,13 @@ import { usePhotoGesture } from './usePhotoGesture'
 import { useCardExport } from './useCardExport'
 import { useDepthSubject } from './useDepthSubject'
 import { useRemixOffer } from './useRemixOffer'
-import { buildRemixLink } from './remix'
+import { buildRemixLink, encodeRemix } from './remix'
+import type { RemixStyle } from './remix'
+import SermonReadyCard from './components/SermonReadyCard'
+import WallSection from './components/WallSection'
+import { READY_PRESET, READY_RATIO } from './sermonReady'
+import type { ReadyAction } from './sermonReady'
+import { useWallMutations } from './useWall'
 import { drawPeriod, loadDrawn } from './verseDraw'
 import type { DrawnVerse } from './verseDraw'
 import KakaoIcon from '../../../components/icons/KakaoIcon'
@@ -57,9 +65,14 @@ import './PhotoVerse.css'
 const InkWriteSheet = lazy(() => import('./components/InkWriteSheet'))
 // 말씀 뽑기 — 카드 부채와 뒤집기 연출은 열 때만 받는다
 const VerseDrawSheet = lazy(() => import('./components/VerseDrawSheet'))
+// 교회 카드 벽 — 모아 보기와 걸기는 열 때만 받는다
+const WallSheet = lazy(() => import('./components/WallSheet'))
+const WallPostSheet = lazy(() => import('./components/WallPostSheet'))
 
 // 미리보기는 화면용으로 캡 — 저장본·엽서 해상도는 useCardExport 가 정한다
 const PREVIEW_MAX_SIDE = 1280
+// 카드 벽에 거는 그림 — 휴대폰에서 크게 봐도 또렷하고, 올리는 데 오래 걸리지 않는 크기
+const WALL_MAX_SIDE = 1280
 
 // 우리 교회 말씀(설교 본문·올해의 말씀)으로 시작할 때의 룩 — 종이 배경 + 절기 에디션 프레임
 const CHURCH_BG_ID = 'cream'
@@ -160,6 +173,12 @@ const PhotoVerse = () => {
   // 폰트 로드 세대 — 구절이 바뀌어 새 서브셋 조각이 로드될 때마다 올라가 다시 그리게 한다
   const [fontsReady, setFontsReady] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
+  // 교회 카드 벽 — 모아 보기(누른 카드부터, 없으면 목록부터)와 걸기(지금 보이는 장을 그려 둔 캔버스)
+  const [wallView, setWallView] = useState<{ card: WallCard | null } | null>(null)
+  const [wallPost, setWallPost] = useState<HTMLCanvasElement | null>(null)
+  const { added: wallAdded } = useWallMutations()
+  // 완성 카드(이번 주 설교 말씀)에서 누른 일 — 카드가 준비되는 대로 한 번 한다
+  const pendingReadyRef = useRef<ReadyAction | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -173,6 +192,24 @@ const PhotoVerse = () => {
     setToast(msg)
     window.setTimeout(() => setToast(null), 2500)
   }, [])
+
+  // ── 쓰임새 세기 — 어디서 들어와 어디까지 갔는지의 횟수만(api/photoVerse.ts) ──
+  useEffect(() => {
+    countPhotoVerse('open')
+    countPhotoVerse(routeSermon ? 'open:sermon' : presetVerse ? 'open:verse' : remixIn ? 'open:remix' : 'open:direct')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // 사진(또는 배경)과 말씀이 처음 만난 순간 = 카드가 됐다
+  const madeRef = useRef(false)
+  useEffect(() => {
+    if (madeRef.current || !photo || !verse) return
+    madeRef.current = true
+    countPhotoVerse('made')
+  }, [photo, verse])
+  // 인트로에서 무엇으로 시작했는지 — 편집 중에 사진·배경을 바꾸는 것은 세지 않는다
+  const markStart = (how: PhotoVerseEvent) => {
+    if (!photo) countPhotoVerse(how)
+  }
 
   // 글자 뒤로 숨기 — 누른 대상을 오려 글자 앞으로 (감성 배경엔 오려낼 대상이 없다)
   const { subjectMask, depthPicking, depthBusy, depthReady, startDepthPick, cancelDepthPick, clearSubject, pickSubjectAt } =
@@ -334,6 +371,7 @@ const PhotoVerse = () => {
       showToast(t.photoFailed)
       return
     }
+    markStart(remixOffer ? 'start:remix' : 'start:photo')
     setPhoto({ url, img })
     setBgId(null)
     setResumeOffer(null)
@@ -384,6 +422,7 @@ const PhotoVerse = () => {
 
   // 인트로 예시 카드 — 그 배경·프리셋·오늘의 말씀으로 곧바로 시작한다
   const startFromSample = (bg: VerseBackground, preset: CardPreset) => {
+    markStart('start:sample')
     if (!verse) chooseVerse(todayVerse)
     void pickBackground(bg, preset, true)
   }
@@ -391,6 +430,7 @@ const PhotoVerse = () => {
   // 상황별 카드 — 말씀·인사말·스타일을 한 번에. 내 사진이면 사진은 두고 룩만, 아니면 상황의 배경으로
   const startOccasion = (o: CardOccasion) => {
     const idx = kstDayNumber(Date.now()) % o.verses.length
+    markStart(`start:occasion:${o.id}`)
     setOccasionId(o.id)
     setOccasionVerseIdx(idx)
     chooseVerse(o.verses[idx])
@@ -419,6 +459,7 @@ const PhotoVerse = () => {
 
   // 뽑은 말씀으로 시작 — 말씀이 놓여 있던 그 배경 그대로. 룩은 지금 스타일(받은 스타일 포함)을 따른다
   const startDrawn = (d: DrawnVerse) => {
+    markStart('start:draw')
     setDrawOpen(false)
     setOccasionId(null)
     setGreeting('')
@@ -430,6 +471,7 @@ const PhotoVerse = () => {
 
   // 우리 교회 말씀으로 시작 — 말씀이 정해져 있으면(올해의 말씀) 곧바로, 설교면 본문에서 고르게 한다
   const startChurchVerse = (v?: PickedVerse) => {
+    markStart(v ? 'start:theme' : 'start:sermon')
     setOccasionId(null)
     setGreeting('')
     setResumeOffer(null)
@@ -452,10 +494,28 @@ const PhotoVerse = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeSermon])
 
+  // 이번 주 설교 말씀 완성 카드 — 그 절·우리 교회 사진·4:5 로 곧바로 카드가 되고,
+  // 보내기·저장을 눌렀으면 카드가 준비되는 대로 이어서 한다(아래 pendingReady 효과)
+  const startSermonReady = (v: PickedVerse, action: ReadyAction) => {
+    const bg = BACKGROUNDS.find((b) => b.id === CHURCH_PHOTO_BG_ID)
+    if (!bg) return
+    markStart('start:sermon_ready')
+    setOccasionId(null)
+    setGreeting('')
+    setResumeOffer(null)
+    setRemixOffer(null)
+    chooseVerse(v)
+    cardRatioRef.current = READY_RATIO
+    setStyle((s) => ({ ...s, ratio: READY_RATIO }))
+    pendingReadyRef.current = action === 'edit' ? null : action
+    void pickBackground(bg, READY_PRESET, true, false, null)
+  }
+
   // 이어서 만들기 — 지난 말씀·나누기를 되살리고, 배경이었으면 그 배경으로 바로, 사진이었으면 사진부터 고른다
   const resumeDraft = () => {
     const d = resumeOffer
     if (!d?.verse) return
+    markStart('start:resume')
     setResumeOffer(null)
     setVerse(d.verse)
     setSlideCount(d.slideCount)
@@ -541,6 +601,7 @@ const PhotoVerse = () => {
     kakaoCard,
     openKakaoPostcard,
     closeKakaoPostcard,
+    renderCurrent,
   } = useCardExport({
     img: photo?.img ?? null,
     verse,
@@ -553,6 +614,44 @@ const PhotoVerse = () => {
     t,
     showToast,
   })
+
+  // 완성 카드에서 누른 보내기·저장 — 교회 사진과 말씀이 놓인 뒤 한 번
+  useEffect(() => {
+    const want = pendingReadyRef.current
+    if (!want || !photo || !verse || bgId !== CHURCH_PHOTO_BG_ID) return
+    pendingReadyRef.current = null
+    if (want === 'kakao') void openKakaoPostcard()
+    else if (want === 'share') void handleShare()
+    else void handleDownload()
+  }, [photo, verse, bgId, openKakaoPostcard, handleShare, handleDownload])
+
+  // ── 교회 카드 벽 ──
+  // 걸기 — 지금 미리보기 중인 장을 벽에 걸 크기로 그려 시트에 넘긴다(걸지 말지는 시트에서 묻는다)
+  const openWallPost = async () => {
+    if (!signedIn) {
+      showToast(t.wallPostLogin)
+      return
+    }
+    const canvas = await renderCurrent(WALL_MAX_SIDE)
+    if (canvas) setWallPost(canvas)
+  }
+
+  // 벽의 카드 스타일로 만들기 — 받은 스타일 링크와 같은 길(룩만 담고 사진·말씀은 내가 고른다)
+  const applyWallStyle = (remix: RemixStyle) => {
+    countPhotoVerse('wall:remix')
+    setWallView(null)
+    setStyle((s) => ({ ...s, ...remix.style, focus: DEFAULT_CARD_STYLE.focus, lang }))
+    setActivePreset(remix.presetId)
+    if (remix.style.ratio && remix.style.ratio !== 'lock') cardRatioRef.current = remix.style.ratio
+    if (photo) {
+      showToast(t.remixTitle)
+      return
+    }
+    setRemixOffer(remix)
+    setResumeOffer(null)
+    showToast(t.wallStyleApplied)
+    window.scrollTo({ top: 0 })
+  }
 
   // 세부 조정 — 프리셋에서 벗어난 '나만의 조합'이 된다
   const setPartial = (patch: Partial<VerseCardStyle>) => {
@@ -585,6 +684,7 @@ const PhotoVerse = () => {
   const startRemixBg = async () => {
     if (!remixOffer || !remixBg) return
     const { style: rs, presetId } = remixOffer
+    markStart('start:remix')
     setRemixOffer(null)
     await pickBackground(remixBg)
     if (rs.color) setStyle((s) => ({ ...s, color: rs.color ?? s.color }))
@@ -602,6 +702,7 @@ const PhotoVerse = () => {
   const copyRemixLink = async () => {
     try {
       await navigator.clipboard.writeText(buildRemixLink(style, activePreset, bgId))
+      countPhotoVerse('export:style_link')
       showToast(t.remixCopied)
     } catch {
       showToast(t.remixCopyFailed)
@@ -616,7 +717,10 @@ const PhotoVerse = () => {
           type="button"
           className={`pv-bg-dot${bgId === bg.id ? ' pv-bg-dot--active' : ''}`}
           aria-label={language === 'ko' ? bg.nameKo : bg.nameEn}
-          onClick={() => pickBackground(bg)}
+          onClick={() => {
+            markStart('start:bg')
+            void pickBackground(bg)
+          }}
         >
           <span className="pv-bg-dot__swatch" style={{ background: backgroundCss(bg, churchScene ?? undefined) }} />
           <span className="pv-bg-dot__name">{language === 'ko' ? bg.nameKo : bg.nameEn}</span>
@@ -739,6 +843,25 @@ const PhotoVerse = () => {
             onStartOccasion={startOccasion}
             onStartChurchVerse={startChurchVerse}
             onStartSample={startFromSample}
+            sermonCard={
+              sermon
+                ? (fallback) => (
+                    <SermonReadyCard
+                      t={t}
+                      lang={lang}
+                      sermon={sermon}
+                      baseStyle={style}
+                      fontsReady={fontsReady}
+                      canKakao={kakaoEnabled}
+                      canShareFile={canShareFile}
+                      onAction={startSermonReady}
+                      onPickOther={() => startChurchVerse()}
+                      fallback={fallback}
+                    />
+                  )
+                : null
+            }
+            wall={signedIn ? <WallSection t={t} onOpen={(card) => setWallView({ card })} /> : null}
             remix={remixOffer ? { bg: remixBg } : null}
             onStartRemixBg={() => void startRemixBg()}
             onDismissRemix={dismissRemix}
@@ -1018,7 +1141,14 @@ const PhotoVerse = () => {
 
                 {/* 움직이는 카드 — 녹화를 지원하는 브라우저에서만 */}
                 {canRecordMotion && !inkActive && (
-                  <button type="button" className="pv-motion-cta" onClick={() => setMotionOpen(true)}>
+                  <button
+            type="button"
+            className="pv-motion-cta"
+            onClick={() => {
+              countPhotoVerse('export:motion')
+              setMotionOpen(true)
+            }}
+          >
                     <span className="pv-motion-cta__icon">
                       <span className="material-icons-round">movie</span>
                     </span>
@@ -1067,6 +1197,20 @@ const PhotoVerse = () => {
                       <span className="material-icons-round pv-motion-cta__chevron">chevron_right</span>
                     </button>
                   ))}
+
+                {/* 교회 카드 벽에 걸기 — 로그인 성도만. 잠금화면은 배경화면이라 걸지 않는다 */}
+                {signedIn && !isLock && (
+                  <button type="button" className="pv-motion-cta" onClick={() => void openWallPost()}>
+                    <span className="pv-motion-cta__icon">
+                      <span className="material-icons-round">push_pin</span>
+                    </span>
+                    <span className="pv-motion-cta__text">
+                      <span className="pv-motion-cta__title">{t.wallPost}</span>
+                      <span className="pv-motion-cta__body">{t.wallPostHint}</span>
+                    </span>
+                    <span className="material-icons-round pv-motion-cta__chevron">chevron_right</span>
+                  </button>
+                )}
 
                 {/* 이 스타일 나눠 주기 — 받은 사람이 같은 룩으로 자기 카드를 만든다 */}
                 <button type="button" className="pv-motion-cta" onClick={() => void copyRemixLink()}>
@@ -1130,6 +1274,14 @@ const PhotoVerse = () => {
             caption={verse?.refLabel}
             isLock={isLock}
             onClose={closePrint}
+            onPostWall={
+              signedIn && !isLock
+                ? () => {
+                    closePrint()
+                    void openWallPost()
+                  }
+                : undefined
+            }
           />
         )}
 
@@ -1193,6 +1345,38 @@ const PhotoVerse = () => {
           </Suspense>
         )}
 
+        {wallView && (
+          <Suspense fallback={null}>
+            <WallSheet
+              t={t}
+              lang={lang}
+              initial={wallView.card}
+              onUseStyle={applyWallStyle}
+              onToast={showToast}
+              onClose={() => setWallView(null)}
+            />
+          </Suspense>
+        )}
+
+        {wallPost && verse && (
+          <Suspense fallback={null}>
+            <WallPostSheet
+              t={t}
+              card={wallPost}
+              refLabel={current?.refLabel ?? verse.refLabel}
+              verseText={current?.text ?? verse.text}
+              remix={encodeRemix(style, activePreset, bgId)}
+              onPosted={(card) => {
+                wallAdded(card)
+                setWallPost(null)
+                showToast(t.wallPosted)
+              }}
+              onFailed={showToast}
+              onClose={() => setWallPost(null)}
+            />
+          </Suspense>
+        )}
+
         {motionOpen && photo && verse && slides.length > 0 && (
           <MotionCardSheet
             img={photo.img}
@@ -1215,6 +1399,7 @@ const PhotoVerse = () => {
             language={lang}
             onShareFile={canShareFile ? handleShare : undefined}
             onSent={() => {
+              countPhotoVerse('export:kakao')
               markPostcardSent()
               closeKakaoPostcard()
             }}

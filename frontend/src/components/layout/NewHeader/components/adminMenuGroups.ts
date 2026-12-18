@@ -55,6 +55,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { path: '/admin/push', key: 'adminNavPush' },
       { path: '/admin/feedback', key: 'adminNavFeedback' },
       { path: '/admin/client-errors', key: 'adminNavClientErrors' },
+      { path: '/admin/photo-verse', key: 'adminNavPhotoVerse' },
       { path: '/admin/chatbot', key: 'adminNavChatbot' },
       { path: '/admin/surveys', key: 'adminNavSurvey' },
       { path: '/admin/handwriting', key: 'adminNavHandwriting' },

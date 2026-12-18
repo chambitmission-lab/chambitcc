@@ -1,0 +1,462 @@
+/* ── 이번 주 설교 말씀 완성 카드 · 교회 카드 벽 ─────────────────────
+   완성 카드: 우리 교회 계절 사진 위에 그 주 본문이 이미 올라가 있다 — 고를 것 없이 보내기·저장.
+   카드 벽: 성도들이 직접 건 카드. 인화지 그림자·둥근 모서리는 예시 카드(.pv-sample__frame)와 같은 문법. */
+
+/* ── 완성 카드 (인트로 '이번 주 우리 교회 말씀' 안) ── */
+.pv-ready {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--pvc-glass);
+  box-shadow:
+    inset 0 1px 0 var(--pvc-edge),
+    0 0 0 1px var(--pvc-line),
+    var(--pvc-drop);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+.pv-ready + .pv-today {
+  margin-top: 10px;
+}
+
+.pv-ready__card {
+  flex-shrink: 0;
+  width: 132px;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 14px 30px -14px rgba(0, 0, 0, 0.55),
+    0 4px 10px -4px rgba(0, 0, 0, 0.25);
+}
+.pv-ready__card:disabled {
+  cursor: default;
+}
+.pv-ready__thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.pv-ready__thumb--ready {
+  opacity: 1;
+}
+
+.pv-ready__side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pv-ready__title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-strong);
+  word-break: keep-all;
+}
+.pv-ready__ref {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+.pv-ready__note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pv-ready__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  width: 100%;
+}
+.pv-ready__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* 바탕색은 보조 버튼에만 — 주 버튼의 .brand-gradient 바탕을 덮지 않는다 */
+.pv-ready__btn:not(.pv-ready__btn--primary) {
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+  color: var(--text-strong);
+}
+.pv-ready__btn--primary {
+  flex: 1;
+  box-shadow: 0 6px 16px var(--brand-glow);
+}
+.pv-ready__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pv-ready__links {
+  display: flex;
+  gap: 14px;
+}
+.pv-ready__link {
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pv-ready__link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pv-ready__card:focus-visible,
+.pv-ready__btn:focus-visible,
+.pv-ready__link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .pv-ready {
+    gap: 24px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  .pv-ready + .pv-today {
+    margin-top: 0;
+  }
+  .pv-ready__card {
+    width: 190px;
+    border-radius: 14px;
+  }
+  .pv-ready__title {
+    font-size: 18px;
+  }
+  .pv-ready__ref {
+    font-size: 14.5px;
+  }
+  .pv-ready__note {
+    font-size: 13px;
+  }
+  .pv-ready__actions {
+    max-width: 380px;
+    margin-top: 10px;
+  }
+  .pv-ready__btn {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .pv-ready__link {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-ready__thumb {
+    transition: none;
+  }
+}
+
+/* ── 인트로 — 성도들이 건 말씀 카드 한 줄 ── */
+.pv-intro__wall {
+  width: 100%;
+  margin-top: 30px;
+}
+
+.pv-wall-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 4px 10px;
+  margin: 0 -4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.pv-wall-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.pv-wall-tile {
+  flex-shrink: 0;
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+.pv-wall-tile__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-inset);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 12px 24px -14px rgba(0, 0, 0, 0.5),
+    0 3px 8px -4px rgba(0, 0, 0, 0.22);
+}
+.pv-wall-tile__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pv-wall-tile--all .pv-wall-tile__frame {
+  border: 1px dashed var(--card-border);
+  box-shadow: none;
+  color: var(--brand);
+}
+.pv-wall-tile__ref {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.pv-wall-tile:focus-visible,
+.pv-wall-cell:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+@media (min-width: 1024px) {
+  .pv-intro__wall {
+    max-width: 920px;
+  }
+  .pv-wall-strip {
+    justify-content: center;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 16px;
+    margin: 0;
+    padding: 6px 0 4px;
+  }
+  .pv-wall-tile {
+    width: 128px;
+  }
+  .pv-wall-tile__ref {
+    font-size: 12.5px;
+  }
+}
+
+/* ── 카드 벽 시트 — 모아 보기 · 한 장 크게 보기 ── */
+.pv-wall-sheet {
+  max-height: 90dvh;
+}
+@media (min-width: 1024px) {
+  .pv-wall-sheet {
+    max-width: 560px;
+  }
+}
+
+.pv-wall-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pv-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.pv-wall-cell {
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-inset);
+  cursor: pointer;
+}
+.pv-wall-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pv-wall-more {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pv-wall-more:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pv-wall-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+.pv-wall-detail__img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 56dvh;
+  border-radius: 12px;
+  background: var(--surface-inset);
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.55);
+}
+.pv-wall-detail__ref {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.pv-wall-detail__by {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pv-wall-detail__down {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pv-wall-detail__down:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── 카드 벽에 걸기 — 무엇이 누구에게 보이는지 먼저 적는다 ── */
+.pv-wall-post {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.pv-wall-post__preview {
+  flex-shrink: 0;
+  width: 120px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-inset);
+  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.5);
+}
+.pv-wall-post__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pv-wall-post__text {
+  flex: 1;
+  min-width: 0;
+}
+.pv-wall-post__note {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-body);
+  word-break: keep-all;
+}
+.pv-wall-post__note--strong {
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.pv-wall-post__name {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+.pv-wall-post__name input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--brand);
+}
+.pv-wall-post__name small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* 저장 인화 연출 아래 — 방금 저장한 카드를 벽에도 */
+.pv-print__wall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pv-print__wall:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

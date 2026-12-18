@@ -1,0 +1,210 @@
+// 말씀 카드 쓰임새 (admin, /admin/photo-verse)
+// Single Responsibility: 말씀 카드 화면에 얼마나 들어와 어디까지 갔는지 보기 + 교회 카드 벽에 걸린 카드 살피기(내리기).
+// 숫자는 횟수다(사람 수가 아니다) — 누가 했는지는 서버에 남기지 않는다.
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { fetchPhotoVerseStats } from '../../api/photoVerse'
+import type { WallCard } from '../../api/photoVerse'
+import { photoVerseKeys } from '../../hooks/queryKeys'
+import { can } from '../../utils/access'
+import { confirmDialog } from '../../utils/confirmDialog'
+import { showToast } from '../../utils/toast'
+import { OCCASIONS } from '../Bible/PhotoVerse/occasions'
+import { useWall, useWallMutations, wallCards } from '../Bible/PhotoVerse/useWall'
+
+const PERIODS = [7, 30, 90] as const
+
+const START_LABEL: Record<string, string> = {
+  'start:photo': '내 사진 고르기',
+  'start:bg': '감성 배경',
+  'start:sample': '예시 카드',
+  'start:sermon_ready': '이번 주 설교 완성 카드',
+  'start:sermon': '설교 본문에서 고르기',
+  'start:theme': '올해의 말씀',
+  'start:draw': '말씀 뽑기',
+  'start:remix': '받은 스타일',
+  'start:resume': '이어서 만들기',
+}
+const EXPORT_LABEL: Record<string, string> = {
+  'export:save': '저장',
+  'export:share': '공유 시트',
+  'export:kakao': '카카오톡 엽서',
+  'export:motion': '움직이는 카드 열기',
+  'export:style_link': '스타일 링크 복사',
+}
+const OPEN_LABEL: Record<string, string> = {
+  'open:direct': '메뉴·홈에서 바로',
+  'open:verse': '다른 화면에서 말씀을 들고',
+  'open:sermon': '설교 화면에서',
+  'open:remix': '받은 스타일 링크로',
+}
+const WALL_LABEL: Record<string, string> = {
+  'wall:view': '카드 벽 열어 봄',
+  'wall:post': '카드 걸기',
+  'wall:remix': '벽의 스타일로 만들기',
+}
+
+const startLabel = (event: string): string => {
+  if (START_LABEL[event]) return START_LABEL[event]
+  const occasion = OCCASIONS.find((o) => `start:occasion:${o.id}` === event)
+  return occasion ? `상황별 · ${occasion.nameKo}` : event
+}
+
+const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
+
+const Tile = ({ label, value, note }: { label: string; value: number; note?: string }) => (
+  <div className="flex-1 min-w-[140px] rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
+    <p className="text-[13.5px] font-semibold text-gray-600 dark:text-white/60">{label}</p>
+    <p className="mt-1 text-[32px] leading-none font-extrabold tabular-nums text-ink-strong">{value.toLocaleString()}</p>
+    {note && <p className="mt-2 text-[13px] text-gray-500 dark:text-white/50">{note}</p>}
+  </div>
+)
+
+/** 한 가지 색 가로 막대 — 값은 막대 옆에 글자로 적는다 */
+const Bars = ({ title, rows }: { title: string; rows: { label: string; value: number }[] }) => {
+  const shown = rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+  const max = Math.max(1, ...shown.map((r) => r.value))
+  return (
+    <section className="rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
+      <h2 className="text-[15.5px] font-extrabold text-ink-strong">{title}</h2>
+      {shown.length === 0 ? (
+        <p className="mt-3 text-[14px] text-gray-500 dark:text-white/50">아직 기록이 없어요</p>
+      ) : (
+        <ul className="mt-3 space-y-2.5">
+          {shown.map((r) => (
+            <li key={r.label} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-3" title={`${r.label} ${r.value.toLocaleString()}회`}>
+              <span className="truncate text-[14px] text-gray-700 dark:text-white/75">{r.label}</span>
+              <span className="h-2.5 rounded-full bg-gray-100 dark:bg-white/[0.06]">
+                <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
+              </span>
+              <span className="text-right text-[14px] font-bold tabular-nums text-ink-strong">{r.value.toLocaleString()}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+const PhotoVerseManagement = () => {
+  const navigate = useNavigate()
+  const admin = can('admin:access')
+  const [days, setDays] = useState<(typeof PERIODS)[number]>(30)
+
+  useEffect(() => {
+    if (!admin) {
+      showToast('관리자 권한이 필요합니다', 'error')
+      navigate('/')
+    }
+  }, [admin, navigate])
+
+  const stats = useQuery({
+    queryKey: photoVerseKeys.stats(days),
+    queryFn: () => fetchPhotoVerseStats(days),
+    enabled: admin,
+    refetchOnMount: 'always',
+    placeholderData: (prev) => prev,
+  })
+  const wall = useWall(false, admin)
+  const cards = wallCards(wall.data)
+  const { remove } = useWallMutations()
+
+  const totals = stats.data?.totals ?? {}
+  const opened = totals.open ?? 0
+  const made = totals.made ?? 0
+  const exported = (totals['export:save'] ?? 0) + (totals['export:share'] ?? 0) + (totals['export:kakao'] ?? 0)
+  const rowsOf = (prefix: string, label: (event: string) => string) =>
+    Object.entries(totals)
+      .filter(([event]) => event.startsWith(prefix))
+      .map(([event, value]) => ({ label: label(event), value }))
+
+  const takeDown = async (card: WallCard) => {
+    if (!(await confirmDialog({ message: `${card.ref_label} 카드를 벽에서 내릴까요?`, confirmText: '네, 내릴게요', tone: 'danger' }))) return
+    try {
+      await remove(card.id)
+      showToast('카드를 내렸어요', 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '카드를 내리지 못했어요', 'error')
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100">
+      <div className="max-w-[1040px] mx-auto px-4 pt-5 pb-16">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => navigate(-1)} className="lg:hidden -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
+            <span className="material-icons-round">arrow_back</span>
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong">말씀 카드 쓰임새</h1>
+            <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">횟수로 세요(사람 수가 아니에요). 누가 했는지는 남기지 않아요.</p>
+          </div>
+          <div className="inline-flex rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
+            {PERIODS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={days === d}
+                onClick={() => setDays(d)}
+                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
+              >
+                {d}일
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {stats.isError && !stats.data ? (
+          <p className="mt-8 text-[15px] text-gray-600 dark:text-white/60">쓰임새를 불러오지 못했어요.</p>
+        ) : (
+          <>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Tile label="화면에 들어옴" value={opened} />
+              <Tile label="카드가 만들어짐" value={made} note={`들어온 것의 ${percent(made, opened)}`} />
+              <Tile label="저장·공유·카톡" value={exported} note={`만들어진 것의 ${percent(exported, made)}`} />
+              <Tile label="카드 벽에 걸린 카드" value={stats.data?.wall_cards ?? 0} />
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <Bars title="무엇으로 시작했나" rows={rowsOf('start:', startLabel)} />
+              <Bars title="어떻게 내보냈나" rows={rowsOf('export:', (e) => EXPORT_LABEL[e] ?? e)} />
+              <Bars title="어디서 들어왔나" rows={rowsOf('open:', (e) => OPEN_LABEL[e] ?? e)} />
+              <Bars title="카드 벽" rows={rowsOf('wall:', (e) => WALL_LABEL[e] ?? e)} />
+            </div>
+          </>
+        )}
+
+        <section className="mt-8">
+          <h2 className="text-[17px] font-extrabold text-ink-strong">카드 벽에 걸린 카드</h2>
+          <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">어울리지 않는 카드는 여기서 내릴 수 있어요.</p>
+          {cards.length === 0 ? (
+            <p className="mt-4 text-[14px] text-gray-500 dark:text-white/50">{wall.isLoading ? '불러오는 중…' : '아직 걸린 카드가 없어요'}</p>
+          ) : (
+            <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {cards.map((card) => (
+                <li key={card.id} className="rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] p-2">
+                  <a href={card.image_url} target="_blank" rel="noreferrer" className="block aspect-[4/5] rounded-xl overflow-hidden bg-gray-100 dark:bg-white/[0.06]">
+                    <img src={card.thumb_url ?? card.image_url} alt={card.verse_text ?? card.ref_label} loading="lazy" className="w-full h-full object-cover" />
+                  </a>
+                  <p className="mt-2 truncate text-[14px] font-bold text-ink-strong">{card.ref_label}</p>
+                  <p className="truncate text-[12.5px] text-gray-500 dark:text-white/50">{card.author_name ?? '이름 없이 건 카드'}</p>
+                  <button type="button" onClick={() => void takeDown(card)} className="mt-1.5 w-full h-9 rounded-xl border border-gray-200 dark:border-white/10 text-[13.5px] font-bold text-gray-700 dark:text-white/75">
+                    내리기
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {wall.hasNextPage && (
+            <button type="button" disabled={wall.isFetchingNextPage} onClick={() => void wall.fetchNextPage()} className="mt-4 w-full h-11 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75">
+              더 보기
+            </button>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export default PhotoVerseManagement

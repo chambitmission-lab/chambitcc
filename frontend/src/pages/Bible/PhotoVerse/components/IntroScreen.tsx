@@ -32,6 +32,10 @@ interface IntroScreenProps {
   onStartOccasion: (o: CardOccasion) => void
   onStartChurchVerse: (v?: PickedVerse) => void
   onStartSample: (bg: VerseBackground, preset: CardPreset) => void
+  /** 이번 주 설교 말씀 완성 카드 — 본문을 못 펴면 넘겨받은 예전 버튼을 대신 그린다. 최근 설교가 없으면 null */
+  sermonCard: ((fallback: ReactNode) => ReactNode) | null
+  /** 성도들이 건 말씀 카드 한 줄 — 로그인 성도에게만 */
+  wall: ReactNode
   /** 받은 스타일 링크로 들어왔을 때 — 보낸 사람이 감성 배경을 썼으면 그 배경 */
   remix: { bg: VerseBackground | null } | null
   onStartRemixBg: () => void
@@ -60,6 +64,8 @@ const IntroScreen = ({
   onStartOccasion,
   onStartChurchVerse,
   onStartSample,
+  sermonCard,
+  wall,
   remix,
   onStartRemixBg,
   onDismissRemix,
@@ -175,38 +181,25 @@ const IntroScreen = ({
       </button>
     </div>
 
-    {/* 상황별 카드 — 카드를 만드는 이유는 대개 누군가에게 마음을 보내는 것이다 */}
-    <div className="pv-intro__occasions">
-      <p className="pv-intro__bg-title">{t.occasionTitle}</p>
-      <p className="pv-intro__bg-body">{t.occasionBody}</p>
-      <div className="pv-occasions">
-        {OCCASIONS.map((o) => (
-          <button key={o.id} type="button" className="pv-occasion" onClick={() => onStartOccasion(o)}>
-            <span className="material-icons-round pv-occasion__icon" aria-hidden="true">{o.icon}</span>
-            <span className="pv-occasion__name">{language === 'ko' ? o.nameKo : o.nameEn}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-
     {/* 우리 교회 말씀 — 이번 주 설교 본문과 올해의 말씀. 온 교회가 같은 말씀으로 카드를 만든다 */}
     {(sermon || themeText) && (
       <div className="pv-intro__church">
         <p className="pv-intro__bg-title">{t.churchTitle}</p>
         <p className="pv-intro__bg-body">{t.churchBody}</p>
-        {sermon && (
-          <button type="button" className="pv-today pv-today--theme" onClick={() => onStartChurchVerse()}>
-            <span className="pv-today__badge">
-              <span className="material-icons-round text-[13px]">church</span>
-              {sermon.badge ?? (lang === 'en' ? 'Sermon passage' : '설교 본문')}
-            </span>
-            {sermon.title && <span className="pv-today__text">「{sermon.title}」</span>}
-            <span className="pv-today__ref">
-              {/* 화살표는 카드 오른쪽 유리 단추(intro.css ::after)가 맡는다 */}
-              {passageLabel(sermon.ref)} · {t.sermonPick}
-            </span>
-          </button>
-        )}
+        {sermon &&
+          sermonCard?.(
+            <button type="button" className="pv-today pv-today--theme" onClick={() => onStartChurchVerse()}>
+              <span className="pv-today__badge">
+                <span className="material-icons-round text-[13px]">church</span>
+                {sermon.badge ?? (lang === 'en' ? 'Sermon passage' : '설교 본문')}
+              </span>
+              {sermon.title && <span className="pv-today__text">「{sermon.title}」</span>}
+              <span className="pv-today__ref">
+                {/* 화살표는 카드 오른쪽 유리 단추(intro.css ::after)가 맡는다 */}
+                {passageLabel(sermon.ref)} · {t.sermonPick}
+              </span>
+            </button>,
+          )}
         {themeText && (
           <button
             type="button"
@@ -224,12 +217,28 @@ const IntroScreen = ({
       </div>
     )}
 
+    {/* 상황별 카드 — 카드를 만드는 이유는 대개 누군가에게 마음을 보내는 것이다 */}
+    <div className="pv-intro__occasions">
+      <p className="pv-intro__bg-title">{t.occasionTitle}</p>
+      <p className="pv-intro__bg-body">{t.occasionBody}</p>
+      <div className="pv-occasions">
+        {OCCASIONS.map((o) => (
+          <button key={o.id} type="button" className="pv-occasion" onClick={() => onStartOccasion(o)}>
+            <span className="material-icons-round pv-occasion__icon" aria-hidden="true">{o.icon}</span>
+            <span className="pv-occasion__name">{language === 'ko' ? o.nameKo : o.nameEn}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
     {/* 예시 카드 — 만들어 보기 전에는 재미를 알 수 없으니 결과물을 먼저 보여준다 */}
     <div className="pv-intro__samples">
       <p className="pv-intro__bg-title">{t.samplesTitle}</p>
       <p className="pv-intro__bg-body">{t.samplesBody}</p>
       <IntroSamples verse={sampleVerse} lang={lang} fontsReady={fontsReady} onPick={onStartSample} />
     </div>
+
+    {wall}
 
     <div className="pv-intro__bg">
       <p className="pv-intro__bg-title">{t.noPhotoTitle}</p>

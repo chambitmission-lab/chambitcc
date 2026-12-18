@@ -269,6 +269,14 @@ export const clientErrorKeys = {
   admin: (days: number) => [...clientErrorKeys.all, 'admin', days] as const,
 }
 
+/** 말씀 카드 — 교회 카드 벽 · 쓰임새(/admin/photo-verse). 벽은 'infinite' 가 들어 있어 persist 에서 빠진다 */
+export const photoVerseKeys = {
+  all: ['photoVerse'] as const,
+  wall: (mine: boolean) => [...photoVerseKeys.all, 'wall', 'infinite', mine ? 'mine' : 'all'] as const,
+  walls: () => [...photoVerseKeys.all, 'wall'] as const,
+  stats: (days: number) => [...photoVerseKeys.all, 'stats', days] as const,
+}
+
 export const personalEventKeys = {
   all: ['personal-events'] as const,
   range: (startDate: string, endDate: string) => [...personalEventKeys.all, startDate, endDate] as const,

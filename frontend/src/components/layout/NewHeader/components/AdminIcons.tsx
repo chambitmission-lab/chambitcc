@@ -232,6 +232,15 @@ const IconScreenPulse = (p: IconProps) => (
   </Svg>
 )
 
+/* 말씀 카드 쓰임새 — 사진 카드 위 말씀 줄 */
+const IconVerseCard = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4.5" y="3" width="15" height="18" rx="2.6" />
+    <path d="m4.8 13.4 3.6-3.4 3.2 3 2.2-1.8 5.4 4.6" />
+    <path d="M8.4 17.6h7.2" />
+  </Svg>
+)
+
 /* 섹션 헤더 — 관리 권한 방패 */
 export const IconShield = (p: IconProps) => (
   <Svg {...p}>
@@ -328,6 +337,7 @@ export const ADMIN_ICONS = {
   adminNavChatbot: IconChatBot,
   adminNavFeedback: IconFeedback,
   adminNavClientErrors: IconScreenPulse,
+  adminNavPhotoVerse: IconVerseCard,
   adminNavSurvey: IconSurveyBoard,
   adminNavHandwriting: IconPenSparkle,
   adminNavIntercession: IconCandle,

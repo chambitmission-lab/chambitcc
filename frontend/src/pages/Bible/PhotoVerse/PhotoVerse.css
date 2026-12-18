@@ -34,5 +34,8 @@
 /* 카드/잠금화면 모드 · 나누기 · 움직이는 카드 · 문구 다듬기 · 이어서 만들기 */
 @import './styles/modes.css';
 
+/* 이번 주 설교 말씀 완성 카드 · 교회 카드 벽 (모아 보기 · 걸기) */
+@import './styles/wall.css';
+
 /* PC 편집기 레이아웃 (lg+) */
 @import './styles/desktop.css';
