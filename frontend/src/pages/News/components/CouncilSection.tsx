@@ -109,42 +109,52 @@ export const CouncilMeetingCard = ({ meeting, eyebrow = '가장 최근 당회' }
   const inkId = `council-ink-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
     <article className="relative rounded-3xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] shadow-[0_10px_30px_-18px_rgba(20,60,140,0.35)] overflow-hidden">
-      {/* 머리 띠 = 붓 한 획(2026-12-18). 반듯한 4px 막대 대신 카드 안 위쪽에 붓으로 쓱 그은 자국.
-        * 왼쪽은 눌러 시작한 진한 머리(속 획), 오른쪽으로 갈수록 붓털 결(마른 붓 갈라짐)이 드러나며 가늘게 빠진다.
-        * 붓털 결 = 가로로 길게 늘인 잡음을 문턱으로 잘라 획에 구멍을 낸 것, 가장자리는 살짝 흔든다 */}
+      {/* 머리 띠 = 붓 한 획(2026-12-18 B안). 카드 맨 윗선에 붙여 왼쪽 끝에서 오른쪽 끝까지 긋는다 — 둥근 모서리가 양 끝을 잘라 카드의 일부처럼.
+        * 왼쪽은 눌러 시작한 진한 속 획(오른쪽으로 갈수록 마스크로 옅어짐), 그 아래 깔린 마른 붓 결이 오른쪽 끝까지 갈라지며 닿는다.
+        * 붓털 결 = 가로로 길게 늘인 잡음을 문턱으로 잘라 획에 구멍을 낸 것, 가장자리는 살짝 흔든다. 좌우 -12는 흔들림에 끝이 비지 않게 넉넉히 */}
       <svg
         aria-hidden="true"
         viewBox="0 0 600 24"
         preserveAspectRatio="none"
-        className="absolute left-3.5 top-[7px] lg:left-4 w-[72%] h-[16px] lg:h-[18px] overflow-visible pointer-events-none"
+        className="absolute inset-x-0 top-0 w-full h-[16px] lg:h-[18px] overflow-visible pointer-events-none"
       >
         <defs>
-          <filter id={`${inkId}-dry`} x="-2%" y="-40%" width="104%" height="180%">
+          <filter id={`${inkId}-dry`} x="-2%" y="-60%" width="104%" height="220%">
             <feTurbulence type="fractalNoise" baseFrequency="0.003 0.42" numOctaves="2" seed="4" result="n" />
-            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 10 -4.4" result="streak" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 10 -4.2" result="streak" />
             <feComposite in="SourceGraphic" in2="streak" operator="in" result="dry" />
-            <feTurbulence type="fractalNoise" baseFrequency="0.02 0.2" numOctaves="2" seed="2" result="e" />
-            <feDisplacementMap in="dry" in2="e" scale="3" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.22" numOctaves="2" seed="2" result="e" />
+            <feDisplacementMap in="dry" in2="e" scale="3.2" />
           </filter>
-          <filter id={`${inkId}-core`} x="-2%" y="-40%" width="104%" height="180%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.02 0.2" numOctaves="2" seed="2" result="e" />
-            <feDisplacementMap in="SourceGraphic" in2="e" scale="3" />
+          <filter id={`${inkId}-core`} x="-2%" y="-60%" width="104%" height="220%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.22" numOctaves="2" seed="2" result="e" />
+            <feDisplacementMap in="SourceGraphic" in2="e" scale="3.2" />
           </filter>
+          <linearGradient id={`${inkId}-fade`} x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset="0.5" stopColor="#fff" />
+            <stop offset="0.9" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id={`${inkId}-mask`} maskUnits="userSpaceOnUse" x="-20" y="-10" width="640" height="50">
+            <rect x="-20" y="-10" width="640" height="50" fill={`url(#${inkId}-fade)`} />
+          </mask>
         </defs>
         <path
           filter={`url(#${inkId}-dry)`}
           className="fill-brand"
-          d="M6 12 C6 4 16 2 34 2.5 C150 4 330 5 470 7 C540 8 575 10 598 12.5 C575 14 540 16 470 17.5 C330 19.5 150 21 34 21.5 C16 22 6 20 6 12Z"
+          d="M-12 -6 H612 V10 C480 12 300 16 120 19 C50 20.5 10 21 -12 21 Z"
         />
-        <path
-          filter={`url(#${inkId}-core)`}
-          className="fill-brand"
-          d="M6 12 C6 5 15 3.5 32 4 C130 6 260 8 360 10 C300 13 160 17 32 19.5 C15 20 6 18 6 12Z"
-        />
+        <g mask={`url(#${inkId}-mask)`}>
+          <path
+            filter={`url(#${inkId}-core)`}
+            className="fill-brand"
+            d="M-12 -6 H612 V8 C480 10 300 14 120 17 C50 18 10 18.5 -12 19 Z"
+          />
+        </g>
       </svg>
       <span
         aria-hidden="true"
-        className="absolute right-4 top-5 lg:right-6 lg:top-6 w-[54px] h-[54px] lg:w-[62px] lg:h-[62px] rounded-full border-[2.5px] border-brand/55 text-brand/70 grid place-items-center rotate-[-12deg] select-none"
+        className="absolute right-4 top-7 lg:right-6 lg:top-8 w-[54px] h-[54px] lg:w-[62px] lg:h-[62px] rounded-full border-[2.5px] border-brand/55 text-brand/70 grid place-items-center rotate-[-12deg] select-none"
       >
         <span className="w-[44px] h-[44px] lg:w-[51px] lg:h-[51px] rounded-full border border-brand/40 grid place-items-center text-[14px] lg:text-[15.5px] font-extrabold tracking-[0.08em] leading-none">
           당회
