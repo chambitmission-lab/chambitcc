@@ -558,8 +558,12 @@ export default function Stage3D(props: Stage3DProps) {
           </span>
         )}
         {props.me && (
-          <span className="dio3-name dio3-name--me" data-anchor="me">
-            나
+          <span
+            key={props.meGreet ? 'me-greet' : 'me'}
+            className={`dio3-name dio3-name--me${props.meGreet ? ' is-greet' : ''}`}
+            data-anchor="me"
+          >
+            {props.meGreet || '나'}
           </span>
         )}
         {props.jesusSpeaking && (

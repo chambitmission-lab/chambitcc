@@ -14,6 +14,7 @@ import { useDioramaTogether } from "./useDioramaTogether";
 import { useBubbles } from "./useBubbles";
 import { ME_ROBES, useMeDoll } from "./useMeDoll";
 import { useVerseNarration } from "./useVerseNarration";
+import { useMyIdentity } from "../../../hooks/useProfile";
 import { safeStorage } from "../../../utils/safeStorage";
 import "./Diorama.css";
 
@@ -41,6 +42,8 @@ const NO_GESTURES: Record<MeGesture, number> = {
 };
 /** "함께 아멘" 띠가 떠 있는 시간 */
 const WAVE_MS = 3200;
+/** 들어설 때 내 이름표가 떠 있는 시간 */
+const GREET_MS = 6000;
 
 export default function DioramaPage() {
   const walkers = WALKERS;
@@ -82,6 +85,17 @@ export default function DioramaPage() {
   // 내 인형이 가려는 자리 — 함께 듣는 성도에게 알린다(판에 서고 난 뒤부터)
   const meAt = useRef<[number, number]>([0, 0]);
   const [mePlaced, setMePlaced] = useState(false);
+  // 들어설 때(이야기마다 판에 처음 설 때) 내 인형 머리 위에 잠깐 내 이름을 띄운다 — 내 화면에만
+  const { displayName } = useMyIdentity();
+  const canGreet = mePlaced && !intro && !turning && !!displayName;
+  const [greetedIn, setGreetedIn] = useState<string | null>(null);
+  const greeting = canGreet && greetedIn !== chapter.id;
+  useEffect(() => {
+    if (!greeting) return;
+    const id = chapter.id;
+    const t = window.setTimeout(() => setGreetedIn(id), GREET_MS);
+    return () => window.clearTimeout(t);
+  }, [greeting, chapter.id]);
   // 이 이야기를 듣는 동안 내가 한 몸짓 수 — 끝난 뒤 여운 카드에
   const [myGestures, setMyGestures] = useState<Record<MeGesture, number>>(
     NO_GESTURES,
@@ -255,6 +269,7 @@ export default function DioramaPage() {
           <Stage3D
             board={chapter.board}
             me={me}
+            meGreet={greeting ? displayName : undefined}
             peers={together.peers}
             onMeAt={onMeAt}
             crowd={CROWD}

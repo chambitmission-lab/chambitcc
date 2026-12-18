@@ -38,6 +38,8 @@ export interface Stage3DProps {
   board?: Board
   /** 내 인형(오늘 이 말씀을 듣는 나). null 이면 숨긴다 */
   me?: { robe: string } | null
+  /** 들어설 때 잠깐 내 인형 머리 위에 띄울 내 이름 — 비면 늘 '나'. 내 화면에만 보인다(다른 성도에겐 안 간다) */
+  meGreet?: string
   /** 같은 장면을 보는 다른 성도의 인형 — x·z 는 가려는 자리(바뀌면 이 화면에서 걸어간다) */
   peers?: { id: string; robe: string; x: number; z: number }[]
   /** 내 인형이 설(가려는) 자리 — 판에 처음 설 때(walked=false)와 땅을 눌러 걷기 시작할 때(true) */
