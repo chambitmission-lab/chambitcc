@@ -3,7 +3,7 @@
 // 밤(다크) = 빨강·초록·금빛·흰빛 전구 + 금빛 갈런드 + 오너먼트(시안 D2, 2026-12-07 확정)
 // 낮(라이트) = 전구를 끄고 별 틀·와이어 뼈대만 — 햇빛 아래 빛점은 스티커처럼 떠 보여 반려됨.
 // 별은 금빛 판이 아니라 LED 튜브로 휜 이중 별 틀(판 모양은 "가짜 같다" 피드백).
-// 앞의 눈 나무는 occ-*.png(사진 영역 마스크)로 전구를 가린다. 시안: /#/dev/visit-xmas?v=d2
+// 앞의 눈 나무는 occ-*.png(사진 영역 마스크)로 전구를 가린다. 시안: dev/visit-xmas?v=d2〔시안 화면은 2026-12-18 정리 — git 기록〕
 // 밤엔 처음에 꺼져 있다가 별똥별(HeroWalk)이 문 앞에 떨어지는 순간 별부터 지지직 → 위에서 아래로 줄마다 불이 붙는다.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { METEOR_IMPACT_MS, lastMeteorStart, onMeteorStart } from '../components/meteorSignal'

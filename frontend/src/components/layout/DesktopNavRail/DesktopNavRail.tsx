@@ -327,12 +327,10 @@ const DesktopNavRail = () => {
       <nav className="relative flex flex-col">
         <InkTrail
           activeKey={activeKey}
-          memoryKey="app-rail"
           filterId="ink-goo-app-rail"
           size={40}
           anchorSelector="[data-ink-anchor]"
           rowClassName="rail-ink-row"
-          still
         />
         {sections.map((sec, si) => (
           <div key={sec.key} role="group" aria-label={sec.label} className="rail-sec flex flex-col gap-0.5">

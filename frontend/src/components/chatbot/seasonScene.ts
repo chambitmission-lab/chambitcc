@@ -16,7 +16,7 @@ import gWinterNight from '../../assets/hero/greeting-winter-night.webp'
  * 계절 입자는 /visit·/worship 과 같은 LetterSeasonFx(깊이별 눈·바람·내려앉아 녹기) — SCENE_FX_AMOUNT 로 양을 덜어 낸다.
  * 라이트=낮 그림, 다크=밤 그림(/greeting 과 같은 규칙). 계절은 자연 계절(월 기준).
  *
- * 바탕 톤(SEASON_TONE) — 시안 /#/dev/chatbot-season?v=a4 에서 비교한 네 가지:
+ * 바탕 톤(SEASON_TONE) — 시안 dev/chatbot-season?v=a4〔시안 화면은 2026-12-18 정리 — git 기록〕 에서 비교한 네 가지:
  *   ground 그림 땅빛 · sky 하늘빛 · blur 그림 비침 · plain 담백한 흰 바탕
  * 색 값은 chatbot.css `.cb-panel[data-cb-season]` 블록에 있다(그림에서 뽑은 평균색을 옅게 섞음).
  */

@@ -147,7 +147,7 @@ const BottomNavigation = ({
           ★ 라벨은 노안 성도도 알아보게. 이 도크는 홈에만 있으므로 홈 탭이 늘 '지금 여기'. */}
       <nav className="relative rounded-[22px] bg-[color-mix(in_srgb,var(--surface-container)_92%,transparent)] backdrop-blur-xl border border-[var(--card-border)] shadow-[0_6px_24px_-8px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.6)] px-2 pt-1.5 pb-1.5 grid grid-cols-5 items-end">
         {/* 지금 여기(홈) 아이콘 뒤 잉크 방울 — 이 도크는 홈에만 있어 늘 홈 자리에 맺혀 있다 */}
-        <InkTrail activeKey="home" memoryKey="home-dock" filterId="ink-goo-home-dock" size={34} anchorSelector=".dock-pill" />
+        <InkTrail activeKey="home" filterId="ink-goo-home-dock" size={34} anchorSelector=".dock-pill" />
         {/* Home — 지금 여기 */}
         <button
           onClick={onScrollToTop}

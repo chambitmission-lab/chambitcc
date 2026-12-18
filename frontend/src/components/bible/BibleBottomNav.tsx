@@ -142,7 +142,7 @@ const BibleBottomNav = ({ active, onSelectTab }: BibleBottomNavProps) => {
           {/* 다크모드 카드 표면 그라데이션 — 카드 시스템과 동일 */}
           <div className="hidden dark:block absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.05] via-transparent to-white/[0.02] pointer-events-none" />
           {/* 지금 있는 메뉴 = 잉크 방울 — PC 성경 레일과 같은 모양(InkTrail). 모바일은 흘러가지 않고 바로 그 자리에 맺힌다(still) */}
-          <InkTrail activeKey={shown} memoryKey="bible-dock" filterId="ink-goo-dock" size={40} still />
+          <InkTrail activeKey={shown} filterId="ink-goo-dock" size={40} />
           {items.map(({ key, icon, label }) => {
             const isActive = key === shown
             return (

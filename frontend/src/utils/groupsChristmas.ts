@@ -6,7 +6,7 @@ import treeImg from '../assets/news/xmas-tree.webp'
 /**
  * /groups 성탄 장식 기간 — /news 와 같게 대림절 첫 주일 ~ 12월 31일.
  * 개발·확인용: localStorage 'groups-xmas-preview' = 'on' | 'off' 로 기간과 상관없이 켜고 끈다.
- * 시안: /#/dev/groups-xmas?v=a3
+ * 시안: dev/groups-xmas?v=a3〔시안 화면은 2026-12-18 정리 — git 기록〕
  */
 export const isGroupsChristmasSeason = (now: Date = new Date()): boolean => {
   try {

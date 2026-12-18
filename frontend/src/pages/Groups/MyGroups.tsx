@@ -46,7 +46,7 @@ const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModa
   import('../../components/prayer/GroupModals').then((m) => ({ default: m.JoinGroupModal })),
 )
 
-// 성탄 장식(대림절 ~ 12/31, 시안 /#/dev/groups-xmas?v=a3) — 그 기간에만 받는 지연 청크.
+// 성탄 장식(대림절 ~ 12/31, 시안 dev/groups-xmas?v=a3〔시안 화면은 2026-12-18 정리 — git 기록〕) — 그 기간에만 받는 지연 청크.
 // 라우트 로더(routePreload '/groups')가 이 화면 청크와 나란히 받아 둔다. 여기선 다른 길로 들어온 경우만 챙긴다.
 // 장식은 lazy·Suspense 없이 받아 둔 모듈(useGroupsXmas)로 바로 그린다 — 목록과 같은 커밋에 붙는다
 if (isGroupsChristmasSeason()) void loadGroupsXmas()

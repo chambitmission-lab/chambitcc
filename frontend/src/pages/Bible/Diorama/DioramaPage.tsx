@@ -6,11 +6,15 @@
 // 성도 의견을 듣기 위한 시험판이라 '의견 보내기'를 늘 위에 둔다.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { WALKERS, buildCrowd, isKid, type Expr, type Said } from "./scene";
+import { WALKERS, buildCrowd, isKid } from "./scene";
 import { feedbackHref } from "../../../utils/feedbackContext";
 import { CHAPTERS, rangeOf } from "./chapters";
 import type { Daylight, MeGesture, Stage3DCmd } from "./three/Stage3D";
 import { useDioramaTogether } from "./useDioramaTogether";
+import { useBubbles } from "./useBubbles";
+import { ME_ROBES, useMeDoll } from "./useMeDoll";
+import { useVerseNarration } from "./useVerseNarration";
+import { safeStorage } from "../../../utils/safeStorage";
 import "./Diorama.css";
 
 // three.js 는 이 화면에 들어올 때만 내려받는다
@@ -23,17 +27,6 @@ const DAYLIGHTS: { id: Daylight; label: string; icon: string }[] = [
 ];
 
 const INTRO_KEY = "diorama-intro-seen-v1";
-// 내 인형 — 성경 속 인물이 아니라 "오늘 이 말씀을 듣는 나". 옛 옷빛과 다른 또렷한 색으로 구분한다
-const ME_ROBE_KEY = "diorama-me-robe-v1";
-// 내 인형 패널 펼침 여부 — 고른 대로 기억한다. 처음엔 넓은 화면만 펼쳐 둔다(휴대폰에선 장면을 가린다)
-const ME_OPEN_KEY = "diorama-me-open-v1";
-const ME_ROBES = [
-  { color: "#3182f6", label: "파랑" },
-  { color: "#e0655a", label: "다홍" },
-  { color: "#3fa37a", label: "초록" },
-  { color: "#e2a93b", label: "노랑" },
-  { color: "#8b6fc9", label: "보라" },
-];
 const ME_GESTURES: { id: MeGesture; label: string; icon: string }[] = [
   { id: "amen", label: "아멘", icon: "volunteer_activism" },
   { id: "pray", label: "기도", icon: "self_improvement" },
@@ -48,8 +41,6 @@ const NO_GESTURES: Record<MeGesture, number> = {
 };
 /** "함께 아멘" 띠가 떠 있는 시간 */
 const WAVE_MS = 3200;
-let saidSeq = 0;
-const BUBBLE_FADE = 360;
 
 export default function DioramaPage() {
   const walkers = WALKERS;
@@ -71,50 +62,20 @@ export default function DioramaPage() {
   const chapter = CHAPTERS[chapterIdx];
   const verses = chapter.verses;
   const quest = chapter.quest;
-  const [ended, setEnded] = useState(false);
   const [turning, setTurning] = useState(false);
-  const [verseIdx, setVerseIdx] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [heard, setHeard] = useState<Set<number>>(() => new Set());
-  const [exprs, setExprs] = useState<Record<string, Expr>>({});
-  const [bubbles, setBubbles] = useState<Record<string, Said>>({});
   const [selected, setSelected] = useState<string | null>(null);
-  const [intro, setIntro] = useState(() => {
-    try {
-      return !localStorage.getItem(INTRO_KEY);
-    } catch {
-      return true;
-    }
+  const [intro, setIntro] = useState(() => !safeStorage.get(INTRO_KEY));
+  const { bubbles, say } = useBubbles(walkers);
+  const narration = useVerseNarration({
+    chapter,
+    crowd: CROWD,
+    paused: intro || turning,
+    say,
   });
-  const [allHeard, setAllHeard] = useState(false);
-  const [meRobe, setMeRobe] = useState(() => {
-    try {
-      const saved = localStorage.getItem(ME_ROBE_KEY);
-      if (saved && ME_ROBES.some((r) => r.color === saved)) return saved;
-    } catch {
-      /* 저장소를 못 써도 기본 색으로 */
-    }
-    return ME_ROBES[0].color;
-  });
+  const { verse, verseIdx, playing, setPlaying, ended, heard, allHeard, exprs } = narration;
+  const { goNext: goNextVerse, goPrev: goPrevVerse, reset: resetNarration } = narration;
+  const { robe: meRobe, pickRobe, open: meOpen, toggle: toggleMe } = useMeDoll();
   const [meWalked, setMeWalked] = useState(false);
-  const [meOpen, setMeOpen] = useState(() => {
-    try {
-      const saved = localStorage.getItem(ME_OPEN_KEY);
-      if (saved) return saved === "1";
-    } catch {
-      /* 저장소를 못 쓰면 화면 폭대로 */
-    }
-    return window.matchMedia?.("(min-width: 641px)").matches ?? true;
-  });
-  const toggleMe = () => {
-    const next = !meOpen;
-    setMeOpen(next);
-    try {
-      localStorage.setItem(ME_OPEN_KEY, next ? "1" : "0");
-    } catch {
-      /* 저장 안 돼도 그만 */
-    }
-  };
   // 내 인형은 이야기마다 선다(WebGL 을 못 쓰는 기기만 빼고)
   const meOn = !failed;
   const me = useMemo(() => (meOn ? { robe: meRobe } : null), [meOn, meRobe]);
@@ -126,129 +87,11 @@ export default function DioramaPage() {
     NO_GESTURES,
   );
 
-  const verse = verses[verseIdx];
   const jesusSpeaking = verse.speaker === "jesus" && playing && !turning;
   const stageProps = useMemo(
     () => chapter.propsAt?.(verse.v) ?? [],
     [chapter, verse.v],
   );
-
-  // 혼잣말 — 한 사람이 한마디 하면 글자 수만큼 넉넉히 띄웠다가 스르르 사라진다.
-  // 말하는 중인 사람에게 겹쳐 말을 시키지 않는다(깜빡이며 바뀌는 것 방지).
-  const say = useCallback(
-    (id: string, text: string, ms = 2600 + text.length * 110) => {
-      const n = ++saidSeq;
-      setBubbles((b) =>
-        b[id] && !b[id].out ? b : { ...b, [id]: { text, n } },
-      );
-      window.setTimeout(() => {
-        setBubbles((b) =>
-          b[id]?.n === n ? { ...b, [id]: { ...b[id], out: true } } : b,
-        );
-        window.setTimeout(
-          () =>
-            setBubbles((b) => {
-              if (b[id]?.n !== n) return b;
-              const next = { ...b };
-              delete next[id];
-              return next;
-            }),
-          BUBBLE_FADE,
-        );
-      }, ms);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (!walkers.length) return;
-    const lastSaid = new Map<string, number>();
-    let t = 0;
-    const next = () => {
-      t = window.setTimeout(
-        () => {
-          const now = performance.now();
-          // 방금 말한 사람은 한동안 쉬게 — 한 사람만 걸을 때도 쉼이 생긴다
-          const ready = walkers.filter(
-            (w) => now - (lastSaid.get(w.id) ?? -1e9) > 11000,
-          );
-          if (ready.length) {
-            const w = ready[Math.floor(Math.random() * ready.length)];
-            lastSaid.set(w.id, now);
-            say(w.id, w.lines[Math.floor(Math.random() * w.lines.length)]);
-          }
-          next();
-        },
-        4500 + Math.random() * 3500,
-      );
-    };
-    next();
-    return () => window.clearTimeout(t);
-  }, [say, walkers]);
-
-  // ── 말씀 자막 진행 + 무리 반응 ───────────────────────
-  useEffect(() => {
-    if (intro || turning) return;
-    const v = verses[verseIdx];
-    if (quest?.verses.includes(v.v))
-      setHeard((h) => (h.has(v.v) ? h : new Set(h).add(v.v)));
-    if (!playing || ended) return;
-    // 무리 반응 — "무리들이 그의 가르치심에 놀라니"(마 7:28)
-    const timers: number[] = [];
-    if (v.speaker === "jesus" && chapter.reactions.length) {
-      const pool = CROWD.filter((p) => !p.name);
-      const a = pool[(verseIdx * 7) % pool.length];
-      const b = pool[(verseIdx * 11 + 3) % pool.length];
-      if (v.v === 4) {
-        setExprs((e) => ({ ...e, [a.id]: "tear" }));
-        timers.push(
-          window.setTimeout(
-            () => setExprs((e) => ({ ...e, [a.id]: "joy" })),
-            3600,
-          ),
-        );
-      } else {
-        setExprs((e) => ({ ...e, [a.id]: "wonder", [b.id]: "joy" }));
-      }
-      if (verseIdx % 2 === 0)
-        timers.push(
-          window.setTimeout(
-            () =>
-              say(
-                b.id,
-                chapter.reactions[verseIdx % chapter.reactions.length],
-                3000,
-              ),
-            2600,
-          ),
-        );
-      timers.push(
-        window.setTimeout(
-          () =>
-            setExprs((e) => {
-              const n = { ...e };
-              if (v.v !== 4) delete n[a.id];
-              delete n[b.id];
-              return n;
-            }),
-          6500,
-        ),
-      );
-    }
-    // 마지막 절이 끝나면 되풀이하지 않고 '다음 이야기' 책장을 보여 준다
-    const ms =
-      4200 + v.text.length * 130 + (verseIdx === verses.length - 1 ? 2500 : 0);
-    timers.push(
-      window.setTimeout(() => {
-        if (verseIdx === verses.length - 1) setEnded(true);
-        else setVerseIdx((i) => i + 1);
-      }, ms),
-    );
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [verseIdx, playing, intro, say, verses, quest, chapter, ended, turning]);
-
-  useEffect(() => {
-    if (quest && heard.size === quest.verses.length) setAllHeard(true);
-  }, [heard, quest]);
 
   // ── 책장 넘기기 — 정면에서 모형 판을 종이처럼 넘긴다
   const nextChapterIdx = (chapterIdx + 1) % CHAPTERS.length;
@@ -258,16 +101,11 @@ export default function DioramaPage() {
       if (turning) return;
       const swap = () => {
         setChapterIdx(to);
-        setVerseIdx(0);
-        setEnded(false);
-        setHeard(new Set());
-        setAllHeard(false);
-        setExprs({});
+        resetNarration();
         setSelected(null);
         setMePlaced(false);
         setMyGestures(NO_GESTURES);
         setDaylight(CHAPTERS[to].daylight);
-        setPlaying(true);
       };
       setTurning(true);
       setSelected(null);
@@ -278,7 +116,7 @@ export default function DioramaPage() {
         done();
       }
     },
-    [turning],
+    [turning, resetNarration],
   );
   // ── 함께 듣는 성도 — 같은 장면에 선 다른 인형(자리·몸짓 신호만 오간다)
   const together = useDioramaTogether({
@@ -331,14 +169,6 @@ export default function DioramaPage() {
     echo && echo.amens > 0 ? `아멘이 ${echo.amens}번 올라갔어요` : "";
   const showEcho = meOn && !!(echoHeard || echoAmens || myLine);
 
-  const pickRobe = (color: string) => {
-    setMeRobe(color);
-    try {
-      localStorage.setItem(ME_ROBE_KEY, color);
-    } catch {
-      /* 저장 안 돼도 그만 */
-    }
-  };
   const doGesture = (g: MeGesture) => {
     cmd3d.current?.gesture(g);
     sendGesture(g);
@@ -350,21 +180,8 @@ export default function DioramaPage() {
   const joyOpen =
     stageProps.includes("bread") || stageProps.includes("worship");
 
-  const goNextVerse = () => {
-    if (verseIdx === verses.length - 1) setEnded(true);
-    else setVerseIdx((i) => i + 1);
-  };
-  const goPrevVerse = () => {
-    setEnded(false);
-    setVerseIdx((i) => Math.max(0, i - 1));
-  };
-
   const closeIntro = () => {
-    try {
-      localStorage.setItem(INTRO_KEY, "1");
-    } catch {
-      /* 저장 안 돼도 그만 */
-    }
+    safeStorage.set(INTRO_KEY, "1");
     setIntro(false);
   };
 

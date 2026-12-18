@@ -1,0 +1,256 @@
+// 오병이어(마 14:13-21) — 떡·바구니 소품과, 제자들이 무리 사이를 돌며 떡을 나누는 연출.
+import * as THREE from 'three'
+import type { StageProp } from '../../chapters'
+import { basketGeo, loavesGeo } from '../figures'
+import { JESUS_AT, at, groundH } from '../layout'
+import { PEG_SEATED_H, PEG_STAND_H, pegBreadGeo, pegStandingGeo } from '../pegdoll'
+import { SEAT_K, lerpAngle, type Rig, type Seat, type StageCtx } from './types'
+
+export function createFeeding(S: StageCtx) {
+  const { scene, seats, seatLooks, actors, anchors, pickables, makeRig, lit, p, still } = S
+  const pegMat = S.mats.peg
+  const figMat = S.mats.fig
+
+  // ── 오병이어 소품 — 떡 다섯 개와 물고기 두 마리(예수님 곁), 남은 조각을 거둔 열두 바구니(예수님 양옆에 줄지어)
+  //  이야기 흐름(절)에 맞춰 톡 솟아오른다. 처음엔 숨겨 둔다
+  interface PropItem { m: THREE.Mesh; kind: StageProp; delay: number; k: number; on: number }
+  const propItems: PropItem[] = []
+  const jx0 = JESUS_AT.x
+  const jz0 = JESUS_AT.z - 0.3
+  const loaves = lit(new THREE.Mesh(loavesGeo(), figMat))
+  loaves.position.copy(at(jx0 + 0.72, jz0 - 0.42))
+  loaves.rotation.y = 0.4
+  loaves.visible = false
+  scene.add(loaves)
+  propItems.push({ m: loaves, kind: 'loaves', delay: 0, k: 0, on: -1 })
+  {
+    // 앉은 사람과 겹치지 않는 자리만 — 예수님 양옆으로 세 줄씩
+    const seatXZ = [...seats.values()].map(st => st.mesh.position)
+    const spots: [number, number][] = []
+    for (let row = 0; row < 4 && spots.length < 12; row++) {
+      for (let col = 0; col < 8 && spots.length < 12; col++) {
+        const side = col % 2 ? 1 : -1
+        const x = jx0 + side * (1.05 + Math.floor(col / 2) * 0.55)
+        const z = jz0 + 0.25 - row * 0.55
+        if (seatXZ.some(q => Math.hypot(q.x - x, q.z - z) < 0.55)) continue
+        if (Math.hypot(x - loaves.position.x, z - loaves.position.z) < 0.5) continue
+        spots.push([x, z])
+      }
+    }
+    spots.forEach(([x, z], i) => {
+      const m = lit(new THREE.Mesh(basketGeo(true, 70 + i), figMat))
+      m.position.copy(at(x, z))
+      m.rotation.y = i * 1.7
+      m.visible = false
+      scene.add(m)
+      propItems.push({ m, kind: 'baskets', delay: 0.25 + i * 0.16, k: 0, on: -1 })
+    })
+  }
+
+  // ── 오병이어 연출(나무 인형일 때만) — 제자 넷이 일어나 예수님 앞에 나아오고(gather),
+  //    떡 바구니를 안고 무리 사이 통로(앉은 줄과 줄 사이 원호)를 지그재그로 돌며 떡을 나눈다(serve).
+  //    제자가 곁을 지나면 그 사람 무릎에 떡이 톡 생기고 한 번 통 뛴다. 20절(bread)엔 아직 못 받은 사람도 모두 받는다
+  interface Server { id: string; seat: Seat; rig: Rig; carry: THREE.Mesh; x: number; z: number; heading: number; phase: number; up: boolean; route: [number, number][]; ri: number; home: [number, number]; spot: [number, number] }
+  const servers: Server[] = []
+  const DISC = ['peter', 'andrew', 'james', 'john']
+  const jxs = JESUS_AT.x
+  const jzs = JESUS_AT.z - 0.3
+  // 예수님 앞 — 제자들이 나아와 서는 자리
+  const SPOTS: [number, number][] = [[jxs - 1.25, jzs - 1.15], [jxs - 0.5, jzs - 1.45], [jxs + 0.5, jzs - 1.45], [jxs + 1.25, jzs - 1.15]]
+  // 무리는 한 점을 가운데 둔 원호 줄로 앉아 있다(seatOf) — 그 가운데와 줄 반지름
+  const CC = { x: JESUS_AT.x, z: JESUS_AT.z - (26 / 0.6) * SEAT_K - 0.5 }
+  const crowdSeats = [...seats.entries()].filter(([id]) => !DISC.includes(id)).map(([id, st]) => {
+    const dx = st.mesh.position.x - CC.x
+    const dz = st.mesh.position.z - CC.z
+    return { id, st, R: Math.hypot(dx, dz), a: Math.atan2(dx, -dz) }
+  })
+  let breadMesh: THREE.InstancedMesh | null = null
+  const breadK: number[] = []
+  const breadOn: number[] = []
+  if (crowdSeats.length) {
+    breadMesh = new THREE.InstancedMesh(pegBreadGeo(), pegMat, crowdSeats.length)
+    breadMesh.castShadow = true
+    breadMesh.frustumCulled = false
+    crowdSeats.forEach((_, i) => {
+      breadK[i] = 0
+      breadOn[i] = -1
+    })
+    scene.add(breadMesh)
+    // 통로 — 첫 줄 앞, 그리고 줄과 줄 사이
+    const rowR = (k: number) => SEAT_K * (178 + 72 * k)
+    const maxR = Math.max(...crowdSeats.map(c => c.R))
+    const aisles: { R: number; E: number }[] = []
+    for (let k = -1; rowR(k + 1) - 0.55 < maxR + 0.6; k++) {
+      const R = k < 0 ? rowR(0) - 0.55 : rowR(k) + 0.55
+      const near = crowdSeats.filter(c => Math.abs(c.R - R) < 1.2)
+      if (!near.length) continue
+      aisles.push({ R, E: Math.max(...near.map(c => Math.abs(c.a))) + 0.3 })
+    }
+    const pt = (R: number, a: number): [number, number] => [CC.x + R * Math.sin(a), CC.z - R * Math.cos(a)]
+    DISC.forEach((id, di) => {
+      const seat = seats.get(id)
+      const k = seatLooks.get(id)
+      if (!seat || !k) return
+      // 나아올 때는 빈손, 나눌 때는 떡 바구니를 안은 몸으로 바꿔 낀다
+      const rig = makeRig(`up-${id}`, k)
+      const carry = lit(new THREE.Mesh(pegStandingGeo(k, `serve-${id}`), pegMat))
+      carry.visible = false
+      rig.g.add(carry)
+      rig.g.visible = false
+      rig.g.userData.id = id
+      pickables.push(rig.g)
+      // 제자마다 통로를 나눠 맡는다(0·4·8 / 1·5 / 2·6 / 3·7 …), 왼쪽 제자는 왼쪽 끝에서 출발
+      const mine = aisles.filter((_, ai) => ai % 4 === di)
+      let side = di < 2 ? -1 : 1
+      const route: [number, number][] = []
+      let prevE = 0
+      let prevR = aisles[0]?.R ?? 2
+      route.push(pt(prevR, side * (aisles[0]?.E ?? 1.8)))
+      for (const a of mine) {
+        // 끝자락(무리 바깥)을 따라 다음 통로로 옮겨 간 뒤 통로를 따라 반대편 끝까지
+        const E = Math.max(a.E, prevE)
+        route.push(pt(prevR, side * E), pt(a.R, side * E))
+        const n = Math.max(2, Math.ceil((a.R * a.E * 2) / 0.6))
+        for (let j = 0; j <= n; j++) route.push(pt(a.R, side * a.E * (1 - (2 * j) / n)))
+        side = -side
+        prevE = a.E
+        prevR = a.R
+      }
+      // 다 나누면 바깥으로 돌아 예수님 앞으로
+      const E0 = Math.max(prevE, aisles[0]?.E ?? 1.8)
+      route.push(pt(prevR, side * E0), pt(aisles[0]?.R ?? 2, side * E0))
+      const home: [number, number] = [seat.mesh.position.x, seat.mesh.position.z]
+      servers.push({ id, seat, rig, carry, x: home[0], z: home[1], heading: seat.ry, phase: di, up: false, route, ri: 0, home, spot: SPOTS[di] })
+      anchors.set(id, out => {
+        const o = rig.g.visible ? rig.g.position : seat.mesh.position
+        return out.copy(o).setY(o.y + (rig.g.visible ? PEG_STAND_H * rig.scale : PEG_SEATED_H))
+      })
+    })
+  }
+  const _bm = new THREE.Matrix4()
+  const _bq = new THREE.Quaternion()
+  const _bs = new THREE.Vector3()
+  const _bp = new THREE.Vector3()
+  const _up = new THREE.Vector3(0, 1, 0)
+  let breadDirty = true
+  const giveBread = (i: number, t: number) => {
+    if (breadOn[i] >= 0) return
+    breadOn[i] = t
+    crowdSeats[i].st.fed = t
+  }
+  const stepServe = (dt: number, t: number) => {
+    if (!breadMesh) return
+    const want = p.current.stageProps
+    const serve = want.includes('serve')
+    const gather = want.includes('gather')
+    if (!serve && !want.includes('bread')) {
+      for (let i = 0; i < breadOn.length; i++) if (breadOn[i] >= 0 || breadK[i] > 0) {
+        breadOn[i] = -1
+        breadK[i] = 0
+        crowdSeats[i].st.fed = undefined
+        breadDirty = true
+      }
+    }
+    if (want.includes('bread')) {
+      // 20절 — 아직 못 받은 사람도 앞줄부터 차례로 다 받는다
+      crowdSeats.forEach((c, i) => {
+        if (breadOn[i] < 0) breadOn[i] = t + (still ? 0 : Math.min(2.5, (c.R - 2) * 0.25) + Math.random() * 0.4)
+      })
+    }
+    for (const sv of servers) {
+      const { rig, seat } = sv
+      if (!serve) sv.ri = 0
+      if (!serve && !gather) {
+        // 자리로 — 장이 바뀌거나 앞 절로 돌아가면 곧바로 제자리에 앉는다
+        if (sv.up) {
+          sv.up = false
+          rig.g.visible = false
+          seat.mesh.visible = true
+          actors.set(sv.id, { id: sv.id, obj: seat.mesh, h: PEG_SEATED_H })
+          sv.x = sv.home[0]
+          sv.z = sv.home[1]
+        }
+        continue
+      }
+      if (!sv.up) {
+        sv.up = true
+        rig.g.visible = true
+        seat.mesh.visible = false
+        actors.set(sv.id, { id: sv.id, obj: rig.g, h: PEG_STAND_H * rig.scale })
+      }
+      const target = serve && sv.ri < sv.route.length ? sv.route[sv.ri] : sv.spot
+      const dx = target[0] - sv.x
+      const dz = target[1] - sv.z
+      const d = Math.hypot(dx, dz)
+      const speed = serve ? 2.4 : 1.5
+      let moving = false
+      if (still) {
+        sv.x = target[0]
+        sv.z = target[1]
+        if (serve) sv.ri = sv.route.length
+      } else if (d > 0.05) {
+        const stepLen = Math.min(d, speed * dt)
+        sv.x += (dx / d) * stepLen
+        sv.z += (dz / d) * stepLen
+        sv.heading = lerpAngle(sv.heading, Math.atan2(dx, dz), Math.min(1, dt * 8))
+        moving = true
+      }
+      if (serve && sv.ri < sv.route.length && d < 0.12) sv.ri++
+      if (!moving) sv.heading = lerpAngle(sv.heading, Math.atan2(jxs - sv.x, jzs - sv.z), Math.min(1, dt * 4))
+      sv.phase += moving ? speed * dt * 4.2 : 0
+      const hop = moving ? Math.abs(Math.sin(sv.phase)) * 0.08 : 0
+      rig.g.position.set(sv.x, groundH(sv.x, sv.z) + hop, sv.z)
+      rig.g.rotation.y = sv.heading
+      rig.body.rotation.set(moving ? 0.05 : 0, 0, moving ? Math.sin(sv.phase) * 0.1 : 0)
+      sv.carry.rotation.copy(rig.body.rotation)
+      sv.carry.visible = serve
+      rig.body.visible = !serve
+      // 지나가며 곁에 앉은 사람에게 떡을 건넨다
+      if (serve && sv.ri > 0 && sv.ri < sv.route.length) {
+        crowdSeats.forEach((c, i) => {
+          if (breadOn[i] < 0 && Math.hypot(c.st.mesh.position.x - sv.x, c.st.mesh.position.z - sv.z) < 0.85) giveBread(i, t)
+        })
+      }
+    }
+    // 무릎 위 떡 — 받은 순간 톡 커졌다 제자리
+    crowdSeats.forEach((c, i) => {
+      const to = breadOn[i] >= 0 && t >= breadOn[i] ? 1 : 0
+      if (to && c.st.fed === undefined) c.st.fed = breadOn[i]
+      const k0 = breadK[i]
+      breadK[i] = still ? to : k0 + (to - k0) * Math.min(1, dt * 6)
+      if (Math.abs(breadK[i] - k0) > 1e-4 || breadDirty) {
+        const m = c.st.mesh
+        const sc = m.scale.x
+        const pop = breadK[i] + Math.sin(Math.min(1, breadK[i]) * Math.PI) * 0.35 * to
+        _bp.set(0, 0.24 * sc, 0.3 * sc).applyAxisAngle(_up, c.st.ry).add(m.position)
+        _bq.setFromAxisAngle(_up, c.st.ry)
+        _bs.setScalar(Math.max(0.0001, pop * sc))
+        breadMesh!.setMatrixAt(i, _bm.compose(_bp, _bq, _bs))
+        breadMesh!.instanceMatrix.needsUpdate = true
+      }
+    })
+    breadDirty = false
+  }
+
+  // 소품 — 차례로 톡 솟아오른다(조금 넘쳤다 제자리로)
+  const stepProps = (dt: number, t: number) => {
+    const want = p.current.stageProps
+    for (const it of propItems) {
+      const on = want.includes(it.kind)
+      if (on && it.on < 0) it.on = t
+      if (!on) it.on = -1
+      const to = on && t - it.on >= it.delay ? 1 : 0
+      it.k = still ? to : it.k + (to - it.k) * Math.min(1, dt * (to ? 4.5 : 9))
+      const sc = it.k + (still ? 0 : Math.sin(Math.min(1, it.k) * Math.PI) * 0.25 * to)
+      it.m.visible = sc > 0.01
+      it.m.scale.setScalar(Math.max(0.001, sc))
+    }
+  }
+
+  return {
+    step: (dt: number, t: number) => {
+      stepProps(dt, t)
+      stepServe(dt, t)
+    },
+  }
+}

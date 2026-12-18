@@ -1,4 +1,4 @@
-// 기도방(/groups/:id) 공용 조각 — "한 문장 무대" 문법(2026-12-15 개편, 시안 /dev/group-room).
+// 기도방(/groups/:id) 공용 조각 — "한 문장 무대" 문법(2026-12-15 개편, 시안 dev/group-room〔시안 화면은 2026-12-18 정리 — git 기록〕).
 // 탭 첫머리 = 큰 문장(숫자·이름만 파랑) · 섹션 = 작은 머리말 + 큰 글자 하나 · 말씀만 명조 · 상자 대신 가는 선.
 // 스타일은 ../groupRoom.css(gr- 접두사).
 import { useState, type ReactNode } from 'react'

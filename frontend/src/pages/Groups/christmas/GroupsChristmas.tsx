@@ -1,5 +1,5 @@
 // /groups 성탄 장식(대림절 ~ 12/31, utils/groupsChristmas.ts) — 그 기간에만 받는 지연 청크.
-// 2026-12-16 시안 A3 확정(/#/dev/groups-xmas?v=a3):
+// 2026-12-16 시안 A3 확정(dev/groups-xmas?v=a3〔시안 화면은 2026-12-18 정리 — git 기록〕):
 //  - 머리말 위 /news 와 같은 전나무 가지·금종·전구 줄
 //  - 무대(PC)·펼친 카드(모바일)·방 목록 판 윗변에 눈 쌓임, 무대 판 안에 눈이 내려 바닥에 앉는다
 //  - 무대 오른쪽 위 눈더미에 꼬마 트리 셋 + 선물, 방 목록 판 위엔 산타 모자 쓴 눈사람(별을 들고 손 흔듦·누르면 인사)
@@ -11,7 +11,12 @@ import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
 import { NewsXmasLights, SnowLedge, Tree } from '../../News/christmas/NewsChristmas'
 import giftsImg from '../../../assets/hero/xmas-gifts.webp'
 import treeImg from '../../../assets/news/xmas-tree.webp'
+import { castMagic, stopMagic } from './castMagic'
+import { SantaHatArt, XmasDefs } from './xmasArt'
 import './groupsChristmas.css'
+
+// 그림(모자·그라데이션 정의)은 xmasArt, 눈 마법 캔버스는 castMagic — 이 파일은 움직이는 장식과 /groups 에 꽂는 묶음
+export { HeadHat, HeadHatArt, SantaHatArt, XmasDefs } from './xmasArt'
 
 // 트리·선물 그림은 utils/groupsChristmas.ts 의 loadGroupsXmas 가 이 청크와 나란히 받아 디코드해 둔다
 
@@ -84,192 +89,6 @@ const starPoint = (tree: HTMLElement) => {
   const r = tree.getBoundingClientRect()
   return { x: r.left + r.width * 0.568, y: r.top + r.height * 0.106 }
 }
-type Pt = { x: number; y: number }
-type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; flake: boolean; rot: number; vr: number }
-const MOTE_COLORS = ['#ffffff', '#ffffff', '#dff4ff', '#a8dcff', '#7cc4ff', '#ffe6a0']
-const rand = (a: number, b: number) => a + Math.random() * (b - a)
-const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
-
-/** 눈 마법 — 손끝에 반짝이가 소용돌이로 모였다가(gather), 두 갈래 리본으로 꼬이며 날아가(flight),
- *  별 둘레를 빙 돌아 빨려 들고(converge) 눈 결정이 터지며 별이 켜진다. 화면 전체 fixed 캔버스 한 장 */
-// 날아가는 중인 마법을 거두는 손잡이 — 캔버스가 body 에 붙은 fixed 라, 화면을 떠나도 그대로 두면
-// 다음 화면 위에서 마저 날아가 터진다. /groups 를 떠날 때(GroupsXmasHeader 언마운트) 불러 지운다
-let cancelMagic: (() => void) | null = null
-const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
-  cancelMagic?.()
-  let cancelled = false
-  let raf = 0
-  const GATHER = 900
-  const FLIGHT = 1250
-  const CONVERGE = 380
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
-  const cv = document.createElement('canvas')
-  cv.className = 'gx-magic'
-  cv.width = Math.round(innerWidth * dpr)
-  cv.height = Math.round(innerHeight * dpr)
-  document.body.appendChild(cv)
-  const ctx = cv.getContext('2d')
-  if (!ctx) {
-    cv.remove()
-    onArrive()
-    return
-  }
-  ctx.scale(dpr, dpr)
-  const stop = () => {
-    cancelled = true
-    cancelAnimationFrame(raf)
-    cv.remove()
-    if (cancelMagic === stop) cancelMagic = null
-  }
-  cancelMagic = stop
-  const dark =document.documentElement.classList.contains('dark')
-  const motes: Mote[] = []
-  const add = (x: number, y: number, vx: number, vy: number, max: number, size = rand(1, 2.4), flake = Math.random() < 0.16) =>
-    motes.push({ x, y, vx, vy, life: 0, max, size: flake ? size + 2.2 : size, color: pick(MOTE_COLORS), flake, rot: rand(0, Math.PI), vr: rand(-0.008, 0.008) })
-
-  let from = getFrom() ?? to
-  let launch: Pt = from
-  let ctrl: Pt = from
-  const bez = (p: number): Pt => ({
-    x: (1 - p) * (1 - p) * launch.x + 2 * (1 - p) * p * ctrl.x + p * p * to.x,
-    y: (1 - p) * (1 - p) * launch.y + 2 * (1 - p) * p * ctrl.y + p * p * to.y,
-  })
-  const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)
-  let arrived = false
-  let lit = false
-  let flash = 0
-  let last = performance.now()
-  const t0 = last
-  const heads: Pt[] = []
-
-  const drawFlake = (m: Mote, a: number) => {
-    ctx.save()
-    ctx.translate(m.x, m.y)
-    ctx.rotate(m.rot)
-    ctx.strokeStyle = m.color
-    ctx.globalAlpha = a
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    for (let k = 0; k < 3; k++) {
-      const ang = (k * Math.PI) / 3
-      ctx.moveTo(Math.cos(ang) * -m.size, Math.sin(ang) * -m.size)
-      ctx.lineTo(Math.cos(ang) * m.size, Math.sin(ang) * m.size)
-    }
-    ctx.stroke()
-    ctx.restore()
-  }
-  const glow = (p: Pt, r: number, a: number) => {
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
-    g.addColorStop(0, `rgba(255,255,255,${a})`)
-    g.addColorStop(0.35, `rgba(190,230,255,${a * 0.7})`)
-    g.addColorStop(1, 'rgba(140,200,255,0)')
-    ctx.globalAlpha = 1
-    ctx.fillStyle = g
-    ctx.beginPath()
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  const frame = (now: number) => {
-    if (cancelled) return
-    const t = now - t0
-    const dt = Math.min(40, now - last)
-    last = now
-    heads.length = 0
-
-    if (t < GATHER) {
-      // 손끝 소용돌이 — 둘레에서 안쪽으로 감기며 모인다
-      from = getFrom() ?? from
-      const k = t / GATHER
-      for (let i = 0; i < 6; i++) {
-        const ang = rand(0, Math.PI * 2)
-        const r = rand(14, 32) * (1 - k * 0.35)
-        // 둘레를 돌며(접선) 안쪽으로 감겨 드는 속도
-        add(from.x + Math.cos(ang) * r, from.y + Math.sin(ang) * r, -Math.sin(ang) * 0.09 - Math.cos(ang) * 0.035, Math.cos(ang) * 0.09 - Math.sin(ang) * 0.035, rand(420, 640), rand(1.2, 2.6))
-      }
-      heads.push(from)
-      glow(from, 12 + k * 12, 0.55 + k * 0.4)
-      launch = from
-      ctrl = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - Math.min(46, Math.max(24, Math.abs(to.x - from.x) * 0.05)) }
-    } else if (t < GATHER + FLIGHT) {
-      // 두 갈래 리본 — 길을 따라 서로 꼬이며 날고, 지난 자리에 반짝이가 눈처럼 흩날린다
-      const p = ease((t - GATHER) / FLIGHT)
-      const c = bez(p)
-      const n = bez(Math.min(1, p + 0.01))
-      const len = Math.hypot(n.x - c.x, n.y - c.y) || 1
-      const nx = -(n.y - c.y) / len
-      const ny = (n.x - c.x) / len
-      const amp = 11 * Math.sin(p * Math.PI)
-      for (const ph of [0, Math.PI]) {
-        const w = Math.sin(p * Math.PI * 5 + ph) * amp
-        const h = { x: c.x + nx * w, y: c.y + ny * w }
-        heads.push(h)
-        for (let i = 0; i < 4; i++) add(h.x + rand(-2, 2), h.y + rand(-2, 2), rand(-0.03, 0.03), rand(-0.02, 0.03), rand(520, 900))
-      }
-      glow(c, 14, 0.55)
-    } else if (!arrived) {
-      arrived = true
-      // 별 둘레를 빙 돌며 빨려 드는 반짝이
-      for (let i = 0; i < 46; i++) {
-        const ang = (i / 46) * Math.PI * 2
-        const r = rand(22, 34)
-        const x = to.x + Math.cos(ang) * r
-        const y = to.y + Math.sin(ang) * r
-        add(x, y, (-Math.sin(ang) * r * 0.9 - Math.cos(ang) * r) / CONVERGE, (Math.cos(ang) * r * 0.9 - Math.sin(ang) * r) / CONVERGE, CONVERGE, rand(1, 2.2), false)
-      }
-    } else if (!lit && t >= GATHER + FLIGHT + CONVERGE) {
-      lit = true
-      onArrive()
-      // 켜지는 순간 — 눈 결정과 반짝이가 사방으로 터진다
-      for (let i = 0; i < 72; i++) {
-        const ang = rand(0, Math.PI * 2)
-        const sp = rand(0.05, 0.16)
-        add(to.x, to.y, Math.cos(ang) * sp, Math.sin(ang) * sp - 0.025, rand(700, 1150), rand(1.2, 3), Math.random() < 0.35)
-      }
-      flash = 1
-    } else if (!lit) {
-      glow(to, 10 + ((t - GATHER - FLIGHT) / CONVERGE) * 12, 0.75)
-    }
-
-    ctx.clearRect(0, 0, innerWidth, innerHeight)
-    ctx.shadowColor = dark ? 'rgba(160,215,255,0.9)' : 'rgba(70,150,235,0.85)'
-    for (let i = motes.length - 1; i >= 0; i--) {
-      const m = motes[i]
-      m.life += dt
-      if (m.life >= m.max) {
-        motes.splice(i, 1)
-        continue
-      }
-      m.vy += 0.00006 * dt // 눈처럼 천천히 가라앉는다
-      m.x += m.vx * dt
-      m.y += m.vy * dt
-      m.rot += m.vr * dt
-      const k = m.life / m.max
-      const tw = 0.65 + 0.35 * Math.sin((m.life + i * 37) / 70) // 반짝임
-      const a = (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * tw
-      ctx.shadowBlur = m.flake ? 4 : 6
-      if (m.flake) drawFlake(m, a)
-      else {
-        ctx.globalAlpha = a
-        ctx.fillStyle = m.color
-        ctx.beginPath()
-        ctx.arc(m.x, m.y, m.size * (1 - k * 0.4), 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-    ctx.shadowBlur = 0
-    for (const h of heads) glow(h, 7, 0.9)
-    if (flash > 0) {
-      glow(to, 26 + (1 - flash) * 20, flash * 0.9) // 켜지는 순간 번쩍
-      flash = Math.max(0, flash - dt / 420)
-    }
-
-    if (lit && motes.length === 0) stop()
-    else raf = requestAnimationFrame(frame)
-  }
-  raf = requestAnimationFrame(frame)
-}
-
 // ── 트리 ────────────────────────────────────────────
 /** 트리 — 마우스를 올리면 살랑 흔들린다(/news 트리 그림 그대로).
  *  introStar: 별이 꺼진 채 시작해 눈사람 별빛(LIT_EVENT)이 닿으면 켜진다 */
@@ -325,127 +144,6 @@ export const TreeGrove = ({ scale = 1, intro = false }: { scale?: number; intro?
     </span>
   </span>
 )
-
-/** 산타 모자·눈사람이 함께 쓰는 그라데이션·털 필터 — 화면에 한 번만 깐다 */
-export const XmasDefs = () => (
-  <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
-    <defs>
-      <radialGradient id="gxHatRed" cx="35%" cy="30%" r="80%">
-        <stop offset="0" stopColor="#e94a40" />
-        <stop offset="0.6" stopColor="#d02a27" />
-        <stop offset="1" stopColor="#a3151a" />
-      </radialGradient>
-      <linearGradient id="gxFur" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#ffffff" />
-        <stop offset="0.6" stopColor="#f6f2ec" />
-        <stop offset="1" stopColor="#ddd5ca" />
-      </linearGradient>
-      <radialGradient id="gxFurBall" cx="38%" cy="35%" r="70%">
-        <stop offset="0" stopColor="#ffffff" />
-        <stop offset="0.7" stopColor="#f3eee7" />
-        <stop offset="1" stopColor="#d8cfc3" />
-      </radialGradient>
-      <radialGradient id="gxSnowBody" cx="36%" cy="30%" r="72%">
-        <stop offset="0" stopColor="#ffffff" />
-        <stop offset="0.65" stopColor="#f1f5fb" />
-        <stop offset="1" stopColor="#c6d5ea" />
-      </radialGradient>
-      {/* 트리 발치 눈덩이 — 판 윗변 눈(nx-ledge)과 같은 색, 다크도 그 토큰을 따른다 */}
-      {/* 둔덕 아랫변은 잘라 윗변 눈에 묻고, 양 끝은 옅어지며 사라진다 — 잘린 끝이 뾰족한 쐐기로 남지 않게 */}
-      <linearGradient id="gxDriftFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="250" y2="0">
-        <stop offset="0" stopColor="#fff" stopOpacity="0" />
-        <stop offset="0.2" stopColor="#fff" stopOpacity="1" />
-        <stop offset="0.8" stopColor="#fff" stopOpacity="1" />
-        <stop offset="1" stopColor="#fff" stopOpacity="0" />
-      </linearGradient>
-      <mask id="gxDriftMask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="270" height="27">
-        <rect x="-10" y="-10" width="270" height="27" fill="url(#gxDriftFade)" />
-      </mask>
-      {/* 위는 희게, 아래는 윗변 눈과 같은 밝기로 — 경계선 없이 이어진다 */}
-      <linearGradient id="gxLump" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" className="nx-ledge__hi" />
-        <stop offset="1" className="nx-ledge__mid" />
-      </linearGradient>
-      <linearGradient id="gxCarrot" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#e9692a" />
-        <stop offset="1" stopColor="#ffa94d" />
-      </linearGradient>
-      {/* 털 — 가장자리를 잘게 흔들어 복슬복슬하게 */}
-      <filter id="gxFuzz" x="-15%" y="-25%" width="130%" height="150%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-)
-
-/** 산타 모자 그림(viewBox 0 0 64 56) — 가는 고깔이 솟았다가 끝이 뒤로 축 접혀 방울이 매달린다.
- *  반들거리는 광택 대신 천 주름·그늘로 — 헬멧처럼 보이지 않게(2026-12-16 "어색" 피드백) */
-export const SantaHatArt = () => (
-  <>
-    {/* 몸통 */}
-    <path d="M8 44 C10.5 31 16 18.5 25 10 C31 4.6 39 3 45 6.4 C50.4 9.6 54 15.6 55.4 23.6 C51.6 18.6 47.6 15.8 42.6 15.4 C41.8 25 43 34.6 47.4 44 Z" fill="url(#gxHatRed)" />
-    {/* 접혀 내려온 끝의 안쪽 그늘 */}
-    <path d="M42.6 15.4 C47.6 15.8 51.6 18.6 55.4 23.6 C52 21.2 48 19.6 43.4 19.2 Z" fill="#5e070c" opacity="0.45" />
-    <path d="M42.6 15.4 C41.8 25 43 34.6 47.4 44 L43 44 C39.6 35 38.8 25.4 39.8 16.2 Z" fill="#6e0a10" opacity="0.42" />
-    {/* 천 주름 */}
-    <path d="M27 12 C29 21 29.6 31 28.4 42" stroke="#9c1218" strokeWidth="1.3" fill="none" opacity="0.4" strokeLinecap="round" />
-    <path d="M35 8 C38.6 11 41 13.2 42.6 15.4" stroke="#9c1218" strokeWidth="1.1" fill="none" opacity="0.45" strokeLinecap="round" />
-    <path d="M13.6 38 C15.4 29 19.6 20 26 13" stroke="#f0675d" strokeWidth="1.6" fill="none" opacity="0.5" strokeLinecap="round" />
-    {/* 털 띠 + 방울 */}
-    <g filter="url(#gxFuzz)">
-      <path d="M3.6 47 C3.6 42.4 7.4 41 13 41.3 C23 41.8 35 41.8 46 40.8 C51.8 40.3 54.6 42.2 54.6 46.6 C54.6 51.2 51.4 53 45.6 52.8 C34.6 52.3 23 52.5 12 53.2 C6.6 53.6 3.6 51.6 3.6 47 Z" fill="url(#gxFur)" />
-      <circle cx="56" cy="28" r="6.2" fill="url(#gxFurBall)" />
-    </g>
-    <path d="M8 50.4 C20 49.4 34 49.4 50 50.2" stroke="#cbbfb0" strokeWidth="1" fill="none" opacity="0.7" strokeLinecap="round" />
-    <path d="M7.4 44.6 C12 43.6 18 44 22 44.2" stroke="#fff" strokeWidth="1.2" fill="none" opacity="0.9" strokeLinecap="round" />
-    <circle cx="54.4" cy="26.2" r="1.6" fill="#fff" opacity="0.9" />
-  </>
-)
-
-/** 동그란 머리에 '쓰는' 산타 모자 — 원 중심 (0,0)·반지름 50 좌표계.
- *  털 띠가 원 윗면을 따라 휘어 감싸고, 그 위 원의 정수리는 고깔 속으로 들어간다. 띠 아래 원 위엔 옅은 그늘 */
-export const HeadHatArt = ({ id }: { id: string }) => (
-  <>
-    <defs>
-      <clipPath id={`${id}-head`}>
-        <circle r="50" />
-      </clipPath>
-    </defs>
-    {/* 띠 아래 머리 위 그늘 — 원 안에서만 */}
-    <g clipPath={`url(#${id}-head)`}>
-      <path d="M-50 -12 Q0 4 50 -12" transform="translate(0 -8)" stroke="#5a1a1a" strokeWidth="9" fill="none" opacity="0.16" strokeLinecap="round" />
-    </g>
-    <g transform="translate(0 -8)">
-    {/* 고깔 — 정수리를 덮고 솟았다가 오른쪽으로 접혀 내려온다 */}
-    <path d="M-47 -24 C-47 -58 -30 -86 -2 -91 C22 -95 42 -82 52 -60 C45 -67 35 -70 25 -68 C29 -52 35 -38 45 -24 Z" fill="url(#gxHatRed)" />
-    <path d="M25 -68 C29 -52 35 -38 45 -24 L37 -24 C29.6 -38 24.4 -52 23.4 -67 Z" fill="#6e0a10" opacity="0.42" />
-    <path d="M25 -68 C35 -70 45 -67 52 -60 C46 -63 38 -64.4 30 -64 Z" fill="#5e070c" opacity="0.4" />
-    <path d="M-6 -88 C-2 -68 -1 -48 -3 -28" stroke="#9c1218" strokeWidth="1.8" fill="none" opacity="0.32" strokeLinecap="round" />
-    <path d="M-38 -34 C-36 -56 -26 -74 -10 -84" stroke="#f0675d" strokeWidth="3" fill="none" opacity="0.42" strokeLinecap="round" />
-    {/* 털 띠 — 머리 윗면 곡선을 따라 휜다 */}
-    <g filter="url(#gxFuzz)">
-      <path d="M-50 -26 Q0 -10 50 -26" stroke="url(#gxFur)" strokeWidth="15" fill="none" strokeLinecap="round" />
-      <circle cx="55" cy="-55" r="10" fill="url(#gxFurBall)" />
-    </g>
-    <path d="M-44 -20 Q0 -6 44 -20" stroke="#cbbfb0" strokeWidth="1.4" fill="none" opacity="0.6" strokeLinecap="round" />
-    <path d="M-44 -31 Q-26 -24 -10 -22" stroke="#fff" strokeWidth="1.8" fill="none" opacity="0.9" strokeLinecap="round" />
-    <circle cx="52" cy="-59" r="2.6" fill="#fff" opacity="0.9" />
-    </g>
-  </>
-)
-
-/** 재생 버튼(지름 size)이 쓰는 산타 모자 — 버튼 안(position: relative)에 넣는다 */
-export const HeadHat = ({ size }: { size: number }) => {
-  const u = size / 100
-  return (
-    <span className="gx-playhat" style={{ width: 136 * u, height: 108 * u, left: -12 * u, top: -56 * u, transformOrigin: `${62 * u}px ${106 * u}px` } as CSSProperties} aria-hidden>
-      <svg viewBox="-62 -106 136 108" width={136 * u} height={108 * u} overflow="visible">
-        <HeadHatArt id={`gxph-${size}`} />
-      </svg>
-    </span>
-  )
-}
 
 /** 큰 커버 윗변에 소복한 눈 — 카드 안 커버 자리(부모 기준 좌표)에 얹는다 */
 export const CoverSnow = ({ x, y, size }: { x: number; y: number; size: number }) => (
@@ -553,7 +251,7 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
 export const GroupsXmasHeader = () => {
   useEffect(
     () => () => {
-      cancelMagic?.()
+      stopMagic()
       introPlayed = false
       starLit = false
     },

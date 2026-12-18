@@ -24,15 +24,13 @@
   position: absolute;
   inset: 0;
 }
-/* 머리는 먼저, 알갱이들은 점점 늦게 — 늘어난 잉크 줄기가 끊어지며 맺힌다 */
+/* 방울 — 메뉴를 바꾸면 흘러가지 않고 새 자리에 바로 맺힌다(InkTrail.tsx 머리말) */
 .ink-blob {
   position: absolute;
   left: 0;
   top: 0;
   border-radius: 50%;
   background: var(--ink);
-  transition-property: transform;
-  transition-timing-function: cubic-bezier(0.55, 0, 0.25, 1);
 }
 .ink-blob-body {
   position: absolute;
@@ -41,11 +39,7 @@
   /* 가운데가 진하게 고이고 가장자리가 살짝 밝은 — 마르기 전 잉크 웅덩이 */
   background: radial-gradient(circle at 38% 34%, var(--ink-hi) 0%, var(--ink) 45%, var(--ink-deep) 100%);
 }
-/* 떨어질 때 한 번 눌렸다 퍼진다 */
-.ink-blob-body.is-land {
-  /* --ink-skip: 직전 화면에서 이미 지나간 시간(InkTrail 이어받기) — 그만큼 건너뛴 지점부터 돈다. 아래 번짐·잔점도 같다 */
-  animation: ink-land 0.6s calc(0.22s - var(--ink-skip, 0s)) cubic-bezier(0.3, 0.7, 0.3, 1) both;
-}
+/* 떨어질 때 한 번 눌렸다 퍼진다 — 잉크 칩(.menu-ink-chip__body)이 쓴다 */
 @keyframes ink-land {
   0% { transform: scale(0.82, 1.12); }
   40% { transform: scale(1.14, 0.9); }
@@ -59,7 +53,7 @@
   width: 0;
   height: 0;
 }
-/* 종이에 스며든 번짐 — 떨어진 뒤 바깥으로 번지며 옅게 남는다 */
+/* 종이에 스며든 번짐 — 방울 둘레에 옅게 남은 자국 */
 .ink-bleed {
   position: absolute;
   left: calc(-26px * var(--ink-k, 1));
@@ -68,12 +62,7 @@
   height: calc(52px * var(--ink-k, 1));
   border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
   background: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 30%, transparent 70%);
-  animation: ink-bleed 1s calc(0.3s - var(--ink-skip, 0s)) ease-out both;
-}
-@keyframes ink-bleed {
-  from { transform: scale(0.5); opacity: 0; }
-  30% { opacity: 1; }
-  to { transform: scale(1); opacity: 0.75; }
+  opacity: 0.75;
 }
 /* 튄 잔점 */
 .ink-dot {
@@ -81,20 +70,12 @@
   margin: -2px 0 0 -2px;
   border-radius: 50%;
   background: var(--ink);
-  opacity: 0;
-  animation: ink-dot 0.4s calc(0.38s - var(--ink-skip, 0s)) ease-out forwards;
+  opacity: 0.8;
 }
+/* 잉크 칩의 잔점(.menu-ink-chip__dot)이 톡 튀어나올 때 쓴다 */
 @keyframes ink-dot {
   from { opacity: 0; transform: scale(0.2); }
   to { opacity: 0.8; transform: scale(1); }
-}
-/* 새로 마운트돼 이미 앉아 있는 방울 — 번짐·잔점을 다시 피우지 않고 다 번진 상태로 둔다 */
-.ink-splash.is-still .ink-bleed { animation: none; opacity: 0.75; }
-.ink-splash.is-still .ink-dot { animation: none; opacity: 0.8; }
-@media (prefers-reduced-motion: reduce) {
-  .ink-blob { transition: none !important; }
-  .ink-blob-body.is-land, .ink-bleed, .ink-dot { animation: none; }
-  .ink-dot { opacity: 0.8; }
 }
 
 /* ── 잉크 버튼(2026-12-17 B안, 홈 PC 작성 카드 '나누기') ─────────────────────

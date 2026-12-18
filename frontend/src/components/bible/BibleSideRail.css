@@ -169,7 +169,7 @@
   white-space: nowrap;
 }
 /* 지금 줄의 잉크빛 붓자국(2026-12-17) — 전역 레일 .rail-ink-row(DesktopNavRail.css)와 같은 모양·색.
-   InkTrail 이 지금 줄의 top·height 를 주고, 메뉴를 옮기면 새 줄에 왼쪽→오른쪽으로 다시 칠한다 */
+   InkTrail 이 지금 줄의 top·height 를 준다 */
 .corl-ink-defs {
   position: absolute;
   width: 0;
@@ -196,16 +196,6 @@
   border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
   background: linear-gradient(97deg, var(--corl-ink-wash-thin) 0, var(--corl-ink-wash) 14%, var(--corl-ink-wash) 62%, var(--corl-ink-wash-thin) 84%, transparent 100%);
   filter: url(#corl-rough);
-}
-.corl-ink-row.is-repaint::before {
-  animation: corl-ink-paint 0.55s 0.2s cubic-bezier(0.3, 0.6, 0.3, 1) both;
-}
-@keyframes corl-ink-paint {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .corl-ink-row.is-repaint::before { animation: none; }
 }
 .corl--collapsed .corl-nav-item {
   justify-content: center;

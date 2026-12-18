@@ -71,22 +71,12 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['puzzle', () => import('../pages/dev/PuzzlePreview')],
       // /growth 하루하루의 발자취 — 순간 강조 피드 + 하루 한 문장(표본, 오늘 기준 상대 날짜)
       ['footprints', () => import('../pages/dev/FootprintsPreview')],
-      // /ministry 표지 위 편지지 카드 안쪽 개선 시안 — ?v=now|a|b|c|d
-      ['ministry-letter', () => import('../pages/dev/MinistryLetterCardPreview')],
       // /news 주보 탭 '이번 주 주보' 히어로 개선 시안 — ?v=now|a|b|c|d, &device=mobile
       ['bulletin-hero', () => import('../pages/dev/BulletinHeroPreview')],
       // PC 좌측 레일 하단 삽화 사계절 나무 시연 — 봄·여름·가을·겨울(눈) + 한 해 흘려 보기
       ['rail-seasons', () => import('../pages/dev/RailSeasonsPreview')],
-      // PC 좌측 레일 '지금 있는 메뉴' 표시 전면 개편 시안(2026-12-16) — 지금·A 계절 잎·B 빛줄기·C 인덱스 탭·D 펜 동그라미·E 잉크 방울
-      ['rail-menu', () => import('../pages/dev/RailMenuSian')],
       // 설교 극장 사계절 색 시안 — ?s=none|spring|summer|autumn|winter, &fx=1 계절 입자
       ['sermon-seasons', () => import('../pages/dev/SermonSeasonsPreview')],
-      // 말씀 카드 감성 배경 첫 칸 '오늘의 참빛교회' — 계절·낮밤 예배당 사진 시안
-      ['photo-verse-church', () => import('../pages/dev/PhotoVerseChurchPreview')],
-      // /news 겨울(대림절·성탄) 이벤트 감성 시안 — ?v=now|a 첫눈|b 성탄 밤|c 대림 촛불|d 별을 따라 25밤 &day=1~25
-      ['news-xmas', () => import('../pages/dev/NewsChristmasPreview')],
-      // /groups 성탄 시즌 시안(2026-12-16) — ?v=now|a 첫눈|b 촛불|c 새벽송 마을|d 별 &w=m &empty=1
-      ['groups-xmas', () => import('../pages/dev/GroupsXmasSian')],
       // /worship '몇 시에 오실래요?' 시간 고르기 3차 시안 — ?v=a 등불 넷|b 주일 아침 길|c 주보 순서지|all
       ['worship-pick', () => import('../pages/dev/WorshipPickPreview')],
       // /admin/groups 관리 데스크 미리보기 — 표본 6그룹(조용한 그룹 포함)
@@ -95,8 +85,6 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['weekly-prayers-admin', () => import('../pages/dev/WeeklyPrayerAdminPreview')],
       // /admin/education 관리 데스크 미리보기 — 표본 4카테고리(채울 곳·숨김 포함)
       ['education-admin', () => import('../pages/dev/EducationAdminPreview')],
-      // /education 전면 개편 시안 — A 큰 글자 목차 · B 이번 주 라인업 · C 문장으로 찾기 · D 다음 모임까지
-      ['education-sian', () => import('../pages/dev/EducationSianPreview')],
       // /admin/notifications 관리 데스크 미리보기 — 팝업 중·끝남·비공개·소식 연결 표본
       ['notifications-admin', () => import('../pages/dev/NotificationAdminPreview')],
       // /admin/daily-verse 관리 데스크 미리보기 — 걸린 말씀 + 보관함(?empty=1 이면 걸린 말씀 없음)
@@ -118,28 +106,10 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['seats-admin', () => import('../pages/dev/SeatAdminPreview')],
       ['culture-admin', () => import('../pages/dev/CultureAdminPreview')],
       ['organization-admin', () => import('../pages/dev/OrganizationAdminPreview')],
-      // /classes 목록 '내 반' 영역 개편 시안 — ?v=now|a|b|c
-      ['class-list', () => import('../pages/dev/ClassListRedesign')],
-      // 기도방 개편 시안(2026-12-15 채택·적용 — 한 문장 무대, 번호=함께 기도한 수) — ?tab=today|prayers|members &admin=1 &w=m &num=d
-      ['group-room', () => import('../pages/dev/GroupRoomFinal')],
-      // 기도방 오늘 탭 '오늘의 말씀' 시안(2026-12-15 A 한 문장 문법 채택·적용) — ?v=all|now|a|b|c &w=m
-      ['group-verse', () => import('../pages/dev/GroupVerseSian')],
       // 기도방 '모임 만들기' 시트(2026-12-16 한 문장 무대 문법) — 로그인 없이
       ['group-meeting', () => import('../pages/dev/GroupMeetingPreview')],
-      // /profile 칭호 히어로 정돈 시안 — ?v=all|now|a 덜어내기|b 명패|c 흰 카드, &device=mobile
-      ['profile-hero', () => import('../pages/dev/ProfileHeroSian')],
-      // /visit 겨울 히어로 흰 동 벽 성탄 트리(별+빛줄) 시안 2차 — ?v=all|d1|d2|d3 &t=night|day
-      ['visit-xmas', () => import('../pages/dev/VisitXmasPreview')],
       // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
-      // 기도제목 나누기(PrayerComposer) 전면 개편 시안 — ?v=a|b|c|d
-      ['prayer-composer', () => import('../pages/dev/PrayerComposerLab')],
-      // 참비 첫 화면 전면 개편 + 사계절 테마 시안 — ?v=all|a|b|c|d &s=spring|summer|autumn|winter &t=day|night &device=pc &fx=once|gentle|off
-      ['chatbot-season', () => import('../pages/dev/ChatbotSeasonLab')],
-      // 헤더 "소식" 메가 패널 오른쪽 미리보기 칸 개선 시안 — ?v=now|a 머리 글 크게|b 넘겨보기|c 이번 주 새 소식
-      ['news-mega', () => import('../pages/dev/NewsMegaPreviewLab')],
-      // 필사대회 히어로 아래 '대회 소개 + 내 출품' 영역 개편 시안 — ?v=all|now|a|b|c|d &me=enter &w=m
-      ['contest-intro', () => import('../pages/dev/ContestIntroSian')],
     ]
   : []
 
