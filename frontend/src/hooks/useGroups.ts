@@ -22,8 +22,9 @@ import {
   fetchJoinRequests,
   decideJoinRequest,
   fetchGroupCare,
+  setGroupPinned,
 } from '../api/group'
-import type { CreateGroupRequest, UpdateGroupRequest, JoinGroupRequest } from '../types/prayer'
+import type { CreateGroupRequest, UpdateGroupRequest, JoinGroupRequest, GroupListResponse } from '../types/prayer'
 import type { MutationFeedback } from './mutationFeedback'
 
 // Query Keys
@@ -166,6 +167,35 @@ export const useLeaveGroup = (feedback?: MutationFeedback) => {
     onError: (error: Error, variables) => {
       feedback?.onError?.(error, variables)
     },
+  })
+}
+
+// 내 목록 위에 고정/해제 — 누르는 즉시 목록 순서를 바꾸고(낙관적), 실패하면 되돌린다.
+// 정렬 규칙은 서버(get_my_groups)와 같다: 방금 고정한 방이 맨 위, 풀린 방은 다음 새로고침 때 활동순 자리로.
+export const usePinGroup = (feedback?: MutationFeedback) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ groupId, pinned }: { groupId: number; pinned: boolean }) => setGroupPinned(groupId, pinned),
+    onMutate: async ({ groupId, pinned }) => {
+      await queryClient.cancelQueries({ queryKey: groupKeys.myGroups() })
+      const prev = queryClient.getQueryData<GroupListResponse>(groupKeys.myGroups())
+      if (prev) {
+        const items = prev.data.items.map((g) => (g.id === groupId ? { ...g, is_pinned: pinned } : g))
+        const target = items.find((g) => g.id === groupId)
+        const rest = items.filter((g) => g.id !== groupId)
+        const firstUnpinned = rest.findIndex((g) => !g.is_pinned)
+        const at = pinned ? 0 : firstUnpinned === -1 ? rest.length : firstUnpinned
+        if (target) rest.splice(at, 0, target)
+        queryClient.setQueryData<GroupListResponse>(groupKeys.myGroups(), { ...prev, data: { ...prev.data, items: rest } })
+      }
+      return { prev }
+    },
+    onError: (error: Error, variables, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(groupKeys.myGroups(), ctx.prev)
+      feedback?.onError?.(error, variables)
+    },
+    onSuccess: (data, variables) => feedback?.onSuccess?.(data, variables),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: groupKeys.myGroups() }),
   })
 }
 

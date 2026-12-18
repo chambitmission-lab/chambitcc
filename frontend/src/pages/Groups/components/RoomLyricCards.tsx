@@ -9,6 +9,8 @@ import type { GroupRecentPrayer, PrayerGroup } from '../../../types/prayer'
 import { groupKeyword, keywordSize, roomStyle, verseRef } from '../utils/groupKeyword'
 import { timeAgo as relativeTime } from '../../../utils/dateUtils'
 import { GroupGlyph } from '../GroupIcons'
+import { usePinGroup } from '../../../hooks/useGroups'
+import { toastFeedback } from '../../../utils/toast'
 import '../myGroupsList.css'
 
 export const KeywordCover = ({
@@ -161,6 +163,36 @@ export const PlayGlyph = ({ size = 16 }: { size?: number }) => (
     <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" />
   </svg>
 )
+// 압정 — 고정 토글·고정된 방 표시
+export const PinGlyph = ({ size = 14, filled = false }: { size?: number; filled?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 4h6l-1 6 4 3v2H6v-2l4-3-1-6z" />
+    <line x1="12" y1="15" x2="12" y2="21" />
+  </svg>
+)
+
+/** 이 방을 내 목록 위에 고정/해제 — 나에게만 적용. 카드 이동(방 들어가기)과 겹치지 않게 전파를 끊는다 */
+export const PinToggle = ({ group, className = '' }: { group: PrayerGroup; className?: string }) => {
+  const { t } = useLanguage()
+  const pin = usePinGroup(toastFeedback({ error: t('roomPinFailed') }))
+  const pinned = !!group.is_pinned
+  return (
+    <button
+      type="button"
+      className={`gl-ghost gl-pin${pinned ? ' is-on' : ''} ${className}`}
+      aria-pressed={pinned}
+      aria-label={fill(t(pinned ? 'roomUnpinAria' : 'roomPinAria'), { name: group.name })}
+      onClick={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        pin.mutate({ groupId: group.id, pinned: !pinned })
+      }}
+    >
+      <PinGlyph filled={pinned} /> {t(pinned ? 'roomPinned' : 'roomPin')}
+    </button>
+  )
+}
+
 const PenGlyph = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 20l4-1 11-11-3-3L5 16z" />
@@ -249,6 +281,7 @@ export const RoomHeroCard = ({ group, onWarm, backdrop, playHat }: { group: Pray
             <ClockGlyph /> {fill(t('roomPrayTime'), { time: group.prayer_time })}
           </span>
         )}
+        <PinToggle group={group} className="ml-auto" />
       </div>
     </article>
   )
@@ -283,7 +316,14 @@ export const RoomCompactCard = ({
       <div className="gl-compact-top">
         <KeywordCover group={group} size={60} radius={9} />
         <div className="min-w-0 flex-1">
-          <span className="gl-compact-name">{group.name}</span>
+          <span className="gl-compact-name">
+            {group.is_pinned && (
+              <span className="gl-pin-mark" title={t('roomPinned')}>
+                <PinGlyph size={12} filled />
+              </span>
+            )}
+            {group.name}
+          </span>
           <RoomStatus group={group} />
         </div>
         <button type="button" className="gl-play" style={{ '--p': '36px' } as CSSProperties} onClick={a.pray} aria-label={fill(t('roomPrayAria'), { name: group.name })}>
@@ -338,6 +378,7 @@ export const RoomStage = ({ group, children, backdrop, playHat }: { group: Praye
         <button type="button" className="gl-ghost" onClick={(e) => { e.stopPropagation(); a.open() }}>
           {t('roomEnter')}
         </button>
+        <PinToggle group={group} />
         {children}
       </div>
     </article>

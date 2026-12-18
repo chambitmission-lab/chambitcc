@@ -75,6 +75,15 @@ export const addGroupMembers = async (
 }
 
 // 그룹 탈퇴
+// 내 목록에서 위에 고정 / 해제 (나에게만 적용)
+export const setGroupPinned = async (groupId: number, pinned: boolean): Promise<{ success: boolean }> => {
+  return request<{ success: boolean }>(`/prayer-groups/${groupId}/pin`, {
+    method: pinned ? 'PUT' : 'DELETE',
+    auth: 'required',
+    errorMessage: pinned ? '고정하지 못했어요' : '고정을 풀지 못했어요',
+  })
+}
+
 export const leaveGroup = async (
   groupId: number
 ): Promise<{ success: boolean; message: string }> => {

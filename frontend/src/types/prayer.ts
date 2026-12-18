@@ -199,6 +199,7 @@ export interface PrayerGroup {
   theme_verse?: GroupThemeVerse | null  // 오늘의 성구 (상세에서만)
   is_member: boolean
   is_admin: boolean
+  is_pinned?: boolean  // 내 목록 위에 고정(나에게만) — /prayer-groups/my 에서만 온다
   created_at: string
   invite_code?: string  // 관리자만 볼 수 있음
   visibility?: GroupVisibility

@@ -31,10 +31,12 @@ import { fill } from '../../utils/fill'
 import { isGroupsChristmasSeason, loadGroupsXmas, useGroupsXmas } from '../../utils/groupsChristmas'
 import {
   KeywordCover,
+  PinGlyph,
   RoomCompactCard,
   RoomHeroCard,
   RoomStage,
 } from './components/RoomLyricCards'
+import { GROUP_SEARCH_MIN, matchGroup } from './utils/groupSearch'
 
 // 만들기·초대 코드 모달은 누를 때만 필요하다 — 목록 청크에 묶여 있으면 QR(uqr)·사진 자르기까지 진입 경로에 실리고,
 // 닫힌 채 마운트된 만들기 모달이 테마 목록(/situation/categories)을 요청해 내 방 목록과 줄을 섰다.
@@ -66,6 +68,9 @@ const MyGroups = () => {
   const [showJoin, setShowJoin] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [query, setQuery] = useState('')
+  // 모바일 찾기는 헤더 돋보기로 연다 — 펼친 카드 위엔 철 장식(성탄 트리)이 서 있어 칸을 늘 깔아 둘 자리가 없다
+  const [searchOpen, setSearchOpen] = useState(false)
   const heroRef = useRef<HTMLDivElement>(null)
   const [xmas] = useState(isGroupsChristmasSeason)
   const X = useGroupsXmas(xmas)
@@ -115,12 +120,21 @@ const MyGroups = () => {
   const noGroups = !isLoading && groups.length === 0
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0] ?? null
   const others = selected ? groups.filter((g) => g.id !== selected.id) : []
+  // 찾기 — 방이 여러 개일 때만 칸을 보이고, 받아 둔 목록 안에서 바로 거른다
+  const searchable = groups.length >= GROUP_SEARCH_MIN
+  const searching = searchable && query.trim() !== ''
+  const closeSearch = () => {
+    setSearchOpen(false)
+    setQuery('')
+  }
+  const found = searching ? groups.filter((g) => matchGroup(g, query)) : groups
   const prayedToday = groups.reduce((sum, g) => sum + (g.checkins_today ?? 0), 0)
   const hasSignals = groups.some((g) => g.checkins_today != null)
 
   // compact 카드 → 맨 위로 펼치고 그 자리로 부드럽게 올린다 (모바일은 scrollIntoView smooth 가 무시됨)
   const expand = (id: number) => {
     setSelectedId(id)
+    closeSearch()
     requestAnimationFrame(() => smoothScrollToElement(heroRef.current, { offset: 76 }))
   }
 
@@ -152,13 +166,38 @@ const MyGroups = () => {
         {/* 헤더 — + 하나로 만들기·참여를 모두 연다 */}
         <header className={`px-4 pb-3 flex items-center justify-between gap-3 lg:px-1 ${xmas ? 'relative pt-16 lg:pt-[62px]' : 'pt-5 lg:pt-2'}`}>
           {X && <X.GroupsXmasHeader />}
-          <div className="min-w-0">
-            <h1 className="text-ink-strong text-[24px] lg:text-[28px] font-extrabold leading-tight tracking-[-0.035em]">
-              {t('myGroups')}
-            </h1>
-            <p className="text-gray-500 dark:text-white/55 text-[12.5px] mt-1">{summary}</p>
-          </div>
-          {addButton}
+          {searchOpen && !isDesktop ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <GroupSearch value={query} onChange={setQuery} onEscape={closeSearch} autoFocus />
+              </div>
+              <button type="button" onClick={closeSearch} className="shrink-0 h-10 px-1 text-[14px] font-bold text-gray-500 dark:text-white/60">
+                {t('groupsSearchClose')}
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <h1 className="text-ink-strong text-[24px] lg:text-[28px] font-extrabold leading-tight tracking-[-0.035em]">
+                  {t('myGroups')}
+                </h1>
+                <p className="text-gray-500 dark:text-white/55 text-[12.5px] mt-1">{summary}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {searchable && !isDesktop && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    className="shrink-0 w-10 h-10 rounded-full bg-[var(--surface-container)] border border-black/[0.06] dark:border-white/[0.08] text-ink-strong flex items-center justify-center active:scale-95 transition-all"
+                    aria-label={t('groupsSearchOpen')}
+                  >
+                    <SearchGlyph size={18} />
+                  </button>
+                )}
+                {addButton}
+              </div>
+            </>
+          )}
         </header>
 
         {isLoading ? (
@@ -175,11 +214,13 @@ const MyGroups = () => {
             {/* sticky 는 바깥 틀이 맡는다 — 성탄 눈·눈사람이 스크롤 판(overflow) 밖으로 나와도 잘리지 않게 */}
             <div className="sticky top-[4.5rem]">
               {X && <X.GroupsXmasLibrary />}
-              <aside className="max-h-[calc((100dvh-5.5rem)/var(--az,1))] overflow-y-auto scrollbar-hide rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
+              <aside className="gl-lib max-h-[calc((100dvh-5.5rem)/var(--az,1))] overflow-y-auto scrollbar-hide rounded-3xl bg-[var(--surface-container)] border border-black/[0.05] dark:border-white/[0.07] p-2.5">
                 <p className="px-2 pt-1.5 pb-2 text-[12px] font-bold text-gray-400 dark:text-white/40 tracking-[0.06em]">
                   {fill(t('groupsLibraryTitle'), { count: groups.length })}
                 </p>
-                {groups.map((g) => (
+                {searchable && <GroupSearch value={query} onChange={setQuery} />}
+                {searching && found.length === 0 && <NoMatch query={query} />}
+                {found.map((g) => (
                   <button
                     key={g.id}
                     type="button"
@@ -191,6 +232,11 @@ const MyGroups = () => {
                     <KeywordCover group={g} size={48} radius={8} />
                     <span className="min-w-0 flex-1">
                       <span className={`block text-[14px] font-bold truncate ${g.id === selected.id ? 'text-brand' : 'text-ink-strong'}`}>
+                        {g.is_pinned && (
+                          <span className="gl-lib-pin" title={t('roomPinned')}>
+                            <PinGlyph size={12} filled />
+                          </span>
+                        )}
                         {g.name}
                       </span>
                       <span className="block text-[11.5px] text-gray-500 dark:text-white/50 truncate">
@@ -202,7 +248,7 @@ const MyGroups = () => {
                     </span>
                   </button>
                 ))}
-                <DiscoverRows />
+                {!searching && <DiscoverRows />}
               </aside>
             </div>
             <div className="relative isolate" onPointerEnter={() => warmGroupDetail(selected.id)}>
@@ -217,6 +263,17 @@ const MyGroups = () => {
         ) : selected ? (
           // 모바일 — 펼친 방 하나 + 나머지 compact + 둘러보기 선반
           <div className="px-3.5 space-y-3">
+            {searching ? (
+              // 찾는 중 — 펼친 방 없이 맞는 방만 작은 카드로. 누르면 찾기를 닫고 그 방을 맨 위로 펼친다
+              found.length === 0 ? (
+                <NoMatch query={query} />
+              ) : (
+                found.map((g) => (
+                  <RoomCompactCard key={g.id} group={g} onExpand={() => expand(g.id)} onWarm={warmOnPointer(g.id)} />
+                ))
+              )
+            ) : (
+            <>
             <div ref={heroRef} className="scroll-mt-20 relative isolate">
               {X && <X.GroupsXmasStageOuter mobile />}
               <RoomHeroCard
@@ -240,6 +297,8 @@ const MyGroups = () => {
             <div className="pt-3">
               <DiscoverShelf />
             </div>
+            </>
+            )}
           </div>
         ) : null}
       </div>
@@ -262,6 +321,64 @@ const MyGroups = () => {
       {showCreate && <CreateGroupModal isOpen onClose={() => setShowCreate(false)} />}
       {showJoin && <JoinGroupModal isOpen onClose={() => setShowJoin(false)} />}
     </div>
+  )
+}
+
+// ── 내 방 찾기 ────────────────────────────────────────
+// 방이 GROUP_SEARCH_MIN 개 이상일 때만 나온다 — PC는 방 목록 위에 늘, 모바일은 헤더 돋보기로 열면 제목 줄 자리에.
+// Esc 로 지운다(모바일은 닫기까지).
+const SearchGlyph = ({ size = 17 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <line x1="16.5" y1="16.5" x2="21" y2="21" />
+  </svg>
+)
+
+const GroupSearch = ({
+  value,
+  onChange,
+  onEscape,
+  autoFocus,
+}: {
+  value: string
+  onChange: (v: string) => void
+  onEscape?: () => void
+  autoFocus?: boolean
+}) => {
+  const { t } = useLanguage()
+  return (
+    <label className="gl-search">
+      <SearchGlyph />
+      <input
+        type="search"
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') (onEscape ?? (() => onChange('')))()
+        }}
+        placeholder={t('groupsSearchPlaceholder')}
+        aria-label={t('groupsSearchPlaceholder')}
+        enterKeyHint="search"
+      />
+      {value && (
+        <button type="button" className="gl-search-clear" onClick={() => onChange('')} aria-label={t('groupsSearchClear')}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      )}
+    </label>
+  )
+}
+
+const NoMatch = ({ query }: { query: string }) => {
+  const { t } = useLanguage()
+  return (
+    <p className="px-2 py-8 text-center text-[14px] text-gray-500 dark:text-white/55">
+      {fill(t('groupsSearchEmpty'), { query: query.trim() })}
+    </p>
   )
 }
 
