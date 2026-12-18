@@ -198,14 +198,68 @@
 .pp-tile:active {
   transform: scale(0.97);
 }
+/* 숫자 = 먹으로 쓴 글자(2026-12-18 D안). 위는 옅고 아래로 고이는 농담 + 둘레 번짐(#pp-num-ink).
+ * 마친 걸음은 숫자 뒤에 성경 레일 메뉴 결의 진한 붓 자국(#pp-num-brush)이 칠해지고 숫자는 그 위에 희게.
+ * 필터는 TodayStepsWidget 안에 있다. 튄 점·goo 방울·잔 떨림 테두리는 넣지 않는다 */
+.pp-tiles {
+  --pp-muk-hi: #a3a9b6;
+  --pp-muk: #7f8696;
+  --pp-muk-deep: #5c6374;
+  /* 흰 타일 위 감정 잉크 — 라이트는 색면 그대로, 다크는 밝은 단어색 */
+  --pp-acc: var(--pp-field);
+  --pp-on-acc: #ffffff;
+}
+:root.dark .pp-tiles {
+  --pp-muk-hi: #8f8b99;
+  --pp-muk: #77737f;
+  --pp-muk-deep: #5f5b66;
+  --pp-acc: var(--pp-word);
+  --pp-on-acc: #12131a;
+}
+.pp-tile-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
 .pp-tile-num {
   grid-row: 1 / span 2;
-  font-size: 26px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 26px;
+  height: 30px;
+  place-items: center;
+}
+.pp-tile-glyph {
+  font-size: 29px;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.06em;
+  background: linear-gradient(170deg, var(--pp-muk-hi) 0%, var(--pp-muk) 45%, var(--pp-muk-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--text-muted);
+  filter: url(#pp-num-ink);
+}
+.pp-tile-blot {
+  position: absolute;
+  z-index: -1;
+  inset: 3px -3px 2px;
+  opacity: 0;
+  filter: url(#pp-num-brush);
+}
+.pp-tile-blot i {
+  position: absolute;
+  inset: 0;
+  border-radius: 52% 44% 48% 56% / 58% 50% 54% 44%;
+  transform: rotate(-4deg);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--pp-acc) 72%, #fff) 0%,
+    var(--pp-acc) 40%,
+    color-mix(in srgb, var(--pp-acc) 78%, #000) 100%
+  );
 }
 .pp-tile-label {
   align-self: end;
@@ -224,19 +278,37 @@
   font-size: 10.5px;
   opacity: 0.7;
 }
-.pp-tile[data-done] {
-  border-color: transparent;
-  background: var(--pp-field);
-  color: var(--pp-ink);
+.pp-tile[data-done] .pp-tile-blot {
+  opacity: 1;
 }
-.pp-tile[data-done] .pp-tile-num {
-  color: var(--pp-word);
-  -webkit-text-stroke: 0;
+.pp-tile[data-done] .pp-tile-glyph {
+  background: none;
+  color: var(--pp-on-acc);
+}
+.pp-tile[data-done] .pp-tile-sub {
+  color: var(--pp-acc);
+  font-weight: 700;
+  opacity: 1;
+}
+/* 이 화면에서 막 마친 걸음만 — 붓이 왼쪽에서 오른쪽으로 한 번 칠해진다 */
+.pp-tile[data-just-done] .pp-tile-blot {
+  animation: pp-blot-sweep 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+@keyframes pp-blot-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pp-card,
   .pp-btn,
   .pp-tile {
     transition: none;
+  }
+  .pp-tile[data-just-done] .pp-tile-blot {
+    animation: none;
   }
 }

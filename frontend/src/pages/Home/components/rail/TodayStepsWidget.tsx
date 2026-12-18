@@ -1,9 +1,10 @@
 // 3. 오늘의 한 걸음 (말씀 읽기 · 기도 · 말씀 카드) — 숫자 타일 3칸 + 말씀 알림 안내 한 줄.
 //
-// 늘 같은 광고 타일 2칸을 대신한다 — 마친 걸음은 추천 포스터와 같은 색면으로 채워지고, 남은 걸음은 윤곽 숫자로 남는다.
+// 늘 같은 광고 타일 2칸을 대신한다 — 숫자는 먹으로 쓴 글자, 마친 걸음은 숫자 뒤에 추천 포스터 감정 색의 붓 자국이 칠해진다.
 // 기도는 서버 값(내 최근 기도가 오늘인지), 읽기·카드는 이 기기에서 누른 기록(todaySteps)으로 판정한다.
 // 알림 안내는 알림이 하나도 없는 사람에게만 보이고, 닫으면 다시 나오지 않는다.
 
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import { useHomeRailPending } from '../../../../hooks/useHomeRail'
@@ -64,6 +65,51 @@ const AlarmNudge = () => {
   )
 }
 
+/** 이 화면에서 막 마친 걸음 — 처음 그릴 때 이미 마친 걸음은 붓을 다시 칠하지 않는다 */
+const useJustDone = (done: boolean) => {
+  const prev = useRef(done)
+  const [just, setJust] = useState(false)
+  useEffect(() => {
+    if (done && !prev.current) setJust(true)
+    if (!done) setJust(false)
+    prev.current = done
+  }, [done])
+  return just
+}
+
+/** 걸음 번호 = 먹으로 쓴 숫자, 마친 걸음은 뒤에 진한 붓 자국(2026-12-18 D안) */
+const StepNum = ({ n, done }: { n: number; done: boolean }) => (
+  <span className="pp-tile-num" aria-hidden>
+    {done && (
+      <span className="pp-tile-blot">
+        <i />
+      </span>
+    )}
+    <span className="pp-tile-glyph">{n}</span>
+  </span>
+)
+
+const StepTile = ({ step, n, sub }: { step: Step; n: number; sub: string }) => {
+  const justDone = useJustDone(step.done)
+  return (
+    <button
+      type="button"
+      onClick={step.onClick}
+      onPointerEnter={step.path ? () => void preloadRoute(step.path!) : undefined}
+      onPointerDown={step.path ? () => void preloadRoute(step.path!) : undefined}
+      data-done={step.done ? '' : undefined}
+      data-just-done={justDone ? '' : undefined}
+      aria-label={`${step.full} — ${sub}`}
+      title={step.full}
+      className="pp-tile text-ink-strong"
+    >
+      <StepNum n={n} done={step.done} />
+      <span className="pp-tile-label">{step.label}</span>
+      <span className="pp-tile-sub">{sub}</span>
+    </button>
+  )
+}
+
 const TodayStepsWidget = () => {
   const navigate = useNavigate()
   const { t } = useLanguage()
@@ -111,28 +157,36 @@ const TodayStepsWidget = () => {
   return (
     <section className="pp px-4 pt-2" data-emotion={basis.emotion ?? undefined}>
       <div className="pp-tiles" role="group" aria-label={t('homeRailStepsTitle')}>
-        {steps.map((step, i) => {
-          const sub = step.done ? t('homeRailStepDone') : step.go
-          return (
-            <button
-              key={step.key}
-              type="button"
-              onClick={step.onClick}
-              onPointerEnter={step.path ? () => void preloadRoute(step.path!) : undefined}
-              onPointerDown={step.path ? () => void preloadRoute(step.path!) : undefined}
-              data-done={step.done ? '' : undefined}
-              aria-label={`${step.full} — ${sub}`}
-              title={step.full}
-              className="pp-tile text-ink-strong"
-            >
-              <span className="pp-tile-num" aria-hidden>
-                {i + 1}
-              </span>
-              <span className="pp-tile-label">{step.label}</span>
-              <span className="pp-tile-sub">{sub}</span>
-            </button>
-          )
-        })}
+        {/* 숫자 잉크 필터 — 묵상 제목 #mpl-ink 를 큰 숫자 한 자에 맞춘 값, 붓 자국은 성경 레일 #rail-rough 결 */}
+        <svg width="0" height="0" className="pp-tile-defs" aria-hidden>
+          <filter id="pp-num-ink" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="5" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feGaussianBlur in="d" stdDeviation="1.5" result="h" />
+            <feComponentTransfer in="h" result="bleed">
+              <feFuncA type="linear" slope="0.45" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="bleed" />
+              <feMergeNode in="d" />
+            </feMerge>
+          </filter>
+          <filter id="pp-num-brush" x="-15%" y="-30%" width="130%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d" />
+            <feGaussianBlur in="d" stdDeviation="1.4" result="h" />
+            <feComponentTransfer in="h" result="bleed">
+              <feFuncA type="linear" slope="0.4" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="bleed" />
+              <feMergeNode in="d" />
+            </feMerge>
+          </filter>
+        </svg>
+        {steps.map((step, i) => (
+          <StepTile key={step.key} step={step} n={i + 1} sub={step.done ? t('homeRailStepDone') : step.go} />
+        ))}
       </div>
       {showAlarmNudge && <AlarmNudge />}
     </section>
