@@ -6,7 +6,7 @@
 //  ② 지난 당회는 연도로 묶은 목록, 누르면 그 자리에서 결정사항이 펼쳐진다
 //  ③ 검색은 결정사항 본문까지 — '세례' '성찬' 처럼 찾으면 맞는 항목만 표시해 펼친다
 // 어르신도 읽는 화면이라 결정사항은 16px 이상, 회색 작은 메타를 쓰지 않는다.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { countCouncilView } from '../../../api/council'
 import { useCouncil } from '../../../hooks/useCouncil'
 import {
@@ -105,9 +105,43 @@ const PlainNote = ({ note }: { note: string }) => (
 export const CouncilMeetingCard = ({ meeting, eyebrow = '가장 최근 당회' }: { meeting: CouncilMeeting; eyebrow?: string }) => {
   const d = councilDate(meeting)
   const posted = new Date(meeting.created_at)
+  // 관리 화면 미리보기와 함께 여러 장 뜰 수 있어 필터 id를 카드마다 따로 둔다(useId의 ':'는 url()에서 깨져 뺀다)
+  const inkId = `council-ink-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
     <article className="relative rounded-3xl bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.08] shadow-[0_10px_30px_-18px_rgba(20,60,140,0.35)] overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-1 bg-brand" aria-hidden="true" />
+      {/* 머리 띠 = 붓 한 획(2026-12-18). 반듯한 4px 막대 대신 카드 안 위쪽에 붓으로 쓱 그은 자국.
+        * 왼쪽은 눌러 시작한 진한 머리(속 획), 오른쪽으로 갈수록 붓털 결(마른 붓 갈라짐)이 드러나며 가늘게 빠진다.
+        * 붓털 결 = 가로로 길게 늘인 잡음을 문턱으로 잘라 획에 구멍을 낸 것, 가장자리는 살짝 흔든다 */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 600 24"
+        preserveAspectRatio="none"
+        className="absolute left-3.5 top-[7px] lg:left-4 w-[72%] h-[16px] lg:h-[18px] overflow-visible pointer-events-none"
+      >
+        <defs>
+          <filter id={`${inkId}-dry`} x="-2%" y="-40%" width="104%" height="180%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.003 0.42" numOctaves="2" seed="4" result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 10 -4.4" result="streak" />
+            <feComposite in="SourceGraphic" in2="streak" operator="in" result="dry" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.02 0.2" numOctaves="2" seed="2" result="e" />
+            <feDisplacementMap in="dry" in2="e" scale="3" />
+          </filter>
+          <filter id={`${inkId}-core`} x="-2%" y="-40%" width="104%" height="180%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.02 0.2" numOctaves="2" seed="2" result="e" />
+            <feDisplacementMap in="SourceGraphic" in2="e" scale="3" />
+          </filter>
+        </defs>
+        <path
+          filter={`url(#${inkId}-dry)`}
+          className="fill-brand"
+          d="M6 12 C6 4 16 2 34 2.5 C150 4 330 5 470 7 C540 8 575 10 598 12.5 C575 14 540 16 470 17.5 C330 19.5 150 21 34 21.5 C16 22 6 20 6 12Z"
+        />
+        <path
+          filter={`url(#${inkId}-core)`}
+          className="fill-brand"
+          d="M6 12 C6 5 15 3.5 32 4 C130 6 260 8 360 10 C300 13 160 17 32 19.5 C15 20 6 18 6 12Z"
+        />
+      </svg>
       <span
         aria-hidden="true"
         className="absolute right-4 top-5 lg:right-6 lg:top-6 w-[54px] h-[54px] lg:w-[62px] lg:h-[62px] rounded-full border-[2.5px] border-brand/55 text-brand/70 grid place-items-center rotate-[-12deg] select-none"
@@ -117,7 +151,7 @@ export const CouncilMeetingCard = ({ meeting, eyebrow = '가장 최근 당회' }
         </span>
       </span>
 
-      <header className="px-5 pt-6 lg:px-7 lg:pt-7 pr-[84px] lg:pr-[100px]">
+      <header className="px-5 pt-8 lg:px-7 lg:pt-9 pr-[84px] lg:pr-[100px]">
         <p className="text-[13.5px] font-bold text-brand">{eyebrow}</p>
         <h2 className="mt-1 text-[21px] lg:text-[24px] font-extrabold tracking-[-0.02em] text-ink-strong leading-snug break-keep">
           {councilTitle(meeting)}
