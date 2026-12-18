@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useMyIdentity } from '../../../hooks/useProfile'
 import '../../../components/bible/inkTrail.css'
+import { isComposerChristmasSeason, loadComposerXmas, useComposerXmas } from '../../../utils/composerChristmas'
+
+// 성탄 장식(대림절 첫 주일 ~ 12/25) — 그 기간이면 홈 청크가 평가되는 즉시 장식 청크를 나란히 받는다
+const XMAS_SEASON = isComposerChristmasSeason()
+if (XMAS_SEASON) void loadComposerXmas()
 
 interface DesktopComposerCardProps {
   onCompose: () => void
@@ -22,6 +27,9 @@ const PROMPT_FADE_MS = 700
 // 위 영역 전체가 기도 작성 진입이고, 아래 줄은 FAB 스피드 다이얼(기도·감사·말씀카드)을 펼쳐 놓은 것.
 const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopComposerCardProps) => {
   const { avatarUrl, displayName } = useMyIdentity()
+  const loadedXmas = useComposerXmas()
+  const X = XMAS_SEASON ? loadedXmas : null
+  const prompts = X ? X.XMAS_PROMPTS : PROMPTS
   const [promptIdx, setPromptIdx] = useState(0)
   const [promptVisible, setPromptVisible] = useState(true)
 
@@ -33,7 +41,7 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
       if (document.hidden) return
       setPromptVisible(false)
       swapId = window.setTimeout(() => {
-        setPromptIdx(i => (i + 1) % PROMPTS.length)
+        setPromptIdx(i => (i + 1) % prompts.length)
         setPromptVisible(true)
       }, PROMPT_FADE_MS)
     }, PROMPT_INTERVAL_MS)
@@ -41,16 +49,19 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
       window.clearInterval(id)
       window.clearTimeout(swapId)
     }
-  }, [])
+  }, [prompts.length])
 
-  return (
+  const card = (
     <div className="home-composer composer-glow feed-card relative rounded-2xl overflow-hidden">
+      {X && <X.ComposerXmasCardBack />}
       <button
         type="button"
         onClick={onCompose}
-        className="w-full flex items-center gap-3 pl-4 pr-4 pt-4 pb-3 text-left"
+        className="relative w-full flex items-center gap-3 pl-4 pr-4 pt-4 pb-3 text-left"
       >
-        {avatarUrl ? (
+        {X ? (
+          <X.SnowFace />
+        ) : avatarUrl ? (
           <img
             src={avatarUrl}
             alt=""
@@ -78,7 +89,7 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
             className={`block text-[15px] text-gray-400 dark:text-white/40 truncate transition-opacity ease-in-out ${promptVisible ? 'opacity-100' : 'opacity-0'}`}
             style={{ transitionDuration: `${PROMPT_FADE_MS}ms` }}
           >
-            {PROMPTS[promptIdx]}
+            {prompts[promptIdx % prompts.length]}
           </span>
         </span>
       </button>
@@ -124,6 +135,15 @@ const DesktopComposerCard = ({ onCompose, onThanks, onVerseCard }: DesktopCompos
           <span className="relative">나누기</span>
         </button>
       </div>
+    </div>
+  )
+
+  // 성탄 기간 — 카드를 감싼 틀 맨 앞에 눈·모자·말풍선을 둔다(카드는 isolation 이라 그 안에 두면 눈 밑으로 깔린다)
+  if (!X) return card
+  return (
+    <div className="hx-composer">
+      <X.ComposerXmasOuter />
+      {card}
     </div>
   )
 }
