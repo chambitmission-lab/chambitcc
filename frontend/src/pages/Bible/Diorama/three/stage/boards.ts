@@ -1,21 +1,60 @@
-// 빈 들 판 — 처음 쓸 때 짓는다(마을 판만 보는 사람은 짓지 않는다)
-//  땅 그림·나무를 다시 칠하고, 기슭에 댄 배 한 척(마 14:13 "배를 타고 떠나사"),
-//  언덕을 넓게 덮은 먼 무리("여자와 어린이 외에 오천 명") — 앞쪽 무리는 그대로 두고 그 바깥에 작은 나무 인형을 한꺼번에(인스턴스)
+// 무대 판 — 이야기가 펼쳐지는 장소. 판마다 땅 그림·나무·그 판에만 있는 것·내 인형이 돌아갈 것을 한데 묶는다.
+// 처음 쓸 때 짓는다(마을 판만 보는 사람은 빈 들을 짓지 않는다). 성경 장소가 다르면 판을 재사용하지 말고 새로 더한다:
+//   types.ts 의 Board 에 이름 → 여기 BOARDS 에 짓는 함수 → (땅 쓰임이 다르면) layout.ts BOARD_LAND.
 import * as THREE from 'three'
 import { rng } from '../build'
-import { HALF_X, JESUS_AT, WILD_CROWD_R, Z_S, groundH, inland, setBoard, shoreZ } from '../layout'
+import { HALF_X, HOUSES, JESUS_AT, PEN, WILD_CROWD_R, Z_S, groundH, inland, shoreZ, type Board } from '../layout'
 import { buildNature } from '../nature'
 import { paintGround } from '../terrain'
-import { buildSailBoat } from '../village'
-import { SEAT_K, type StageCtx } from './types'
+import { buildSailBoat, buildVillage } from '../village'
+import { SEAT_K, pushOut, type BoardStage, type StageCtx } from './types'
 
-export function buildWild(S: StageCtx) {
-  const { scene, seats, lit, lite, farSpots } = S
+/** 갈릴리 바닷가 마을 — 집·길·밭·광장·양 우리. 마을 사람·나귀(ambient)는 무대 뼈대가 only 에 더한다 */
+function buildVillageBoard(S: StageCtx): BoardStage {
+  const { scene, lit, lite } = S
+  const ground = paintGround('village')
+  const nature = buildNature(lite, 'village')
+  scene.add(nature.group)
+  const houses = lit(new THREE.Mesh(buildVillage(), S.mats.flat))
+  scene.add(houses)
+  return {
+    ground,
+    nature,
+    only: [nature.group, houses],
+    withCrowd: [],
+    // 집(마당 없는 몸통 네모)과 양 우리는 돌아간다
+    avoid: p => {
+      for (const h of HOUSES) {
+        const hx = h.w / 2 + 0.35
+        const hz = h.d / 2 + 0.35
+        const dx = p.x - h.x
+        const dz = p.z - h.z
+        if (Math.abs(dx) > hx + hz || Math.abs(dz) > hx + hz) continue
+        const c = Math.cos(h.ry)
+        const s = Math.sin(h.ry)
+        // 집 기준 좌표로 돌려 네모 안이면 가까운 벽 쪽으로 밀어낸다
+        let lx = dx * c - dz * s
+        let lz = dx * s + dz * c
+        if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) continue
+        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = (lx < 0 ? -1 : 1) * hx
+        else lz = (lz < 0 ? -1 : 1) * hz
+        p.x = h.x + lx * c + lz * s
+        p.z = h.z - lx * s + lz * c
+      }
+      pushOut(p, PEN.x, PEN.z, PEN.r + 0.4)
+    },
+  }
+}
+
+/** 빈 들(마 14:13) — 집·길·밭 없이 땅 그림·나무를 다시 칠하고, 기슭에 댄 배 한 척("배를 타고 떠나사"),
+ *  언덕을 넓게 덮은 먼 무리("여자와 어린이 외에 오천 명") — 앞쪽 무리는 그대로 두고 그 바깥에 작은 나무 인형을 한꺼번에(인스턴스) */
+function buildWildBoard(S: StageCtx): BoardStage {
+  const { scene, seats, lit, lite } = S
   const flatMat = S.mats.flat
-  setBoard('wild')
-  const ground = paintGround()
-  const nature = buildNature(lite)
-  setBoard('village')
+  /** 먼 무리가 앉은 자리 — 내 인형이 비켜 걷는다 */
+  const farSpots: { x: number; z: number }[] = []
+  const ground = paintGround('wild')
+  const nature = buildNature(lite, 'wild')
   scene.add(nature.group)
   const g = new THREE.Group()
   const bx = -1.5
@@ -75,5 +114,18 @@ export function buildWild(S: StageCtx) {
     g.add(m)
   }
   scene.add(g)
-  return { extras: g, ground, nature }
+  return {
+    ground,
+    nature,
+    only: [nature.group, g],
+    withCrowd: [g],
+    avoid: p => {
+      if (!S.alone) for (const q of farSpots) pushOut(p, q.x, q.z, 0.4)
+    },
+  }
+}
+
+export const BOARDS: Record<Board, (S: StageCtx) => BoardStage> = {
+  village: buildVillageBoard,
+  wild: buildWildBoard,
 }

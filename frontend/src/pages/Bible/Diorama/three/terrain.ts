@@ -2,12 +2,13 @@
 import * as THREE from 'three'
 import { rng } from './build'
 import {
-  BLOCK_BOTTOM, BOARD, HALF_X, HOUSES, JESUS_AT, PEN, PLAZA, PLOTS, ROADS, ROAD_W, SIZE_X, SIZE_Z, WATER_Y, Z_N, Z_S,
-  groundH, inland, roadDist, shoreZ, type RoadName,
+  BLOCK_BOTTOM, HALF_X, HOUSES, JESUS_AT, PEN, PLAZA, PLOTS, ROADS, ROAD_W, SIZE_X, SIZE_Z, WATER_Y, Z_N, Z_S,
+  groundH, inland, landOf, shoreZ, type Board, type RoadName,
 } from './layout'
 
 /** 땅 그림 — 풀·모래·흙길·밭·집터를 캔버스에 칠해 땅 위에 씌운다 */
-export const paintGround = () => {
+export const paintGround = (board: Board) => {
+  const { roadDist } = landOf(board)
   const S = 2048 / SIZE_X
   const cv = document.createElement('canvas')
   cv.width = 2048
@@ -87,7 +88,7 @@ export const paintGround = () => {
     g.fill()
     g.shadowBlur = 0
   }
-  const wild = BOARD === 'wild'
+  const wild = board === 'wild'
   if (!wild) {
     for (const h of HOUSES) dirt(h.x, h.z, Math.hypot(h.w, h.d) / 2 + (h.yard ? 1.6 : 0.6), 'rgba(205,180,135,.8)', 1.6)
     dirt(PLAZA.x, PLAZA.z, PLAZA.r + 0.6, '#d3bb8e', 1.4)

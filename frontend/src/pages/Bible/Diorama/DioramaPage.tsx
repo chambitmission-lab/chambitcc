@@ -4,35 +4,35 @@
 // - 마을 사람은 길을 따라 걷고 가끔 혼잣말을 한다(상상 대사 — 화면에도 밝힌다).
 // - 이야기가 끝나면 책장을 넘겨 다음 이야기(다른 무대 판)로.
 // 성도 의견을 듣기 위한 시험판이라 '의견 보내기'를 늘 위에 둔다.
+//
+// 이 파일은 상태를 잇는 일만 한다 — 이야기별 내용은 stories/, 화면 조각은 ui/, 3D 는 three/ 에 있다.
+// 이야기마다 다른 것(안내 문구·기뻐하기 여는 절·이름표)은 여기 적지 말고 Chapter(types.ts)에 적는다.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { WALKERS, buildCrowd, isKid } from "./scene";
+import { WALKERS, buildCrowd } from "./scene";
 import { feedbackHref } from "../../../utils/feedbackContext";
-import { CHAPTERS, rangeOf } from "./chapters";
-import type { Daylight, MeGesture, Stage3DCmd } from "./three/Stage3D";
+import { CHAPTERS } from "./stories";
+import type { Daylight, MeGesture } from "./types";
+import type { Stage3DCmd } from "./three/stage/types";
+import { pickedOf } from "./picked";
 import { useDioramaTogether } from "./useDioramaTogether";
 import { useBubbles } from "./useBubbles";
-import { ME_ROBES, useMeDoll } from "./useMeDoll";
+import { useMeDoll } from "./useMeDoll";
 import { useVerseNarration } from "./useVerseNarration";
 import { useMyIdentity } from "../../../hooks/useProfile";
 import { safeStorage } from "../../../utils/safeStorage";
+import { EchoCard, NextCard, PickedCard } from "./ui/BottomCards";
+import { CameraButtons } from "./ui/CameraButtons";
+import { CaptionBar } from "./ui/CaptionBar";
+import { AllHeardToast, IntroDialog } from "./ui/IntroDialog";
+import { ME_GESTURES, MePanel } from "./ui/MePanel";
+import { QuestChip, TopBar } from "./ui/TopBar";
 import "./Diorama.css";
 
 // three.js 는 이 화면에 들어올 때만 내려받는다
 const Stage3D = lazy(() => import("./three/Stage3D"));
-const DAYLIGHTS: { id: Daylight; label: string; icon: string }[] = [
-  { id: "noon", label: "한낮", icon: "light_mode" },
-  { id: "evening", label: "저녁", icon: "wb_twilight" },
-  { id: "morning", label: "아침", icon: "wb_sunny" },
-  { id: "night", label: "밤", icon: "dark_mode" },
-];
 
 const INTRO_KEY = "diorama-intro-seen-v1";
-const ME_GESTURES: { id: MeGesture; label: string; icon: string }[] = [
-  { id: "amen", label: "아멘", icon: "volunteer_activism" },
-  { id: "pray", label: "기도", icon: "self_improvement" },
-  { id: "praise", label: "찬양", icon: "music_note" },
-];
 const CROWD = buildCrowd();
 const NO_GESTURES: Record<MeGesture, number> = {
   amen: 0,
@@ -63,7 +63,6 @@ export default function DioramaPage() {
   // 이야기(장) — 끝까지 들으면 책장을 넘겨 다음 이야기로
   const [chapterIdx, setChapterIdx] = useState(startIdx);
   const chapter = CHAPTERS[chapterIdx];
-  const verses = chapter.verses;
   const quest = chapter.quest;
   const [turning, setTurning] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -106,6 +105,18 @@ export default function DioramaPage() {
     () => chapter.propsAt?.(verse.v) ?? [],
     [chapter, verse.v],
   );
+  // 머리 위 이름표 — 이름 있는 사람(제자)과, 지금 연출에 나온 같은 인물의 다른 인형
+  const nameTags = useMemo(() => {
+    const tags = CROWD.flatMap((c) =>
+      c.name ? [{ id: c.id, name: c.name }] : [],
+    );
+    for (const s of chapter.standIns ?? []) {
+      const name = CROWD.find((c) => c.id === s.of)?.name;
+      if (name && (!s.when || stageProps.includes(s.when)))
+        tags.push({ id: s.id, name });
+    }
+    return tags;
+  }, [chapter, stageProps]);
 
   // ── 책장 넘기기 — 정면에서 모형 판을 종이처럼 넘긴다
   const nextChapterIdx = (chapterIdx + 1) % CHAPTERS.length;
@@ -134,7 +145,7 @@ export default function DioramaPage() {
   );
   // ── 함께 듣는 성도 — 같은 장면에 선 다른 인형(자리·몸짓 신호만 오간다)
   const together = useDioramaTogether({
-    scene: meOn && mePlaced && !failed ? chapter.id : null,
+    scene: meOn && mePlaced ? chapter.id : null,
     robe: meRobe,
     at: meAt,
     onGesture: (id, g) => {
@@ -163,25 +174,10 @@ export default function DioramaPage() {
     const t = window.setTimeout(() => setWaveShown(null), WAVE_MS);
     return () => window.clearTimeout(t);
   }, [amenWave]);
-  // 여운 — 이야기를 다 들은 뒤: 오늘 함께 들은 수·아멘 수·내가 한 몸짓
-  const myLine = (
-    [
-      ["amen", "아멘"],
-      ["pray", "기도"],
-      ["praise", "찬양"],
-    ] as const
-  )
-    .filter(([g]) => myGestures[g] > 0)
-    .map(([g, label]) => `${label} ${myGestures[g]}번`)
+  // 여운 카드의 내 줄 — "아멘 2번 · 기도 1번"
+  const myLine = ME_GESTURES.filter((g) => myGestures[g.id] > 0)
+    .map((g) => `${g.label} ${myGestures[g.id]}번`)
     .join(" · ");
-  // 혼자일 때는 사람 수 줄을 띄우지 않는다(서버가 다시 켜지면 0부터 세므로 "처음"이라 단정하지 않는다)
-  const echoHeard =
-    echo && echo.heard >= 2
-      ? `오늘 이 말씀을 ${echo.heard}명이 함께 들었어요`
-      : "";
-  const echoAmens =
-    echo && echo.amens > 0 ? `아멘이 ${echo.amens}번 올라갔어요` : "";
-  const showEcho = meOn && !!(echoHeard || echoAmens || myLine);
 
   const doGesture = (g: MeGesture) => {
     cmd3d.current?.gesture(g);
@@ -189,72 +185,32 @@ export default function DioramaPage() {
     setMyGestures((m) => ({ ...m, [g]: m[g] + 1 }));
     if (g === "amen") say("me", "아멘", 1500);
   };
-  // 기뻐하기는 모두 배불리 먹은 뒤(20절~)에만 — 말씀 도중에는 아멘·기도·찬양만
-  //  (물 위를 걸으심은 바람이 그치고 제자들이 절한 33절부터)
+  // 기뻐하기는 이야기가 정한 절부터만 — 말씀 도중에는 아멘·기도·찬양만
   const joyOpen =
-    stageProps.includes("bread") || stageProps.includes("worship");
+    chapter.joyFrom !== undefined && verse.v >= chapter.joyFrom;
 
   const closeIntro = () => {
     safeStorage.set(INTRO_KEY, "1");
     setIntro(false);
   };
 
-  // ── 고른 사람 카드 ──────────────────────────────────
-  const picked = useMemo(() => {
-    if (!selected) return null;
-    if (selected === "jesus") {
-      return {
-        title: "예수님",
-        sub: chapter.jesusNote.sub,
-        ref: chapter.jesusNote.ref,
-        made: false,
-      };
-    }
-    if (selected === "me") {
-      return {
-        title: "나",
-        sub: "오늘 이 말씀을 듣는 나예요. 성경 속 인물이 아니라, 무리 곁에서 함께 듣는 자리예요.",
-        ref: undefined,
-        made: false,
-      };
-    }
-    if (selected.startsWith("peer:")) {
-      if (!together.peers.some((q) => `peer:${q.id}` === selected)) return null;
-      return {
-        title: "함께 듣는 성도",
-        sub: "지금 이 장면에서 같은 말씀을 함께 듣고 있는 참빛 성도예요. 누구인지는 서로 보이지 않아요.",
-        ref: undefined,
-        made: false,
-      };
-    }
-    // 물 위에 내려선 베드로도 같은 베드로
-    const cid = selected === "sea-peter" ? "peter" : selected;
-    const c = CROWD.find((p) => p.id === cid);
-    if (c)
-      return {
-        title: c.name ?? (isKid(c.kind) ? "아이" : "말씀을 듣는 사람"),
-        sub: c.note ?? "",
-        ref: c.ref,
-        made: !c.name,
-      };
-    const w = walkers.find((p) => p.id === selected);
-    if (w)
-      return {
-        title: w.role,
-        sub: "이 장면을 위해 상상으로 그린 마을 사람이에요. 말풍선 대사도 상상이에요.",
-        ref: undefined,
-        made: true,
-      };
-    return null;
-  }, [selected, walkers, chapter, together.peers]);
-
-  const dl = DAYLIGHTS.find((d) => d.id === daylight) ?? DAYLIGHTS[0];
+  const picked = useMemo(
+    () =>
+      pickedOf(selected, {
+        chapter,
+        crowd: CROWD,
+        walkers,
+        peers: together.peers,
+      }),
+    [selected, walkers, chapter, together.peers],
+  );
 
   const goBack = () => {
     if (window.history.length > 1) navigate(-1);
     else navigate("/bible/story");
   };
-
+  const goFeedback = () => navigate(feedbackHref("/bible/diorama"));
+  const storyHref = chapter.storyHref;
 
   return (
     <div className="dio-root">
@@ -267,6 +223,7 @@ export default function DioramaPage() {
           fallback={<div className="dio3-loading">3D 마을을 짓고 있어요…</div>}
         >
           <Stage3D
+            story={chapter.id}
             board={chapter.board}
             me={me}
             meGreet={greeting ? displayName : undefined}
@@ -274,6 +231,7 @@ export default function DioramaPage() {
             onMeAt={onMeAt}
             crowd={CROWD}
             walkers={walkers}
+            nameTags={nameTags}
             exprs={exprs}
             bubbles={bubbles}
             selected={selected}
@@ -292,133 +250,29 @@ export default function DioramaPage() {
       <div className="dio-tilt dio-tilt--top" aria-hidden />
       <div className="dio-tilt dio-tilt--bottom" aria-hidden />
 
-      {/* ── 위: 돌아가기 · 장면 이름 · 의견 */}
-      <div className="dio-top">
-        <button
-          type="button"
-          className="dio-btn dio-btn--round"
-          onClick={goBack}
-          aria-label="돌아가기"
-        >
-          <span className="material-icons-round">arrow_back</span>
-        </button>
-        <div className="dio-title">
-          <span className="material-icons-round dio-title__icon">
-            menu_book
-          </span>
-          <div>
-            <b>{rangeOf(chapter)}</b>
-            <span>{chapter.title} · 살아 있는 성경 마을</span>
-          </div>
-          <em className="dio-beta">시험판</em>
-        </div>
-        <div className="dio-top__right">
-          <button
-            type="button"
-            className="dio-btn dio-btn--round"
-            onClick={() => setIntro(true)}
-            aria-label="이 화면 안내"
-          >
-            <span className="material-icons-round">help_outline</span>
-          </button>
-          <button
-            type="button"
-            className="dio-btn dio-btn--feedback"
-            onClick={() => navigate(feedbackHref("/bible/diorama"))}
-          >
-            <span className="material-icons-round">rate_review</span>
-            의견 보내기
-          </button>
-        </div>
-      </div>
-
+      <TopBar
+        chapter={chapter}
+        onBack={goBack}
+        onHelp={() => setIntro(true)}
+        onFeedback={goFeedback}
+      />
       {quest && (
-        <div className={`dio-quest${allHeard ? " is-done" : ""}`}>
-          <span className="material-icons-round">
-            {allHeard ? "check_circle" : "hearing"}
-          </span>
-          {allHeard ? quest.done : quest.label}
-          <b>
-            {heard.size}/{quest.verses.length}
-          </b>
-        </div>
+        <QuestChip quest={quest} heard={heard.size} done={allHeard} />
       )}
 
-      {/* ── 왼쪽: 내 인형 — 찾기 · 몸짓 · 옷 색 */}
-      {meOn && !turning && !intro && !failed && (
-        <div className={`dio-me${meOpen ? "" : " is-folded"}`}>
-          <div className="dio-me__head">
-            <button
-              type="button"
-              className="dio-me__find"
-              onClick={() => setSelected("me")}
-              aria-label="내가 있는 곳으로"
-            >
-              <span className="material-icons-round">person</span>나
-            </button>
-            <button
-              type="button"
-              className="dio-me__fold"
-              onClick={toggleMe}
-              aria-expanded={meOpen}
-              aria-label={meOpen ? "몸짓 패널 접기" : "몸짓 패널 펼치기"}
-            >
-              <span className="material-icons-round">
-                {meOpen ? "expand_less" : "expand_more"}
-              </span>
-            </button>
-          </div>
-          {meOpen && !meWalked && (
-            <p className="dio-me__hint">땅을 누르면 그리로 걸어가요</p>
-          )}
-          {meOpen && (
-          <>
-          <p className="dio-me__with">
-            {!together.loggedIn
-              ? "로그인하면 함께 듣는 성도가 보여요"
-              : together.total > 0
-                ? <>지금 <b>{together.total}명</b>과 함께 들어요</>
-                : "지금은 혼자 듣고 있어요"}
-          </p>
-          <div className="dio-me__acts">
-            {ME_GESTURES.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className="dio-me__act"
-                onClick={() => doGesture(g.id)}
-              >
-                <span className="material-icons-round">{g.icon}</span>
-                {g.label}
-              </button>
-            ))}
-            {joyOpen && (
-              <button
-                type="button"
-                className="dio-me__act is-joy"
-                onClick={() => doGesture("joy")}
-              >
-                <span className="material-icons-round">celebration</span>
-                기뻐하기
-              </button>
-            )}
-          </div>
-          <div className="dio-me__robes" role="group" aria-label="옷 색">
-            {ME_ROBES.map((r) => (
-              <button
-                key={r.color}
-                type="button"
-                className={`dio-me__robe${r.color === meRobe ? " is-on" : ""}`}
-                style={{ background: r.color }}
-                onClick={() => pickRobe(r.color)}
-                aria-label={`옷 색 ${r.label}`}
-                aria-pressed={r.color === meRobe}
-              />
-            ))}
-          </div>
-          </>
-          )}
-        </div>
+      {meOn && !turning && !intro && (
+        <MePanel
+          open={meOpen}
+          onToggle={toggleMe}
+          walked={meWalked}
+          loggedIn={together.loggedIn}
+          total={together.total}
+          joyOpen={joyOpen}
+          robe={meRobe}
+          onRobe={pickRobe}
+          onFind={() => setSelected("me")}
+          onGesture={doGesture}
+        />
       )}
 
       {meOn && !turning && amenWave && waveShown === amenWave.key && (
@@ -428,289 +282,51 @@ export default function DioramaPage() {
         </div>
       )}
 
-      {/* ── 오른쪽: 작은 지도 + 확대 */}
-      <div className="dio-side">
-        <div className="dio-zoom">
-          <button
-            type="button"
-            className="dio-btn dio-btn--round"
-            onClick={() => cmd3d.current?.zoom(1.3)}
-            aria-label="크게 보기"
-          >
-            <span className="material-icons-round">add</span>
-          </button>
-          <button
-            type="button"
-            className="dio-btn dio-btn--round"
-            onClick={() => cmd3d.current?.zoom(1 / 1.3)}
-            aria-label="작게 보기"
-          >
-            <span className="material-icons-round">remove</span>
-          </button>
-          <button
-            type="button"
-            className="dio-btn dio-btn--round"
-            onClick={() => setSelected("jesus")}
-            aria-label="예수님 계신 곳으로"
-          >
-            <span className="material-icons-round">my_location</span>
-          </button>
-          <button
-                type="button"
-                className="dio-btn dio-btn--round"
-                onClick={() => cmd3d.current?.rotate(-0.45)}
-                aria-label="왼쪽으로 돌려 보기"
-              >
-                <span className="material-icons-round">rotate_left</span>
-              </button>
-              <button
-                type="button"
-                className="dio-btn dio-btn--round"
-                onClick={() => cmd3d.current?.rotate(0.45)}
-                aria-label="오른쪽으로 돌려 보기"
-              >
-                <span className="material-icons-round">rotate_right</span>
-              </button>
-              <button
-                type="button"
-                className="dio-btn dio-btn--round"
-                onClick={() =>
-                  setDaylight(
-                    DAYLIGHTS[(DAYLIGHTS.indexOf(dl) + 1) % DAYLIGHTS.length]
-                      .id,
-                  )
-                }
-                aria-label={`햇빛 바꾸기 — 지금 ${dl.label}`}
-                title={dl.label}
-              >
-                <span className="material-icons-round">{dl.icon}</span>
-              </button>
-        </div>
-      </div>
+      <CameraButtons
+        daylight={daylight}
+        onDaylight={setDaylight}
+        onZoom={(f) => cmd3d.current?.zoom(f)}
+        onRotate={(rad) => cmd3d.current?.rotate(rad)}
+        onFindJesus={() => setSelected("jesus")}
+      />
 
-      {/* ── 아래: 고른 사람 카드 + 말씀 자막 */}
+      {/* ── 아래: 고른 사람 카드 + 여운 + 다음 이야기 + 말씀 자막 */}
       <div className={`dio-bottom${turning ? " is-turning" : ""}`}>
         {picked && (
-          <div className="dio-card" role="status">
-            <div className="dio-card__head">
-              <b>{picked.title}</b>
-              {picked.made && (
-                <span className="dio-card__tag">상상으로 그린 사람</span>
-              )}
-              <button
-                type="button"
-                className="dio-card__x"
-                onClick={() => setSelected(null)}
-                aria-label="닫기"
-              >
-                <span className="material-icons-round">close</span>
-              </button>
-            </div>
-            <p>{picked.sub}</p>
-            {picked.ref && <span className="dio-card__ref">{picked.ref}</span>}
-          </div>
+          <PickedCard picked={picked} onClose={() => setSelected(null)} />
         )}
-
-        {ended && !turning && showEcho && (
-          <div className="dio-echo" role="status">
-            <span className="material-icons-round dio-echo__icon">
-              favorite
-            </span>
-            <div className="dio-echo__txt">
-              {echoHeard && <b>{echoHeard}</b>}
-              {echoAmens && <span>{echoAmens}</span>}
-              {myLine && <span>나는 {myLine}</span>}
-            </div>
-          </div>
-        )}
+        {ended && !turning && meOn && <EchoCard echo={echo} mine={myLine} />}
         {ended && !turning && (
-          <div className="dio-next" role="status">
-            <span className="material-icons-round dio-next__icon">
-              auto_stories
-            </span>
-            <div className="dio-next__txt">
-              <small>{chapter.title} 이야기를 다 들었어요</small>
-              <b>
-                다음 이야기 · {nextChapter.title}
-                <span>{rangeOf(nextChapter)}</span>
-              </b>
-            </div>
-            <button
-              type="button"
-              className="dio-next__go"
-              onClick={() => turnPage(nextChapterIdx)}
-            >
-              책장 넘기기
-              <span className="material-icons-round">arrow_forward</span>
-            </button>
-          </div>
+          <NextCard
+            chapter={chapter}
+            next={nextChapter}
+            onTurn={() => turnPage(nextChapterIdx)}
+          />
         )}
-        <div
-          className={`dio-caption${verse.speaker === "jesus" ? " is-jesus" : ""}`}
-          aria-live="polite"
-        >
-          <div className="dio-caption__meta">
-            <span className="dio-caption__ref">
-              {chapter.book} {chapter.ch}:{verse.v}
-            </span>
-            <span className="dio-caption__who">
-              {verse.speaker === "jesus" ? "예수님의 말씀" : "그때"}
-            </span>
-            <span className="dio-caption__dots" aria-hidden>
-              {verses.map((v, i) => (
-                <i
-                  key={v.v}
-                  className={
-                    i === verseIdx
-                      ? "is-now"
-                      : heard.has(v.v) || i < verseIdx
-                        ? "is-past"
-                        : ""
-                  }
-                />
-              ))}
-            </span>
-          </div>
-          <p key={verseIdx} className="dio-caption__text">
-            {verse.text}
-          </p>
-          <div className="dio-caption__ctrl">
-            <button
-              type="button"
-              className="dio-btn dio-btn--round"
-              onClick={goPrevVerse}
-              disabled={verseIdx === 0}
-              aria-label="앞 절"
-            >
-              <span className="material-icons-round">chevron_left</span>
-            </button>
-            <button
-              type="button"
-              className="dio-btn dio-btn--round dio-btn--main"
-              onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? "멈추기" : "이어 듣기"}
-            >
-              <span className="material-icons-round">
-                {playing ? "pause" : "play_arrow"}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="dio-btn dio-btn--round"
-              onClick={goNextVerse}
-              aria-label="다음 절"
-            >
-              <span className="material-icons-round">chevron_right</span>
-            </button>
-            <button
-              type="button"
-              className="dio-btn dio-btn--round dio-caption__book"
-              onClick={() => turnPage(nextChapterIdx)}
-              disabled={turning}
-              aria-label={`다음 이야기로 — ${nextChapter.title}`}
-              title={`다음 이야기 · ${nextChapter.title}`}
-            >
-              <span className="material-icons-round">auto_stories</span>
-            </button>
-          </div>
-        </div>
+        <CaptionBar
+          chapter={chapter}
+          verse={verse}
+          verseIdx={verseIdx}
+          heard={heard}
+          playing={playing}
+          onPrev={goPrevVerse}
+          onNext={goNextVerse}
+          onTogglePlay={() => setPlaying((p) => !p)}
+          nextTitle={nextChapter.title}
+          onTurn={() => turnPage(nextChapterIdx)}
+          turning={turning}
+        />
       </div>
 
+      {intro && <IntroDialog intro={chapter.intro} onClose={closeIntro} />}
 
-      {/* ── 처음 안내 */}
-      {intro && (
-        <div
-          className="dio-intro"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dio-intro-title"
-        >
-          <div className="dio-intro__card">
-            <em className="dio-beta">시험판</em>
-            <h2 id="dio-intro-title">살아 있는 성경 마을</h2>
-            <p className="dio-intro__lead">
-              갈릴리 바닷가 언덕, 예수님이 무리에게 복에 대해 가르치시는
-              날이에요. 마을을 거닐듯 이곳저곳 둘러보세요. 이야기가 끝나면
-              책장을 넘겨 다음 이야기로 이어져요.
-            </p>
-            <ul>
-              <li>
-                <span className="material-icons-round">pan_tool</span>끌어서
-                둘러보기
-              </li>
-              <li>
-                <span className="material-icons-round">zoom_in</span>
-                두 손가락·휠로 다가가면 마을 사람들이 보여요
-              </li>
-              <li>
-                <span className="material-icons-round">touch_app</span>사람을
-                누르면 누구인지 알려 드려요
-              </li>
-              <li>
-                <span className="material-icons-round">directions_walk</span>
-                땅을 누르면 내가 걸어가요
-              </li>
-            </ul>
-            <p className="dio-intro__note">
-              아래 자막의 말씀은 개역개정 그대로예요. 마을 사람들의 말풍선은
-              장면을 위해 상상으로 쓴 말이에요. 예수님은 얼굴을 그리지 않고
-              뒷모습으로만 모셨어요.
-            </p>
-            <button
-              type="button"
-              className="dio-intro__go"
-              onClick={closeIntro}
-            >
-              둘러보기
-            </button>
-          </div>
-        </div>
-      )}
-
-      {allHeard && !intro && (
+      {quest && allHeard && !intro && (
         <AllHeardToast
-          onFeedback={() => navigate(feedbackHref("/bible/diorama"))}
-          onStory={() => navigate("/bible/story/sermon")}
+          title={quest.done}
+          onFeedback={goFeedback}
+          onStory={storyHref ? () => navigate(storyHref) : undefined}
         />
       )}
-    </div>
-  );
-}
-
-function AllHeardToast({
-  onFeedback,
-  onStory,
-}: {
-  onFeedback: () => void;
-  onStory: () => void;
-}) {
-  const [open, setOpen] = useState(true);
-  if (!open) return null;
-  return (
-    <div className="dio-toast" role="status">
-      <b>여덟 가지 복을 모두 들었어요</b>
-      <p>
-        이 장면, 어떠셨어요? 다른 성경 장면도 이렇게 만들지 의견을 들려주세요.
-      </p>
-      <div className="dio-toast__row">
-        <button
-          type="button"
-          className="dio-toast__btn is-main"
-          onClick={onFeedback}
-        >
-          의견 보내기
-        </button>
-        <button type="button" className="dio-toast__btn" onClick={onStory}>
-          이야기로 읽기
-        </button>
-        <button
-          type="button"
-          className="dio-toast__btn"
-          onClick={() => setOpen(false)}
-        >
-          닫기
-        </button>
-      </div>
     </div>
   );
 }

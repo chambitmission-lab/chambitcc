@@ -1,6 +1,6 @@
 // 말씀 자막 진행 — 절을 차례로 넘기고, 예수님 말씀에 무리가 반응하게 한다.
 import { useCallback, useEffect, useState } from "react";
-import type { Chapter } from "./chapters";
+import type { Chapter } from "./types";
 import type { Expr, Person } from "./scene";
 
 interface Options {
@@ -35,7 +35,9 @@ export function useVerseNarration({ chapter, crowd, paused, say }: Options) {
       const pool = crowd.filter((p) => !p.name);
       const a = pool[(verseIdx * 7) % pool.length];
       const b = pool[(verseIdx * 11 + 3) % pool.length];
-      if (v.v === 4) {
+      // 눈물을 흘렸다가 기뻐하는 절(산상수훈 "애통하는 자는 복이 있나니")
+      const tear = !!chapter.tearAt?.includes(v.v);
+      if (tear) {
         setExprs((e) => ({ ...e, [a.id]: "tear" }));
         timers.push(
           window.setTimeout(
@@ -63,7 +65,7 @@ export function useVerseNarration({ chapter, crowd, paused, say }: Options) {
           () =>
             setExprs((e) => {
               const n = { ...e };
-              if (v.v !== 4) delete n[a.id];
+              if (!tear) delete n[a.id];
               delete n[b.id];
               return n;
             }),
@@ -89,7 +91,7 @@ export function useVerseNarration({ chapter, crowd, paused, say }: Options) {
 
   const goNext = () => {
     if (verseIdx === verses.length - 1) setEnded(true);
-    else setVerseIdx((i) => i + 1);
+    else setVerseIdx((i) => Math.min(verses.length - 1, i + 1));
   };
   const goPrev = () => {
     setEnded(false);

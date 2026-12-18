@@ -2,13 +2,11 @@
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
 import { JESUS, type Expr, type Look, type Person, type Said, type Walker } from '../../scene'
-import type { StageProp } from '../../chapters'
-import { JESUS_AT, type Board } from '../layout'
+import type { Board, Daylight, MeGesture, StageProp } from '../../types'
+import { JESUS_AT } from '../layout'
 
-export type Daylight = 'morning' | 'noon' | 'evening' | 'night'
+export type { Board, Daylight, MeGesture } from '../../types'
 
-/** 내 인형의 몸짓 — 아멘(끄덕임) · 기도(손 모으고 숙임) · 찬양(두 팔 들고 흔듦) · 기뻐하기(통통 뛰며 한 바퀴) */
-export type MeGesture = 'amen' | 'pray' | 'praise' | 'joy'
 export const GESTURE_SEC: Record<MeGesture, number> = { amen: 1.7, pray: 6, praise: 5.2, joy: 3.4 }
 
 export interface Stage3DCmd {
@@ -29,8 +27,12 @@ export interface Stage3DProps {
   bubbles: Record<string, Said>
   selected: string | null
   jesusSpeaking: boolean
-  /** 지금 절에서 보일 소품(오병이어의 떡·바구니) */
-  stageProps: StageProp[]
+  /** 지금 이야기의 id — 바뀌면 그 이야기의 무대 모듈(stage/stories.ts)을 세우고 내 인형이 자리를 다시 잡는다 */
+  story: string
+  /** 지금 절에서 보일 소품·연출(오병이어의 떡·바구니) */
+  stageProps: readonly StageProp[]
+  /** 머리 위 이름표 — 다가가면 보인다 */
+  nameTags: { id: string; name: string }[]
   /** 책장을 넘기는 중 — 말풍선·이름표를 숨긴다 */
   turning: boolean
   daylight: Daylight
@@ -65,8 +67,8 @@ export interface Seat {
   expr: Expr
   since: number
   tilt: number
-  /** 떡을 받은 시각(오병이어) — 받자마자 한 번 통 뛴다 */
-  fed?: number
+  /** 이 시각에 한 번 통 뛴다(오병이어 — 떡을 받자마자) */
+  hopAt?: number
 }
 
 /** 선 나무 인형 — 관절 없이 통째로 통통 뛰며 걷는다(body 를 기울여 뒤뚱인다) */
@@ -74,6 +76,50 @@ export interface Rig {
   g: THREE.Group
   body: THREE.Mesh
   scale: number
+}
+
+export interface Pt {
+  x: number
+  z: number
+}
+/** (ox,oz) 둘레 r 안에 들어온 점을 밖으로 밀어낸다 — 살짝 옆으로도 밀어 돌아가게 한다 */
+export const pushOut = (p: Pt, ox: number, oz: number, r: number) => {
+  const dx = p.x - ox
+  const dz = p.z - oz
+  const d = Math.hypot(dx, dz)
+  if (d >= r) return
+  const nx = d > 1e-4 ? dx / d : 0
+  const nz = d > 1e-4 ? dz / d : 1
+  const pen = r - d
+  p.x += nx * pen - nz * pen * 0.6
+  p.z += nz * pen + nx * pen * 0.6
+}
+
+/**
+ * 이야기 하나의 3D 연출 — stage/stories.ts 에 이야기 id 로 꽂는다. 그 이야기에 처음 들어설 때 짓는다.
+ * step 은 다른 이야기로 넘어간 뒤에도 계속 불린다 — 자기 소품 이름이 stageProps 에 없으면 스스로 거두고 조용히 있어야 한다.
+ */
+export interface StoryStage {
+  step: (dt: number, t: number) => void
+  /** 바람 세기 0~1 — 바다 물결에 쓴다 */
+  storm?: () => number
+  /** 이 이야기에서 내 인형이 처음 서는 자리(없으면 무리 가장자리) */
+  meStart?: [number, number]
+  /** 예수님 오른팔을 이 각으로 드신다(null 이면 말씀하실 때만 드신다) */
+  jesusArm?: () => number | null
+}
+
+/** 무대 판 하나 — stage/boards.ts 에 판 이름으로 꽂는다. 그 판을 처음 쓸 때 짓는다 */
+export interface BoardStage {
+  /** 땅에 씌우는 그림 */
+  ground: THREE.Texture
+  nature: { group: THREE.Group; update: (t: number) => void }
+  /** 이 판에만 있는 것 — 다른 판에서는 숨긴다 */
+  only: THREE.Object3D[]
+  /** 무리 곁에 있는 것(먼 무리·타고 온 배) — 무리를 보내신 뒤(S.alone)에는 숨긴다 */
+  withCrowd: THREE.Object3D[]
+  /** 내 인형이 돌아가야 하는 것(집·우리·먼 무리)에서 밀어낸다 */
+  avoid: (p: Pt) => void
 }
 
 /**
@@ -108,19 +154,20 @@ export interface StageCtx {
   /** 예수님 자리 */
   jxs: number
   jzs: number
-  /** 빈 들의 먼 무리가 앉은 자리 — 내 인형이 비켜 걷는다 */
-  farSpots: { x: number; z: number }[]
 
   // ── 바뀌는 상태
   board: Board
-  /** 무리를 보내신 뒤 — 앉은 무리·먼 무리가 없다 */
+  /** 지금 판에서 내 인형이 돌아가야 하는 것에서 밀어낸다 */
+  avoid: (p: Pt) => void
+  /** 지금 이야기의 연출(없는 이야기는 null) */
+  story: StoryStage | null
+  /** 무리를 보내신 뒤 — 앉은 무리·먼 무리가 없다(이야기 모듈이 켠다) */
   alone: boolean
   /** 인형들이 바라보는 곳 — 보통은 산 위 예수님, 바다 이야기에선 배·물 위의 예수님 */
   faceX: number
   faceZ: number
   /** 지금 프레임의 시각(s) */
   clock: number
-  wildExtras: THREE.Group | null
   boats: { m: THREE.Object3D }[]
   birds: { m: THREE.Object3D }[]
   /** 책장을 넘기는 중인가 */

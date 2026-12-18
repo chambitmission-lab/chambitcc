@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Look } from '../../scene'
 import { rng } from '../build'
 import { birdGeo, donkeyGeo, donkeyLegGeo, sheepGeo } from '../figures'
-import { FLOCK, PEN, PLAZA, ROADS, at, groundH, shoreZ, type RoadName } from '../layout'
+import { FLOCK, PEN, PLAZA, ROADS, at, groundH, shoreZ, type Board, type RoadName } from '../layout'
 import { PEG_STAND_H } from '../pegdoll'
 import { buildSailBoat } from '../village'
 import { lerpAngle, type Rig, type StageCtx } from './types'
@@ -256,5 +256,13 @@ export function createAmbient(S: StageCtx) {
     }
   }
 
-  return { villageOnly, boats, birds, step }
+  return {
+    boats,
+    birds,
+    step,
+    /** 판이 바뀌면 — 마을 식구는 마을 판에서만 보인다 */
+    onBoard: (b: Board) => {
+      for (const o of villageOnly) o.visible = b === 'village'
+    },
+  }
 }

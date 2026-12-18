@@ -1,12 +1,12 @@
+// 내 인형과 함께 듣는 성도의 인형 — 걷기·몸짓·자리 잡기.
 import * as THREE from 'three'
-import { HALF_X, HOUSES, JESUS_AT, PEN, Z_S, groundH, inland } from '../layout'
+import { HALF_X, JESUS_AT, Z_S, groundH, inland } from '../layout'
 import { PEG_ME_SHOULDER, PEG_STAND_H, meLook, pegMeArmGeo, pegMeBodyGeo } from '../pegdoll'
-import { GESTURE_SEC, lerpAngle, type MeGesture, type Stage3DProps, type StageCtx } from './types'
+import { GESTURE_SEC, lerpAngle, pushOut, type MeGesture, type Stage3DProps, type StageCtx } from './types'
 
-export function createDolls(S: StageCtx, sea: { SEA_X: number; SEA_SHORE: number }) {
-  const { scene, seats, actors, anchors, pickables, register, lit, p, still, jxs, jzs, farSpots } = S
+export function createDolls(S: StageCtx) {
+  const { scene, seats, actors, anchors, pickables, register, lit, p, still, jxs, jzs } = S
   const pegMat = S.mats.peg
-  const { SEA_X, SEA_SHORE } = sea
 
   // ── 내 인형 — "오늘 이 말씀을 듣는 나". 본문 속 인물이 아니라서 무리 바깥 가장자리에서 시작하고,
   //    예수님·제자 둘레에는 들어가지 못한다. 땅을 누르면 그리로 통통 걸어가고, 몸짓(아멘·기도·찬양)은 팔을 따로 돌려 한다.
@@ -74,44 +74,13 @@ export function createDolls(S: StageCtx, sea: { SEA_X: number; SEA_SHORE: number
   /** 예수님 둘레와 앉은 사람 자리에서 밀어낸다 — 살짝 옆으로도 밀어 돌아가게 한다. withPeers 면 다른 성도 인형도 비킨다 */
   const ME_KEEP = 3.3
   const dollOut = (x: number, z: number, withPeers = false): [number, number] => {
-    const push = (ox: number, oz: number, r: number) => {
-      const dx = x - ox
-      const dz = z - oz
-      const d = Math.hypot(dx, dz)
-      if (d >= r) return
-      const nx = d > 1e-4 ? dx / d : 0
-      const nz = d > 1e-4 ? dz / d : 1
-      const pen = r - d
-      x += nx * pen - nz * pen * 0.6
-      z += nz * pen + nx * pen * 0.6
-    }
-    push(jxs, jzs - 0.5, ME_KEEP)
-    if (!S.alone) for (const st of seats.values()) push(st.mesh.position.x, st.mesh.position.z, 0.42)
-    if (S.board === 'wild') {
-      if (!S.alone) for (const q of farSpots) push(q.x, q.z, 0.4)
-    } else {
-      // 마을 판 — 집(마당 없는 몸통 네모)과 양 우리는 돌아간다
-      for (const h of HOUSES) {
-        const hx = h.w / 2 + 0.35
-        const hz = h.d / 2 + 0.35
-        const dx = x - h.x
-        const dz = z - h.z
-        if (Math.abs(dx) > hx + hz || Math.abs(dz) > hx + hz) continue
-        const c = Math.cos(h.ry)
-        const s = Math.sin(h.ry)
-        // 집 기준 좌표로 돌려 네모 안이면 가까운 벽 쪽으로 밀어낸다
-        let lx = dx * c - dz * s
-        let lz = dx * s + dz * c
-        if (Math.abs(lx) >= hx || Math.abs(lz) >= hz) continue
-        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = (lx < 0 ? -1 : 1) * hx
-        else lz = (lz < 0 ? -1 : 1) * hz
-        x = h.x + lx * c + lz * s
-        z = h.z - lx * s + lz * c
-      }
-      push(PEN.x, PEN.z, PEN.r + 0.4)
-    }
-    if (withPeers) for (const q of peers.values()) push(q.x, q.z, 0.46)
-    return [x, z]
+    const pt = { x, z }
+    pushOut(pt, jxs, jzs - 0.5, ME_KEEP)
+    if (!S.alone) for (const st of seats.values()) pushOut(pt, st.mesh.position.x, st.mesh.position.z, 0.42)
+    // 판마다 돌아갈 것이 다르다(마을의 집·우리, 빈 들의 먼 무리)
+    S.avoid(pt)
+    if (withPeers) for (const q of peers.values()) pushOut(pt, q.x, q.z, 0.46)
+    return [pt.x, pt.z]
   }
   // 가려는 자리 표시 — 땅에 번졌다 사라지는 고리
   const meMark = new THREE.Mesh(
@@ -279,19 +248,19 @@ export function createDolls(S: StageCtx, sea: { SEA_X: number; SEA_SHORE: number
       }
     }
   }
-  let meBoard: string | null = null
+  let meStory: string | null = null
   const stepMe = (dt: number, t: number) => {
     const want = p.current.me
     const show = !!want
-    // 처음 설 때와 판이 바뀔 때(책장을 넘겨 다른 이야기로)마다 자리를 다시 잡는다
-    const stageKey = S.alone ? `${S.board}+sea` : S.board
-    if (show !== meG.visible || (show && meBoard !== stageKey)) {
+    // 처음 설 때와 책장을 넘겨 다른 이야기로 갈 때마다 자리를 다시 잡는다
+    const story = p.current.story
+    if (show !== meG.visible || (show && meStory !== story)) {
       meG.visible = show
-      meBoard = show ? stageKey : null
+      meStory = show ? story : null
       if (show) {
         // 판에 들어설 때마다 무리 가장자리에서 다시 시작 — 함께 온 성도와 겹치지 않게 조금씩 흩어 선다
-        //  바다 이야기에선 기슭에 서서 지켜본다(본문엔 제자들만 배에 있다)
-        const s0: [number, number] = S.alone ? [SEA_X + 7, SEA_SHORE + 5] : ME_START
+        //  이야기가 설 자리를 정해 두었으면 거기서(바다 이야기의 기슭)
+        const s0 = S.story?.meStart ?? ME_START
         ;[me.x, me.z] = dollOut(s0[0] + (Math.random() - 0.5) * 5, s0[1] + (Math.random() - 0.5) * 4)
         me.go = false
         me.gest = null

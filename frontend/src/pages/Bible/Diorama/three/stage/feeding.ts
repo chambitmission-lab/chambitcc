@@ -1,19 +1,19 @@
 // 오병이어(마 14:13-21) — 떡·바구니 소품과, 제자들이 무리 사이를 돌며 떡을 나누는 연출.
 import * as THREE from 'three'
-import type { StageProp } from '../../chapters'
+import type { FeedingProp } from '../../stories/feeding'
 import { basketGeo, loavesGeo } from '../figures'
 import { JESUS_AT, at, groundH } from '../layout'
 import { PEG_SEATED_H, PEG_STAND_H, pegBreadGeo, pegStandingGeo } from '../pegdoll'
-import { SEAT_K, lerpAngle, type Rig, type Seat, type StageCtx } from './types'
+import { SEAT_K, lerpAngle, type Rig, type Seat, type StageCtx, type StoryStage } from './types'
 
-export function createFeeding(S: StageCtx) {
+export function createFeeding(S: StageCtx): StoryStage {
   const { scene, seats, seatLooks, actors, anchors, pickables, makeRig, lit, p, still } = S
   const pegMat = S.mats.peg
   const figMat = S.mats.fig
 
   // ── 오병이어 소품 — 떡 다섯 개와 물고기 두 마리(예수님 곁), 남은 조각을 거둔 열두 바구니(예수님 양옆에 줄지어)
   //  이야기 흐름(절)에 맞춰 톡 솟아오른다. 처음엔 숨겨 둔다
-  interface PropItem { m: THREE.Mesh; kind: StageProp; delay: number; k: number; on: number }
+  interface PropItem { m: THREE.Mesh; kind: FeedingProp; delay: number; k: number; on: number }
   const propItems: PropItem[] = []
   const jx0 = JESUS_AT.x
   const jz0 = JESUS_AT.z - 0.3
@@ -133,21 +133,23 @@ export function createFeeding(S: StageCtx) {
   const _bp = new THREE.Vector3()
   const _up = new THREE.Vector3(0, 1, 0)
   let breadDirty = true
+  /** 지금 절의 연출 — 다른 이야기 중이면 이 이야기 이름이 하나도 없어 모두 거둔다 */
+  const wanted = () => p.current.stageProps as readonly FeedingProp[]
   const giveBread = (i: number, t: number) => {
     if (breadOn[i] >= 0) return
     breadOn[i] = t
-    crowdSeats[i].st.fed = t
+    crowdSeats[i].st.hopAt = t
   }
   const stepServe = (dt: number, t: number) => {
     if (!breadMesh) return
-    const want = p.current.stageProps
+    const want = wanted()
     const serve = want.includes('serve')
     const gather = want.includes('gather')
     if (!serve && !want.includes('bread')) {
       for (let i = 0; i < breadOn.length; i++) if (breadOn[i] >= 0 || breadK[i] > 0) {
         breadOn[i] = -1
         breadK[i] = 0
-        crowdSeats[i].st.fed = undefined
+        crowdSeats[i].st.hopAt = undefined
         breadDirty = true
       }
     }
@@ -215,7 +217,7 @@ export function createFeeding(S: StageCtx) {
     // 무릎 위 떡 — 받은 순간 톡 커졌다 제자리
     crowdSeats.forEach((c, i) => {
       const to = breadOn[i] >= 0 && t >= breadOn[i] ? 1 : 0
-      if (to && c.st.fed === undefined) c.st.fed = breadOn[i]
+      if (to && c.st.hopAt === undefined) c.st.hopAt = breadOn[i]
       const k0 = breadK[i]
       breadK[i] = still ? to : k0 + (to - k0) * Math.min(1, dt * 6)
       if (Math.abs(breadK[i] - k0) > 1e-4 || breadDirty) {
@@ -234,7 +236,7 @@ export function createFeeding(S: StageCtx) {
 
   // 소품 — 차례로 톡 솟아오른다(조금 넘쳤다 제자리로)
   const stepProps = (dt: number, t: number) => {
-    const want = p.current.stageProps
+    const want = wanted()
     for (const it of propItems) {
       const on = want.includes(it.kind)
       if (on && it.on < 0) it.on = t
@@ -252,5 +254,7 @@ export function createFeeding(S: StageCtx) {
       stepProps(dt, t)
       stepServe(dt, t)
     },
+    // 축사하실 때(14:19 "하늘을 우러러 축사하시고")는 손을 하늘 높이
+    jesusArm: () => (wanted().includes('bless') ? -2.85 : null),
   }
 }

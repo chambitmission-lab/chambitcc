@@ -1,11 +1,13 @@
+// 물 위를 걸으심(마 14:22-33) — 제자들의 배·물 위를 걸으시는 예수님·베드로.
 import * as THREE from 'three'
+import type { WalkingProp } from '../../stories/walking'
 import { WATER_Y, shoreZ } from '../layout'
 import { PEG_JESUS_H, PEG_JESUS_LOOK, PEG_ME_SHOULDER, PEG_STAND_H, pegJesusStandGeo, pegMeArmGeo, pegRockGeo, pegSeatedGeo } from '../pegdoll'
 import { seaWave } from '../terrain'
 import { buildBoatHull } from '../village'
-import { lerpAngle, radialTex, type StageCtx } from './types'
+import { lerpAngle, radialTex, type StageCtx, type StoryStage } from './types'
 
-export function createSeaStory(S: StageCtx) {
+export function createSeaStory(S: StageCtx): StoryStage {
   const { scene, seats, seatLooks, actors, anchors, pickables, makeRig, anyLook, register, lit, p, still, jg, jxs, jzs } = S
   const pegMat = S.mats.peg
   const flatMat = S.mats.flat
@@ -75,7 +77,7 @@ export function createSeaStory(S: StageCtx) {
     pOut: false, px: 0, pz: 0, pHead: 0, pPhase: 0, sink: 0,
   }
   const stepSea = (dt: number, t: number) => {
-    const want = p.current.stageProps
+    const want = p.current.stageProps as readonly WalkingProp[]
     const on = want.includes('alone')
     if (on !== seaSt.on) {
       seaSt.on = on
@@ -89,7 +91,6 @@ export function createSeaStory(S: StageCtx) {
       S.faceX = jxs
       S.faceZ = jzs
     }
-    if (S.wildExtras) S.wildExtras.visible = S.board === 'wild' && !on
     // 밤바다엔 제자들의 배 한 척뿐 — 낮에 떠다니던 돛배와 갈매기는 거둔다
     for (const b of S.boats) b.m.visible = !on
     for (const b of S.birds) b.m.visible = !on
@@ -206,5 +207,10 @@ export function createSeaStory(S: StageCtx) {
     }
   }
 
-  return { step: stepSea, storm: () => seaSt.storm, SEA_X, SEA_SHORE }
+  return {
+    step: stepSea,
+    storm: () => seaSt.storm,
+    // '나'는 기슭에 서서 지켜본다(본문엔 제자들만 배에 있다)
+    meStart: [SEA_X + 7, SEA_SHORE + 5],
+  }
 }

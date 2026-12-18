@@ -1,7 +1,7 @@
-// 살아 있는 성경 마을(시험판) — 사람·본문 데이터(3D 무대가 쓴다).
+// 살아 있는 성경 마을(시험판) — 사람 데이터(무리·제자·마을 사람). 본문은 stories/ 에 이야기별로 둔다.
 //
 // 무리 자리는 예수님을 가운데 둔 부채꼴 평면 좌표(아래 JESUS 기준, 단위는 옛 그림 픽셀)로 만들고, 3D 무대(three/Stage3D seatOf)가 미터로 옮긴다.
-// 성경 본문은 개역개정 그대로(마태복음 5:1-12, 서버 본문과 대조함). 마을 사람의 말은 상상이라 화면에서도 그렇게 밝힌다.
+// 마을 사람의 말은 상상이라 화면에서도 그렇게 밝힌다.
 // 예수님은 뒷모습으로만 모신다 — 얼굴을 그리지 않는다.
 
 /** 자리 좌표 단위 */
@@ -48,23 +48,6 @@ export interface Walker {
   lines: string[]
   role: string
 }
-
-// ── 개역개정 마태복음 5:1-12 (verse 3~10 이 '여덟 가지 복')
-export const VERSES: { v: number; text: string; speaker: 'story' | 'jesus' }[] = [
-  { v: 1, speaker: 'story', text: '예수께서 무리를 보시고 산에 올라가 앉으시니 제자들이 나아온지라' },
-  { v: 2, speaker: 'story', text: '입을 열어 가르쳐 이르시되' },
-  { v: 3, speaker: 'jesus', text: '심령이 가난한 자는 복이 있나니 천국이 그들의 것임이요' },
-  { v: 4, speaker: 'jesus', text: '애통하는 자는 복이 있나니 그들이 위로를 받을 것임이요' },
-  { v: 5, speaker: 'jesus', text: '온유한 자는 복이 있나니 그들이 땅을 기업으로 받을 것임이요' },
-  { v: 6, speaker: 'jesus', text: '의에 주리고 목마른 자는 복이 있나니 그들이 배부를 것임이요' },
-  { v: 7, speaker: 'jesus', text: '긍휼히 여기는 자는 복이 있나니 그들이 긍휼히 여김을 받을 것임이요' },
-  { v: 8, speaker: 'jesus', text: '마음이 청결한 자는 복이 있나니 그들이 하나님을 볼 것임이요' },
-  { v: 9, speaker: 'jesus', text: '화평하게 하는 자는 복이 있나니 그들이 하나님의 아들이라 일컬음을 받을 것임이요' },
-  { v: 10, speaker: 'jesus', text: '의를 위하여 박해를 받은 자는 복이 있나니 천국이 그들의 것임이라' },
-  { v: 11, speaker: 'jesus', text: '나로 말미암아 너희를 욕하고 박해하고 거짓으로 너희를 거슬러 모든 악한 말을 할 때에는 너희에게 복이 있나니' },
-  { v: 12, speaker: 'jesus', text: '기뻐하고 즐거워하라 하늘에서 너희의 상이 큼이라 너희 전에 있던 선지자들도 이같이 박해하였느니라' },
-]
-export const BLESSING_VERSES = [3, 4, 5, 6, 7, 8, 9, 10]
 
 // ── 예수님 자리 — 무리는 그 너머(위쪽)에 부채꼴로 앉아 예수님을 바라본다
 export const JESUS = { x: 630 * B, y: 672 * B }
@@ -168,6 +151,3 @@ export const WALKERS: Walker[] = [
   { id: 'w-girl', role: '꽃을 든 아이', look: { robe: '#c27c7c', trim: '#efe4cf', skin: '#f3cfae', hair: 'veil', hairColor: '#5a3a22', veil: '#efe4cf', scale: 0.78 }, lines: ['들꽃이 예뻐요', '조용히… 말씀하고 계셔'] },
   { id: 'w-guest', role: '먼 데서 온 사람', look: { robe: '#b08d62', trim: '#e6d2b0', skin: '#e9bf98', hair: 'wrap', hairColor: '#3b2617', veil: '#efe4cf', beard: true }, lines: ['데가볼리에서 걸어왔어요', '병 고치신다는 그분이 저기 계신가요?'] },
 ]
-
-// 앉은 무리의 짧은 반응 — "무리들이 그의 가르치심에 놀라니"(마 7:28). 해석을 붙이지 않는 짧은 감탄만
-export const REACTIONS = ['와…', '정말요?', '마음이 따뜻해져요', '이런 말씀은 처음 들어요', '…']

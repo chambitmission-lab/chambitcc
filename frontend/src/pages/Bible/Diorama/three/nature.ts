@@ -2,7 +2,7 @@
 // 종류마다 모양 몇 가지를 지어 두고 인스턴스로 수백 그루를 한 번에 그린다. 잎은 바람에 살짝 흔들린다.
 import * as THREE from 'three'
 import { Builder, jitter, rng } from './build'
-import { BOARD, FLOCK, HALF_X, HOUSES, JESUS_AT, PLAZA, PLOTS, ROADS, Z_N, Z_S, SIZE_X, SIZE_Z, groundH, inCrowdZone, inland, isFree, roadDist, shoreZ } from './layout'
+import { FLOCK, HALF_X, HOUSES, JESUS_AT, PLAZA, PLOTS, ROADS, Z_N, Z_S, SIZE_X, SIZE_Z, groundH, inland, landOf, shoreZ, type Board } from './layout'
 
 /** 바람 — 뿌리는 그대로, 위로 갈수록 살짝 흔들린다 */
 const windTime = { value: 0 }
@@ -166,7 +166,9 @@ const instanced = (geo: THREE.BufferGeometry, mat: THREE.Material, spots: Spot[]
   return m
 }
 
-export const buildNature = (lite: boolean) => {
+export const buildNature = (lite: boolean, board: Board) => {
+  const { isFree, roadDist, inCrowdZone } = landOf(board)
+  const wild = board === 'wild'
   const group = new THREE.Group()
   const r = rng(91)
   const rx = () => -HALF_X + r() * SIZE_X
@@ -184,7 +186,7 @@ export const buildNature = (lite: boolean) => {
   const tryOlive = (x: number, z: number, need = 2.2) => {
     if (!isFree(x, z, 2.2) || !clear(x, z, need) || Math.hypot(x - FLOCK.x, z - FLOCK.z) < 5) return
     // 빈 들 — 나무는 드문드문(숲이 아니라 트인 들판)
-    if (BOARD === 'wild' && r() < 0.6) return
+    if (wild && r() < 0.6) return
     olives.push({ x, z, s: 0.8 + r() * 0.5, ry: r() * 6 })
     taken.push([x, z, 1.6])
   }
@@ -199,7 +201,6 @@ export const buildNature = (lite: boolean) => {
   variants(3, olive, 300).forEach((g, k) => group.add(instanced(g, treeMat, split(olives, 3)[k], true)))
 
   // ── 사이프러스 — 길가·집 옆에 뾰족하게(빈 들에는 없다)
-  const wild = BOARD === 'wild'
   const cyps: Spot[] = []
   for (const h of wild ? [] : HOUSES) {
     if (r() < 0.45) {

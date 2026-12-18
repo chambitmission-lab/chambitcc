@@ -4,9 +4,10 @@
 //    카메라는 남쪽 반원 안에서만 돌아 늘 뒷모습으로만 모신다(얼굴을 그리지 않는 원칙 그대로).
 //
 // 이 파일은 무대 뼈대만 — 빛·땅·카메라·그리기 루프·정리. 나머지는 stage/ 에 나눠 둔다:
-//   ambient(마을 사람·양·배·새) · feeding(오병이어) · sea(물 위를 걸으심) · dolls(내 인형·함께 듣는 성도)
-//   wild(빈 들 판) · pageTurn(책장 넘기기) · overlay(말풍선·이름표)
-// 새 이야기는 stage/ 에 { step } 을 돌려주는 모듈로 더하고 여기 tick 에 한 줄만 꽂는다.
+//   crowd(예수님·앉은 무리) · ambient(마을 사람·양·배·새) · dolls(내 인형·함께 듣는 성도)
+//   boards(무대 판 — 마을·빈 들) · stories(이야기별 연출 — 오병이어·물 위를 걸으심)
+//   pageTurn(책장 넘기기) · overlay(말풍선·이름표)
+// 새 이야기·새 판은 stage/stories.ts · stage/boards.ts 에 꽂는다 — 이 파일은 고치지 않는다(처음 쓸 때 짓는다).
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
@@ -14,21 +15,17 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import type { Look } from '../scene'
-import { lookOf } from './figures'
-import { BLOCK_BOTTOM, HALF_X, JESUS_AT, SIZE_X, SIZE_Z, Z_N, Z_S, at, groundH, setBoard, type Board } from './layout'
-import { buildNature } from './nature'
-import { PEG_JESUS_H, PEG_JESUS_SHOULDER, PEG_SEATED_H, pegJesusArm, pegJesusGeo, pegMaterial, pegSeatedGeo, pegStandingGeo } from './pegdoll'
-import { buildSea, buildTerrain, paintGround } from './terrain'
-import { buildVillage } from './village'
+import { BLOCK_BOTTOM, HALF_X, SIZE_X, SIZE_Z, Z_N, Z_S, groundH, JESUS_AT, type Board } from './layout'
+import { pegMaterial } from './pegdoll'
+import { buildSea, buildTerrain } from './terrain'
 import { createAmbient } from './stage/ambient'
+import { BOARDS } from './stage/boards'
+import { createCrowd } from './stage/crowd'
 import { createDolls } from './stage/dolls'
-import { createFeeding } from './stage/feeding'
 import { createOverlay } from './stage/overlay'
 import { createPageTurn, type Fly } from './stage/pageTurn'
-import { createSeaStory } from './stage/sea'
-import { radialTex, reducedMotion, seatOf, type Actor, type Daylight, type Rig, type Seat, type Stage3DProps, type StageCtx } from './stage/types'
-import { buildWild } from './stage/wild'
+import { STORY_STAGES } from './stage/stories'
+import { radialTex, reducedMotion, type Actor, type BoardStage, type Daylight, type Stage3DProps, type StageCtx, type StoryStage } from './stage/types'
 
 export type { Daylight, MeGesture, Stage3DCmd } from './stage/types'
 
@@ -116,14 +113,7 @@ export default function Stage3D(props: Stage3DProps) {
     }
     setLight(p.current.daylight)
 
-    // ── 땅 조각 + 바다 + 마을 + 자연
-    setBoard('village')
-    const groundTex: Partial<Record<Board, THREE.Texture>> = { village: paintGround() }
-    const terrain = buildTerrain(groundTex.village!)
-    const terrainTop = terrain.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>
-    scene.add(terrain)
-    /** 마을 판에만 있는 것(집·마을 사람·걷는 사람·나귀·우리 안 양) */
-    const villageOnly: THREE.Object3D[] = []
+    // ── 바다 + 재질(땅·집·나무는 판마다 — 아래 applyBoard)
     const sea = buildSea()
     scene.add(sea.group)
     const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
@@ -134,11 +124,6 @@ export default function Stage3D(props: Stage3DProps) {
       o.receiveShadow = true
       return o
     }
-    const villageMesh = lit(new THREE.Mesh(buildVillage(), flatMat))
-    scene.add(villageMesh)
-    villageOnly.push(villageMesh)
-    const natures: Partial<Record<Board, ReturnType<typeof buildNature>>> = { village: buildNature(lite) }
-    scene.add(natures.village!.group)
     // 조각 밑 그림자(탁자 위에 떠 있는 모형 느낌)
     const under = new THREE.Mesh(
       new THREE.PlaneGeometry(SIZE_X * 1.7, SIZE_Z * 1.9),
@@ -158,59 +143,17 @@ export default function Stage3D(props: Stage3DProps) {
       pickables.push(obj)
     }
 
-    // ── 예수님 — 바위에 앉은 나무 인형. 북쪽(무리와 바다)을 보신다. 오른팔만 따로 달아 말씀하실 때 드신다
-    const jg = new THREE.Group()
-    jg.add(lit(new THREE.Mesh(pegJesusGeo(), pegMat)))
-    const jesusArm = lit(new THREE.Mesh(pegJesusArm(), pegMat))
-    jesusArm.position.copy(PEG_JESUS_SHOULDER)
-    jg.add(jesusArm)
-    jg.position.copy(at(JESUS_AT.x, JESUS_AT.z - 0.3, -0.12))
-    jg.rotation.y = Math.PI
-    scene.add(jg)
-    register('jesus', jg, PEG_JESUS_H)
-
-    // ── 무리 — 비탈에 부채꼴로 앉은 나무 인형. 몸이 예수님 쪽을 향한다
-    const seats = new Map<string, Seat>()
-    const seatLooks = new Map<string, Look>()
-    p.current.crowd.forEach((c, i) => {
-      const { x, z } = seatOf(c)
-      const y = groundH(x, z) - 0.02
-      const k = lookOf(c, i)
-      seatLooks.set(c.id, k)
-      // 자세를 섞는다 — 아이는 무릎을 끌어안고, 어른은 네 가지 중 하나
-      const kid = (k.scale ?? 1) < 0.8
-      const pose = kid ? (i % 2 ? 4 : 0) : [0, 0, 1, 2, 3, 0, 1, 2][(i * 5 + 3) % 8]
-      const m = lit(new THREE.Mesh(pegSeatedGeo(k, pose, i * 17 + 3), pegMat))
-      const s = (k.scale ?? 1) * (0.95 + ((i * 37) % 13) / 100)
-      m.scale.setScalar(s)
-      const ry = Math.atan2(JESUS_AT.x - x, JESUS_AT.z - 0.3 - z) + (((i * 53) % 17) / 17 - 0.5) * 0.3
-      m.position.set(x, y, z)
-      m.rotation.order = 'YXZ'
-      m.rotation.y = ry
-      scene.add(m)
-      register(c.id, m, PEG_SEATED_H * s)
-      seats.set(c.id, { mesh: m, y, ry, ph: i * 1.7, base: c.expr, expr: c.expr, since: -99, tilt: 0 })
-    })
-
-    // ── 선 나무 인형 한 개(걷는 사람·제자·베드로가 함께 쓴다)
-    const makeRig = (id: string, k: Look): Rig => {
-      const g = new THREE.Group()
-      const body = lit(new THREE.Mesh(pegStandingGeo(k, id), pegMat))
-      g.add(body)
-      const scale = k.scale ?? 1
-      g.scale.setScalar(scale)
-      scene.add(g)
-      return { g, body, scale }
-    }
-    const anyLook = (i: number, woman: boolean) => lookOf({ id: `v${i}`, x: 0, y: 0, expr: 'calm', kind: woman ? 'woman1' : 'man1' }, 500 + i)
+    // ── 예수님과 앉은 무리
+    const crowd = createCrowd({ scene, pegMat, lit, register, p, still })
     const jxs = JESUS_AT.x
     const jzs = JESUS_AT.z - 0.3
+    const firstBoard: Board = p.current.board ?? 'village'
     const S: StageCtx = {
       scene, camera, renderer, still, lite, p,
       mats: { peg: pegMat, flat: flatMat, fig: figMat },
-      lit, actors, anchors, pickables, register, seats, seatLooks, makeRig, anyLook, jg, jxs, jzs,
-      farSpots: [],
-      board: 'village', alone: false, faceX: jxs, faceZ: jzs, clock: 0, wildExtras: null,
+      lit, actors, anchors, pickables, register,
+      seats: crowd.seats, seatLooks: crowd.seatLooks, makeRig: crowd.makeRig, anyLook: crowd.anyLook, jg: crowd.jg, jxs, jzs,
+      board: firstBoard, avoid: () => {}, story: null, alone: false, faceX: jxs, faceZ: jzs, clock: 0,
       boats: [], birds: [],
       // 책장 넘기기·카메라는 아래에서 지은 뒤 꽂는다
       turning: () => false,
@@ -219,30 +162,40 @@ export default function Stage3D(props: Stage3DProps) {
     const ambient = createAmbient(S)
     S.boats = ambient.boats
     S.birds = ambient.birds
-    villageOnly.push(...ambient.villageOnly)
-    const feeding = createFeeding(S)
 
-    // ── 판 바꾸기 — 빈 들 판은 처음 쓸 때 짓는다
-    const applyBoard = (b: Board) => {
-      if (b === 'wild' && !S.wildExtras) {
-        const w = buildWild(S)
-        S.wildExtras = w.extras
-        groundTex.wild = w.ground
-        natures.wild = w.nature
-      }
-      S.board = b
-      const wild = b === 'wild'
-      terrainTop.material.map = groundTex[b]!
-      terrainTop.material.needsUpdate = true
-      natures.village!.group.visible = !wild
-      if (natures.wild) natures.wild.group.visible = wild
-      if (S.wildExtras) S.wildExtras.visible = wild
-      for (const o of villageOnly) o.visible = !wild
+    // ── 판 — 처음 쓸 때 짓고, 바꿀 때는 그 판 것만 보이게 한다(책장 종이가 덮은 사이에 바꿔 낀다)
+    const boards = new Map<Board, BoardStage>()
+    const boardOf = (b: Board) => {
+      let made = boards.get(b)
+      if (!made) boards.set(b, (made = BOARDS[b](S)))
+      return made
     }
-    if ((p.current.board ?? 'village') !== 'village') applyBoard(p.current.board!)
+    let board = boardOf(firstBoard)
+    const terrain = buildTerrain(board.ground)
+    const terrainTop = terrain.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>
+    scene.add(terrain)
+    const applyBoard = (b: Board) => {
+      board = boardOf(b)
+      S.board = b
+      S.avoid = board.avoid
+      terrainTop.material.map = board.ground
+      terrainTop.material.needsUpdate = true
+      for (const made of boards.values()) for (const o of made.only) o.visible = made === board
+      ambient.onBoard(b)
+    }
+    applyBoard(firstBoard)
 
-    const seaStory = createSeaStory(S)
-    const dolls = createDolls(S, seaStory)
+    // ── 이야기별 연출 — 그 이야기에 처음 들어설 때 짓는다. 지은 것은 계속 돌린다(자기 차례가 아니면 스스로 거둔다)
+    const stories = new Map<string, StoryStage>()
+    let storyId: string | null = null
+    const enterStory = (id: string) => {
+      storyId = id
+      const make = STORY_STAGES[id]
+      let made = stories.get(id) ?? null
+      if (!made && make) stories.set(id, (made = make(S)))
+      S.story = made
+    }
+    const dolls = createDolls(S)
 
     // 고른 사람 발밑 빛 고리
     const ring = new THREE.Mesh(
@@ -437,43 +390,21 @@ export default function Stage3D(props: Stage3DProps) {
       controls.update()
       const wantBoard = p.current.board ?? 'village'
       if (wantBoard !== S.board) applyBoard(wantBoard)
-
-      // 예수님 — 말씀하실 때 오른손을 드신다
-      const speaking = p.current.jesusSpeaking
-      {
-        // 말씀하실 때 오른팔을 앞·위로 천천히 드신다
-        // 축사하실 때(14:19 "하늘을 우러러 축사하시고")는 손을 하늘 높이
-        const bless = p.current.stageProps.includes('bless')
-        const to = bless ? -2.85 : speaking ? -2.05 + (still ? 0 : Math.sin(t * 1.6) * 0.08) : 0
-        jesusArm.rotation.x += (to - jesusArm.rotation.x) * Math.min(1, dt * 3)
-      }
-
-      // 무리 — 표정 대신 몸짓으로: 기쁨은 들썩, 놀람은 몸을 젖히고, 눈물은 고개를 숙인다
-      for (const [id, s] of seats) {
-        const ex = p.current.exprs[id] ?? s.base
-        if (ex !== s.expr) {
-          s.expr = ex
-          s.since = t
-        }
-        const since = t - s.since
-        const hop = !still && ex === 'joy' && since < 2.6 ? Math.abs(Math.sin(since * 7)) * 0.07 * (1 - since / 2.6) : 0
-        const idle = still ? 0 : 1
-        const fedAgo = s.fed !== undefined && !still ? t - s.fed : 99
-        const fedHop = fedAgo >= 0 && fedAgo < 0.9 ? Math.abs(Math.sin(fedAgo * 7)) * 0.07 * (1 - fedAgo / 0.9) : 0
-        const to = ex === 'tear' ? 0.32 : ex === 'wonder' ? -0.16 : ex === 'joy' ? -0.05 : 0
-        s.tilt += (to - s.tilt) * Math.min(1, dt * 3)
-        s.mesh.rotation.set(s.tilt + Math.sin(t * 0.7 + s.ph) * 0.02 * idle, s.ry + Math.sin(t * 0.31 + s.ph * 2) * 0.07 * idle, Math.sin(t * 0.5 + s.ph) * 0.025 * idle)
-        s.mesh.position.y = s.y + hop + fedHop
-      }
-
-      feeding.step(dt, t)
+      if (p.current.story !== storyId) enterStory(p.current.story)
       S.clock = t
-      seaStory.step(dt, t)
+
+      crowd.step(dt, t, S.story?.jesusArm?.() ?? null)
+      let storm = 0
+      for (const st of stories.values()) {
+        st.step(dt, t)
+        storm = Math.max(storm, st.storm?.() ?? 0)
+      }
+      for (const o of board.withCrowd) o.visible = !S.alone
       dolls.step(dt, t)
 
       if (!still) {
-        sea.update(t, seaStory.storm())
-        natures[S.board]?.update(t)
+        sea.update(t, storm)
+        board.nature.update(t)
         ambient.step(dt, t)
       }
 
@@ -520,7 +451,7 @@ export default function Stage3D(props: Stage3DProps) {
         if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose()
       })
       bgTex.dispose()
-      Object.values(groundTex).forEach(t => t?.dispose())
+      for (const made of boards.values()) made.ground.dispose()
       pageTurn.dispose()
       overlay.dispose()
       // 음영 패스가 쥔 렌더 타깃·재질까지 — composer.dispose() 는 자기 타깃 둘만 푼다
@@ -543,20 +474,14 @@ export default function Stage3D(props: Stage3DProps) {
     if (props.selected) api.current?.focus(props.selected)
   }, [props.selected])
 
-  const names = props.crowd.filter(c => c.name)
   return (
     <div ref={hostRef} className="dio3-host">
       <div ref={overlayRef} className="dio3-overlay" aria-hidden style={props.turning ? { visibility: 'hidden' } : undefined}>
-        {names.map(c => (
-          <span key={`n-${c.id}`} className="dio3-name" data-anchor={c.id} data-kind="name">
-            {c.name}
+        {props.nameTags.map(n => (
+          <span key={`n-${n.id}`} className="dio3-name" data-anchor={n.id} data-kind="name">
+            {n.name}
           </span>
         ))}
-        {props.stageProps.includes('come') && (
-          <span className="dio3-name" data-anchor="sea-peter" data-kind="name">
-            베드로
-          </span>
-        )}
         {props.me && (
           <span
             key={props.meGreet ? 'me-greet' : 'me'}
