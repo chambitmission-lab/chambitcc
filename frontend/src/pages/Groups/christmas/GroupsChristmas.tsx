@@ -283,7 +283,6 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
       <span className="gx-tree-seat is-m">
         <TreeGrove scale={0.66} intro />
       </span>
-      <CoverSnow x={14} y={14} size={124} />
     </>
   ) : (
     <>
@@ -291,9 +290,15 @@ export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =
       <span className="gx-tree-seat">
         <TreeGrove intro />
       </span>
-      <CoverSnow x={30} y={26} size={208} />
     </>
   )
+
+/** 큰 커버 윗변 눈 — RoomStage/RoomHeroCard 의 coverDecor 로 커버 틀 안(0,0)에 얹는다.
+ * 예전엔 바깥에서 고정 좌표(30,26)로 얹어, PC 창을 줄여 표어가 줄바꿈되면(밴드가 아래 정렬이라)
+ * 커버만 내려가고 눈은 제자리에 떠 있었다(2026-12-17) */
+export const GroupsXmasCoverSnow = ({ mobile = false }: { mobile?: boolean }) => (
+  <CoverSnow x={0} y={0} size={mobile ? 124 : 208} />
+)
 
 /** 카드 판 안 맨 뒤 — 내리는 눈 */
 export const GroupsXmasCardBack = ({ amount }: { amount: number }) => (

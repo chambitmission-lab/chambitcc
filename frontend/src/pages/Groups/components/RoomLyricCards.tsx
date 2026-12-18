@@ -238,9 +238,21 @@ const cardKeyDown = (fn: () => void) => (e: KeyboardEvent) => {
 type WarmHandler = (e: ReactPointerEvent<HTMLElement>) => void
 
 /** 철 장식(성탄 등) 꽂을 자리 — backdrop: 판 안 맨 뒤 층, playHat: 재생 버튼 안(버튼과 함께 움직임) */
-type SeasonDecor = { backdrop?: ReactNode; playHat?: ReactNode }
+/** coverDecor — 커버에 얹는 장식(성탄 눈 등). 커버를 감싼 틀 안에 그려 커버가 어디로 가든 함께 움직인다 */
+type SeasonDecor = { backdrop?: ReactNode; playHat?: ReactNode; coverDecor?: ReactNode }
 
-export const RoomHeroCard = ({ group, onWarm, backdrop, playHat }: { group: PrayerGroup; onWarm?: WarmHandler } & SeasonDecor) => {
+/** 커버 + 장식 — 장식이 없으면 커버만 그대로 */
+const DecoratedCover = ({ decor, children }: { decor?: ReactNode; children: ReactNode }) =>
+  decor ? (
+    <span className="relative flex shrink-0">
+      {children}
+      {decor}
+    </span>
+  ) : (
+    <>{children}</>
+  )
+
+export const RoomHeroCard = ({ group, onWarm, backdrop, playHat, coverDecor }: { group: PrayerGroup; onWarm?: WarmHandler } & SeasonDecor) => {
   const { t } = useLanguage()
   const a = useRoomActions(group)
   const verse = group.theme_verse?.text
@@ -259,7 +271,9 @@ export const RoomHeroCard = ({ group, onWarm, backdrop, playHat }: { group: Pray
     >
       {backdrop}
       <div className="gl-hero-band">
-        <KeywordCover group={group} size={124} showRef />
+        <DecoratedCover decor={coverDecor}>
+          <KeywordCover group={group} size={124} showRef />
+        </DecoratedCover>
         <div className="gl-hero-meta">
           <span className="gl-hero-name">{group.name}</span>
           <RoomStatus group={group} />
@@ -339,7 +353,7 @@ export const RoomCompactCard = ({
 }
 
 // ── PC 무대 ────────────────────────────────────────
-export const RoomStage = ({ group, children, backdrop, playHat }: { group: PrayerGroup; children?: ReactNode } & SeasonDecor) => {
+export const RoomStage = ({ group, children, backdrop, playHat, coverDecor }: { group: PrayerGroup; children?: ReactNode } & SeasonDecor) => {
   const { t } = useLanguage()
   const a = useRoomActions(group)
   const verse = group.theme_verse?.text
@@ -351,7 +365,9 @@ export const RoomStage = ({ group, children, backdrop, playHat }: { group: Praye
     <article className={`gl-room gl-stage${backdrop ? ' has-backdrop' : ''}`} style={roomStyle(group)}>
       {backdrop}
       <div className="gl-stage-band">
-        <KeywordCover group={group} size={208} radius={14} showRef />
+        <DecoratedCover decor={coverDecor}>
+          <KeywordCover group={group} size={208} radius={14} showRef />
+        </DecoratedCover>
         <div className="gl-stage-info">
           <span className="gl-stage-kicker">
             {fill(t('roomKicker'), { days: days.toLocaleString() })}

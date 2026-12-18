@@ -257,6 +257,7 @@ const MyGroups = () => {
                 group={selected}
                 backdrop={X ? <X.GroupsXmasCardBack amount={0.9} /> : undefined}
                 playHat={X ? <X.HeadHat size={56} /> : undefined}
+                coverDecor={X ? <X.GroupsXmasCoverSnow /> : undefined}
               />
             </div>
           </div>
@@ -282,6 +283,7 @@ const MyGroups = () => {
                 onWarm={warmOnPointer(selected.id)}
                 backdrop={X ? <X.GroupsXmasCardBack amount={0.7} /> : undefined}
                 playHat={X ? <X.HeadHat size={46} /> : undefined}
+                coverDecor={X ? <X.GroupsXmasCoverSnow mobile /> : undefined}
               />
             </div>
             {others.map((g, i) =>
