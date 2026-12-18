@@ -1,7 +1,7 @@
 // 아래 자막 위에 쌓이는 카드 — 고른 사람 · 오늘의 여운 · 다음 이야기.
 import type { Picked } from "../picked";
 import { rangeOf } from "../stories";
-import type { Chapter } from "../types";
+import type { Chapter, Moment } from "../types";
 
 export function PickedCard({
   picked,
@@ -84,6 +84,46 @@ export function NextCard({
         책장 넘기기
         <span className="material-icons-round">arrow_forward</span>
       </button>
+    </div>
+  );
+}
+
+/** 본문 속 순간 — 그 절의 사람들이 한 일을 나도 해 보도록 권하는 한 줄(본문 구절 + 단추) */
+export function MomentChip({
+  moment,
+  seated,
+  gift,
+  giftFresh,
+  done,
+  onAct,
+}: {
+  moment: Moment;
+  seated: boolean;
+  /** 앉아서 떡을 받았다 */
+  gift: boolean;
+  /** 받은 지 얼마 안 됐다 — 받았다는 한 줄을 띄운다 */
+  giftFresh: boolean;
+  /** 한 번 하고 끝나는 순간(절하기)을 이미 했다 */
+  done: boolean;
+  onAct: () => void;
+}) {
+  const sit = moment.act === "sit";
+  if (sit ? gift && !giftFresh : done) return null;
+  // 앉은 뒤에는 기다리는 한 줄, 받으면 받았다는 한 줄
+  const told = sit && seated ? (gift ? moment.gift : moment.after) : null;
+  if (sit && seated && !told) return null;
+  return (
+    <div className={`dio-moment${gift ? " is-gift" : ""}`} role="status">
+      {told ? (
+        <b>{told}</b>
+      ) : (
+        <>
+          <span className="dio-moment__quote">“{moment.quote}”</span>
+          <button type="button" className="dio-moment__go" onClick={onAct}>
+            {moment.label}
+          </button>
+        </>
+      )}
     </div>
   );
 }

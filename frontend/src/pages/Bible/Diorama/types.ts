@@ -5,6 +5,23 @@ export type Daylight = 'morning' | 'noon' | 'evening' | 'night'
 
 /** 내 인형의 몸짓 — 아멘(끄덕임) · 기도(손 모으고 숙임) · 찬양(두 팔 들고 흔듦) · 기뻐하기(통통 뛰며 한 바퀴) */
 export type MeGesture = 'amen' | 'pray' | 'praise' | 'joy'
+/** 내 화면에서만 하는 몸짓까지 — 절하기(허리 깊이 숙임)는 다른 성도에게 보내지 않는다 */
+export type MeAct = MeGesture | 'bow'
+
+/** 본문 속 사람들이 한 일을 나도 해 보는 순간 — 그 절부터 자막 위에 권하는 한 줄이 뜬다.
+ *  sit 잔디에 앉기(앉아 있으면 제자가 떡을 건넨다) / bow 절하기 */
+export interface Moment {
+  from: number
+  act: 'sit' | 'bow'
+  /** 근거가 되는 본문 구절(개역개정 그대로) */
+  quote: string
+  /** 단추 글 */
+  label: string
+  /** 하고 난 뒤 기다리는 동안 보일 한 줄(sit) */
+  after?: string
+  /** 받은 뒤 잠깐 보일 한 줄(sit — 떡을 받았을 때) */
+  gift?: string
+}
 
 /** 이야기 무대 판 — village 갈릴리 바닷가 마을 / wild 집·길·밭이 없는 "빈 들"(마 14:13).
  *  판을 더하려면 여기에 이름을 더하고 three/stage/boards.ts 에 짓는 함수를 꽂는다 */
@@ -46,6 +63,10 @@ export interface Chapter {
   joyFrom?: number
   /** 같은 인물의 다른 인형(물 위에 내려선 베드로) — 눌렀을 때 of 의 카드를 보이고, when 연출 동안 이름표를 단다 */
   standIns?: { id: string; of: string; when?: StageProp }[]
+  /** 본문 속 사람들이 한 일을 나도 해 보는 순간 */
+  moments?: Moment[]
+  /** 이 절의 바람 소리 — storm 거센 바람 / still 바람이 뚝 그친 고요(없으면 여느 바람) */
+  windAt?: (v: number) => 'storm' | 'still' | undefined
   /** 지금 절에서 보일 소품·연출 */
   propsAt?: (v: number) => readonly StageProp[]
 }

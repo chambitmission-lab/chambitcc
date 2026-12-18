@@ -44,5 +44,15 @@ export const FEEDING: Chapter = {
   reactions: ['떡 다섯 개로요?', '어떻게 이럴 수가…', '배가 불러요', '아직도 남았대요', '…'],
   // 모두 배불리 먹은 뒤부터
   joyFrom: 20,
+  moments: [
+    {
+      from: 19,
+      act: 'sit',
+      quote: '무리를 명하여 잔디 위에 앉히시고',
+      label: '잔디 위에 앉기',
+      after: '제자들이 떡을 나누고 있어요',
+      gift: '제자가 건넨 떡을 받았어요',
+    },
+  ],
   propsAt,
 }

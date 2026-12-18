@@ -49,6 +49,9 @@ export const WALKING: Chapter = {
   reactions: [],
   // 바람이 그치고 제자들이 절한 뒤부터
   joyFrom: 33,
+  moments: [{ from: 33, act: 'bow', quote: '예수께 절하며 이르되 진실로 하나님의 아들이로소이다', label: '나도 절하기' }],
+  // 24~31절 거스르는 바람, 32절 "바람이 그치는지라"
+  windAt: v => (v >= 24 && v <= 31 ? 'storm' : v >= 32 ? 'still' : undefined),
   // 물 위에 내려선 베드로도 같은 베드로
   standIns: [{ id: 'sea-peter', of: 'peter', when: 'come' satisfies WalkingProp }],
   propsAt,

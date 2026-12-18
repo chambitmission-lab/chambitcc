@@ -1,8 +1,8 @@
 // 내 인형과 함께 듣는 성도의 인형 — 걷기·몸짓·자리 잡기.
 import * as THREE from 'three'
 import { HALF_X, JESUS_AT, Z_S, groundH, inland } from '../layout'
-import { PEG_ME_SHOULDER, PEG_STAND_H, meLook, pegMeArmGeo, pegMeBodyGeo } from '../pegdoll'
-import { GESTURE_SEC, lerpAngle, pushOut, type MeGesture, type Stage3DProps, type StageCtx } from './types'
+import { PEG_ME_SHOULDER, PEG_SEATED_H, PEG_STAND_H, meLook, pegMeArmGeo, pegMeBodyGeo, pegSeatedGeo } from '../pegdoll'
+import { GESTURE_SEC, lerpAngle, pushOut, type MeAct, type MeGesture, type Stage3DProps, type StageCtx } from './types'
 
 export function createDolls(S: StageCtx) {
   const { scene, seats, actors, anchors, pickables, register, lit, p, still, jxs, jzs } = S
@@ -17,6 +17,8 @@ export function createDolls(S: StageCtx) {
     body: THREE.Group
     mesh: THREE.Mesh
     arms: { m: THREE.Mesh; s: 1 | -1 }[]
+    /** 앉은 몸 — 앉아 있을 때만 선 몸(body) 대신 보인다 */
+    seat: THREE.Mesh
     robe: string
     x: number
     z: number
@@ -26,7 +28,7 @@ export function createDolls(S: StageCtx) {
     stuck: number
     heading: number
     phase: number
-    gest: MeGesture | null
+    gest: MeAct | null
     g0: number
     armX: [number, number]
     armIn: number
@@ -46,11 +48,14 @@ export function createDolls(S: StageCtx) {
       return { m, s }
     })
     body.add(mesh)
-    g.add(body)
+    const seat = lit(new THREE.Mesh(new THREE.BufferGeometry(), pegMat))
+    seat.rotation.order = 'YXZ'
+    seat.visible = false
+    g.add(body, seat)
     g.visible = false
     scene.add(g)
     return {
-      g, body, mesh, arms, robe: '', x: ME_START[0], z: ME_START[1], tx: 0, tz: 0, go: false, stuck: 0, heading: Math.PI, phase: 0,
+      g, body, mesh, arms, seat, robe: '', x: ME_START[0], z: ME_START[1], tx: 0, tz: 0, go: false, stuck: 0, heading: Math.PI, phase: 0,
       gest: null, g0: 0, armX: [0, 0], armIn: 0, tilt: 0, roll: 0,
     }
   }
@@ -62,11 +67,15 @@ export function createDolls(S: StageCtx) {
       a.m.geometry.dispose()
       a.m.geometry = pegMeArmGeo(k, a.s)
     }
+    d.seat.geometry.dispose()
+    d.seat.geometry = pegSeatedGeo(k, 0, 7)
     d.robe = robe
   }
   const me = makeDoll()
   const meG = me.g
   register('me', meG, PEG_STAND_H)
+  // 이름표는 앉으면 머리 높이만큼 내려온다
+  anchors.set('me', out => out.copy(meG.position).setY(meG.position.y + (me.seat.visible ? PEG_SEATED_H : PEG_STAND_H)))
   setDollLook(me, p.current.me?.robe ?? '#3182f6')
   const peers = new Map<string, Doll>()
   /** 설 수 있는 땅 — 판 안쪽, 물에서 조금 떨어진 뭍 */
@@ -126,7 +135,7 @@ export function createDolls(S: StageCtx) {
     p.current.onMeAt?.(x, z, true)
   }
   /** 인형 하나의 한 걸음 — 걷기 + 몸짓 + 자세 반영 */
-  const stepDoll = (d: Doll, dt: number, t: number, withPeers: boolean) => {
+  const stepDoll = (d: Doll, dt: number, t: number, withPeers: boolean, sit = false, hopAt?: number) => {
     const SPEED = 2.6
     let moving = false
     if (d.go) {
@@ -187,6 +196,11 @@ export function createDolls(S: StageCtx) {
       hop = Math.abs(Math.sin(ga * 8)) * 0.16 * mv
       const k = ga / GESTURE_SEC.joy
       spin = mv * Math.PI * 2 * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)
+    } else if (g === 'bow') {
+      // 절하기 — 두 손을 앞에 모으고 허리를 깊이 숙였다 천천히 든다
+      ax0 = ax1 = -0.7
+      ain = 0.4
+      tilt = ga < GESTURE_SEC.bow - 0.9 ? 0.85 : 0
     }
     if (!moving && !still) d.heading = lerpAngle(d.heading, Math.atan2(S.faceX - d.x, S.faceZ - d.z), Math.min(1, dt * 3))
     const ease = still ? 1 : Math.min(1, dt * 9)
@@ -196,7 +210,17 @@ export function createDolls(S: StageCtx) {
     d.tilt += (tilt - d.tilt) * ease
     d.roll += (roll - d.roll) * ease
     if (moving) hop = Math.abs(Math.sin(d.phase)) * 0.08
-    d.g.position.set(d.x, groundH(d.x, d.z) + hop, d.z)
+    // 앉기 — 걷는 동안에는 선 몸으로. 앉은 몸은 팔이 붙어 있어 숙임·흔들림만 따라 한다
+    const seated = sit && !moving
+    d.body.visible = !seated
+    d.seat.visible = seated
+    if (seated) {
+      const ago = hopAt !== undefined && !still ? t - hopAt : 99
+      hop = ago >= 0 && ago < 0.9 ? Math.abs(Math.sin(ago * 7)) * 0.07 * (1 - ago / 0.9) : 0
+      spin = 0
+      d.seat.rotation.set(d.tilt * 0.6, 0, d.roll)
+    }
+    d.g.position.set(d.x, groundH(d.x, d.z) + hop - (seated ? 0.02 : 0), d.z)
     d.g.rotation.y = d.heading + spin
     d.body.rotation.set(d.tilt + (moving ? 0.05 : 0), 0, moving ? Math.sin(d.phase) * 0.1 : d.roll)
     d.arms.forEach((a, i) => {
@@ -271,10 +295,16 @@ export function createDolls(S: StageCtx) {
     syncPeers()
     if (!show || !want) {
       meMark.visible = false
+      S.me.shown = S.me.seated = false
       return
     }
     if (want.robe !== me.robe) setDollLook(me, want.robe)
-    stepDoll(me, dt, t, true)
+    stepDoll(me, dt, t, true, !!p.current.meSeated, S.me.hopAt)
+    S.me.shown = true
+    S.me.seated = me.seat.visible
+    S.me.x = me.x
+    S.me.z = me.z
+    S.me.heading = me.heading
     for (const d of peers.values()) stepDoll(d, dt, t, false)
     const ma = t - markAt
     meMark.visible = !still && ma < 0.9
@@ -291,7 +321,7 @@ export function createDolls(S: StageCtx) {
     walkTo: meWalkTo,
     groundHit,
     /** 내 인형이 몸짓을 한다(걷던 중이면 멈춘다) */
-    gesture: (g: MeGesture) => {
+    gesture: (g: MeAct) => {
       if (!meG.visible) return
       me.go = false
       me.gest = g

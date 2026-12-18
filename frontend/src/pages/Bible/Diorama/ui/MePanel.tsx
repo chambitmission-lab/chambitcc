@@ -21,6 +21,8 @@ interface Props {
   robe: string;
   onRobe: (color: string) => void;
   onFind: () => void;
+  seated: boolean;
+  onSit: () => void;
   onGesture: (g: MeGesture) => void;
 }
 
@@ -34,6 +36,8 @@ export function MePanel({
   robe,
   onRobe,
   onFind,
+  seated,
+  onSit,
   onGesture,
 }: Props) {
   return (
@@ -87,6 +91,15 @@ export function MePanel({
                 {g.label}
               </button>
             ))}
+            <button
+              type="button"
+              className={`dio-me__act${seated ? " is-on" : ""}`}
+              onClick={onSit}
+              aria-pressed={seated}
+            >
+              <span className="material-icons-round">chair</span>
+              {seated ? "일어서기" : "앉기"}
+            </button>
             {joyOpen && (
               <button
                 type="button"

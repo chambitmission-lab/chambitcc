@@ -39,6 +39,14 @@ export function IntroDialog({
             <span className="material-icons-round">directions_walk</span>
             땅을 누르면 내가 걸어가요
           </li>
+          <li>
+            <span className="material-icons-round">visibility</span>
+            눈 단추를 누르면 내 자리에서 바라봐요
+          </li>
+          <li>
+            <span className="material-icons-round">volume_up</span>
+            바람과 물결 소리가 나요(오른쪽에서 끌 수 있어요)
+          </li>
         </ul>
         <p className="dio-intro__note">
           아래 자막의 말씀은 개역개정 그대로예요. 마을 사람들의 말풍선은

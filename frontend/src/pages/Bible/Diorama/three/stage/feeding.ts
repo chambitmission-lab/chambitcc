@@ -127,6 +127,11 @@ export function createFeeding(S: StageCtx): StoryStage {
       })
     })
   }
+  // ── 앉아 있는 내 인형에게도 — 가장 가까운 제자가 바구니를 안고 걸어와 떡을 건넨다(나도 오천 명 가운데 한 사람)
+  const myBread = lit(new THREE.Mesh(pegBreadGeo(), pegMat))
+  myBread.visible = false
+  scene.add(myBread)
+  const mine = { on: -1, k: 0, by: null as Server | null }
   const _bm = new THREE.Matrix4()
   const _bq = new THREE.Quaternion()
   const _bs = new THREE.Vector3()
@@ -159,6 +164,24 @@ export function createFeeding(S: StageCtx): StoryStage {
         if (breadOn[i] < 0) breadOn[i] = t + (still ? 0 : Math.min(2.5, (c.R - 2) * 0.25) + Math.random() * 0.4)
       })
     }
+    // 내 인형 — 나누는 동안 앉아 있으면 받는다. 일어서면 거둔다
+    const me = S.me
+    const meWaits = (serve || want.includes('bread')) && me.shown && me.seated
+    if (!meWaits) {
+      mine.on = -1
+      mine.by = null
+    } else if (mine.on < 0 && !mine.by && serve) {
+      let best = Infinity
+      for (const sv of servers) {
+        const d = Math.hypot(sv.x - me.x, sv.z - me.z)
+        if (sv.up && d < best) {
+          best = d
+          mine.by = sv
+        }
+      }
+    }
+    // 내 앞 한 걸음 — 제자가 와서 서는 자리
+    const meFront: [number, number] = [me.x + Math.sin(me.heading) * 0.8, me.z + Math.cos(me.heading) * 0.8]
     for (const sv of servers) {
       const { rig, seat } = sv
       if (!serve) sv.ri = 0
@@ -180,7 +203,8 @@ export function createFeeding(S: StageCtx): StoryStage {
         seat.mesh.visible = false
         actors.set(sv.id, { id: sv.id, obj: rig.g, h: PEG_STAND_H * rig.scale })
       }
-      const target = serve && sv.ri < sv.route.length ? sv.route[sv.ri] : sv.spot
+      const toMe = serve && mine.by === sv
+      const target = toMe ? meFront : serve && sv.ri < sv.route.length ? sv.route[sv.ri] : sv.spot
       const dx = target[0] - sv.x
       const dz = target[1] - sv.z
       const d = Math.hypot(dx, dz)
@@ -189,7 +213,7 @@ export function createFeeding(S: StageCtx): StoryStage {
       if (still) {
         sv.x = target[0]
         sv.z = target[1]
-        if (serve) sv.ri = sv.route.length
+        if (serve && !toMe) sv.ri = sv.route.length
       } else if (d > 0.05) {
         const stepLen = Math.min(d, speed * dt)
         sv.x += (dx / d) * stepLen
@@ -197,7 +221,15 @@ export function createFeeding(S: StageCtx): StoryStage {
         sv.heading = lerpAngle(sv.heading, Math.atan2(dx, dz), Math.min(1, dt * 8))
         moving = true
       }
-      if (serve && sv.ri < sv.route.length && d < 0.12) sv.ri++
+      if (toMe) {
+        // 다 왔으면 떡을 건네고 하던 길로 돌아간다
+        if (Math.hypot(target[0] - sv.x, target[1] - sv.z) < 0.15) {
+          mine.on = t
+          mine.by = null
+          me.hopAt = t
+          p.current.onMeBread?.()
+        }
+      } else if (serve && sv.ri < sv.route.length && d < 0.12) sv.ri++
       if (!moving) sv.heading = lerpAngle(sv.heading, Math.atan2(jxs - sv.x, jzs - sv.z), Math.min(1, dt * 4))
       sv.phase += moving ? speed * dt * 4.2 : 0
       const hop = moving ? Math.abs(Math.sin(sv.phase)) * 0.08 : 0
@@ -232,6 +264,19 @@ export function createFeeding(S: StageCtx): StoryStage {
       }
     })
     breadDirty = false
+    // 내 무릎 위 떡
+    const to = mine.on >= 0 ? 1 : 0
+    mine.k = still ? to : mine.k + (to - mine.k) * Math.min(1, dt * 6)
+    myBread.visible = mine.k > 0.01
+    if (myBread.visible) {
+      const pop = mine.k + Math.sin(Math.min(1, mine.k) * Math.PI) * 0.35 * to
+      myBread.position.set(0, 0.24, 0.3).applyAxisAngle(_up, me.heading)
+      myBread.position.x += me.x
+      myBread.position.y += groundH(me.x, me.z)
+      myBread.position.z += me.z
+      myBread.rotation.y = me.heading
+      myBread.scale.setScalar(Math.max(0.0001, pop))
+    }
   }
 
   // 소품 — 차례로 톡 솟아오른다(조금 넘쳤다 제자리로)

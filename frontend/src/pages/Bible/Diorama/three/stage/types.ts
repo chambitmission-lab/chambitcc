@@ -2,16 +2,16 @@
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
 import { JESUS, type Expr, type Look, type Person, type Said, type Walker } from '../../scene'
-import type { Board, Daylight, MeGesture, StageProp } from '../../types'
+import type { Board, Daylight, MeAct, MeGesture, StageProp } from '../../types'
 import { JESUS_AT } from '../layout'
 
-export type { Board, Daylight, MeGesture } from '../../types'
+export type { Board, Daylight, MeAct, MeGesture } from '../../types'
 
-export const GESTURE_SEC: Record<MeGesture, number> = { amen: 1.7, pray: 6, praise: 5.2, joy: 3.4 }
+export const GESTURE_SEC: Record<MeAct, number> = { amen: 1.7, pray: 6, praise: 5.2, joy: 3.4, bow: 4.2 }
 
 export interface Stage3DCmd {
   /** 내 인형이 몸짓을 한다(걷던 중이면 멈춘다) */
-  gesture: (g: MeGesture) => void
+  gesture: (g: MeAct) => void
   /** 다른 성도의 인형이 몸짓을 한다 */
   peerGesture: (id: string, g: MeGesture) => void
   zoom: (f: number) => void
@@ -46,6 +46,14 @@ export interface Stage3DProps {
   peers?: { id: string; robe: string; x: number; z: number }[]
   /** 내 인형이 설(가려는) 자리 — 판에 처음 설 때(walked=false)와 땅을 눌러 걷기 시작할 때(true) */
   onMeAt?: (x: number, z: number, walked: boolean) => void
+  /** 내 인형이 앉아 있다(땅을 눌러 걷기 시작하면 화면 쪽에서 false 로 돌린다) */
+  meSeated?: boolean
+  /** 내 자리에서 보기 — 카메라가 내 인형 어깨 뒤 눈높이로 내려온다(예수님 뒤편 자리에서만 열린다) */
+  eye?: boolean
+  /** 내 인형이 듣는 자리 — near 예수님께 가까운 정도 0~1, shore 바닷가에 가까운 정도 0~1(1초에 네 번쯤) */
+  onListen?: (near: number, shore: number) => void
+  /** 앉아 있는 내 인형이 제자에게 떡을 받았다(오병이어) */
+  onMeBread?: () => void
   onPick: (id: string | null) => void
   onFail: () => void
   cmdRef: MutableRefObject<Stage3DCmd | null>
@@ -156,6 +164,8 @@ export interface StageCtx {
   jzs: number
 
   // ── 바뀌는 상태
+  /** 내 인형 — 인형 모듈(dolls)이 매 프레임 적고, 이야기 연출이 읽는다. hopAt 은 연출이 적는다(그 시각에 한 번 통 뛴다) */
+  me: { shown: boolean; seated: boolean; x: number; z: number; heading: number; hopAt?: number }
   board: Board
   /** 지금 판에서 내 인형이 돌아가야 하는 것에서 밀어낸다 */
   avoid: (p: Pt) => void

@@ -12,7 +12,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { WALKERS, buildCrowd } from "./scene";
 import { feedbackHref } from "../../../utils/feedbackContext";
 import { CHAPTERS } from "./stories";
-import type { Daylight, MeGesture } from "./types";
+import type { Daylight, MeAct, MeGesture } from "./types";
+import { createDioramaSound, type DioramaSound } from "./sound";
 import type { Stage3DCmd } from "./three/stage/types";
 import { pickedOf } from "./picked";
 import { useDioramaTogether } from "./useDioramaTogether";
@@ -21,7 +22,7 @@ import { useMeDoll } from "./useMeDoll";
 import { useVerseNarration } from "./useVerseNarration";
 import { useMyIdentity } from "../../../hooks/useProfile";
 import { safeStorage } from "../../../utils/safeStorage";
-import { EchoCard, NextCard, PickedCard } from "./ui/BottomCards";
+import { EchoCard, MomentChip, NextCard, PickedCard } from "./ui/BottomCards";
 import { CameraButtons } from "./ui/CameraButtons";
 import { CaptionBar } from "./ui/CaptionBar";
 import { AllHeardToast, IntroDialog } from "./ui/IntroDialog";
@@ -33,6 +34,10 @@ import "./Diorama.css";
 const Stage3D = lazy(() => import("./three/Stage3D"));
 
 const INTRO_KEY = "diorama-intro-seen-v1";
+// 소리를 끈 것을 기기에 기억한다(처음엔 켜 둔다 — 첫 손짓 뒤부터 들린다)
+const SOUND_KEY = "diorama-sound-off-v1";
+/** 떡을 받았다는 한 줄이 떠 있는 시간 */
+const GIFT_MS = 7000;
 const CROWD = buildCrowd();
 const NO_GESTURES: Record<MeGesture, number> = {
   amen: 0,
@@ -101,6 +106,66 @@ export default function DioramaPage() {
   );
 
   const jesusSpeaking = verse.speaker === "jesus" && playing && !turning;
+
+  // ── 앉기 · 내 자리에서 보기 · 본문 속 순간(앉아서 떡 받기, 절하기)
+  const [seated, setSeated] = useState(false);
+  const [eye, setEye] = useState(false);
+  // 떡을 받은 이야기 id(다른 이야기로 넘어가면 저절로 지난 일이 된다)와, 받았다는 한 줄을 띄울지
+  const [breadIn, setBreadIn] = useState<string | null>(null);
+  const [giftShown, setGiftShown] = useState(false);
+  const [bowedIn, setBowedIn] = useState<string | null>(null);
+  const moment = chapter.moments?.filter((m) => verse.v >= m.from).at(-1);
+  const gotBread = breadIn === chapter.id && seated;
+
+  // ── 소리 — 바람·물결, 말씀하실 때의 고요. 첫 손짓 뒤에 켜진다
+  const rootRef = useRef<HTMLDivElement>(null);
+  const soundRef = useRef<DioramaSound | null>(null);
+  const [soundOff, setSoundOff] = useState(() => !!safeStorage.get(SOUND_KEY));
+  useEffect(() => {
+    const s = createDioramaSound();
+    soundRef.current = s;
+    s.setMuted(!!safeStorage.get(SOUND_KEY));
+    const unlock = () => s.unlock();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      s.dispose();
+      soundRef.current = null;
+    };
+  }, []);
+  const windNow = chapter.windAt?.(verse.v);
+  useEffect(() => {
+    const s = soundRef.current;
+    if (!s) return;
+    s.setSpeaking(jesusSpeaking);
+    s.setWind(windNow);
+    s.setPaused(turning);
+  }, [jesusSpeaking, windNow, turning]);
+  const toggleSound = () => {
+    const off = !soundOff;
+    setSoundOff(off);
+    if (off) safeStorage.set(SOUND_KEY, "1");
+    else safeStorage.remove(SOUND_KEY);
+    soundRef.current?.setMuted(off);
+    if (!off) soundRef.current?.unlock();
+  };
+  // 듣는 자리 — 소리에 바로 넘기고, 자막 테두리 빛(가까이 설수록 밝게)에도 쓴다. 화면을 다시 그리지 않는다
+  const onListen = useCallback((near: number, shore: number) => {
+    soundRef.current?.setPlace(near, shore);
+    rootRef.current?.style.setProperty("--dio-near", near.toFixed(2));
+  }, []);
+  const onMeBread = useCallback(() => {
+    setBreadIn(chapter.id);
+    setGiftShown(true);
+    soundRef.current?.knock();
+  }, [chapter.id]);
+  useEffect(() => {
+    if (!giftShown) return;
+    const t = window.setTimeout(() => setGiftShown(false), GIFT_MS);
+    return () => window.clearTimeout(t);
+  }, [giftShown]);
   const stageProps = useMemo(
     () => chapter.propsAt?.(verse.v) ?? [],
     [chapter, verse.v],
@@ -129,10 +194,13 @@ export default function DioramaPage() {
         resetNarration();
         setSelected(null);
         setMePlaced(false);
+        setSeated(false);
+        setGiftShown(false);
         setMyGestures(NO_GESTURES);
         setDaylight(CHAPTERS[to].daylight);
       };
       setTurning(true);
+      setEye(false);
       setSelected(null);
       const done = () => setTurning(false);
       if (cmd3d.current) cmd3d.current.turnPage(swap, done);
@@ -159,6 +227,8 @@ export default function DioramaPage() {
       meAt.current = [x, z];
       if (walked) {
         setMeWalked(true);
+        // 걷기 시작하면 일어선다
+        setSeated(false);
         sendMove(x, z);
       } else setMePlaced(true);
     },
@@ -180,10 +250,20 @@ export default function DioramaPage() {
     .join(" · ");
 
   const doGesture = (g: MeGesture) => {
+    // 두 팔을 드는 몸짓은 일어서서 한다
+    if (g === "praise" || g === "joy") setSeated(false);
     cmd3d.current?.gesture(g);
     sendGesture(g);
     setMyGestures((m) => ({ ...m, [g]: m[g] + 1 }));
     if (g === "amen") say("me", "아멘", 1500);
+  };
+  // 본문 속 순간 — 앉기는 앉은 채로 이어지고, 절하기는 내 화면에서만 한 번
+  const doMoment = (act: "sit" | MeAct) => {
+    if (act === "sit") setSeated(true);
+    else {
+      cmd3d.current?.gesture(act);
+      setBowedIn(chapter.id);
+    }
   };
   // 기뻐하기는 이야기가 정한 절부터만 — 말씀 도중에는 아멘·기도·찬양만
   const joyOpen =
@@ -213,7 +293,7 @@ export default function DioramaPage() {
   const storyHref = chapter.storyHref;
 
   return (
-    <div className="dio-root">
+    <div ref={rootRef} className={`dio-root${eye ? " is-eye" : ""}`}>
       {failed ? (
         <div className="dio3-loading">
           이 기기에서는 3D 마을을 열 수 없어요. 다른 브라우저나 기기에서 열어 주세요.
@@ -227,6 +307,10 @@ export default function DioramaPage() {
             board={chapter.board}
             me={me}
             meGreet={greeting ? displayName : undefined}
+            meSeated={seated}
+            eye={eye}
+            onListen={onListen}
+            onMeBread={onMeBread}
             peers={together.peers}
             onMeAt={onMeAt}
             crowd={CROWD}
@@ -271,6 +355,8 @@ export default function DioramaPage() {
           robe={meRobe}
           onRobe={pickRobe}
           onFind={() => setSelected("me")}
+          seated={seated}
+          onSit={() => setSeated((s) => !s)}
           onGesture={doGesture}
         />
       )}
@@ -288,12 +374,26 @@ export default function DioramaPage() {
         onZoom={(f) => cmd3d.current?.zoom(f)}
         onRotate={(rad) => cmd3d.current?.rotate(rad)}
         onFindJesus={() => setSelected("jesus")}
+        eye={meOn ? eye : undefined}
+        onEye={() => setEye((e) => !e)}
+        soundOff={soundOff}
+        onSound={toggleSound}
       />
 
       {/* ── 아래: 고른 사람 카드 + 여운 + 다음 이야기 + 말씀 자막 */}
       <div className={`dio-bottom${turning ? " is-turning" : ""}`}>
         {picked && (
           <PickedCard picked={picked} onClose={() => setSelected(null)} />
+        )}
+        {meOn && !turning && !ended && moment && (
+          <MomentChip
+            moment={moment}
+            seated={seated}
+            gift={gotBread}
+            giftFresh={giftShown}
+            done={bowedIn === chapter.id}
+            onAct={() => doMoment(moment.act)}
+          />
         )}
         {ended && !turning && meOn && <EchoCard echo={echo} mine={myLine} />}
         {ended && !turning && (

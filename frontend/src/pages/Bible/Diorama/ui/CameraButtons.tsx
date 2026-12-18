@@ -14,6 +14,11 @@ interface Props {
   onZoom: (f: number) => void;
   onRotate: (rad: number) => void;
   onFindJesus: () => void;
+  /** 내 자리에서 보는 중(내 인형이 없으면 undefined — 단추를 숨긴다) */
+  eye?: boolean;
+  onEye: () => void;
+  soundOff: boolean;
+  onSound: () => void;
 }
 
 export function CameraButtons({
@@ -22,6 +27,10 @@ export function CameraButtons({
   onZoom,
   onRotate,
   onFindJesus,
+  eye,
+  onEye,
+  soundOff,
+  onSound,
 }: Props) {
   const at = Math.max(
     0,
@@ -33,13 +42,15 @@ export function CameraButtons({
     icon: string,
     onClick: () => void,
     title?: string,
+    on?: boolean,
   ) => (
     <button
       type="button"
-      className="dio-btn dio-btn--round"
+      className={`dio-btn dio-btn--round${on ? " is-on" : ""}`}
       onClick={onClick}
       aria-label={label}
-      title={title}
+      aria-pressed={on}
+      title={title ?? label}
     >
       <span className="material-icons-round">{icon}</span>
     </button>
@@ -47,11 +58,31 @@ export function CameraButtons({
   return (
     <div className="dio-side">
       <div className="dio-zoom">
-        {round("크게 보기", "add", () => onZoom(1.3))}
-        {round("작게 보기", "remove", () => onZoom(1 / 1.3))}
-        {round("예수님 계신 곳으로", "my_location", onFindJesus)}
-        {round("왼쪽으로 돌려 보기", "rotate_left", () => onRotate(-0.45))}
-        {round("오른쪽으로 돌려 보기", "rotate_right", () => onRotate(0.45))}
+        {eye !== undefined &&
+          round(
+            eye ? "위에서 내려다보기" : "내 자리에서 보기",
+            "visibility",
+            onEye,
+            undefined,
+            eye,
+          )}
+        {round(
+          soundOff ? "소리 켜기" : "소리 끄기",
+          soundOff ? "volume_off" : "volume_up",
+          onSound,
+        )}
+        {/* 내 자리에서 볼 때는 카메라가 내 인형에 붙어 있다 */}
+        {!eye && (
+          <>
+            {round("크게 보기", "add", () => onZoom(1.3))}
+            {round("작게 보기", "remove", () => onZoom(1 / 1.3))}
+            {round("예수님 계신 곳으로", "my_location", onFindJesus)}
+            {round("왼쪽으로 돌려 보기", "rotate_left", () => onRotate(-0.45))}
+            {round("오른쪽으로 돌려 보기", "rotate_right", () =>
+              onRotate(0.45),
+            )}
+          </>
+        )}
         {round(
           `햇빛 바꾸기 — 지금 ${dl.label}`,
           dl.icon,
