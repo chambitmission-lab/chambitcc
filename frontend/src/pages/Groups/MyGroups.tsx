@@ -276,7 +276,7 @@ const MyGroups = () => {
             ) : (
             <>
             <div ref={heroRef} className="scroll-mt-20 relative isolate">
-              {X && <X.GroupsXmasStageOuter mobile />}
+              {X && <X.GroupsXmasStageOuter mobile snowman={others.length === 0} />}
               <RoomHeroCard
                 key={selected.id}
                 group={selected}

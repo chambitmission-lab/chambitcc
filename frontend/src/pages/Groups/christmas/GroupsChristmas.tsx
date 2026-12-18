@@ -275,14 +275,30 @@ export const GroupsXmasLibrary = () => (
   </>
 )
 
-/** 무대(PC) / 펼친 카드(모바일) 바깥 — 윗변 눈 + 트리 숲 + 큰 커버 윗변 눈 */
-export const GroupsXmasStageOuter = ({ mobile = false }: { mobile?: boolean }) =>
+/** 무대(PC) / 펼친 카드(모바일) 바깥 — 윗변 눈 + 트리 숲 + 큰 커버 윗변 눈.
+ *  snowman(모바일): 참여한 방이 하나뿐이면 눈사람이 설 다음 카드(GroupsXmasCompactOuter)가 없어
+ *  눈사람도, 별 켜는 첫 인사도 사라졌다(2026-12-18) — 그땐 펼친 카드 아래 같은 자리에 작은 눈더미를 깔고 세운다 */
+export const GroupsXmasStageOuter = ({ mobile = false, snowman = false }: { mobile?: boolean; snowman?: boolean }) =>
   mobile ? (
     <>
       <SnowLedge rich radius={22} height={11} seed={5} glints={3} />
       <span className="gx-tree-seat is-m">
         <TreeGrove scale={0.66} intro />
       </span>
+      {snowman && (
+        <span className="gx-snowman-seat is-solo">
+          <Snowman size={50} intro />
+          <svg className="gx-snowman-mound" viewBox="0 0 84 16" preserveAspectRatio="none" aria-hidden>
+            <defs>
+              <linearGradient id="gxMound" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" className="nx-ledge__hi" />
+                <stop offset="1" className="nx-ledge__lo" />
+              </linearGradient>
+            </defs>
+            <path d="M0 16 C10 15.6 16 9 30 6.4 C40 4.6 50 4.4 58 6.8 C70 10 74 15.6 84 16 Z" fill="url(#gxMound)" />
+          </svg>
+        </span>
+      )}
     </>
   ) : (
     <>
