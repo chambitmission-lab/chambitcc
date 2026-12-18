@@ -33,6 +33,14 @@ const PrayerActions = ({
 
   return (
     <div className="flex items-center gap-3">
+      {/* 잉크 결(2026-12-18 D안) — 홈 묵상 '나의 묵상 나누기'(#med-ink-rough)와 같은 값.
+          버튼 밖에 둔다: 버튼의 lg:[&>svg] 크기 규칙이 이 svg까지 키우지 않게. 스타일은 prayerPaper.css .pd-pray-ink */}
+      <svg width="0" height="0" className="pd-pray-defs" aria-hidden>
+        <filter id="pd-pray-rough" x="-5%" y="-15%" width="110%" height="130%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <button
         onClick={handlePrayerToggle}
         disabled={isToggling}
@@ -41,6 +49,8 @@ const PrayerActions = ({
         // 골드는 '기도 순간'에만 — 이 버튼이 상세 화면의 유일한 골드 (prayerPaper.css .pd-pray)
         className="pd-pray relative flex-1 flex items-center justify-center gap-2 py-3.5 lg:py-4 rounded-2xl font-bold text-[15px] lg:text-[length:calc(17px*var(--fs,1))] lg:[&>svg]:w-[calc(22px*var(--fs,1))] lg:[&>svg]:h-[calc(22px*var(--fs,1))] transition-[background-color,color,box-shadow] duration-200 active:scale-[0.97] disabled:opacity-60"
       >
+        {/* 누르기 전 = 금빛 잉크 면, 누른 뒤 = 펜으로 그은 금빛 테두리 */}
+        <span className="pd-pray-ink" aria-hidden />
         {/* 누른 뒤엔 색이 아니라 모양으로 알린다 — 체크 원 + "했어요" + 오른쪽 '취소'.
             옅은 골드만으로는 눌렀는지 헷갈려 성도분들이 눌렀다 다시 누르는 일이 잦았다(2026-12-10) */}
         {isPrayed ? (

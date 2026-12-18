@@ -60,20 +60,63 @@
 
 /* ── 2026-11-18 D안: 작성자 머리 + 하단 한 줄 ──────────────────────────────
    골드는 '기도 순간' 하나에만 — 상세 화면에서 골드는 이 버튼뿐이다.
-   누르기 전: 골드 채움 / 누른 뒤: 흰 바탕 + 골드 테두리 + 체크 원 + 오른쪽 '취소'
+   누르기 전: 골드 잉크 면 / 누른 뒤: 바탕 없이 골드 펜 테두리 + 체크 원 + 오른쪽 '취소' (2026-12-18 잉크 D안)
    (2026-12-10: 옅은 골드 바탕만으론 눌렀는지 헷갈려 다시 누르는 일이 잦아 모양으로 구분) */
-.pd-pray[aria-pressed='false'] {
-  background-image: linear-gradient(180deg, #f2b84f, #dd982a);
-  color: #fff;
-  box-shadow: 0 8px 20px -6px rgba(221, 152, 42, 0.45);
+/* 2026-12-18 잉크 D안 — 홈 묵상 카드 '나의 묵상 나누기'(meditation-actions.css .med-ink__outline)와 같은 재질.
+   누르기 전 = 가장자리가 종이 결로 거친 금빛 잉크 면, 누른 뒤 = 바탕 없이 펜으로 그은 금빛 테두리.
+   잉크 층은 z-index:-1 + isolate — 글자·아이콘 바로 아래에 깔린다. 필터 #pd-pray-rough 는 PrayerActions.tsx */
+.pd-pray-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
-.pd-pray[aria-pressed='false']:hover {
-  background-image: linear-gradient(180deg, #f0b142, #d38f22);
+.pd-pray {
+  --pd-g-hi: #f4c162;
+  --pd-g: #e0a03a;
+  --pd-g-deep: #b97a16;
+  --pd-g-wash: rgba(224, 160, 58, 0.14);
+  --pd-g-pen: rgba(206, 140, 30, 0.62);
+  isolation: isolate;
+  background: transparent;
+}
+[data-theme='dark'] .pd-pray {
+  --pd-g-hi: #f2c066;
+  --pd-g: #e6ab45;
+  --pd-g-deep: #c48a28;
+  --pd-g-wash: rgba(240, 180, 76, 0.13);
+  --pd-g-pen: rgba(240, 180, 76, 0.62);
+}
+.pd-pray-ink {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  filter: url(#pd-pray-rough);
+  pointer-events: none;
+  transition: background-color 0.3s ease, opacity 0.2s ease;
+}
+.pd-pray[aria-pressed='false'] {
+  color: #fff;
+}
+.pd-pray[aria-pressed='false'] .pd-pray-ink {
+  background: radial-gradient(ellipse 85% 110% at 30% 25%, var(--pd-g-hi) 0%, var(--pd-g) 55%, var(--pd-g-deep) 100%);
+}
+.pd-pray[aria-pressed='false']:hover .pd-pray-ink {
+  opacity: 0.92;
 }
 .pd-pray[aria-pressed='true'] {
-  background-color: #fffaf0;
   color: #a86c0c;
-  box-shadow: inset 0 0 0 1.5px #e9b453;
+}
+.pd-pray[aria-pressed='true'] .pd-pray-ink {
+  border: 1.5px solid var(--pd-g-pen);
+}
+.pd-pray[aria-pressed='true']:hover .pd-pray-ink,
+.pd-pray[aria-pressed='true']:focus-visible .pd-pray-ink {
+  background-color: var(--pd-g-wash);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-pray-ink { transition: none; }
 }
 .pd-pray-check {
   display: inline-flex;
@@ -103,14 +146,10 @@
   .pd-pray-undo { font-size: calc(14px * var(--fs, 1)); }
 }
 [data-theme='dark'] .pd-pray[aria-pressed='false'] {
-  background-image: linear-gradient(180deg, #e6ab45, #c98a26);
   color: #1a1815;
-  box-shadow: none;
 }
 [data-theme='dark'] .pd-pray[aria-pressed='true'] {
-  background-color: rgba(240, 180, 76, 0.08);
   color: #f0b44c;
-  box-shadow: inset 0 0 0 1.5px rgba(240, 180, 76, 0.55);
 }
 [data-theme='dark'] .pd-pray-check { background: #e6ab45; color: #1a1815; }
 [data-theme='dark'] .pd-pray-undo { color: rgba(255, 255, 255, 0.5); }
