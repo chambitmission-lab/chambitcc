@@ -136,14 +136,26 @@
   }
   .gr-stage > .gr-cta:not(.is-done) .gr-cta-label,
   .gr-stage > .gr-cta .gr-cta-again {
-    padding: 3px 6px 7px; margin-left: -6px;
-    background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 100% / 100% 4px;
-    transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.25s;
+    position: relative; z-index: 0;
+    padding: 3px 10px 7px; margin-left: -10px;
+    transition: color 0.25s;
+  }
+  /* 밑줄 = 끝이 둥근 획. 올리면 위로 차오르며 모서리도 같이 둥글어져 각진 상자가 아니라 부드러운 알약이 된다 */
+  .gr-stage > .gr-cta:not(.is-done) .gr-cta-label::before,
+  .gr-stage > .gr-cta .gr-cta-again::before {
+    content: ''; position: absolute; z-index: -1;
+    left: 0; right: 0; bottom: 0; height: 4px;
+    border-radius: 999px; background: var(--brand);
+    transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .gr-stage > .gr-cta:hover:not(.is-done) .gr-cta-label,
   .gr-stage > .gr-cta:hover .gr-cta-again,
   .gr-stage > .gr-cta:focus-visible:not(.is-done) .gr-cta-label,
-  .gr-stage > .gr-cta:focus-visible .gr-cta-again { background-size: 100% 100%; color: #fff; }
+  .gr-stage > .gr-cta:focus-visible .gr-cta-again { color: #fff; }
+  .gr-stage > .gr-cta:hover:not(.is-done) .gr-cta-label::before,
+  .gr-stage > .gr-cta:hover .gr-cta-again::before,
+  .gr-stage > .gr-cta:focus-visible:not(.is-done) .gr-cta-label::before,
+  .gr-stage > .gr-cta:focus-visible .gr-cta-again::before { height: 100%; border-radius: 14px; }
   .gr-stage > .gr-cta .gr-cta-arrow,
   .gr-stage > .gr-cta.is-done .gr-cta-arrow {
     width: auto; height: auto; border-radius: 0; background: none;
@@ -155,7 +167,6 @@
   .gr-stage > .gr-cta.is-done .gr-cta-arrow svg { width: 28px; height: 28px; }
   .gr-stage > .gr-cta .gr-cta-done { color: var(--brand); }
   .gr-stage > .gr-cta .gr-cta-again { margin-left: 16px; display: inline-block; }
-  .gr-stage > .gr-cta .gr-cta-again::before { content: none; }
   .gr-stage > .gr-cta + .gr-quiet { margin: 0 0 0 26px; vertical-align: baseline; }
 }
 
