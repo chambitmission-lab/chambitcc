@@ -153,13 +153,7 @@ const MyGroups = () => {
       className="gl-add"
       aria-label={t('groupsAddAria')}
     >
-      {/* 잉크 알약 — 먹색 바탕의 가장자리만 번지게(2026-12-19 시안 B). 필터는 이 버튼 전용 */}
-      <svg className="gl-add-defs" aria-hidden="true">
-        <filter id="gl-add-bleed" x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="3" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
+      {/* 잉크 알약 — 먹색 바탕의 가장자리만 번지게(2026-12-19 시안 B). 필터 #gl-add-bleed 는 페이지 맨 위에 한 번 */}
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
         <path d="M12 5.5v13M5.5 12h13" />
       </svg>
@@ -170,6 +164,13 @@ const MyGroups = () => {
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] text-gray-900 dark:text-gray-100 page-stage">
       <div className="max-w-md mx-auto min-h-screen pb-24 lg:max-w-[1240px] lg:px-5 lg:pt-3 lg:pb-12">
+        {/* 잉크 번짐 필터 — 헤더 '+ 새 방'(.gl-add)·PC 라이브러리 '새 기도 N'(.gl-lib-new) 이 함께 쓴다 */}
+        <svg className="gl-add-defs" aria-hidden="true">
+          <filter id="gl-add-bleed" x="-30%" y="-30%" width="160%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="3" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
         {/* 헤더 — + 하나로 만들기·참여를 모두 연다 */}
         <header className={`px-4 pb-3 flex items-center justify-between gap-3 lg:px-1 ${xmas ? 'relative pt-16 lg:pt-[62px]' : 'pt-5 lg:pt-2'}`}>
           {X && <X.GroupsXmasHeader />}
@@ -248,7 +249,7 @@ const MyGroups = () => {
                       </span>
                       <span className="block text-[11.5px] text-gray-500 dark:text-white/50 truncate">
                         {(g.new_prayers_week ?? 0) > 0 && (
-                          <span className="text-brand font-bold">● {fill(t('roomNewPrayers'), { count: g.new_prayers_week ?? 0 })} · </span>
+                          <span className="gl-lib-new">{fill(t('roomNewPrayers'), { count: g.new_prayers_week ?? 0 })}</span>
                         )}
                         {g.recent_prayers?.[0]?.text ?? g.description ?? fill(t('roomMemberCount'), { count: g.member_count })}
                       </span>

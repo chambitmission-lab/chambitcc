@@ -421,3 +421,28 @@ button.gl-room:active,
 .gl-add-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 :root.dark .gl-add { color: #16151c; }
 @media (prefers-reduced-motion: reduce) { .gl-add:active::after { animation: none; } }
+
+/* ── PC 라이브러리 줄 '새 기도 N' — 헤더 .gl-add 와 같은 먹색 잉크 알약을 작게(2026-12-19) ──
+   ● 글자 점 + 파란 글씨가 뒤 문장과 섞여 안 띄던 것을, 알약으로 갈라 세운다. 필터는 MyGroups.tsx 의 #gl-add-bleed */
+.gl-lib-new {
+  position: relative;
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 5px;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  vertical-align: 1px;
+  isolation: isolate;
+}
+.gl-lib-new::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--text-strong);
+  filter: url(#gl-add-bleed);
+  z-index: -1;
+}
+:root.dark .gl-lib-new { color: #16151c; }
