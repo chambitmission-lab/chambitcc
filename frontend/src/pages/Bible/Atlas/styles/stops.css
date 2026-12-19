@@ -152,13 +152,38 @@
   width: 1.6rem;
   height: 1.6rem;
   margin-top: 0.1rem;
-  border-radius: 999px;
-  background: var(--ig-border);
   color: #fff;
   font-size: 0.72rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  /* 잉크 방울(2026-12-19) — 면은 ::before(#atl-ink-blot 필터)가 진다. 숫자는 필터 밖이라 또렷하다 */
+  position: relative;
+  isolation: isolate;
 }
+/* 아직 안 간 곳 = 물기 빠진 옅은 자국, 지나온 곳 = 여정 색 잉크(--atl-ink 는 .atl-stops 인라인) */
+.atl-stop__no::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ig-border);
+  filter: url(#atl-ink-blot);
+  pointer-events: none;
+}
+.atl-stop--on .atl-stop__no::before {
+  background: radial-gradient(
+    circle at 36% 32%,
+    var(--atl-ink-hi) 0%,
+    var(--atl-ink, var(--brand)) 50%,
+    var(--atl-ink-deep) 100%
+  );
+}
+/* 필터의 노이즈는 방울마다 같다 — 줄마다 돌려 모양을 달리한다(rotate 는 transform 과 따로라
+   아래 착지 애니메이션과 부딪히지 않는다) */
+.atl-stops > li:nth-child(4n + 2) .atl-stop__no::before { rotate: 96deg; }
+.atl-stops > li:nth-child(4n + 3) .atl-stop__no::before { rotate: 201deg; }
+.atl-stops > li:nth-child(4n) .atl-stop__no::before { rotate: 304deg; }
 /* 노드를 잇는 세로 선은 두지 않는다 — 번호 원이 이미 순서를 말해주는데
    82px 짜리 세로선이 왼쪽 여백을 통째로 차지해 본문보다 먼저 눈에 띄었다. */
 .atl-stop__body {
@@ -211,8 +236,33 @@
   border-radius: 999px;
   color: var(--ig-secondary-text);
 }
-.atl-stop--current .atl-stop__no {
-  box-shadow: 0 0 0 3px var(--brand-soft-strong);
+/* 지금 선 곳 — 파란 고리 대신: 방울이 막 떨어져 한 번 눌렸다 퍼지고, 둘레로 옅게 번지고, 잔점이 튄다 */
+.atl-stop--current .atl-stop__no::before {
+  scale: 1.16;
+  filter: url(#atl-ink-blot)
+    drop-shadow(0 0 3.5px color-mix(in srgb, var(--atl-ink, var(--brand)) 55%, transparent));
+  animation: atl-ink-land 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+/* 다크에선 둘레 번짐이 탁한 원판처럼 떠 보인다(전체 메뉴 잉크 칩과 같은 이유) — 번짐만 걷는다 */
+[data-theme='dark'] .atl-stop--current .atl-stop__no::before {
+  filter: url(#atl-ink-blot);
+}
+.atl-stop--current .atl-stop__no::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--atl-ink, var(--brand));
+  box-shadow: -28px -1px 0 -0.7px var(--atl-ink, var(--brand));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-stop--current .atl-stop__no::before {
+    animation: none;
+  }
 }
 
 /* ── 핀 상세 시트 ──────────────────────────────────────────── */

@@ -494,7 +494,7 @@ const AtlasMap = () => {
 
   const stopList = useMemo(
     () => (
-      <ol className="atl-stops">
+      <ol className="atl-stops" style={{ '--atl-ink': journey.color } as CSSProperties}>
         {journey.stops.map((stop, i) => {
           const place = PLACES[stop.place]
           if (!place) return null
@@ -523,10 +523,7 @@ const AtlasMap = () => {
                 }`}
                 onClick={() => seekTo(i)}
               >
-                <span
-                  className="atl-stop__no"
-                  style={reached ? { background: journey.color } : undefined}
-                >
+                <span className="atl-stop__no">
                   {revisit ? (
                     <span className="material-icons-round text-[14px]">u_turn_left</span>
                   ) : (
@@ -583,6 +580,25 @@ const AtlasMap = () => {
         <BibleSideRail active="atlas" />
 
         <div className="atl-shell max-w-md mx-auto bg-background-light dark:bg-background-dark pb-bottomnav-safe lg:max-w-none lg:mx-0 lg:flex-1 lg:min-w-0 lg:rounded-3xl lg:border lg:border-border-light dark:lg:border-border-dark lg:shadow-2xl lg:pb-6 lg:overflow-hidden">
+          {/* 잉크(2026-12-19) — 여정 칩·지점 번호·걸어보기 버튼의 가장자리 결. 색은 남색이 아니라
+              "지금 여정 색"(--atl-ink) 잉크다. 묵상 카드(#med-ink-goo / #med-ink-rough)와 같은 짜임.
+              goo = 맺힌 방울(걸어보기), rough = 펜 선·마른 면(칩·보조 버튼), blot = 작은 둥근 방울(지점 번호) */}
+          <svg width="0" height="0" className="atl-ink-defs" aria-hidden>
+            <filter id="atl-ink-goo" x="-10%" y="-25%" width="120%" height="150%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" />
+              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="1" seed="11" result="n" />
+              <feDisplacementMap in="goo" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <filter id="atl-ink-rough" x="-6%" y="-22%" width="112%" height="144%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <filter id="atl-ink-blot" x="-25%" y="-25%" width="150%" height="150%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="2" seed="9" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </svg>
           {/* 페이지 헤드 — 타이틀·여권 진척·여정 선택을 한 블록으로 묶는다.
               예전엔 56px 고정 띠(17px 제목 + 부제 두 줄)에 칩 줄이 따로 떠 있어,
               PC에선 제목과 여권 사이가 통째로 비고 모바일에선 두 줄이 눌려 보였다.
@@ -630,22 +646,16 @@ const AtlasMap = () => {
                 const done = progress?.done ?? 0
                 const total = progress?.total ?? 0
                 const complete = total > 0 && done === total
+                // 고른 칩은 여정 색 잉크로 채워지므로(map.css .atl-track--on) 안의 표시는 흰색
+                const mark = on ? '#fff' : item.color
                 return (
-                  // 활성 칩은 배경 틴트까지 여정 색에서 뽑는다 — 배경만 brand-soft(파랑)를
-                  // 쓰던 예전 조합은 주황·초록 여정에서 한 칩에 액센트가 둘로 갈렸다
+                  // 활성 칩의 잉크 색은 여정 색에서 뽑는다 — brand(파랑)를 섞으면
+                  // 주황·초록 여정에서 한 칩에 액센트가 둘로 갈린다
                   <button
                     key={item.id}
                     type="button"
                     className={`atl-track${on ? ' atl-track--on' : ''}`}
-                    style={
-                      on
-                        ? {
-                            borderColor: item.color,
-                            color: item.color,
-                            background: `${item.color}1f`,
-                          }
-                        : undefined
-                    }
+                    style={on ? ({ '--atl-ink': item.color } as CSSProperties) : undefined}
                     onClick={() => selectJourney(item.id)}
                     title={done > 0 ? `도장 ${done}/${total}` : undefined}
                   >
@@ -654,7 +664,7 @@ const AtlasMap = () => {
                     {complete ? (
                       <span
                         className="material-icons-round atl-track__check"
-                        style={{ color: item.color }}
+                        style={{ color: mark }}
                         aria-label="완주"
                         role="img"
                       >
@@ -665,14 +675,14 @@ const AtlasMap = () => {
                         className="atl-track__ring"
                         style={
                           {
-                            '--atl-ring': item.color,
+                            '--atl-ring': mark,
                             '--atl-ring-p': `${Math.round((done / total) * 100)}%`,
                           } as CSSProperties
                         }
                         aria-hidden
                       />
                     ) : (
-                      <span className="atl-track__dot" style={{ background: item.color }} />
+                      <span className="atl-track__dot" style={{ background: mark }} />
                     )}
                     {item.short}
                   </button>
@@ -800,11 +810,16 @@ const AtlasMap = () => {
                     <button
                       type="button"
                       className="atl-play"
-                      style={{ background: journey.color }}
+                      style={{ '--atl-ink': journey.color } as CSSProperties}
                       onClick={
                         resumeOffer != null ? () => player.playFrom(resumeOffer) : player.toggle
                       }
                     >
+                      {/* 잉크 면 + 막 맺힌 방울 — 둘이 goo 필터 안에서 한 덩어리로 붙는다 */}
+                      <span className="atl-play__blot" aria-hidden>
+                        <i className="atl-play__body" />
+                        <i className="atl-play__drop" />
+                      </span>
                       <span className="material-icons-round text-[22px]">
                         {player.playing ? 'pause' : player.finished ? 'replay' : 'play_arrow'}
                       </span>

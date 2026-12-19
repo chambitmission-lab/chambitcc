@@ -391,7 +391,31 @@
   gap: 0.4rem;
   padding: 0.85rem var(--atl-gut) 0.25rem;
 }
+/* ★잉크(2026-12-19) — 이 화면의 잉크는 남색이 아니라 "지금 여정 색"이다(--atl-ink, 인라인).
+   밝은 쪽·고인 쪽 두 색은 거기서 섞어 만든다. 필터 셋(#atl-ink-goo/rough/blot)은 AtlasMap.tsx 에 한 번 */
+.atl-ink-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.atl-play,
+.atl-track--on,
+.atl-stops {
+  --atl-ink-hi: color-mix(in srgb, var(--atl-ink, var(--brand)) 80%, #fff);
+  --atl-ink-deep: color-mix(in srgb, var(--atl-ink, var(--brand)) 80%, #000);
+}
+@keyframes atl-ink-land {
+  0% { transform: scale(0.86, 1.12); }
+  40% { transform: scale(1.08, 0.9); }
+  70% { transform: scale(0.98, 1.03); }
+  100% { transform: scale(1); }
+}
+
+/* 걸어보기 — 진한 잉크 면 + 오른쪽 아래에 막 맺힌 방울(묵상 카드 .med-ink 와 같은 문법) */
 .atl-play {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -400,17 +424,63 @@
   min-width: 0;
   padding: 0.75rem 0.6rem;
   white-space: nowrap;
-  border-radius: 0.875rem;
   color: #fff;
   font-size: 0.925rem;
   font-weight: 700;
-  box-shadow: 0 10px 24px -12px var(--brand-glow);
-  transition: transform 0.15s ease;
 }
-.atl-play:active {
-  transform: scale(0.98);
+/* 필터가 번질 자리만큼 버튼보다 넓게 — 면(body)은 다시 버튼 크기로 들여 앉는다 */
+.atl-play__blot {
+  position: absolute;
+  inset: -6px -12px -12px -6px;
+  z-index: -1;
+  filter: url(#atl-ink-goo);
+  pointer-events: none;
 }
+.atl-play__body,
+.atl-play__drop {
+  position: absolute;
+  display: block;
+}
+.atl-play__body {
+  inset: 6px 12px 12px 6px;
+  border-radius: 0.875rem;
+  background: radial-gradient(
+    ellipse 85% 110% at 30% 25%,
+    var(--atl-ink-hi) 0%,
+    var(--atl-ink, var(--brand)) 55%,
+    var(--atl-ink-deep) 100%
+  );
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.atl-play__drop {
+  width: 10px;
+  height: 10px;
+  right: 16px;
+  bottom: 8px;
+  border-radius: 50%;
+  background: var(--atl-ink-deep);
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.atl-play:hover .atl-play__body,
+.atl-play:focus-visible .atl-play__body {
+  transform: scale(1.012, 1.03);
+}
+.atl-play:hover .atl-play__drop,
+.atl-play:focus-visible .atl-play__drop {
+  transform: translate(2px, 3px) scale(0.85);
+}
+.atl-play:active .atl-play__body {
+  transform: scale(1.02, 0.92);
+  transition-duration: 0.12s;
+}
+.atl-play:active .atl-play__drop {
+  transform: scale(1.2);
+  transition-duration: 0.12s;
+}
+/* 보조 버튼 — 펜으로 그은 테두리. 면·선은 ::before 가 지고 필터는 거기에만(글자는 또렷하게) */
 .atl-ghost {
+  position: relative;
+  isolation: isolate;
   flex-shrink: 0;
   white-space: nowrap;
   padding: 0.75rem 0.6rem;
@@ -418,8 +488,18 @@
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--ig-secondary-text);
+  border: 1px solid transparent;
+}
+.atl-ghost::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
   background: var(--ig-secondary-background, rgba(0, 0, 0, 0.04));
-  border: 1px solid var(--ig-border);
+  border: 1.3px solid color-mix(in srgb, currentColor 42%, transparent);
+  filter: url(#atl-ink-rough);
+  pointer-events: none;
 }
 .atl-ghost:disabled {
   opacity: 0.4;
@@ -442,8 +522,14 @@
     padding-right: 0.8rem;
   }
 }
-[data-theme='dark'] .atl-ghost {
+[data-theme='dark'] .atl-ghost::before {
   background: rgba(255, 255, 255, 0.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-play__body,
+  .atl-play__drop {
+    transition: none;
+  }
 }
 
 /* ── 트랙 선택 칩 ──────────────────────────────────────────── */
@@ -485,14 +571,55 @@
   font-weight: 700;
   white-space: nowrap;
   color: var(--ig-secondary-text);
-  background: var(--ig-primary-background);
-  border: 1px solid var(--ig-border);
+  /* 면·선은 ::before(잉크 결 필터)가 진다 — 자리(1px)만 남긴다 */
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
 }
-/* 활성 칩의 배경 틴트·테두리·글자색은 모두 여정 색에서 나온다(인라인 style).
-   배경만 brand-soft(파랑)를 쓰던 예전 조합은 주황·초록 여정에서 한 칩 안에
-   액센트가 둘로 갈려 보였다 */
+/* 쉬는 칩 — 종이 조각에 펜으로 그은 테두리 */
+.atl-track::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--ig-primary-background);
+  border: 1.2px solid color-mix(in srgb, currentColor 36%, transparent);
+  filter: url(#atl-ink-rough);
+  pointer-events: none;
+}
+/* 고른 칩 — 여정 색 잉크가 떨어져 고인 자리(--atl-ink 는 인라인). 글자·표시는 흰색.
+   brand(파랑)를 섞지 않는다: 주황·초록 여정에서 한 칩 안에 액센트가 둘로 갈린다 */
 .atl-track--on {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #fff;
+}
+.atl-track--on::before {
+  border-color: transparent;
+  background: radial-gradient(
+    ellipse 85% 120% at 28% 22%,
+    var(--atl-ink-hi) 0%,
+    var(--atl-ink) 55%,
+    var(--atl-ink-deep) 100%
+  );
+  animation: atl-ink-land 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+/* 튄 잔점 둘 — 필터 밖이라 또렷한 점으로 남는다 */
+.atl-track--on::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--atl-ink);
+  box-shadow: -11px 5px 0 -0.6px var(--atl-ink);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-track--on::before {
+    animation: none;
+  }
 }
 .atl-track__dot {
   width: 0.45rem;
