@@ -1,6 +1,7 @@
 // 성경 읽기 플랜 라이브러리 (/bible/plans)
 // 2026-10 '도장판 여정' 개편: 오늘 카드(히어로 + 오늘 분량 티켓 + 이번 주 도장) → 읽는 중 플랜마다
-// 말씀 오솔길(지나는 성경 구간 위 내 위치) + 25/50/75/완주 이정표 → 도장 수첩(완주) → 둘러보기 쿠폰.
+// 말씀 오솔길(지나는 성경 구간 위 내 위치) + 25/50/75/완주 이정표 → 도장 수첩(완주) → 둘러보기 서가
+// (2026-12: 쿠폰 카드 → 기간으로 묶은 글 목록, 텍스트 주인공).
 // 기능은 예전 그대로다(이어서 읽기·오늘 분량·연속 기록·완주 목록·묵상방·나만의 플랜·초대 코드·태그 필터).
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -15,7 +16,7 @@ import './plan-journey.css'
 import { useThemeArt } from '../../../hooks/useThemeArt'
 import { PLAN_HERO, ROOMS_HERO, warmPair } from '../../../utils/themeAssets'
 import { showToast } from '../../../utils/toast'
-import { CouponPlanCard, PlanSkeletons, SectionTitle } from './list/PlanCards'
+import { PlanShelf, PlanSkeletons, SectionTitle } from './list/PlanCards'
 import { PersonalPlanEntry } from './list/PersonalPlanEntry'
 import TodayHero from './list/TodayHero'
 import JourneyBoard from './list/JourneyBoard'
@@ -245,15 +246,16 @@ const PlanList = () => {
         ) : (
           <>
             <section ref={discoverRef} className="px-4 pt-10 lg:px-7 scroll-mt-[112px]">
-              {/* PC — 제목과 태그 칩을 한 줄에: 필터가 목록 바로 위에 있어야 "골라서 본다"가 읽힌다 */}
+              {/* 2026-12 텍스트 주인공 개편 — 알약 칩 대신 밑줄 글자 탭. 칩 덩어리가 제목보다 먼저 눈을 뺏지 않게.
+                  PC 는 제목과 한 줄(필터가 목록 바로 위에 있어야 "골라서 본다"가 읽힌다), 모바일은 앱바(56)+헤더(48) 아래 붙는다 */}
               <div className="lg:flex lg:items-end lg:justify-between lg:gap-6 lg:mb-6">
                 <div className="lg:[&>h3]:mb-0">
                   <SectionTitle>
-                    {myPlans.length > 0 ? '새 도장판 고르기' : '플랜 둘러보기'}
+                    {myPlans.length > 0 ? '새 플랜 고르기' : '플랜 둘러보기'}
                   </SectionTitle>
                 </div>
                 {filterTags.length > 0 && (
-                  <div className="hidden lg:flex lg:flex-wrap lg:justify-end lg:gap-2 zoom-narrow-hide">
+                  <div className="hidden lg:flex lg:flex-wrap lg:justify-end lg:gap-x-5 zoom-narrow-hide">
                     {[null, ...filterTags].map((tag) => {
                       const active = tagFilter === tag
                       return (
@@ -262,28 +264,23 @@ const PlanList = () => {
                           type="button"
                           onClick={() => setTagFilter(tag)}
                           aria-pressed={active}
-                          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[15px] font-bold tracking-[-0.01em] transition-colors duration-150 ${
+                          className={`inline-flex items-baseline gap-1 py-1.5 border-b-2 text-[16px] font-bold tracking-[-0.02em] transition-colors duration-150 ${
                             active
-                              ? 'bg-brand text-white shadow-[0_4px_12px_-4px_var(--brand-glow)]'
-                              : 'bg-gray-100 dark:bg-white/[0.07] text-gray-600 dark:text-white/65 hover:bg-[var(--brand-soft-strong)] hover:text-brand'
+                              ? 'border-gray-800 dark:border-white/80 text-ink-strong'
+                              : 'border-transparent text-gray-400 dark:text-white/45 hover:text-brand'
                           }`}
                         >
-                          {tag ? `#${tag}` : '전체'}
-                          <span className={`text-[13px] font-semibold tabular-nums ${active ? 'text-white/75' : 'text-gray-400 dark:text-white/40'}`}>
-                            {tagCount(tag)}
-                          </span>
+                          {tag ?? '전체'}
+                          <span className="text-[13px] font-semibold tabular-nums opacity-70">{tagCount(tag)}</span>
                         </button>
                       )
                     })}
                   </div>
                 )}
               </div>
-              {/* 해시태그 필터 칩 (모바일) — 플랜이 늘어도 수준·주제로 바로 좁힐 수 있게.
-                  우측 페이드로 "밀어서 더 볼 수 있음"을 힌트하고, 그리드를 내려
-                  보는 동안에도 앱바(56)+상단 헤더(48) 아래 붙어 즉시 필터를 바꿀 수 있다 */}
               {filterTags.length > 0 && (
-                <div className="lg:hidden zoom-narrow-show sticky top-[104px] z-10 -mx-4 mb-4 pt-2 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm lg:static lg:mx-0">
-                  <div className="flex gap-2 overflow-x-auto pb-1 px-4 pr-10 lg:px-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="lg:hidden zoom-narrow-show sticky top-[104px] z-10 -mx-4 mb-5 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm lg:static lg:mx-0">
+                  <div className="flex gap-4 overflow-x-auto px-4 pr-10 border-b border-gray-100 dark:border-white/[0.06] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {[null, ...filterTags].map((tag) => {
                       const active = tagFilter === tag
                       return (
@@ -291,19 +288,20 @@ const PlanList = () => {
                           key={tag ?? '전체'}
                           type="button"
                           onClick={() => setTagFilter(tag)}
-                          className={`shrink-0 px-3.5 py-1.5 rounded-full text-[12px] font-bold tracking-[-0.01em] transition-all duration-150 active:scale-95 ${
+                          aria-pressed={active}
+                          className={`shrink-0 -mb-px py-2.5 border-b-2 text-[14px] font-bold tracking-[-0.02em] transition-colors duration-150 ${
                             active
-                              ? 'bg-brand text-white shadow-[0_4px_12px_-4px_var(--brand-glow)]'
-                              : 'bg-gray-100 dark:bg-white/[0.07] text-gray-600 dark:text-white/60 hover:bg-[var(--brand-soft)] dark:hover:bg-white/[0.12]'
+                              ? 'border-gray-800 dark:border-white/80 text-ink-strong'
+                              : 'border-transparent text-gray-400 dark:text-white/45'
                           }`}
                         >
-                          {tag ? `#${tag}` : '전체'}
+                          {tag ?? '전체'}
                         </button>
                       )
                     })}
                   </div>
                   {/* 스크롤 힌트 — 우측 끝을 배경색으로 부드럽게 페이드 아웃 */}
-                  <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-background-light dark:from-background-dark to-transparent" />
+                  <div className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-background-light dark:from-background-dark to-transparent" />
                 </div>
               )}
               {visibleOtherPlans.length === 0 ? (
@@ -311,16 +309,7 @@ const PlanList = () => {
                   이 태그의 플랜이 아직 없어요
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] lg:gap-5">
-                  {visibleOtherPlans.map((plan, i) => (
-                    <CouponPlanCard
-                      key={plan.id}
-                      plan={plan}
-                      index={i}
-                      onClick={() => navigate(`/bible/plans/${plan.id}`)}
-                    />
-                  ))}
-                </div>
+                <PlanShelf plans={visibleOtherPlans} onOpen={(plan) => navigate(`/bible/plans/${plan.id}`)} />
               )}
             </section>
           </>

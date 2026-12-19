@@ -93,6 +93,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['offering-admin', () => import('../pages/dev/OfferingAdminPreview')],
       // /admin/bible-plans 관리 데스크 미리보기 — 일정 빈 플랜·임시저장·달력 고정 표본
       ['bible-plans-admin', () => import('../pages/dev/BiblePlanAdminPreview')],
+      // /bible/plans 둘러보기 텍스트 주인공 시안 — ?v=a 차례|b 소개 글|c 큰 제목|d 글자 타일|all
+      ['plan-list-text', () => import('../pages/dev/PlanListTextPreview')],
       // /admin/situations 관리 데스크 미리보기 — 구절 빈 상황·숨김·기본 상황 표본 + 추천 시험기
       ['situations-admin', () => import('../pages/dev/SituationAdminPreview')],
       // /admin/events 관리 데스크 미리보기 — 진행 중·주보 초안·비공개·지난 일정 표본
@@ -107,8 +109,7 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['culture-admin', () => import('../pages/dev/CultureAdminPreview')],
       ['organization-admin', () => import('../pages/dev/OrganizationAdminPreview')],
       // 기도방 '모임 만들기' 시트(2026-12-16 한 문장 무대 문법) — 로그인 없이
-      ['group-meeting', () => import('../pages/dev/GroupMeetingPreview')],
-      // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
+      ['group-meeting', () => import('../pages/dev/GroupMeetingPreview')],      // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
     ]
   : []

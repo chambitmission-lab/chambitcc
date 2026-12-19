@@ -75,20 +75,6 @@
 }
 @keyframes pj-shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
 
-/* 쿠폰 절취선의 양쪽 홈 — 페이지 배경색으로 파낸다 */
-.pj-perf::before, .pj-perf::after {
-  content: '';
-  position: absolute;
-  top: -9px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--pj-notch, #f1f3f6);
-}
-.pj-perf::before { left: -21px; }
-.pj-perf::after { right: -21px; }
-.dark .pj-perf { --pj-notch: #131313; }
-
 @media (prefers-reduced-motion: reduce) {
   .pt-me, .pj-slam, .pj-wait, .pj-shine::after { animation: none; }
   .pt-done { transition: none; }

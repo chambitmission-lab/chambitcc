@@ -11,7 +11,7 @@ import type { PlanSummary } from '../../../types/biblePlan'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { accentGradient } from '../../Bible/Plans/planVisuals'
 import { PlanGlyph } from '../../Bible/Plans/PlanIcons'
-import { CouponPlanCard } from '../../Bible/Plans/list/PlanCards'
+import { ShelfPlanRow } from '../../Bible/Plans/list/PlanCards'
 import '../../Bible/Plans/plan-journey.css'
 import { calendarDayToday, completionRate, missingDays, type PlanFilter } from './biblePlanDeskUtils'
 import { I, TextBtn, Switch } from './deskBits'
@@ -229,11 +229,11 @@ const Detail = ({ plan, onClose, ...a }: PlanDeskActions & { plan: PlanSummary; 
               {plan.is_published ? '성도 플랜 목록에 이렇게 보여요' : '공개하면 플랜 목록에 이렇게 보여요'}
             </div>
             <div className="rounded-3xl bg-[var(--app-canvas)] dark:bg-white/[0.02] border border-gray-200/70 dark:border-white/[0.06] p-5 flex items-start gap-5">
-              <div className="w-[210px] shrink-0">
-                <CouponPlanCard plan={plan} index={0} onClick={() => a.onView(plan)} />
+              <div className="w-[360px] max-w-full shrink-0 -my-4">
+                <ShelfPlanRow plan={plan} onClick={() => a.onView(plan)} />
               </div>
               <p className="hidden sm:block pt-2 text-[13px] leading-[1.65] text-gray-500 dark:text-white/50 break-keep">
-                /bible/plans "둘러보기"의 쿠폰 카드 그대로예요. 눌러서 성도가 보는 상세 화면을 열 수 있어요.
+                /bible/plans "둘러보기"의 한 줄 그대로예요. 제목과 소개 글이 그대로 보이니 소개 글 첫 두 줄을 신경 써 주세요. 눌러서 성도가 보는 상세 화면을 열 수 있어요.
               </p>
             </div>
           </section>
