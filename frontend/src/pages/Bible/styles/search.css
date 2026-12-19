@@ -1486,20 +1486,43 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.search-voice-button .material-icons-round {
-  font-size: 1.25rem;
+/* 음성 아이콘 — 잉크 붓선(VoiceInkGlyph.tsx). 듣는 중엔 단색 원 대신 번진 잉크 방울 + 퍼지는 잉크 고리 */
+.search-voice-button {
+  position: relative;
 }
+.search-voice-ink {
+  width: 1.375rem;
+  height: 1.375rem;
+  overflow: visible;
+}
+.search-voice-ink path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.search-voice-ink .search-voice-ink__body { fill: currentColor; stroke-width: 1.6; }
+.search-voice-ink .search-voice-ink__base { stroke-width: 2.4; }
+.search-voice-ink--on {
+  width: 100%;
+  height: 100%;
+}
+.search-voice-ink__blob { fill: var(--brand); }
+.search-voice-ink--on .search-voice-ink__bars path { stroke: #fff; stroke-width: 2.3; }
 .search-voice-button--on {
-  background: var(--brand);
-  color: #fff;
-  animation: search-voice-pulse 1.4s ease-in-out infinite;
+  background: none;
+  color: var(--brand);
 }
-@keyframes search-voice-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 var(--brand-glow, rgba(49, 130, 246, 0.3)); }
-  50% { box-shadow: 0 0 0 6px transparent; }
+.search-voice-ink-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: search-voice-ink-ring 1.6s ease-out infinite;
+}
+.search-voice-ink-ring svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.search-voice-ink-ring circle { fill: none; stroke: var(--brand); stroke-width: 1.6; }
+@keyframes search-voice-ink-ring {
+  0% { transform: scale(0.95); opacity: 0.55; }
+  100% { transform: scale(1.32); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .search-voice-button--on { animation: none; }
+  .search-voice-ink-ring { animation: none; opacity: 0; }
 }
 @media (hover: hover) {
   .search-voice-button:not(.search-voice-button--on):hover {

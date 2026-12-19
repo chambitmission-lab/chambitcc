@@ -20,6 +20,7 @@ import SearchMindAnswer from './search/SearchMindAnswer'
 import SearchVerseGroups from './search/SearchVerseGroups'
 import SearchExploreHome from './search/SearchExploreHome'
 import { texts } from './search/searchTexts'
+import { VoiceInkGlyph } from './search/VoiceInkGlyph'
 import '../styles/search.css'
 
 type VerseView = 'list' | 'book'
@@ -463,7 +464,7 @@ const BibleSearch = () => {
                 aria-pressed={voice.listening}
                 onClick={voice.toggle}
               >
-                <span className="material-icons-round">{voice.listening ? 'graphic_eq' : 'mic'}</span>
+                <VoiceInkGlyph listening={voice.listening} />
               </button>
             )}
             {!searchKeyword && (
