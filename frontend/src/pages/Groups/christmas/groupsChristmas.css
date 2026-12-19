@@ -23,6 +23,9 @@
 /* z-index 7: 흔들릴 때(transform)만 쌓임 맥락이 새로 생겨 선물(z 3)이 잠깐 트리 앞으로 튀어나왔다 — 늘 같은 층에 둔다 */
 .gx-tree { position: relative; z-index: 7; display: inline-block; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
 .gx-tree .nx-tree { position: relative; right: auto; bottom: auto; }
+/* 모바일 — 트리 숲이 머리말의 돋보기·'+ 새 방' 버튼 바로 위에 겹쳐 서서(z 7, 네모난 누름 영역) 버튼 누르기를 가로챘다.
+ * 모바일 트리는 누르기를 통과시킨다(흔들기는 PC 전용, 눈사람 인사는 그대로) */
+.gx-tree-seat.is-m .gx-tree { pointer-events: none; cursor: default; }
 .gx-tree.is-wiggle { animation: gx-wiggle 0.9s ease-out 1; }
 @keyframes gx-wiggle {
   0% { transform: rotate(0); }
