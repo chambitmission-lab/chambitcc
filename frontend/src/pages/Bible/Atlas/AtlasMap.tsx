@@ -626,6 +626,7 @@ const AtlasMap = () => {
               <button
                 type="button"
                 className="atl-passport-btn"
+                style={{ '--atl-ink': journey.color } as CSSProperties}
                 onClick={() => setShowPassport(true)}
                 aria-label={`여권 열기 — 도장 ${totalVisited}/${ALL_JOURNEY_PLACE_IDS.length}`}
               >

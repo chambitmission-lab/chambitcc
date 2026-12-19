@@ -81,9 +81,9 @@
     0 1px 2px rgba(0, 0, 0, 0.55),
     0 0 12px rgba(0, 0, 0, 0.45);
 }
-/* 여권 버튼도 그림 위에 서므로 칩과 같은 몸(배경)을 가진다 */
-.atl-head__row .atl-passport-btn {
-  background: var(--ig-primary-background);
+/* 여권 버튼도 그림 위에 서므로 칩과 같은 몸(배경)을 가진다 — 몸은 잉크 결이 걸린 ::before 가 진다 */
+.atl-head__row .atl-passport-btn::before {
+  background-color: var(--ig-primary-background);
 }
 
 

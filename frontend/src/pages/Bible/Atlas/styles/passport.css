@@ -13,16 +13,54 @@
      헤더에 하나 떠 있으면 화면에 주인이 둘이 된다 — 중립 고스트로 물러선다 */
   color: var(--text-strong);
   background: transparent;
-  border: 1px solid var(--ig-border);
+  /* 잉크(2026-12-19) — 면·선은 ::before(#atl-ink-rough)가 진다. 자리(1px)만 남긴다 */
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
 }
-.atl-passport-btn:hover {
-  background: var(--surface-inset);
+/* 펜으로 그은 테두리 — 여정 칩(.atl-track)의 쉬는 모습과 같은 선 */
+.atl-passport-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 999px;
+  border: 1.2px solid color-mix(in srgb, currentColor 36%, transparent);
+  filter: url(#atl-ink-rough);
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
+/* 올리면 여정 색 잉크가 옅게 스민다 */
+.atl-passport-btn:hover::before {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--atl-ink, var(--brand)) 14%, transparent),
+    color-mix(in srgb, var(--atl-ink, var(--brand)) 14%, transparent)
+  );
+}
+/* 도장 아이콘 = 방금 찍은 인주 — 여정 색, 손으로 찍어 살짝 기울었다 */
 .atl-passport-btn .material-icons-outlined {
   font-size: 1rem;
+  color: var(--atl-ink, currentColor);
+  rotate: -8deg;
+  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.atl-passport-btn:active {
-  transform: scale(0.96);
+.atl-passport-btn:hover .material-icons-outlined {
+  transform: translateY(-1px) rotate(-5deg);
+}
+.atl-passport-btn:active::before {
+  transform: scale(1.03, 0.9);
+  transition-duration: 0.12s;
+}
+/* 누르면 도장이 꾹 찍힌다 */
+.atl-passport-btn:active .material-icons-outlined {
+  transform: translateY(1.5px) scale(0.9);
+  transition-duration: 0.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atl-passport-btn::before,
+  .atl-passport-btn .material-icons-outlined {
+    transition: none;
+  }
 }
 /* 도장 수는 여권 버튼 안으로 들어왔다 — 예전엔 버튼 왼쪽에 맨 글자로 따로 떠 있어,
    헤더 오른쪽이 "글자 + 알약" 두 덩어리로 보이고 그 사이 간격도 제각각이었다 */
@@ -30,11 +68,25 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.05rem;
+  position: relative;
   margin-left: 0.1rem;
-  padding-left: 0.45rem;
-  border-left: 1px solid var(--ig-border);
+  padding-left: 0.5rem;
   font-variant-numeric: tabular-nums;
   color: var(--ig-secondary-text);
+}
+/* 구분선 — 자로 그은 1px 선 대신 펜으로 쓱 그은 짧은 획(살짝 기울고 끝이 둥글다) */
+.atl-passport-btn__count::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.5px;
+  height: 1.05em;
+  margin-top: -0.525em;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.5;
+  rotate: 9deg;
 }
 .atl-passport-btn__total {
   opacity: 0.6;
