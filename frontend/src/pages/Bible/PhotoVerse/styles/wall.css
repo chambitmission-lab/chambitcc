@@ -98,6 +98,7 @@
   border: none;
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 /* 바탕색은 보조 버튼에만 — 주 버튼의 .brand-gradient 바탕을 덮지 않는다 */
@@ -106,8 +107,9 @@
   background: var(--surface-container);
   color: var(--text-strong);
 }
+/* basis 를 0 으로 두면 좁은 폰에서 줄바꿈 대신 글자 폭까지 눌려 한 글자씩 세로로 선다 — 내용 폭을 지키고 모자라면 다음 줄로 */
 .pv-ready__btn--primary {
-  flex: 1;
+  flex: 1 1 auto;
   box-shadow: 0 6px 16px var(--brand-glow);
 }
 .pv-ready__btn:disabled {
@@ -137,6 +139,13 @@
 .pv-ready__link:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
+}
+
+/* 폰: 두 버튼이 한 줄에 못 들어가 내려가면 각자 줄을 꽉 채운다 */
+@media (max-width: 1023px) {
+  .pv-ready__btn {
+    flex: 1 1 auto;
+  }
 }
 
 @media (min-width: 1024px) {
