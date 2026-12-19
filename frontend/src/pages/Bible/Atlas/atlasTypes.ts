@@ -57,14 +57,14 @@ export interface JourneyStop {
 }
 
 /** 여정 묶음 — 화면 상단 트랙 선택 칩의 그룹 */
-export type JourneyGroup = 'ot' | 'gospel' | 'acts'
+export type JourneyGroup = 'ot' | 'gospel' | 'acts' | 'letters'
 
 export interface AtlasJourney {
   /** 불변 슬러그 — URL(?j=)과 완주 칭호 키 */
   id: string
   group: JourneyGroup
   title: string
-  /** 트랙 선택 칩에 쓰는 짧은 이름 — 8개가 가로로 늘어서므로 긴 제목은 들어가지 않는다 */
+  /** 트랙 선택 칩에 쓰는 짧은 이름 — 여럿이 가로로 늘어서므로 긴 제목은 들어가지 않는다 */
   short: string
   /** 부제 — 한 줄 요약 */
   subtitle: string
@@ -80,5 +80,11 @@ export interface AtlasJourney {
   color: string
   /** 초보자 훅 — 이 여정을 왜 걸어야 하는지 한 줄 */
   hook: string
+  /**
+   * 이 여정에서 허용하는 최대 확대(viewBox 폭, 지도 단위). 기본은 MapCanvas 의 MIN_SPAN.
+   * 한 도시 안에서 벌어지는 여정('예루살렘의 마지막 한 주')만 훨씬 작은 값을 준다 —
+   * 기본 한도로는 3km 안의 핀 아홉 개가 한 점에 겹친다.
+   */
+  minSpan?: number
   stops: JourneyStop[]
 }

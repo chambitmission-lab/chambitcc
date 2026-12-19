@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import BibleBottomNav from '../../../components/bible/BibleBottomNav'
 import BibleSideRail from '../../../components/bible/BibleSideRail'
@@ -9,13 +9,107 @@ import PassportSheet from './components/PassportSheet'
 import QuizPanel from './components/QuizPanel'
 import { ALL_JOURNEY_PLACE_IDS, JOURNEYS, getJourney, uniquePlaceIds } from './data/journeys'
 import { PLACES, placeLabel } from './data/places'
-import { distanceFeelOf, formatKm } from './distanceFeel'
-import { hasCelebratedJourney, markJourneyCelebrated, useAtlasProgress } from './atlasProgress'
-import { useJourneyPlayer } from './useJourneyPlayer'
+import { distanceFeelOf, formatKm, journeyTotalsOf, totalsSentence } from './distanceFeel'
+import {
+  hasCelebratedJourney,
+  loadQuizPerfect,
+  loadResume,
+  markJourneyCelebrated,
+  markQuizPerfect,
+  saveResume,
+  useAtlasProgress,
+} from './atlasProgress'
+import { SPEED_LABEL, useJourneyPlayer } from './useJourneyPlayer'
+import type { AtlasJourney, AtlasRef } from './atlasTypes'
+import { useTodayReadings } from '../../../hooks/useBiblePlan'
+import { isAuthenticated } from '../../../utils/auth'
 import { useMapQuiz } from './useMapQuiz'
 import shepherdUrl from '../../../assets/atlas/shepherd.webp'
 import { PAUL_BY_JOURNEY } from '../Story/data/paulLinks'
 import './Atlas.css'
+
+/** '창세기 12:1' → '창세기 12장' (시편만 '편') */
+const chapterLabel = (ref: AtlasRef): string =>
+  `${ref.label.replace(/:\d+.*$/, '')}${ref.book === 19 ? '편' : '장'}`
+
+interface SeekBarProps {
+  count: number
+  index: number
+  /** 걸어보기 전에는 채움도 손잡이도 없다 */
+  started: boolean
+  pct: number
+  color: string
+  onSeek: (index: number) => void
+}
+
+/**
+ * 진행 바 — 지도와 자막을 가르는 선이자, 끌어서 지점을 오가는 손잡이.
+ * 선은 3px 그대로지만 누르는 자리는 위아래로 넉넉히 넓힌다(Atlas css .atl-seek::before).
+ */
+const SeekBar = ({ count, index, started, pct, color, onSeek }: SeekBarProps) => {
+  const dragging = useRef(false)
+  const lastSent = useRef(-1)
+
+  const seekAt = (el: HTMLElement, clientX: number) => {
+    if (count <= 1) return
+    // 비율만 쓰므로 PC 글씨 크기 zoom(--az) 과 무관하다
+    const rect = el.getBoundingClientRect()
+    const t = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1)
+    const next = Math.round(t * (count - 1))
+    // 끄는 동안 같은 지점을 프레임마다 다시 보내지 않는다
+    if (next === lastSent.current) return
+    lastSent.current = next
+    onSeek(next)
+  }
+
+  return (
+    <div
+      className="atl-seek"
+      role="slider"
+      tabIndex={0}
+      aria-label="여정 진행 — 끌어서 지점을 옮깁니다"
+      aria-valuemin={1}
+      aria-valuemax={count}
+      aria-valuenow={index + 1}
+      aria-valuetext={`${count}곳 중 ${index + 1}번째 지점`}
+      onPointerDown={(e) => {
+        dragging.current = true
+        lastSent.current = -1
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // 캡처 없이도 바 위에서는 계속 따라온다
+        }
+        seekAt(e.currentTarget, e.clientX)
+      }}
+      onPointerMove={(e) => {
+        if (dragging.current) seekAt(e.currentTarget, e.clientX)
+      }}
+      onPointerUp={() => {
+        dragging.current = false
+      }}
+      onPointerCancel={() => {
+        dragging.current = false
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        // 화면 전체 단축키(←/→)와 겹쳐 두 걸음 가지 않게
+        e.stopPropagation()
+        onSeek(Math.min(Math.max(index + (e.key === 'ArrowRight' ? 1 : -1), 0), count - 1))
+      }}
+    >
+      <div className="atl-seek__fill" style={{ width: `${pct}%`, background: color }} />
+      {started && (
+        <span
+          className="atl-seek__thumb"
+          style={{ left: `clamp(6px, ${pct}%, calc(100% - 6px))`, background: color }}
+          aria-hidden
+        />
+      )}
+    </div>
+  )
+}
 
 /**
  * 성경 지도여행 — 지도 위에서 이야기를 따라 걷는 화면.
@@ -33,9 +127,56 @@ const AtlasMap = () => {
   const journeyId = searchParams.get('j') ?? JOURNEYS[0].id
   const journey = useMemo(() => getJourney(journeyId) ?? JOURNEYS[0], [journeyId])
 
-  const player = useJourneyPlayer(journey)
   const { visitedIds, markVisited } = useAtlasProgress()
+  // ★걸어서 닿은 곳에는 도장이 찍힌다. 예전엔 핀 카드를 열어야만 찍혀서, 걸어보기를
+  //   끝까지 봐도 도장은 0개였고 완주 축하도 뜨지 않았다 — 이 화면의 첫 행동(걸어보기)과
+  //   보상(여권)이 서로 이어져 있지 않았다. 건너뛰기(목록 탭·전체 보기)는 찍지 않는다.
+  const player = useJourneyPlayer(journey, {
+    onArrive: (index) => {
+      const stop = journey.stops[index]
+      if (stop) markVisited(stop.place)
+      // 끝까지 걸었으면 "이어 걷기"는 더 권할 것이 없다
+      if (index >= journey.stops.length - 1) saveResume(journey.id, null)
+    },
+  })
   const quiz = useMapQuiz(journey)
+
+  // 이어 걷기 — 지난번에 서 있던 지점. 여정을 바꾸면 그 여정의 것으로 다시 읽는다
+  // (effect 가 아니라 렌더 중 상태 조정 — 한 프레임이라도 남의 여정 값이 보이지 않게)
+  const [resumeAt, setResumeAt] = useState<number | null>(() => loadResume(journey.id))
+  const [resumeFor, setResumeFor] = useState(journey.id)
+  if (resumeFor !== journey.id) {
+    setResumeFor(journey.id)
+    setResumeAt(loadResume(journey.id))
+  }
+  const lastIndex = journey.stops.length - 1
+  const resumeOffer =
+    !player.hasPlayed && resumeAt != null && resumeAt > 0 && resumeAt < lastIndex ? resumeAt : null
+
+  // 지금 서 있는 지점을 기억해 둔다(중간 지점만 — 처음·끝은 이어 걸을 것이 없다).
+  // ★여정이 바뀐 첫 렌더에서는 player 가 아직 앞 여정의 index 를 들고 있다(초기화는
+  //   훅 안의 effect 라 한 박자 늦다). 그 값을 새 여정 이름으로 저장하면 안 된다.
+  const resumeGuardRef = useRef(journey.id)
+  useEffect(() => {
+    if (resumeGuardRef.current !== journey.id) {
+      resumeGuardRef.current = journey.id
+      return
+    }
+    if (!player.hasPlayed) return
+    if (player.index > 0 && player.index < journey.stops.length - 1) {
+      saveResume(journey.id, player.index)
+    }
+  }, [journey, player.index, player.hasPlayed])
+
+  // 지도 퀴즈 만점 여정 — 여권의 별 도장
+  const [quizPerfectIds, setQuizPerfectIds] = useState<Set<string>>(loadQuizPerfect)
+  const quizPerfect =
+    quiz.done && quiz.questions.length > 0 && quiz.correctCount === quiz.questions.length
+  useEffect(() => {
+    if (!quizPerfect) return
+    markQuizPerfect(journey.id)
+    setQuizPerfectIds(loadQuizPerfect())
+  }, [quizPerfect, journey.id])
 
   const [activePlaceId, setActivePlaceId] = useState<string | null>(null)
   const [distanceLeg, setDistanceLeg] = useState<number | null>(null)
@@ -170,6 +311,58 @@ const AtlasMap = () => {
     [markVisited],
   )
 
+  /** 한 걸음씩 — 자막 양옆 화살표, PC 에서는 ←/→.
+      앞으로 한 걸음은 "걸어서 닿은 것"으로 쳐 도장을 찍는다(자동 재생이 빠른 사람,
+      모션을 줄여 둔 기기는 이 버튼으로 걷는다). 뒤로 가기·건너뛰기는 찍지 않는다 */
+  const stepBy = (delta: 1 | -1) => {
+    const next = !player.hasPlayed
+      ? delta > 0
+        ? 0
+        : lastIndex
+      : Math.min(Math.max(player.index + delta, 0), lastIndex)
+    player.seekTo(next)
+    const stop = journey.stops[next]
+    if (delta > 0 && stop) markVisited(stop.place)
+  }
+
+  // PC 단축키 — ←/→ 한 걸음, 스페이스 걸어보기/멈추기.
+  // 리스너는 한 번만 걸고, 매 렌더 바뀌는 값은 ref 로 읽는다
+  const keysRef = useRef({ stepBy, toggle: player.toggle, blocked: false })
+  useEffect(() => {
+    keysRef.current = {
+      stepBy,
+      toggle: player.toggle,
+      // 시트가 떠 있거나 퀴즈 중이면 지도 뒤에서 여정이 움직이면 안 된다
+      blocked: quiz.active || !!activePlaceId || distanceLeg != null || showPassport,
+    }
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (keysRef.current.blocked) return
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        keysRef.current.stepBy(e.key === 'ArrowRight' ? 1 : -1)
+      } else if (e.key === ' ') {
+        // 버튼·핀에 포커스가 있으면 스페이스는 그것을 누르는 키다
+        if (target?.closest('button, a, [role="button"], [role="slider"]')) return
+        e.preventDefault()
+        keysRef.current.toggle()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const openRef = (ref: AtlasRef) => {
+    navigate(`/bible/${ref.book}/${ref.chapter}${ref.verse ? `?verse=${ref.verse}` : ''}`)
+  }
+
+  /** 지도 퀴즈 — 순서 문제의 출발 지점(이름이 보이는 핀) */
+  const quizAnchor = quiz.active && quiz.current?.kind === 'next' ? quiz.current.anchor ?? null : null
+
   /** 지도에서 핀을 눌렀을 때 — 퀴즈 중이면 답, 아니면 장소 카드 */
   const handlePinTap = (placeId: string) => {
     if (quiz.active) quiz.pick(placeId)
@@ -185,6 +378,88 @@ const AtlasMap = () => {
   const selectJourney = (id: string) => {
     setSearchParams(id === JOURNEYS[0].id ? {} : { j: id }, { replace: true })
   }
+
+  // 다른 여정의 특정 지점으로 건너가기(오늘 읽기 카드) — 여정을 바꾸면 재생 엔진이
+  // 처음 상태로 돌아가므로, 바뀐 뒤에 그 지점으로 옮긴다
+  const [pendingStop, setPendingStop] = useState<{ journeyId: string; index: number } | null>(null)
+  const seekToStop = player.seekTo
+  useEffect(() => {
+    if (!pendingStop || pendingStop.journeyId !== journey.id) return
+    // 이 effect 는 useJourneyPlayer 의 초기화 effect 보다 뒤에 선언돼 있어 나중에 돈다 —
+    // 같은 커밋에서 초기화를 이 값이 덮는다
+    seekToStop(pendingStop.index)
+    setPendingStop(null)
+  }, [pendingStop, journey.id, seekToStop])
+
+  const goToStop = (target: AtlasJourney, index: number) => {
+    if (target.id === journey.id) {
+      player.seekTo(index)
+      return
+    }
+    setPendingStop({ journeyId: target.id, index })
+    selectJourney(target.id)
+  }
+
+  // 오늘 읽기(읽기 플랜)와 지도를 잇는다 — 오늘 읽는 장이 어느 여정의 지점과 겹치면
+  // "그 말씀은 여기서 일어난 일"이라고 한 줄로 알려 준다. 지금 보는 여정을 먼저 찾는다.
+  const authed = isAuthenticated()
+  const { data: todayReadings } = useTodayReadings(authed)
+  const todayStop = useMemo(() => {
+    const items = todayReadings?.items
+    if (!items?.length) return null
+    const ordered = [journey, ...JOURNEYS.filter((item) => item.id !== journey.id)]
+    for (const candidate of ordered) {
+      for (const item of items) {
+        for (const passage of item.passages ?? []) {
+          const index = candidate.stops.findIndex(
+            (stop) =>
+              !!stop.ref &&
+              stop.ref.book === passage.book_number &&
+              stop.ref.chapter >= passage.chapter_start &&
+              stop.ref.chapter <= passage.chapter_end,
+          )
+          const ref = candidate.stops[index]?.ref
+          if (ref) return { journey: candidate, index, stop: candidate.stops[index], ref }
+        }
+      }
+    }
+    return null
+  }, [todayReadings, journey])
+
+  // 여정 전체의 길이 — 구간 칩의 숫자를 다 더하면 얼마인지
+  const totalsText = useMemo(() => {
+    const legs = journey.stops.slice(1).flatMap((stop, i) => {
+      const from = PLACES[journey.stops[i].place]
+      const to = PLACES[stop.place]
+      return from && to ? [{ from, to, bySea: !!stop.sea }] : []
+    })
+    return totalsSentence(journeyTotalsOf(legs))
+  }, [journey])
+
+  // 여정 칩의 진척 — 여권을 열지 않아도 "어디를 다 걸었고 어디가 남았나"가 보이게
+  const journeyProgress = useMemo(() => {
+    const map = new Map<string, { done: number; total: number }>()
+    for (const item of JOURNEYS) {
+      const ids = uniquePlaceIds(item)
+      map.set(item.id, { done: ids.filter((id) => visitedIds.has(id)).length, total: ids.length })
+    }
+    return map
+  }, [visitedIds])
+
+  // 여정이 열넷이라 칩 줄이 화면보다 길다 — 고른 칩(딥링크·다음 여정 카드로 바뀐 것 포함)이
+  // 줄 밖에 있으면 가운데로 데려온다. 가로 스크롤은 값만 바꾼다(모바일은 smooth 를 무시한다)
+  const tracksRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = tracksRef.current
+    const chip = box?.querySelector<HTMLElement>('.atl-track--on')
+    if (!box || !chip) return
+    const boxRect = box.getBoundingClientRect()
+    const chipRect = chip.getBoundingClientRect()
+    if (chipRect.left >= boxRect.left + 12 && chipRect.right <= boxRect.right - 24) return
+    const az = parseFloat(getComputedStyle(box).getPropertyValue('--az')) || 1
+    box.scrollLeft +=
+      (chipRect.left + chipRect.width / 2 - (boxRect.left + boxRect.width / 2)) / az
+  }, [journey.id])
 
   // 목록 끝 배웅 카드가 권하는 다음 여정 — 성경의 시간 순서 그대로 둘.
   // 마지막 여정(로마로)에서는 처음으로 돌아간다(여정은 끊기지 않는다)
@@ -348,9 +623,13 @@ const AtlasMap = () => {
             </div>
 
             {/* 여정 선택 */}
-            <div className="atl-tracks">
+            <div className="atl-tracks" ref={tracksRef}>
               {JOURNEYS.map((item) => {
                 const on = item.id === journey.id
+                const progress = journeyProgress.get(item.id)
+                const done = progress?.done ?? 0
+                const total = progress?.total ?? 0
+                const complete = total > 0 && done === total
                 return (
                   // 활성 칩은 배경 틴트까지 여정 색에서 뽑는다 — 배경만 brand-soft(파랑)를
                   // 쓰던 예전 조합은 주황·초록 여정에서 한 칩에 액센트가 둘로 갈렸다
@@ -368,8 +647,33 @@ const AtlasMap = () => {
                         : undefined
                     }
                     onClick={() => selectJourney(item.id)}
+                    title={done > 0 ? `도장 ${done}/${total}` : undefined}
                   >
-                    <span className="atl-track__dot" style={{ background: item.color }} />
+                    {/* 점 = 아직 / 고리 = 걷는 중(채워진 만큼) / 체크 = 완주.
+                        색은 셋 다 여정 색이라 노선 식별자 노릇은 그대로다 */}
+                    {complete ? (
+                      <span
+                        className="material-icons-round atl-track__check"
+                        style={{ color: item.color }}
+                        aria-label="완주"
+                        role="img"
+                      >
+                        check_circle
+                      </span>
+                    ) : done > 0 ? (
+                      <span
+                        className="atl-track__ring"
+                        style={
+                          {
+                            '--atl-ring': item.color,
+                            '--atl-ring-p': `${Math.round((done / total) * 100)}%`,
+                          } as CSSProperties
+                        }
+                        aria-hidden
+                      />
+                    ) : (
+                      <span className="atl-track__dot" style={{ background: item.color }} />
+                    )}
                     {item.short}
                   </button>
                 )
@@ -399,36 +703,91 @@ const AtlasMap = () => {
                         ? { answer: quiz.current.answer, picked: quiz.picked }
                         : null
                     }
+                    quizAnchor={quizAnchor}
                   />
 
-                  {/* 진행 바 — 지도와 자막을 가르는 선을 겸한다 */}
-                  <div className="atl-seek">
-                    <div
-                      className="atl-seek__fill"
-                      style={{
-                        width: `${progressPct}%`,
-                        background: journey.color,
-                      }}
-                    />
-                  </div>
+                  {/* 진행 바 — 지도와 자막을 가르는 선을 겸하고, 끌어서 지점을 오간다 */}
+                  <SeekBar
+                    count={journey.stops.length}
+                    index={player.index}
+                    started={player.hasPlayed}
+                    pct={progressPct}
+                    color={journey.color}
+                    onSeek={player.seekTo}
+                  />
 
                   {/* 자막 — 걸어본 뒤에는 지금 지점, 그 전에는 여정 훅.
                       ★지도 위 검은 스크림이 아니라 지도 아래에 덧댄 판이다. 모바일
                       지도는 영화 화면만큼 크지 않아, 스크림이 아래 1/3 을 먹고 그
                       밑에서 여백 삽화가 글자 뒤로 비쳤다.
                       퀴즈 중에는 문제 패널이 아래에 있으므로 자막을 비운다 */}
-                  <div className="atl-caption" aria-live="polite" hidden={quiz.active}>
+                  <div
+                    className={`atl-caption${player.hasPlayed ? ' atl-caption--nav' : ''}`}
+                    hidden={quiz.active}
+                  >
                     {player.hasPlayed ? (
                       <>
-                        <span className="atl-caption__where" style={{ color: journey.color }}>
-                          {currentPlace ? placeLabel(currentPlace) : ''}
-                        </span>
-                        <span className="atl-caption__text">{currentStop?.narration}</span>
+                        {/* 한 걸음씩 — 자동 재생의 멈춤(1초 남짓)은 자막 두 줄을 읽기에 빠듯하다.
+                            자막 양옆에 두어 "지금 지점"을 넘기는 손잡이로 읽히게 한다 */}
+                        <button
+                          type="button"
+                          className="atl-caption__step"
+                          onClick={() => stepBy(-1)}
+                          disabled={player.index <= 0}
+                          aria-label="이전 지점"
+                        >
+                          <span className="material-icons-round">chevron_left</span>
+                        </button>
+                        <div className="atl-caption__main" aria-live="polite">
+                          <span className="atl-caption__where" style={{ color: journey.color }}>
+                            <span className="atl-caption__place">
+                              {currentPlace ? placeLabel(currentPlace) : ''}
+                            </span>
+                            <span className="atl-caption__count">
+                              {player.index + 1}/{journey.stops.length}
+                            </span>
+                            {/* 이 지점의 본문으로 곧장 — 예전엔 ⓘ 로 시트를 열고 사건을 눌러야 했다 */}
+                            {currentStop?.ref && (
+                              <button
+                                type="button"
+                                className="atl-caption__ref"
+                                onClick={() => currentStop.ref && openRef(currentStop.ref)}
+                                aria-label={`${currentStop.ref.label} 본문 읽기`}
+                              >
+                                <span className="material-icons-round" aria-hidden>
+                                  menu_book
+                                </span>
+                                {currentStop.ref.label}
+                              </button>
+                            )}
+                          </span>
+                          <span className="atl-caption__text">{currentStop?.narration}</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="atl-caption__step"
+                          onClick={() => stepBy(1)}
+                          disabled={player.index >= lastIndex}
+                          aria-label="다음 지점"
+                        >
+                          <span className="material-icons-round">chevron_right</span>
+                        </button>
                       </>
                     ) : (
-                      <span className="atl-caption__text atl-caption__text--hook">
-                        {journey.hook}
-                      </span>
+                      <div className="atl-caption__main" aria-live="polite">
+                        {resumeOffer != null && (
+                          <span className="atl-caption__where" style={{ color: journey.color }}>
+                            지난번엔 {resumeOffer + 1}번째 지점
+                            {PLACES[journey.stops[resumeOffer].place]
+                              ? ` · ${placeLabel(PLACES[journey.stops[resumeOffer].place])}`
+                              : ''}
+                            까지 걸었어요
+                          </span>
+                        )}
+                        <span className="atl-caption__text atl-caption__text--hook">
+                          {journey.hook}
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -442,21 +801,49 @@ const AtlasMap = () => {
                       type="button"
                       className="atl-play"
                       style={{ background: journey.color }}
-                      onClick={player.toggle}
+                      onClick={
+                        resumeOffer != null ? () => player.playFrom(resumeOffer) : player.toggle
+                      }
                     >
                       <span className="material-icons-round text-[22px]">
                         {player.playing ? 'pause' : player.finished ? 'replay' : 'play_arrow'}
                       </span>
-                      {player.playing ? '멈추기' : player.finished ? '다시 걸어보기' : '걸어보기'}
+                      {player.playing
+                        ? '멈추기'
+                        : player.finished
+                          ? '다시 걷기'
+                          : resumeOffer != null
+                            ? '이어 걷기'
+                            : '걸어보기'}
                     </button>
+                    {/* 걷는 속도 — 누를 때마다 느리게 → 보통 → 빠르게. 기기에 기억된다 */}
                     <button
                       type="button"
-                      className="atl-ghost"
-                      onClick={player.skipToEnd}
-                      disabled={player.finished}
+                      className="atl-ghost atl-ghost--speed"
+                      onClick={player.cycleSpeed}
+                      aria-label={`걷는 속도 ${SPEED_LABEL[player.speed]} — 누르면 바뀝니다`}
+                      title="걷는 속도"
                     >
-                      전체 보기
+                      <span className="material-icons-round" aria-hidden>
+                        speed
+                      </span>
+                      {SPEED_LABEL[player.speed]}
                     </button>
+                    {resumeOffer != null ? (
+                      // 이어 걷기를 권하는 동안에는 "처음부터"가 이 자리에 선다
+                      <button type="button" className="atl-ghost" onClick={player.restart}>
+                        처음부터
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="atl-ghost"
+                        onClick={player.skipToEnd}
+                        disabled={player.finished}
+                      >
+                        전체 보기
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="atl-ghost atl-ghost--quiz"
@@ -491,6 +878,35 @@ const AtlasMap = () => {
                 </div>
                 <h2 className="atl-subtitle">{journey.title}</h2>
                 <p className="atl-tagline">{journey.subtitle}</p>
+                {/* 여정 전체의 길이 — 지점을 이은 직선거리라 실제 길은 이보다 길다 */}
+                <p className="atl-total" title="지점과 지점을 이은 직선거리를 더한 값입니다">
+                  <span className="material-icons-round" aria-hidden>
+                    directions_walk
+                  </span>
+                  {totalsText}
+                </p>
+                {/* 오늘 읽기(읽기 플랜)에 이 지도의 지점이 들어 있으면 그 자리로 */}
+                {todayStop && (
+                  <button
+                    type="button"
+                    className="atl-story-link atl-story-link--today"
+                    style={{ color: todayStop.journey.color }}
+                    onClick={() => goToStop(todayStop.journey, todayStop.index)}
+                  >
+                    <span className="material-icons-round" aria-hidden>
+                      today
+                    </span>
+                    <span className="atl-story-link__text">
+                      오늘 읽는 {chapterLabel(todayStop.ref)}
+                      {todayStop.journey.id !== journey.id ? ` · ${todayStop.journey.short}` : ''} ·{' '}
+                      {PLACES[todayStop.stop.place] ? placeLabel(PLACES[todayStop.stop.place]) : ''} 「
+                      {todayStop.stop.title}」
+                    </span>
+                    <span className="material-icons-round" aria-hidden>
+                      chevron_right
+                    </span>
+                  </button>
+                )}
                 {/* 바울의 여정 — 그 시기를 다룬 이야기(처음 만나는 성경 특별편 '바울의 길')로 */}
                 {PAUL_BY_JOURNEY[journey.id] && (
                   <button
@@ -524,15 +940,19 @@ const AtlasMap = () => {
                 <ul className="atl-tips">
                   <li>
                     <span className="material-icons-round">play_arrow</span>
-                    <span>걸어보기를 누르면 경로가 순서대로 그려집니다.</span>
+                    <span>걸어보기를 누르면 경로가 순서대로 그려지고, 도착한 곳마다 여권에 도장이 찍힙니다.</span>
                   </li>
                   <li>
                     <span className="material-icons-round">place</span>
-                    <span>핀을 누르면 그곳에서 일어난 일이 열리고, 여권에 도장이 찍힙니다.</span>
+                    <span>핀을 누르면 그곳에서 일어난 일과 읽을 본문이 열립니다.</span>
                   </li>
                   <li>
                     <span className="material-icons-round">directions_walk</span>
                     <span>구간 거리를 누르면 우리 교회 기준으로 얼마나 먼지 보여 줍니다.</span>
+                  </li>
+                  <li>
+                    <span className="material-icons-round">chevron_right</span>
+                    <span>자막 양옆 화살표(키보드 ← →)로 한 걸음씩, 스페이스로 걷기·멈추기.</span>
                   </li>
                   <li>
                     <span className="material-icons-round">sailing</span>
@@ -550,6 +970,8 @@ const AtlasMap = () => {
                 <p className="atl-farewell__sub">
                   {journey.title} · 지점 {journeyPlaceIds.length}곳 · 도장 {visitedInJourney}/
                   {journeyPlaceIds.length}
+                  <br />
+                  {totalsText}
                 </p>
 
                 <div className="atl-farewell__row">
@@ -629,6 +1051,7 @@ const AtlasMap = () => {
       {showPassport && (
         <PassportSheet
           visitedIds={visitedIds}
+          quizPerfectIds={quizPerfectIds}
           onOpenJourney={(id) => {
             setShowPassport(false)
             selectJourney(id)

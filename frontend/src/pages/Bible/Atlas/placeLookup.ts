@@ -26,6 +26,9 @@ const ALIASES: Record<string, string> = {
   모리아: 'jerusalem',
   가나안: 'shechem',
   갈대아: 'ur',
+  시날: 'babylon',
+  바벨: 'babylon',
+  고센: 'rameses',
   구브로: 'salamis',
   마게도냐: 'philippi',
   아가야: 'corinth',
@@ -33,20 +36,16 @@ const ALIASES: Record<string, string> = {
   그레데: 'fair-havens',
   아시아: 'ephesus',
   갈릴리: 'capernaum',
-  베다니: 'jerusalem',
-  겟세마네: 'olivet',
-  골고다: 'jerusalem',
   '감람 산': 'olivet',
   감람산: 'olivet',
   실로암: 'jerusalem',
   벳새다: 'capernaum',
   사마리아: 'shechem',
-  길갈: 'jericho',
   갈라디아: 'antioch-pisidia',
 }
 
 // 지도에 없는 곳은 굳이 가까운 다른 곳으로 잇지 않는다.
-// 다메섹(안디옥에서 300km)이나 욥바(가이사랴에서 50km)를 이웃 도시로 대신하면
+// 욥바(가이사랴에서 50km)나 브엘세바 너머 네게브의 성읍들을 이웃 도시로 대신하면
 // 카드가 엉뚱한 자리를 가리키게 된다 — 카드가 안 뜨는 편이 낫다.
 
 /**

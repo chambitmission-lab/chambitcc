@@ -2,6 +2,7 @@ import type { AtlasPlace } from '../atlasTypes'
 import { PLACES_OT } from './placesOT'
 import { PLACES_GOSPEL } from './placesGospel'
 import { PLACES_ACTS } from './placesActs'
+import { PLACES_MORE } from './placesMore'
 
 // 성경 지도여행 — 장소 사전(합본).
 //
@@ -13,7 +14,7 @@ import { PLACES_ACTS } from './placesActs'
 // 시대별 파일로 나눈 것은 순전히 파일 크기 때문이다. 슬러그는 전역에서
 // 유일해야 하며(방문 도장 저장 키), 겹치면 개발 중에 콘솔로 드러난다.
 
-const SOURCES = [PLACES_OT, PLACES_GOSPEL, PLACES_ACTS]
+const SOURCES = [PLACES_OT, PLACES_GOSPEL, PLACES_ACTS, PLACES_MORE]
 
 const merge = (): Record<string, AtlasPlace> => {
   const out: Record<string, AtlasPlace> = {}

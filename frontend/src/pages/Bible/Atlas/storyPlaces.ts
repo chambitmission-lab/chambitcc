@@ -8,7 +8,7 @@
 // 한 곳을 고른다. 지도에 찍을 자리가 마땅치 않은 화(창조·타락·계시록 등)는
 // 넣지 않는다 — 억지로 이으면 오히려 이상해진다.
 export const STORY_PLACE: Record<string, string> = {
-  babel: 'ur', // 시날 평지 — 지도에는 같은 메소포타미아의 우르로 대신한다
+  babel: 'babylon', // 시날 평지 — 훗날의 바벨론이 바로 그 땅이다
   abraham: 'haran',
   isaac: 'jerusalem', // 모리아 산
   jacob: 'bethel',
@@ -22,27 +22,28 @@ export const STORY_PLACE: Record<string, string> = {
   david: 'bethlehem',
   solomon: 'jerusalem',
   divided: 'shechem', // 북이스라엘이 갈라져 나온 자리
-  exile: 'jerusalem',
+  exile: 'babylon',
   return: 'jerusalem',
   nativity: 'bethlehem',
   baptism: 'jordan',
   sermon: 'capernaum', // 산상수훈의 무대인 갈릴리 — 사역의 본거지로 잇는다
   miracles: 'capernaum',
   jerusalem: 'jerusalem',
-  lastsupper: 'olivet', // 겟세마네가 이 산 기슭에 있다
-  cross: 'jerusalem',
-  resurrection: 'jerusalem',
+  lastsupper: 'upper-room',
+  cross: 'golgotha',
+  resurrection: 'empty-tomb',
   pentecost: 'jerusalem',
   paul: 'antioch-syria',
   missions: 'philippi', // 유럽으로 건너간 자리
   letters: 'ephesus',
-  revelation: 'ephesus', // 일곱 교회의 첫 교회
+  revelation: 'patmos', // 요한이 계시를 받은 섬
   // 특별편 '약속의 실'
   'promise-moriah': 'jerusalem', // 모리아 산
   'promise-david': 'jerusalem',
   'promise-bethlehem': 'bethlehem',
   'promise-donkey': 'olivet', // 벳바게·감람산에서 나귀를 타고 들어가셨다
-  // 특별편 '바울의 길' — 다메섹은 지도 장소에 없어 그 화는 비워 둔다
+  // 특별편 '바울의 길'
+  'paul-damascus': 'damascus',
   'paul-tarsus': 'jerusalem', // 스데반이 돌에 맞은 자리
   'paul-hidden': 'tarsus', // 고향에서 보낸 숨은 세월
   'paul-first': 'lystra', // 돌에 맞고 다시 일어난 곳

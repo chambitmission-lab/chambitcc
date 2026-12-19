@@ -18,6 +18,10 @@ import { safeStorage } from '../../../utils/safeStorage'
 const GUEST_VISITED_KEY = 'bible-atlas-visited-v1'
 // 여정 완주 축하 연출은 여정당 한 번만 (연출 상태라 로컬 보관)
 const CELEBRATED_KEY = 'bible-atlas-celebrated-v1'
+// 여정별로 마지막에 서 있던 지점 — "이어 걷기" (기기 로컬. 어디까지 봤는지는 기기마다 다른 게 자연스럽다)
+const RESUME_KEY = 'bible-atlas-resume-v1'
+// 지도 퀴즈를 전부 맞힌 여정 — 여권의 별 도장 (기기 로컬)
+const QUIZ_PERFECT_KEY = 'bible-atlas-quiz-perfect-v1'
 
 export const ATLAS_PROGRESS_KEY = ['bible', 'atlas-progress'] as const
 const PROGRESS_STALE_MS = 1000 * 60 * 5
@@ -62,6 +66,42 @@ export const markJourneyCelebrated = (journeyId: string) => {
   safeStorage.setJson(userKey(CELEBRATED_KEY), [...next])
 }
 
+const loadResumeMap = (): Record<string, number> => {
+  const raw = safeStorage.getJson(userKey(RESUME_KEY))
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, number> = {}
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) out[id] = value
+  }
+  return out
+}
+
+/** 이 여정에서 지난번에 서 있던 지점 index — 없으면 null */
+export const loadResume = (journeyId: string): number | null => loadResumeMap()[journeyId] ?? null
+
+/** 지금 서 있는 지점을 기억한다. null 이면 지운다(끝까지 걸었을 때) */
+export const saveResume = (journeyId: string, index: number | null) => {
+  const map = loadResumeMap()
+  if (index == null) {
+    if (!(journeyId in map)) return
+    delete map[journeyId]
+  } else {
+    if (map[journeyId] === index) return
+    map[journeyId] = index
+  }
+  safeStorage.setJson(userKey(RESUME_KEY), map)
+}
+
+/** 지도 퀴즈를 전부 맞힌 여정들 */
+export const loadQuizPerfect = (): Set<string> => loadStringSet(userKey(QUIZ_PERFECT_KEY))
+
+export const markQuizPerfect = (journeyId: string) => {
+  const next = loadQuizPerfect()
+  if (next.has(journeyId)) return
+  next.add(journeyId)
+  safeStorage.setJson(userKey(QUIZ_PERFECT_KEY), [...next])
+}
+
 /**
  * 방문 상태 훅 — 로그인이면 서버, 아니면 로컬.
  *
@@ -91,7 +131,12 @@ export const useAtlasProgress = () => {
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
     onSuccess: (ids) => {
-      queryClient.setQueryData(ATLAS_PROGRESS_KEY, ids)
+      // ★응답으로 덮어쓰지 않고 합친다. 걸어보기는 도착할 때마다 도장을 찍어 요청이
+      //   잇달아 나가는데, 앞선 요청의 응답(그 시점의 목록)이 뒤에 낙관적으로 더한
+      //   도장을 잠깐 지웠다가 다음 응답에서 되살아나 핀의 체크가 깜빡였다
+      queryClient.setQueryData<string[]>(ATLAS_PROGRESS_KEY, (prev) => [
+        ...new Set([...(prev ?? []), ...ids]),
+      ])
       // 읽기·플랜·스토리와 동일하게 칭호 평가를 예약한다 (전역 TitleUnlockHost 가 팝업 처리)
       scheduleTitleEvaluation()
     },

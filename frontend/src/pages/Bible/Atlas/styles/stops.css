@@ -62,6 +62,28 @@
   color: var(--ig-primary-text);
   word-break: keep-all;
 }
+.atl-story-link--today {
+  /* 이야기 링크 바로 아래에 서도 같은 간격 */
+  display: flex;
+  width: fit-content;
+}
+/* 여정 전체의 길이 한 줄 */
+.atl-total {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ig-secondary-text);
+  word-break: keep-all;
+}
+.atl-total .material-icons-round {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
 .atl-story-link:hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }

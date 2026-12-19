@@ -6,6 +6,8 @@ import { SheetGrabber } from '../../../../components/common/SheetGrabber'
 
 interface PassportSheetProps {
   visitedIds: Set<string>
+  /** 지도 퀴즈를 전부 맞힌 여정 — 제목 옆에 별 도장 */
+  quizPerfectIds: Set<string>
   /** 도장을 누르면 그 여정으로 이동 */
   onOpenJourney: (journeyId: string) => void
   onClose: () => void
@@ -18,7 +20,12 @@ interface PassportSheetProps {
  * "내가 지금까지 어디를 다녀왔나"를 보여 주는 자리가 필요하다. 칭호 도감
  * (/garden)과 같은 문법 — 빈 칸이 보여야 다음에 갈 곳이 생긴다.
  */
-const PassportSheet = ({ visitedIds, onOpenJourney, onClose }: PassportSheetProps) => {
+const PassportSheet = ({
+  visitedIds,
+  quizPerfectIds,
+  onOpenJourney,
+  onClose,
+}: PassportSheetProps) => {
   useModalBackButton(onClose)
 
   const rows = JOURNEYS.map((journey) => {
@@ -88,7 +95,20 @@ const PassportSheet = ({ visitedIds, onOpenJourney, onClose }: PassportSheetProp
                 >
                   <span className="atl-pass__head">
                     <span className="atl-pass__dot" style={{ background: journey.color }} />
-                    <span className="atl-pass__title">{journey.title}</span>
+                    <span className="atl-pass__title">
+                      {journey.title}
+                      {quizPerfectIds.has(journey.id) && (
+                        <span
+                          className="material-icons-round atl-pass__star"
+                          style={{ color: journey.color }}
+                          title="지도 퀴즈 만점"
+                          aria-label="지도 퀴즈 만점"
+                          role="img"
+                        >
+                          star
+                        </span>
+                      )}
+                    </span>
                     {/* 완주하면 카운트(8/8) 대신 도장을 찍는다 — 둘 다 같은 말이라
                         나란히 두면 자리를 다투기만 한다 */}
                     {complete ? (
@@ -131,7 +151,9 @@ const PassportSheet = ({ visitedIds, onOpenJourney, onClose }: PassportSheetProp
           </ul>
 
           <p className="atl-pass__hint">
-            지도에서 핀을 열면 그 장소의 도장이 찍힙니다.
+            걸어보기로 도착하거나 핀을 열면 그 장소의 도장이 찍힙니다.
+            <br />
+            지도 퀴즈를 전부 맞히면 여정에 별 도장이 붙습니다.
           </p>
         </div>
       </div>

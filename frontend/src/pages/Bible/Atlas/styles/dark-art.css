@@ -80,6 +80,10 @@
   --atl-land-edge: #4a4335;
   background: #10141c;
 }
+[data-theme='dark'] .atl-canvas.atl-canvas--flat {
+  --atl-sea: #10141c;
+  --atl-land: #2a2823;
+}
 [data-theme='dark'] .atl-stage {
   background: #10141c;
   border-color: rgba(255, 255, 255, 0.1);

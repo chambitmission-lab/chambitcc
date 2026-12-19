@@ -26,7 +26,7 @@ const QuizPanel = ({ quiz, color }: QuizPanelProps) => {
         </p>
         <p className="atl-quiz__result">
           {perfect
-            ? '전부 맞혔어요. 이제 이 길은 눈에 익었네요.'
+            ? '전부 맞혔어요. 여권의 이 여정에 별 도장이 찍혔습니다.'
             : '틀린 곳은 핀을 눌러 다시 읽어 보면 훨씬 오래 남아요.'}
         </p>
         <div className="atl-quiz__actions">
@@ -70,7 +70,9 @@ const QuizPanel = ({ quiz, color }: QuizPanelProps) => {
       {!answered ? (
         <p className="atl-quiz__hint">
           <span className="material-icons-round text-[15px]">touch_app</span>
-          지도에서 반짝이는 핀 세 곳 중 하나를 눌러 보세요
+          {question.kind === 'next'
+            ? '이름이 보이는 핀이 출발지예요. 반짝이는 세 곳 중 다음 지점을 눌러 보세요'
+            : '지도에서 반짝이는 핀 세 곳 중 하나를 눌러 보세요'}
         </p>
       ) : (
         <div className="atl-quiz__reveal">

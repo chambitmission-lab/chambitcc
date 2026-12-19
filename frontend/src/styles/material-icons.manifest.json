@@ -31,6 +31,7 @@
     "bookmark",
     "bookmark_add",
     "bookmark_border",
+    "boy",
     "brush",
     "cached",
     "cake",
@@ -85,6 +86,7 @@
     "download",
     "drag_indicator",
     "draw",
+    "dry",
     "east",
     "edit",
     "edit_note",
@@ -126,6 +128,8 @@
     "forward",
     "forward_to_inbox",
     "gavel",
+    "gesture",
+    "girl",
     "grain",
     "graphic_eq",
     "grass",
@@ -321,7 +325,6 @@
     "touch_app",
     "tour",
     "train",
-    "transform",
     "translate",
     "travel_explore",
     "trending_down",
@@ -362,10 +365,10 @@
   ],
   "outlined": {
     "file": "material-icons-outlined.woff2",
-    "bytes": 28864
+    "bytes": 29240
   },
   "round": {
     "file": "material-icons-round.woff2",
-    "bytes": 32108
+    "bytes": 32532
   }
 }

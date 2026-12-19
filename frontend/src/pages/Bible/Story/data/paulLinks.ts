@@ -26,6 +26,7 @@ export const PAUL_BY_LETTER: Record<number, PaulEpisodeLink & { note: string }> 
 }
 
 export const PAUL_BY_JOURNEY: Record<string, PaulEpisodeLink> = {
+  "damascus-road": { episodeId: "paul-damascus", no: 2, title: "다메섹 길의 빛", period: "주후 33~35년 무렵" },
   "paul-1": { episodeId: "paul-first", no: 4, title: "돌에 맞고 다시 일어난 길", period: "주후 46~49년 무렵" },
   "paul-2": { episodeId: "paul-europe", no: 5, title: "마게도냐로 건너오라", period: "주후 49~52년 무렵" },
   "paul-3": { episodeId: "paul-ephesus", no: 6, title: "에베소의 삼 년, 눈물로 쓴 편지", period: "주후 53~57년 무렵" },

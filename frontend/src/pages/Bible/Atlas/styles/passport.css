@@ -259,6 +259,12 @@
   font-weight: 800;
   color: var(--ig-primary-text);
 }
+/* 지도 퀴즈 만점 별 — 제목 바로 옆 */
+.atl-pass__star {
+  margin-left: 0.2rem;
+  font-size: 0.95rem;
+  vertical-align: -0.15em;
+}
 .atl-pass__count {
   font-size: 0.74rem;
   font-weight: 800;
@@ -308,6 +314,7 @@
 .atl-pass__hint {
   margin-top: 0.9rem;
   font-size: 0.72rem;
+  line-height: 1.7;
   color: var(--ig-secondary-text);
   text-align: center;
 }

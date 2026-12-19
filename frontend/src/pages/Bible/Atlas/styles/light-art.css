@@ -113,6 +113,11 @@
   --atl-leader: rgba(90, 74, 51, 0.45);
   background: #bcd8e6;
 }
+/* 한 도시 안을 들여다보는 배율(예루살렘의 마지막 한 주) — 질감 타일을 끄고 종이색만 */
+:root:not([data-theme='dark']) .atl-canvas.atl-canvas--flat {
+  --atl-sea: #bcd8e6;
+  --atl-land: #f3ead4;
+}
 :root:not([data-theme='dark']) .atl-stage {
   background: #bcd8e6;
   border-color: rgba(255, 255, 255, 0.9);

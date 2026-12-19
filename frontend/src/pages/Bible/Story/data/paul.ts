@@ -55,7 +55,10 @@ export const paulAct: StoryAct = {
       ],
       readLink: { book: 44, chapter: 9, verse: 1, label: '사도행전 9장' },
       teaser: '그런데 바울은 곧바로 큰일을 맡지 않습니다. 성경이 거의 말하지 않는 긴 세월이 이어집니다.',
-      paul: { period: '주후 33~35년 무렵' },
+      paul: {
+        period: '주후 33~35년 무렵',
+        journey: { id: 'damascus-road', label: '다메섹으로 가는 길' },
+      },
     },
     {
       id: 'paul-hidden',

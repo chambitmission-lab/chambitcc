@@ -1,4 +1,5 @@
 import type { AtlasJourney } from '../atlasTypes'
+import { MORE_JOURNEYS } from './journeysMore'
 
 // 성경 지도여행 — 여정 트랙.
 //
@@ -16,7 +17,7 @@ import type { AtlasJourney } from '../atlasTypes'
 /** 되짚어 가는 구간의 곡선 휨 — 갈 때(기본 +0.14)와 반대로 부풀린다 */
 const BACK = -0.16
 
-export const JOURNEYS: AtlasJourney[] = [
+const CORE_JOURNEYS: AtlasJourney[] = [
   {
     id: 'abraham',
     group: 'ot',
@@ -696,6 +697,39 @@ export const JOURNEYS: AtlasJourney[] = [
     ],
   },
 ]
+
+/**
+ * 화면에 서는 순서 — 성경의 시간 순서.
+ * 나중에 더한 여정(journeysMore.ts)이 기존 여정 사이사이에 들어가므로, 두 파일의
+ * 배열을 이어 붙이지 않고 여기서 순서를 한 번에 적는다. 첫 자리는 아브라함이어야
+ * 한다(?j= 없는 기본 여정, 파일 머리 주석 참고).
+ */
+const JOURNEY_ORDER = [
+  'abraham',
+  'joseph',
+  'exodus',
+  'joshua',
+  'david',
+  'exile',
+  'jesus',
+  'passion',
+  'damascus-road',
+  'paul-1',
+  'paul-2',
+  'paul-3',
+  'rome',
+  'seven-churches',
+]
+
+const orderOf = (id: string): number => {
+  const i = JOURNEY_ORDER.indexOf(id)
+  // 순서표에 빠뜨린 여정은 사라지지 않고 맨 뒤에 선다
+  return i === -1 ? JOURNEY_ORDER.length : i
+}
+
+export const JOURNEYS: AtlasJourney[] = [...CORE_JOURNEYS, ...MORE_JOURNEYS].sort(
+  (a, b) => orderOf(a.id) - orderOf(b.id),
+)
 
 export const getJourney = (id: string): AtlasJourney | undefined =>
   JOURNEYS.find((j) => j.id === id)

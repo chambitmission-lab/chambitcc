@@ -126,6 +126,36 @@ export const distanceFeelOf = (
   return { km, days, mode: bySea ? 'sail' : 'walk', map, nearest, nearestKm }
 }
 
+export interface JourneyTotals {
+  walkKm: number
+  seaKm: number
+  /** 쉬지 않고 갔을 때의 어림 일수 (하루가 안 되면 0) */
+  days: number
+}
+
+/** 여정 전체의 길이 — 구간 거리 칩과 같은 셈(지점을 이은 직선거리, 같은 하루 이동 거리)을 더한 값 */
+export const journeyTotalsOf = (
+  legs: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; bySea: boolean }[]
+): JourneyTotals => {
+  let walkKm = 0
+  let seaKm = 0
+  for (const leg of legs) {
+    const km = distanceKm(leg.from, leg.to)
+    if (leg.bySea) seaKm += km
+    else walkKm += km
+  }
+  return { walkKm, seaKm, days: Math.round(walkKm / WALK_KM_PER_DAY + seaKm / SAIL_KM_PER_DAY) }
+}
+
+/** "걸어서 1,240km · 뱃길 580km · 길 위에서만 약 46일" */
+export const totalsSentence = (totals: JourneyTotals): string => {
+  const parts: string[] = []
+  if (totals.walkKm >= 1) parts.push(`걸어서 ${formatKm(totals.walkKm)}km`)
+  if (totals.seaKm >= 1) parts.push(`뱃길 ${formatKm(totals.seaKm)}km`)
+  parts.push(totals.days < 1 ? '한나절이면 닿는 거리' : `길 위에서만 약 ${totals.days}일`)
+  return parts.join(' · ')
+}
+
 /** 320 → '320km', 1180 → '1,180km' */
 export const formatKm = (km: number): string => Math.round(km).toLocaleString('ko-KR')
 

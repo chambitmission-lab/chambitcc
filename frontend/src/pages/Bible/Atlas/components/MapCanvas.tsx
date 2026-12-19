@@ -62,9 +62,20 @@ interface MapCanvasProps {
   quizChoices?: string[] | null
   /** 답을 고른 뒤 — 정답과 사용자가 고른 곳을 드러낸다 */
   quizRevealed?: { answer: string; picked: string } | null
+  /**
+   * "여기서 다음은 어디로?" 문제의 기준 지점. 후보는 아니지만 흐려지지 않고 이름도
+   * 보인다 — 어디서 출발하는지 모르면 문제가 성립하지 않는다. 눌러도 답이 되지 않는다.
+   */
+  quizAnchor?: string | null
 }
 
-const MIN_SPAN = 40 // 최대 확대 (지도 단위)
+const MIN_SPAN = 40 // 최대 확대 (지도 단위) — 여정이 minSpan 을 주면 그 값이 이긴다
+/**
+ * 이보다 깊이 확대하면 종이·물 질감을 끄고 평평한 색으로 칠한다.
+ * 질감은 900 단위짜리 타일 패턴이라, 한 도시 안을 보는 배율(폭 1 단위 안팎)에서는
+ * 타일 한 장이 수십만 px 로 늘어난다 — 어차피 결은 보이지 않고 래스터 비용만 남는다.
+ */
+const FLAT_BELOW_SPAN = 12
 const MAX_SPAN = MAP_VIEW.width * 1.15 // 최대 축소
 
 /** 여백 삽화가 이보다 작아지면 그림이 아니라 얼룩이다 — 그리지 않는다 */
@@ -104,8 +115,8 @@ const DECOR_PAIRS = new Map<string, ThemePair>(
   MAP_DECOR.map((item) => [item.id, { light: item.src, dark: item.night }])
 )
 
-const clampView = (v: ViewBox, aspect: number): ViewBox => {
-  const w = Math.min(Math.max(v.w, MIN_SPAN), MAX_SPAN)
+const clampView = (v: ViewBox, aspect: number, minSpan: number): ViewBox => {
+  const w = Math.min(Math.max(v.w, minSpan), MAX_SPAN)
   const h = w / aspect
   // 지도 밖으로 완전히 벗어나지 않도록 — 절반은 넘어갈 수 있게 여유를 둔다
   const padX = w * 0.5
@@ -128,8 +139,10 @@ const MapCanvas = ({
   visitedPlaceIds,
   quizChoices,
   quizRevealed,
+  quizAnchor,
 }: MapCanvasProps) => {
   const wrapRef = useRef<HTMLDivElement>(null)
+  const minSpan = journey.minSpan ?? MIN_SPAN
   // 여백의 삽화·나침반은 낮/밤 두 벌이다. CSS 로 감췄다 켜면 두 벌을 다 받으므로
   // 여기서 골라 한 벌만 그린다
   const { theme } = useTheme()
@@ -239,7 +252,7 @@ const MapCanvas = ({
       const usableH = h - top - bottom
       // 여정 상자가 그 자리에 꼭 맞는 배율(= viewBox 폭)
       const span = Math.min(
-        Math.max(Math.max((b.w * w) / usableW, ((b.h * h) / usableH) * ratio), MIN_SPAN),
+        Math.max(Math.max((b.w * w) / usableW, ((b.h * h) / usableH) * ratio), minSpan),
         MAX_SPAN
       )
       const fitUnit = span / w
@@ -251,10 +264,11 @@ const MapCanvas = ({
           w: span,
           h: span / ratio,
         },
-        ratio
+        ratio,
+        minSpan
       )
     },
-    [fitPoints]
+    [fitPoints, minSpan]
   )
 
   const fitToJourney = useCallback(() => {
@@ -281,7 +295,7 @@ const MapCanvas = ({
       setLastAspect(ratio)
       setView((v) => {
         const h = v.w / ratio
-        return clampView({ ...v, y: v.y + (v.h - h) / 2, h }, ratio)
+        return clampView({ ...v, y: v.y + (v.h - h) / 2, h }, ratio, minSpan)
       })
     }
   }
@@ -319,11 +333,11 @@ const MapCanvas = ({
       if (pinchW != null) {
         const cx = v.x + v.w / 2
         const cy = v.y + v.h / 2
-        const w = Math.min(Math.max(pinchW, MIN_SPAN), MAX_SPAN)
+        const w = Math.min(Math.max(pinchW, minSpan), MAX_SPAN)
         next = { x: cx - w / 2, y: cy - w / aspect / 2, w, h: w / aspect }
       }
       if (wheel) {
-        const w = Math.min(Math.max(next.w * Math.exp(wheel.dy * 0.0015), MIN_SPAN), MAX_SPAN)
+        const w = Math.min(Math.max(next.w * Math.exp(wheel.dy * 0.0015), minSpan), MAX_SPAN)
         const h = w / aspect
         // 커서가 가리키던 지점을 그대로 붙잡아 둔다 — "그 지점을 향해" 확대되는 느낌
         const anchorX = next.x + next.w * wheel.px
@@ -335,9 +349,9 @@ const MapCanvas = ({
         const u = size.w ? next.w / size.w : 1
         next = { ...next, x: next.x - dx * u, y: next.y - dy * u }
       }
-      return clampView(next, aspect)
+      return clampView(next, aspect, minSpan)
     })
-  }, [aspect, size.w])
+  }, [aspect, size.w, minSpan])
 
   const scheduleFlush = useCallback(() => {
     if (frameRef.current) return
@@ -433,9 +447,9 @@ const MapCanvas = ({
     setView((v) => {
       const cx = v.x + v.w / 2
       const cy = v.y + v.h / 2
-      const w = Math.min(Math.max(v.w * factor, MIN_SPAN), MAX_SPAN)
+      const w = Math.min(Math.max(v.w * factor, minSpan), MAX_SPAN)
       const h = w / aspect
-      return clampView({ x: cx - w / 2, y: cy - h / 2, w, h }, aspect)
+      return clampView({ x: cx - w / 2, y: cy - h / 2, w, h }, aspect, minSpan)
     })
   }
 
@@ -471,7 +485,9 @@ const MapCanvas = ({
     // 넣으면 손가락을 끄는 내내 수십 개 라벨의 충돌 검사를 프레임마다 다시 돌게 된다.
     const inputs: LabelInput[] = pins
       .filter((pin) => pin.place && pin.firstIndex <= revealedIndex)
-      .filter((pin) => !quizChoices || quizRevealed?.answer === pin.placeId)
+      .filter(
+        (pin) => !quizChoices || quizRevealed?.answer === pin.placeId || quizAnchor === pin.placeId
+      )
       .map((pin) => ({
         id: pin.placeId,
         screen: { x: pin.point.x / unit, y: pin.point.y / unit },
@@ -479,7 +495,7 @@ const MapCanvas = ({
         priority: pin.firstIndex,
       }))
     return layoutLabels(inputs)
-  }, [pins, revealedIndex, unit, size.w, quizChoices, quizRevealed])
+  }, [pins, revealedIndex, unit, size.w, quizChoices, quizRevealed, quizAnchor])
 
   /**
    * 화면에 실제로 그릴 여백 삽화.
@@ -580,7 +596,7 @@ const MapCanvas = ({
   }, [decorKey])
 
   return (
-    <div className="atl-canvas" ref={wrapRef}>
+    <div className={`atl-canvas${view.w < FLAT_BELOW_SPAN ? ' atl-canvas--flat' : ''}`} ref={wrapRef}>
       <svg
         className="atl-svg"
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
@@ -693,7 +709,8 @@ const MapCanvas = ({
           const isQuizAnswer = quizRevealed?.answer === pin.placeId
           const isWrongPick =
             !!quizRevealed && quizRevealed.picked === pin.placeId && !isQuizAnswer
-          const dimmed = !!quizChoices && !isChoice
+          const isAnchor = !!quizChoices && quizAnchor === pin.placeId
+          const dimmed = !!quizChoices && !isChoice && !isAnchor
           const s = pinScale
           const nudge = pin.place.labelNudge
           const label = labelBoxes.get(pin.placeId)
@@ -703,13 +720,13 @@ const MapCanvas = ({
               transform={`translate(${pin.point.x} ${pin.point.y})`}
               className={`atl-pin${isActive ? ' atl-pin--active' : ''}${
                 isCurrent ? ' atl-pin--current' : ''
-              }${dimmed ? ' atl-pin--dimmed' : ''}${
+              }${dimmed ? ' atl-pin--dimmed' : ''}${isAnchor ? ' atl-pin--anchor' : ''}${
                 quizChoices && isChoice && !quizRevealed ? ' atl-pin--choice' : ''
               }${isQuizAnswer ? ' atl-pin--answer' : ''}${
                 isWrongPick ? ' atl-pin--wrong' : ''
               }`}
               onClick={() => {
-                if (draggedRef.current || dimmed) return
+                if (draggedRef.current || dimmed || isAnchor) return
                 onSelectPlace(pin.placeId)
               }}
               role="button"
@@ -718,6 +735,7 @@ const MapCanvas = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
+                  if (dimmed || isAnchor) return
                   onSelectPlace(pin.placeId)
                 }
               }}
