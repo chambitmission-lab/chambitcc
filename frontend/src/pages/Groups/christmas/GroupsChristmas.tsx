@@ -11,7 +11,7 @@ import LetterSeasonFx from '../../Ministry/LetterSeasonFx'
 import { NewsXmasLights, SnowLedge, Tree } from '../../News/christmas/NewsChristmas'
 import giftsImg from '../../../assets/hero/xmas-gifts.webp'
 import treeImg from '../../../assets/news/xmas-tree.webp'
-import { castMagic, stopMagic } from './castMagic'
+import { castMagic, stopMagic, type MagicEnd } from './castMagic'
 import { SantaHatArt, XmasDefs } from './xmasArt'
 import './groupsChristmas.css'
 
@@ -167,14 +167,30 @@ export const Snowman = ({ size = 58, intro = false }: { size?: number; intro?: b
       setWaving(true)
     }, 650)
     const t2 = window.setTimeout(() => {
-      const star = root.current?.querySelector('.gx-snowman__star')
-      const tree = [...document.querySelectorAll('[data-gx-star-target]')].find(visible)
-      if (!visible(root.current) || !star || !tree) return
-      const at = () => {
-        const r = star.getBoundingClientRect()
-        return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      // 눈사람(누르면 인사)·트리(올리면 흔들림)는 key 로 다시 마운트되니 프레임마다 다시 찾는다.
+      // anchor 는 흔들림 애니메이션이 없는 자리 틀(seat) — 스크롤로 밀린 양만 잰다
+      const findTree = () => [...document.querySelectorAll('[data-gx-star-target]')].find(visible) ?? null
+      if (!visible(root.current) || !findTree()) return
+      const corner = (el: Element | null | undefined) => {
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return r.width ? { x: r.left, y: r.top } : null
       }
-      castMagic(at, starPoint(tree), () => {
+      const src: MagicEnd = {
+        at: () => {
+          const r = root.current?.querySelector('.gx-snowman__star')?.getBoundingClientRect()
+          return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+        },
+        anchor: () => corner(root.current?.parentElement),
+      }
+      const dst: MagicEnd = {
+        at: () => {
+          const tree = findTree()
+          return tree ? starPoint(tree) : null
+        },
+        anchor: () => corner(findTree()?.closest('.gx-tree-seat')),
+      }
+      castMagic(src, dst, () => {
         starLit = true
         window.dispatchEvent(new Event(LIT_EVENT))
       })

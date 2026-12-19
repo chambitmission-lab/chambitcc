@@ -1,6 +1,8 @@
 // /groups 성탄 첫 인사의 눈 마법 — 화면 전체 fixed 캔버스 한 장에 그리는 반짝이.
 type Pt = { x: number; y: number }
-type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; flake: boolean; rot: number; vr: number }
+/** at: 지금 화면 좌표(손끝 별·트리 별), anchor: 움직임 애니메이션이 없는 틀의 자리 — 스크롤로 밀린 양만 재는 기준 */
+export type MagicEnd = { at: () => Pt | null; anchor: () => Pt | null }
+type Mote = { w: number; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; flake: boolean; rot: number; vr: number }
 const MOTE_COLORS = ['#ffffff', '#ffffff', '#dff4ff', '#a8dcff', '#7cc4ff', '#ffe6a0']
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
@@ -10,8 +12,18 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
 // 날아가는 중인 마법을 거두는 손잡이 — 캔버스가 body 에 붙은 fixed 라, 화면을 떠나도 그대로 두면
 // 다음 화면 위에서 마저 날아가 터진다. /groups 를 떠날 때(GroupsXmasHeader 언마운트) 불러 지운다
 let cancelMagic: (() => void) | null = null
-export const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void) => {
+// 캔버스는 fixed 인데 눈사람·트리는 문서와 함께 스크롤된다(PC 는 눈사람만 sticky 로 제자리) — 날아가는 동안
+// 스크롤하면 도착점이 트리와 어긋났다(2026-12-19). 프레임마다 두 끝의 자리를 다시 재고, 이미 떠 있는 반짝이도
+// 태어난 쪽(w: 0 눈사람 ~ 1 트리)이 밀린 만큼 같이 옮긴다
+export const castMagic = (src: MagicEnd, dst: MagicEnd, onArrive: () => void) => {
   cancelMagic?.()
+  const to0 = dst.at()
+  if (!to0) {
+    onArrive()
+    return
+  }
+  let to: Pt = to0
+  const getFrom = src.at
   let cancelled = false
   let raf = 0
   const GATHER = 900
@@ -40,8 +52,13 @@ export const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void
   const dark =document.documentElement.classList.contains('dark')
   const motes: Mote[] = []
   const add = (x: number, y: number, vx: number, vy: number, max: number, size = rand(1, 2.4), flake = Math.random() < 0.16) =>
-    motes.push({ x, y, vx, vy, life: 0, max, size: flake ? size + 2.2 : size, color: pick(MOTE_COLORS), flake, rot: rand(0, Math.PI), vr: rand(-0.008, 0.008) })
+    motes.push({ w: spawnW, x, y, vx, vy, life: 0, max, size: flake ? size + 2.2 : size, color: pick(MOTE_COLORS), flake, rot: rand(0, Math.PI), vr: rand(-0.008, 0.008) })
 
+  let spawnW = 0
+  let fromAnchor = src.anchor()
+  let toAnchor = dst.anchor()
+  const shift = (prev: Pt | null, next: Pt | null): Pt => (prev && next ? { x: next.x - prev.x, y: next.y - prev.y } : { x: 0, y: 0 })
+  const arc = () => ({ x: (launch.x + to.x) / 2, y: Math.min(launch.y, to.y) - Math.min(46, Math.max(24, Math.abs(to.x - launch.x) * 0.05)) })
   let from = getFrom() ?? to
   let launch: Pt = from
   let ctrl: Pt = from
@@ -120,7 +137,25 @@ export const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void
     last = now
     heads.length = 0
 
+    // 스크롤로 밀린 만큼 — 두 끝과 떠 있는 반짝이를 같이 옮긴다
+    const fa = src.anchor()
+    const ta = dst.anchor()
+    const dF = shift(fromAnchor, fa)
+    const dT = shift(toAnchor, ta)
+    fromAnchor = fa ?? fromAnchor
+    toAnchor = ta ?? toAnchor
+    to = dst.at() ?? { x: to.x + dT.x, y: to.y + dT.y }
+    if (dF.x || dF.y || dT.x || dT.y) {
+      from = { x: from.x + dF.x, y: from.y + dF.y }
+      launch = { x: launch.x + dF.x, y: launch.y + dF.y }
+      for (const m of motes) {
+        m.x += dF.x * (1 - m.w) + dT.x * m.w
+        m.y += dF.y * (1 - m.w) + dT.y * m.w
+      }
+    }
+
     if (t < GATHER) {
+      spawnW = 0
       // 손끝 소용돌이 — 둘레에서 안쪽으로 감기며 모인다
       from = getFrom() ?? from
       const k = t / GATHER
@@ -133,10 +168,12 @@ export const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void
       heads.push(from)
       glow(from, 12 + k * 12, 0.55 + k * 0.4)
       launch = from
-      ctrl = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - Math.min(46, Math.max(24, Math.abs(to.x - from.x) * 0.05)) }
+      ctrl = arc()
     } else if (t < GATHER + FLIGHT) {
       // 두 갈래 리본 — 길을 따라 서로 꼬이며 날고, 지난 자리에 반짝이가 눈처럼 흩날린다
       const p = ease((t - GATHER) / FLIGHT)
+      spawnW = p
+      ctrl = arc()
       const c = bez(p)
       const n = bez(Math.min(1, p + 0.01))
       const len = Math.hypot(n.x - c.x, n.y - c.y) || 1
@@ -152,6 +189,7 @@ export const castMagic = (getFrom: () => Pt | null, to: Pt, onArrive: () => void
       glow(c, 14, 0.55)
     } else if (!arrived) {
       arrived = true
+      spawnW = 1
       // 별 둘레를 빙 돌며 빨려 드는 반짝이
       for (let i = 0; i < 46; i++) {
         const ang = (i / 46) * Math.PI * 2
