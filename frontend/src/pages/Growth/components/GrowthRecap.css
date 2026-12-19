@@ -98,6 +98,23 @@
   color: #e0446a;
 }
 
+/* 칸 = 종이 한 칸 + 잉크 얼룩(GrowthInkBlot, 2026-12-19 시범).
+   기록 수가 많을수록 얼룩이 크게 번지고(1~4), 진한 날엔 잔점이 튄다. 색은 홈 '나누기' 잉크(.ink-btn)와 같은 남색.
+   예전: 브랜드 블루 농도만 다른 같은 크기 네모 + 오늘 링 box-shadow. */
+.grc-board {
+  --grc-ink-hi: #6a97ec;
+  --grc-ink: #3a68d4;
+  --grc-ink-deep: #2c52ad;
+  --grc-paper: #f4f5f7;
+}
+
+[data-theme='dark'] .grc-board {
+  --grc-ink-hi: #7aa6f5;
+  --grc-ink: #4a7ee0;
+  --grc-ink-deep: #3762bf;
+  --grc-paper: rgba(255, 255, 255, 0.05);
+}
+
 .grc-cell {
   position: relative;
   display: flex;
@@ -109,10 +126,10 @@
   font-size: 0.6875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #9ca3af;
-  background: #f2f4f6;
+  color: #b0b8c1;
+  background: var(--grc-paper);
   transition: transform 0.15s ease;
-  animation: grc-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: grc-paper 0.3s ease both;
   animation-delay: calc(var(--grc-i, 0) * 9ms);
 }
 
@@ -120,10 +137,86 @@ button.grc-cell:active {
   transform: scale(0.92);
 }
 
-.grc-cell[data-level='1'] { background: rgba(49, 130, 246, 0.22); color: #1b64da; }
-.grc-cell[data-level='2'] { background: rgba(49, 130, 246, 0.45); color: #fff; }
-.grc-cell[data-level='3'] { background: rgba(49, 130, 246, 0.72); color: #fff; }
-.grc-cell[data-level='4'] { background: #1b64da; color: #fff; }
+.grc-num {
+  position: relative;
+  z-index: 1;
+}
+
+.grc-cell[data-level='1'] { color: var(--grc-ink-deep); }
+.grc-cell[data-level='2'],
+.grc-cell[data-level='3'],
+.grc-cell[data-level='4'] { color: #fff; }
+
+/* 잉크 — 칸 밖으로 잔점·펜 동그라미가 나가도 되게 overflow 보임 */
+.grc-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.grc-ink__press,
+.grc-ink__blot {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.grc-ink__blot {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: grc-ink-drop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  animation-delay: calc(60ms + var(--grc-i, 0) * 9ms);
+}
+
+.grc-ink__body,
+.grc-ink__bleed,
+.grc-ink__dot {
+  fill: var(--grc-ink);
+}
+
+.grc-ink__bleed {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: scale(1.12);
+  opacity: 0.16;
+}
+
+.grc-ink__dot { opacity: 0.8; }
+
+[data-level='1'] .grc-ink__body { fill: var(--grc-ink-hi); opacity: 0.5; }
+[data-level='1'] .grc-ink__bleed { fill: var(--grc-ink-hi); opacity: 0.14; }
+[data-level='2'] .grc-ink__body { fill: var(--grc-ink-hi); }
+[data-level='4'] .grc-ink__body { fill: var(--grc-ink-deep); }
+
+/* 오늘·고른 날 — 손으로 그은 펜 동그라미(한 번 그려짐) */
+.grc-ink__ring {
+  fill: none;
+  stroke: var(--grc-ink-deep);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: grc-ink-draw 0.45s ease-out both;
+}
+
+.grc-cell.is-picked {
+  z-index: 1;
+}
+
+.grc-cell.is-picked .grc-ink__ring {
+  stroke: var(--text-strong);
+  stroke-width: 5;
+}
+
+.grc-cell.is-picked.is-today .grc-ink__ring {
+  stroke: var(--grc-ink-deep);
+}
+
+/* 고른 날 — 얼룩이 한 번 눌렸다 퍼진다 */
+.grc-cell.is-picked .grc-ink__press {
+  animation: grc-ink-press 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
 
 .grc-cell.is-future {
   background: transparent;
@@ -131,34 +224,40 @@ button.grc-cell:active {
   animation: none;
 }
 
-/* 오늘 — 바깥 링 */
-.grc-cell.is-today {
-  box-shadow: 0 0 0 1.5px var(--brand);
-}
-
-/* 고른 날 — 진한 테두리 + 살짝 띄움 */
-.grc-cell.is-picked {
-  box-shadow: 0 0 0 2px var(--text-strong);
-  z-index: 1;
-}
-
-.grc-cell.is-picked.is-today {
-  box-shadow: 0 0 0 2px var(--brand), 0 0 0 4px var(--brand-soft-strong);
-}
-
-[data-theme='dark'] .grc-cell { background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.35); }
-[data-theme='dark'] .grc-cell[data-level='1'] { background: rgba(69, 147, 252, 0.22); color: #9cc4ff; }
-[data-theme='dark'] .grc-cell[data-level='2'] { background: rgba(69, 147, 252, 0.42); color: #fff; }
-[data-theme='dark'] .grc-cell[data-level='3'] { background: rgba(69, 147, 252, 0.68); color: #fff; }
-[data-theme='dark'] .grc-cell[data-level='4'] { background: #3182f6; color: #fff; }
+[data-theme='dark'] .grc-cell { color: rgba(255, 255, 255, 0.35); }
+[data-theme='dark'] .grc-cell[data-level='1'] { color: #b9d3ff; }
+[data-theme='dark'] .grc-cell[data-level='2'],
+[data-theme='dark'] .grc-cell[data-level='3'],
+[data-theme='dark'] .grc-cell[data-level='4'] { color: #fff; }
+[data-theme='dark'] .grc-cell.is-picked .grc-ink__ring { stroke: rgba(255, 255, 255, 0.85); }
+[data-theme='dark'] .grc-cell.is-picked.is-today .grc-ink__ring { stroke: var(--grc-ink-hi); }
+[data-theme='dark'] .grc-ink__ring { stroke: var(--grc-ink-hi); }
 [data-theme='dark'] .grc-cell.is-future { background: transparent; border-color: rgba(255, 255, 255, 0.1); }
 [data-theme='dark'] .grc-month,
 [data-theme='dark'] .grc-weekdays span { color: rgba(255, 255, 255, 0.45); }
 [data-theme='dark'] .grc-weekdays span.is-sun { color: #ff859c; }
 
-@keyframes grc-stamp {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes grc-paper {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 똑 떨어져 눌렸다 번진다 */
+@keyframes grc-ink-drop {
+  0% { opacity: 0; transform: scale(0.15); }
+  55% { opacity: 1; transform: scale(1.08, 0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes grc-ink-press {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.1, 0.88); }
+  100% { transform: scale(1); }
+}
+
+@keyframes grc-ink-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 .grc-legend {
@@ -172,9 +271,13 @@ button.grc-cell:active {
 }
 
 .grc-legend-cell {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.875rem;
+  height: 0.875rem;
   border-radius: 0.1875rem;
+  animation: none;
+}
+
+.grc-legend-cell .grc-ink__blot {
   animation: none;
 }
 
@@ -468,6 +571,9 @@ button.grc-cell:active {
 
 @media (prefers-reduced-motion: reduce) {
   .grc-cell,
+  .grc-ink__blot,
+  .grc-ink__ring,
+  .grc-cell.is-picked .grc-ink__press,
   .grc-day,
   .grc-mix-bar span {
     animation: none;

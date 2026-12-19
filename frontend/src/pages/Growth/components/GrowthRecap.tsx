@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { TimelineDomain, TimelineEvent } from '../../../types/growth'
 import { DomainGlyph, GrowthGlyph } from '../../../components/icons/GrowthIcons'
 import { DOMAIN_META, DOMAIN_ORDER, WEEKDAY_KO, dayLabel, ymdLocal } from './timelineMeta'
+import GrowthInkBlot from './GrowthInkBlot'
 import './GrowthRecap.css'
 
 /**
@@ -206,7 +207,12 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
                       aria-label={`${dayLabel(day.date)} 기록 ${day.count}개`}
                       aria-pressed={day.date === selectedDate}
                     >
-                      {Number(day.date.slice(8))}
+                      <GrowthInkBlot
+                        seed={day.date}
+                        level={levelOf(day.count)}
+                        ring={day.date === todayStr || day.date === selectedDate}
+                      />
+                      <span className="grc-num">{Number(day.date.slice(8))}</span>
                     </button>
                   ) : (
                     <span key={`f${d}`} className="grc-cell is-future" aria-hidden="true" />
@@ -218,7 +224,9 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
           <div className="grc-legend" aria-hidden="true">
             <span>쉼</span>
             {[0, 1, 2, 3, 4].map((l) => (
-              <i key={l} className="grc-cell grc-legend-cell" data-level={l} />
+              <i key={l} className="grc-cell grc-legend-cell" data-level={l}>
+                <GrowthInkBlot seed={`legend${l}`} level={l} />
+              </i>
             ))}
             <span>가득</span>
           </div>
