@@ -333,6 +333,7 @@ export const prayer = {
   roomUnpinAria: 'Unpin {name}',
   roomPinFailed: "Couldn't change the pin. Please try again",
   groupsAddAria: 'Create or join a prayer group',
+  groupsAddLabel: 'New',
   groupsAddTitle: 'Start a prayer group?',
   groupsAddCreate: 'Create a new group',
   groupsAddCreateDesc: 'Open a prayer room for your gathering',

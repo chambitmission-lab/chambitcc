@@ -334,6 +334,7 @@ export const prayer = {
   roomUnpinAria: '{name} 기도방 고정 풀기',
   roomPinFailed: '고정을 바꾸지 못했어요. 잠시 뒤 다시 해 주세요',
   groupsAddAria: '기도방 만들기 또는 참여하기',
+  groupsAddLabel: '새 방',
   groupsAddTitle: '기도방을 시작해볼까요?',
   groupsAddCreate: '새 기도방 만들기',
   groupsAddCreateDesc: '우리 모임의 기도방을 새로 열어요',

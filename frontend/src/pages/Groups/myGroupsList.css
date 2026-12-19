@@ -383,3 +383,41 @@ button.gl-room:active,
   .gl-empty-side { align-self: end; max-width: 320px; }
   .gl-empty-btns { display: flex; flex-wrap: wrap; }
 }
+
+/* ── 헤더 '+ 새 방' 잉크 알약(MyGroups.tsx addButton, 2026-12-19 시안 B) ──
+   먹색(--text-strong) 바탕의 가장자리만 잉크 번짐 필터. 누르면 번진 먹물이 한 번 퍼진다.
+   다크는 바탕이 밝은 먹색이 되므로 글자를 어둡게 뒤집는다. */
+.gl-add {
+  position: relative;
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  isolation: isolate;
+  transition: transform 0.15s;
+}
+.gl-add:active { transform: scale(0.95); }
+.gl-add::before,
+.gl-add::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: var(--text-strong);
+}
+.gl-add::before { inset: 0; filter: url(#gl-add-bleed); z-index: -1; }
+.gl-add::after { inset: -2px; opacity: 0; filter: url(#gl-add-bleed) blur(3px); z-index: -2; }
+.gl-add:active::after { animation: gl-add-spread 0.55s ease-out; }
+@keyframes gl-add-spread {
+  0% { opacity: 0.35; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35, 1.6); }
+}
+.gl-add-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+:root.dark .gl-add { color: #16151c; }
+@media (prefers-reduced-motion: reduce) { .gl-add:active::after { animation: none; } }

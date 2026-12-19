@@ -150,13 +150,20 @@ const MyGroups = () => {
     <button
       type="button"
       onClick={() => setShowAdd(true)}
-      className="shrink-0 w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shadow-[0_8px_24px_-8px_var(--brand-glow)] active:scale-95 transition-all"
+      className="gl-add"
       aria-label={t('groupsAddAria')}
     >
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <line x1="5" y1="12" x2="19" y2="12" />
+      {/* 잉크 알약 — 먹색 바탕의 가장자리만 번지게(2026-12-19 시안 B). 필터는 이 버튼 전용 */}
+      <svg className="gl-add-defs" aria-hidden="true">
+        <filter id="gl-add-bleed" x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
       </svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M12 5.5v13M5.5 12h13" />
+      </svg>
+      <span>{t('groupsAddLabel')}</span>
     </button>
   )
 
