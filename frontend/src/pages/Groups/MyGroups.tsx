@@ -350,6 +350,21 @@ const GroupSearch = ({
   const { t } = useLanguage()
   return (
     <label className="gl-search">
+      {/* 포커스 테두리 — 붓으로 한 번, 옅게 한 번 더 그은 잉크 선(가장자리 떨림은 feDisplacementMap) */}
+      <svg className="gl-search-ink" aria-hidden="true">
+        <defs>
+          <filter id="gl-search-ink-a" x="-4%" y="-30%" width="108%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035 0.11" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id="gl-search-ink-b" x="-4%" y="-30%" width="108%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.05 0.16" numOctaves="2" seed="13" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="4.2" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+        <rect className="gl-search-ink-main" x="0" y="0" width="100%" height="100%" rx="14" filter="url(#gl-search-ink-a)" />
+        <rect className="gl-search-ink-echo" x="0" y="0" width="100%" height="100%" rx="14" filter="url(#gl-search-ink-b)" />
+      </svg>
       <SearchGlyph />
       <input
         type="search"

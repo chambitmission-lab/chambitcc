@@ -257,7 +257,22 @@ button.gl-room:active,
   color: var(--text-strong);
 }
 .gl-search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
-.gl-search:focus-within { box-shadow: 0 0 0 2px var(--brand); }
+/* 포커스 테두리는 각진 box-shadow 대신 잉크 붓선(MyGroups.tsx 의 .gl-search-ink) — 포커스 순간 한 번에 보인다 */
+.gl-search-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+}
+.gl-search .gl-search-ink { left: 0; } /* .gl-search svg 의 left:13px 덮기 */
+.gl-search-ink rect { fill: none; stroke: var(--brand); stroke-linecap: round; stroke-linejoin: round; }
+.gl-search-ink-main { stroke-width: 2.4; }
+.gl-search-ink-echo { stroke-width: 1.1; opacity: 0.45; }
+.gl-lib .gl-search-ink rect { rx: 11px; }
+.gl-search:focus-within .gl-search-ink { opacity: 1; }
 .gl-search-clear {
   position: absolute;
   right: 6px;
