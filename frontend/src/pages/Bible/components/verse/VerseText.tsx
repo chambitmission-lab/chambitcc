@@ -142,7 +142,7 @@ const VerseText = ({
     return parts
   }
 
-  // 저장된 단어(형광펜+실선)와 사전 칩(옅은 점선)을 위치순으로 합성한다.
+  // 저장된 단어(형광펜+실선)와 사전 칩(잉크 밑줄)을 위치순으로 합성한다.
   // 두 장식은 훅 단계에서 겹침을 제거했으므로 여기선 정렬만 하면 된다.
   const renderDecorated = () => {
     if (!noteSegments.length && !glossarySegments.length) return paint(0, text.length, 'all')
@@ -167,14 +167,8 @@ const VerseText = ({
               e.stopPropagation()
               onGlossaryTap(deco.seg.entry)
             }}
-            style={{
-              // 단어장(실선+형광펜)과 구별되는, 은은한 점선 — 읽기를 방해하지 않는 힌트
-              textDecoration: 'underline dotted',
-              textDecorationColor: 'color-mix(in srgb, var(--brand) 55%, transparent)',
-              textDecorationThickness: '1.5px',
-              textUnderlineOffset: '0.24em',
-              cursor: 'pointer',
-            }}
+            // 단어장(실선+형광펜)과 구별되는 붓펜 잉크 밑줄 — verse-display.css .verse-gloss-chip
+            className="verse-gloss-chip"
           >
             {paint(seg.start, seg.end, `chip-${i}`)}
           </span>

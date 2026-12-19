@@ -387,6 +387,26 @@
   color: #f0a198;
 }
 
+/* 사전 칩(인물·지명·어려운 말·원어) — 붓펜으로 한 번 그은 잉크 밑줄.
+   가운데가 도톰하고 양 끝이 가늘게 빠지는 획을 SVG 로 깔고 낱말 폭에 맞춰 늘인다.
+   단어장(형광펜+곧은 실선)과는 획 모양으로 구별된다. data URI 는 CSS 변수를 못 읽어
+   테마별 색을 직접 적는다(라이트 --brand #3182f6, 다크는 어두운 바탕에서 묻히지 않게 한 단계 밝게). */
+.verse-gloss-chip {
+  cursor: pointer;
+  padding-bottom: 0.1em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.7C12 2.3 30 3 50 3.4S86 2.5 99 3.5C88 5.6 62 6.5 44 6.2S10 6.7 1 4.7Z' fill='%233182f6' fill-opacity='0.62'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+[data-theme="dark"] .verse-gloss-chip {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 4.7C12 2.3 30 3 50 3.4S86 2.5 99 3.5C88 5.6 62 6.5 44 6.2S10 6.7 1 4.7Z' fill='%236fb0ff' fill-opacity='0.92'/%3E%3C/svg%3E");
+  background-size: 100% 0.34em;
+}
+
 /* 이 장의 열쇠말 밝히기 — 글자 아래쪽에 노란 형광 띠를 왼쪽부터 그어 준다.
    단어장(브랜드 블루 형광펜+실선)과 겹치지 않는 색, 굵기는 그대로(줄바꿈 출렁임 방지). */
 .verse-keyword-mark {
