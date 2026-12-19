@@ -100,6 +100,100 @@ export const splitCurve = (
   return { d: `M${from.x} ${from.y}Q${a.x} ${a.y} ${mid.x} ${mid.y}`, point: mid }
 }
 
+/**
+ * 붓으로 그은 경로 — 곡선을 "두께가 변하는 면"으로 돌려준다(fill 로 칠한다).
+ *
+ * 잉크 느낌은 고른 굵기의 선에선 나지 않는다: 붓을 눌러 시작한 곳은 굵고, 끌고 가며
+ * 가늘어지다, 닿는 곳에서 다시 눌린다. 여기에 손떨림(굵기·중심선의 잔물결)을 얹는다.
+ * ★SVG filter 로 가장자리를 일그러뜨리지 않는다 — 지도는 팬·줌·재생 때마다 다시
+ *   래스터라이즈되므로(MapCanvas 의 질감 주석) 모양 자체를 좌표로 만든다.
+ *
+ * 굵기·떨림은 구간 전체의 u(0~1) 로만 정해진다 → 자라는 중(t<1)에도 이미 그은 부분의
+ * 모양은 변하지 않고, 붓끝(뾰족한 끝)만 앞으로 나아간다.
+ * sea 는 점선 대신 "붓으로 톡톡 찍은 자국" 여러 개.
+ */
+export const inkStroke = (
+  from: Point,
+  to: Point,
+  bow: number,
+  width: number,
+  { t = 1, seed = 0, sea = false }: { t?: number; seed?: number; sea?: boolean } = {}
+): string => {
+  if (t <= 0 || width <= 0) return ''
+  const c = curveControl(from, to, bow)
+  const at = (u: number): Point => {
+    const k = 1 - u
+    return {
+      x: k * k * from.x + 2 * k * u * c.x + u * u * to.x,
+      y: k * k * from.y + 2 * k * u * c.y + u * u * to.y,
+    }
+  }
+  // 좌표 자릿수 — 깊이 확대한 여정(폭 0.6 단위)에서도 뭉개지지 않게 굵기에 맞춘다
+  const digits = Math.min(8, Math.max(1, Math.ceil(-Math.log10(width)) + 2))
+  const r = (v: number) => +v.toFixed(digits)
+
+  let len = 0
+  for (let i = 0, prev = from; i < 8; i++) {
+    const p = at((i + 1) / 8)
+    len += Math.hypot(p.x - prev.x, p.y - prev.y)
+    prev = p
+  }
+  if (len < width * 0.5) return ''
+
+  const waves = len / (width * 11) // 손떨림 물결 수 — 화면에서 늘 비슷한 간격
+  const TAU = Math.PI * 2
+  const ease = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(x, 0), 1))
+
+  /** u0→u1 한 획. press(v) 는 획 안에서의 누름(0~1 → 배율) */
+  const stroke = (u0: number, u1: number, press: (u: number, v: number) => number): string => {
+    const span = (u1 - u0) * len
+    if (span < width * 0.3) return ''
+    const n = Math.min(48, Math.max(4, Math.ceil(span / (width * 1.6))))
+    const tip = Math.min(0.45, (width * 1.1) / span) // 양 끝이 모이는 구간(획 안 비율)
+    const left: string[] = []
+    const right: string[] = []
+    for (let i = 0; i <= n; i++) {
+      const v = i / n
+      const u = u0 + (u1 - u0) * v
+      const p = at(u)
+      // 접선 → 법선
+      const tx = 2 * (1 - u) * (c.x - from.x) + 2 * u * (to.x - c.x)
+      const ty = 2 * (1 - u) * (c.y - from.y) + 2 * u * (to.y - c.y)
+      const tl = Math.hypot(tx, ty) || 1
+      const nx = -ty / tl
+      const ny = tx / tl
+      const shake =
+        1 + 0.11 * Math.sin(u * waves * TAU + seed * 1.9) + 0.06 * Math.sin(u * waves * TAU * 2.7 + seed * 4.3)
+      const ends = Math.sqrt(Math.min(1, v / tip, (1 - v) / tip)) // 붓끝 — 둥글게 모인다
+      const hw = (width / 2) * press(u, v) * shake * (0.18 + 0.82 * ends)
+      const drift = width * 0.1 * Math.sin(u * waves * TAU * 0.6 + seed * 2.3) // 중심선의 잔떨림
+      const cx = p.x + nx * drift
+      const cy = p.y + ny * drift
+      left.push(`${r(cx + nx * hw)} ${r(cy + ny * hw)}`)
+      right.push(`${r(cx - nx * hw)} ${r(cy - ny * hw)}`)
+    }
+    return `M${left.join('L')}L${right.reverse().join('L')}Z`
+  }
+
+  if (!sea) {
+    // 눌러 시작(1.3) → 끌며 가늘게(0.78) → 닿으며 다시 눌림(1.02)
+    return stroke(0, t, (u) => (u < 0.62 ? 1.3 - 0.52 * ease(u / 0.62) : 0.78 + 0.24 * ease((u - 0.62) / 0.38)))
+  }
+
+  // 뱃길 — 톡톡 찍은 붓자국. 길이·굵기가 자국마다 조금씩 다르다
+  const count = Math.max(2, Math.round(len / (width * 4.4)))
+  let d = ''
+  for (let k = 0; k < count; k++) {
+    const rand = Math.abs(Math.sin((k + 1) * 12.9898 + seed * 78.233) * 43758.5453) % 1
+    const u0 = (k + 0.14) / count
+    if (u0 >= t) break
+    const u1 = Math.min(t, (k + 0.62 + 0.16 * rand) / count)
+    const weight = 0.95 + 0.25 * rand
+    d += stroke(u0, u1, (_u, v) => weight * (1.18 - 0.42 * v))
+  }
+  return d
+}
+
 /** 여러 지점을 감싸는 사각형 — 여정에 맞춰 지도를 자동으로 맞출 때 쓴다 */
 export const boundsOf = (points: Point[]): { x: number; y: number; w: number; h: number } => {
   let minX = Infinity

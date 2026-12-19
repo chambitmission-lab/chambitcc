@@ -96,6 +96,14 @@
 .atl-leg--growing {
   opacity: 1;
 }
+/* 종이에 스민 번짐 — 붓자국과 같은 모양을 넓고 옅게. 다크에선 탁한 띠로 떠 보여 걷는다 */
+.atl-leg-bleed {
+  opacity: 0.14;
+  fill: none;
+}
+[data-theme='dark'] .atl-leg-bleed {
+  display: none;
+}
 
 /* 여행자 — 선 끝에서 함께 움직인다 */
 .atl-walker-halo {

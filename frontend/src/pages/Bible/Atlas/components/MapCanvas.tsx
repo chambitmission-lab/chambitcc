@@ -7,7 +7,7 @@ import {
   MAP_VIEW,
   boundsOf,
   curveControl,
-  curvePath,
+  inkStroke,
   project,
   splitCurve,
   type Point,
@@ -474,6 +474,20 @@ const MapCanvas = ({
       : null
 
   const strokeW = unit * 2.6
+  // 다 그은 구간의 붓자국 — 지도를 옮기는 동안(view.x/y 만 바뀜)에는 다시 만들지 않는다
+  const legInk = useMemo(
+    () =>
+      legs.map((leg) => inkStroke(leg.from, leg.to, leg.bow, strokeW, { seed: leg.index, sea: leg.sea })),
+    [legs, strokeW]
+  )
+  const growingInk =
+    growing && growingSplit
+      ? inkStroke(growing.from, growing.to, growing.bow, strokeW, {
+          t: Math.min(legProgress, 1),
+          seed: growing.index,
+          sea: growing.sea,
+        })
+      : ''
   const pinScale = unit // 핀은 화면 픽셀 기준으로 일정하게
 
   // 지명이 서로 겹치지 않도록 매 렌더마다 자리를 다시 고른다.
@@ -659,31 +673,27 @@ const MapCanvas = ({
         </g>
 
         {/* 경로 */}
-        <g fill="none" strokeLinecap="round">
-          {legs.map((leg) => {
+        {/* 잉크(2026-12-19) — 고른 굵기의 선 대신 붓으로 그은 면(projection.ts inkStroke):
+            눌러 시작해 가늘어지고, 뱃길은 점선 대신 톡톡 찍은 붓자국. 필터 없이 좌표로만 만든다.
+            면 밑에 같은 모양을 넓고 옅게 한 번 더 깔아 종이에 스민 번짐을 낸다(.atl-leg-bleed) */}
+        <g fill={journey.color} stroke={journey.color} strokeLinejoin="round" strokeLinecap="round">
+          {legs.map((leg, i) => {
             const done = leg.index <= revealedIndex
-            if (!done) return null
+            if (!done || !legInk[i]) return null
             return (
-              <path
-                key={`leg-${leg.index}`}
-                d={curvePath(leg.from, leg.to, leg.bow)}
-                stroke={journey.color}
-                strokeWidth={strokeW}
-                strokeDasharray={leg.sea ? `${strokeW * 2.2} ${strokeW * 1.8}` : undefined}
-                className="atl-leg"
-              />
+              <g key={`leg-${leg.index}`}>
+                <path d={legInk[i]} strokeWidth={strokeW * 1.5} className="atl-leg-bleed" />
+                <path d={legInk[i]} strokeWidth={strokeW * 0.26} className="atl-leg" />
+              </g>
             )
           })}
 
-          {/* 자라는 중인 구간 — 곡선을 t 에서 잘라 그린다 */}
-          {growingSplit && growing && (
-            <path
-              d={growingSplit.d}
-              stroke={journey.color}
-              strokeWidth={strokeW}
-              strokeDasharray={growing.sea ? `${strokeW * 2.2} ${strokeW * 1.8}` : undefined}
-              className="atl-leg atl-leg--growing"
-            />
+          {/* 자라는 중인 구간 — 붓끝이 t 까지 나아간다(이미 그은 부분의 모양은 변하지 않는다) */}
+          {growingInk && (
+            <>
+              <path d={growingInk} strokeWidth={strokeW * 1.5} className="atl-leg-bleed" />
+              <path d={growingInk} strokeWidth={strokeW * 0.26} className="atl-leg atl-leg--growing" />
+            </>
           )}
         </g>
 
