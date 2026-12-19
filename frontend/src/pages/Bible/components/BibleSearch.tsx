@@ -381,6 +381,11 @@ const BibleSearch = () => {
         onClick={() => setScope(sc)}
       >
         {sc === 'ALL' ? t.scopeAll : sc === 'OLD' ? t.scopeOld : t.scopeNew}
+        {/* 포커스 테두리 — 검색창과 같은 잉크 붓선(필터는 검색창 .search-ink 의 defs 를 함께 쓴다) */}
+        <svg className="search-ink search-ink--seg" aria-hidden="true">
+          <rect className="search-ink-main" x="0" y="0" width="100%" height="100%" rx="9" filter="url(#bible-search-ink-seg-a)" />
+          <rect className="search-ink-echo" x="0" y="0" width="100%" height="100%" rx="9" filter="url(#bible-search-ink-seg-b)" />
+        </svg>
       </button>
     ))
 
@@ -399,7 +404,27 @@ const BibleSearch = () => {
           우측 레일이 생겨도 검색창 폭·위치·모양이 그대로다(검색 전후로 화면이 덜컥 바뀌지 않게) */}
       <h2 className="search-hero-title hidden lg:block">{t.heroTitle}</h2>
       <form ref={formRef} onSubmit={handleSearch} className={`search-form${isHome ? ' search-form--hero' : ''}`}>
+        {/* 감싸는 틀 — 잉크 테두리 SVG 가 입력창(overflow:hidden) 밖으로 번져도 잘리지 않게 형제로 둔다 */}
+        <div className="search-input-shell">
         <div className="search-input-wrapper">
+          {/* 돋보기 — 테두리와 같은 잉크 붓선(진한 획 + 옅은 메아리 획, 가장자리 떨림) */}
+          <svg className="search-ink-glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <filter id="bible-search-glyph-ink" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="5" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <filter id="bible-search-glyph-echo" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.3" numOctaves="2" seed="11" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
+            <g filter="url(#bible-search-glyph-ink)">
+              <path className="search-ink-glyph__main" d="M10.4 3.6c3.9-.2 6.9 2.8 6.8 6.6-.1 3.8-3.1 6.7-6.8 6.6-3.7-.1-6.6-3.1-6.6-6.8.1-3.4 2.6-6.1 5.9-6.4" />
+              <path className="search-ink-glyph__handle" d="M15.4 15.3l5 5.1" />
+            </g>
+            <path className="search-ink-glyph__echo" filter="url(#bible-search-glyph-echo)" d="M8.6 4.3c-2.6.9-4.3 3.3-4.2 6.1" />
+          </svg>
           <div className={`search-input-area${voice.supported ? ' search-input-area--voice' : ''}`}>
             <input
               type="text"
@@ -455,6 +480,31 @@ const BibleSearch = () => {
           <div className="search-scope-seg hidden lg:flex zoom-narrow-hide" role="radiogroup" aria-label={t.scopeLabel}>
             {scopeButtons('search-scope-seg__btn')}
           </div>
+        </div>
+          {/* 포커스 테두리 — 붓으로 한 번, 옅게 한 번 더 그은 잉크 선(/groups 검색창과 같은 문법, 가장자리 떨림은 feDisplacementMap) */}
+          <svg className="search-ink" aria-hidden="true">
+            <defs>
+              <filter id="bible-search-ink-a" x="-4%" y="-30%" width="108%" height="160%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.035 0.11" numOctaves="2" seed="7" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <filter id="bible-search-ink-b" x="-4%" y="-30%" width="108%" height="160%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.05 0.16" numOctaves="2" seed="13" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="4.2" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              {/* 범위 버튼용 — 작은 알약이라 떨림을 절반쯤으로(같은 세기면 타원처럼 일그러져 보인다) */}
+              <filter id="bible-search-ink-seg-a" x="-6%" y="-20%" width="112%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.06 0.12" numOctaves="2" seed="7" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+              <filter id="bible-search-ink-seg-b" x="-6%" y="-20%" width="112%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.08 0.16" numOctaves="2" seed="13" result="n" />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </defs>
+            <rect className="search-ink-main" x="0" y="0" width="100%" height="100%" rx="16" filter="url(#bible-search-ink-a)" />
+            <rect className="search-ink-echo" x="0" y="0" width="100%" height="100%" rx="16" filter="url(#bible-search-ink-b)" />
+          </svg>
         </div>
 
         {typeahead.length > 0 && (
