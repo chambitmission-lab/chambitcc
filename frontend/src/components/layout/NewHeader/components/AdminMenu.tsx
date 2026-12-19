@@ -167,6 +167,7 @@ const IconSearch = ({ className }: { className?: string }) => (
 const norm = (v: string) => v.toLowerCase().replace(/\s+/g, '')
 
 /* 목록 행 — 단색 아이콘 + 이름 + (할 일 배지) + ☆. 설명은 호버 0.3초 뒤 말풍선.
+   이름은 자르지 않는다 — 칸이 모자라면 어절 단위로 두 줄(말줄임 '공··' 은 읽을 수 없었다).
    ☆ 은 링크 안에 넣지 않는다(a 안의 button 은 무효 HTML) — 형제로 겹쳐 둔다 */
 const ToolRow = ({
   item, label, desc, badge, pinned, onTogglePin, tipRight = false, active = false,
@@ -192,7 +193,7 @@ const ToolRow = ({
         <span className="shrink-0 text-ink-muted group-hover:text-brand transition-colors [&_svg]:w-[calc((18px+2px*var(--mr,0))*var(--mm,1))] [&_svg]:h-[calc((18px+2px*var(--mr,0))*var(--mm,1))]">
           <Icon />
         </span>
-        <span className={`min-w-0 truncate text-[length:calc((15px+1px*var(--mr,0))*var(--mm,1))] leading-tight text-ink-strong group-hover:text-brand transition-colors ${badge ? 'font-bold' : 'font-medium'}`}>
+        <span className={`min-w-0 break-keep text-[length:calc((15px+1px*var(--mr,0))*var(--mm,1))] leading-snug text-ink-strong group-hover:text-brand transition-colors ${badge ? 'font-bold' : 'font-medium'}`}>
           {label}
         </span>
         {badge && <Badge badge={badge} />}
@@ -342,7 +343,7 @@ const AdminDesktopPanel = ({ leading }: { leading?: ReactNode }) => {
           )}
         </div>
       ) : (
-        <div className="mt-[calc(28px+4px*var(--mr,0))] grid grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)] gap-x-10 items-start">
+        <div className="mt-[calc(28px+4px*var(--mr,0))] grid grid-cols-[minmax(0,16rem)_minmax(0,1fr)] gap-x-8 items-start">
           {/* 빠른 작업 — 매주 하는 등록 일. 파란 카드 6장 대신 회색 면 한 장 안의 목록으로.
               순서는 고정(손이 위치를 외운다), 할 일이 걸린 행만 흰 면으로 떠오른다 */}
           <aside className="rounded-2xl bg-surface-high p-[calc(12px+4px*var(--mr,0))]">
@@ -424,12 +425,13 @@ const AdminDesktopPanel = ({ leading }: { leading?: ReactNode }) => {
               )}
             </div>
 
-            {/* 전체 — 제목 진하게+밑줄. 14개짜리 말씀·콘텐츠는 두 줄로 펴고 폭도 그만큼 더 준다 */}
-            <div className="mt-[calc(24px+6px*var(--mr,0))] grid grid-cols-[minmax(0,0.95fr)_minmax(0,2.5fr)_minmax(0,1.1fr)_minmax(0,0.95fr)] gap-x-8 items-start">
+            {/* 전체 — 제목 진하게+밑줄. 가장 긴 말씀·콘텐츠만 두 줄로 펴고 폭도 그만큼 더 준다.
+                두 줄 기준은 넉넉히(>10) — 9개가 된 알림·소통이 좁은 칸에서 두 줄로 쪼개져 이름이 한 글자만 남았었다 */}
+            <div className="mt-[calc(24px+6px*var(--mr,0))] grid grid-cols-[minmax(0,0.95fr)_minmax(0,2.45fr)_minmax(0,1.2fr)_minmax(0,0.9fr)] gap-x-6 items-start">
               {DESKTOP_COLUMNS.map((groups, ci) => (
                 <div key={groups[0].titleKey} className="min-w-0 flex flex-col gap-[calc(28px+12px*var(--mr,0))]">
                   {groups.map(group => {
-                    const wide = group.items.length > 8
+                    const wide = group.items.length > 10
                     return (
                       <div key={group.titleKey}>
                         <h4 className="mx-3 mb-[calc(8px+4px*var(--mr,0))] pb-2.5 flex items-baseline justify-between border-b border-border-light dark:border-border-dark text-[length:calc((14.5px+1px*var(--mr,0))*var(--mm,1))] font-bold text-ink-strong">
