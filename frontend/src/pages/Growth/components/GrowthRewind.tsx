@@ -13,6 +13,7 @@ import type { GrowthRewind as GrowthRewindData, HeldVerse, WaitingPrayer } from 
 import { GrowthGlyph, type GrowthGlyphName } from '../../../components/icons/GrowthIcons'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { lazyModal } from '../../../utils/lazyModal'
+import FootprintArt from './GrowthArt'
 import './growthRewind.css'
 
 ensureFontFamily('gowunBatang')
@@ -292,13 +293,13 @@ const MyVerseStrip = ({ verses }: { verses: HeldVerse[] }) => {
           aria-expanded={open}
           className="w-full text-left px-4 py-3.5 flex items-start gap-3"
         >
-          <span className="shrink-0 mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center text-brand bg-[var(--brand-soft)]">
-            <GrowthGlyph name="book" size={19} />
+          <span className="shrink-0 -mt-0.5 -ml-1">
+            <FootprintArt name="verses" size={44} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] text-gray-500 dark:text-white/50">
-              마음에 담아 둔 말씀 · <b className="text-brand">{top.reference}</b>
-            </span>
+            {/* 라벨·구절 두 줄 — 한 줄로 이으면 긴 책 이름에서 '3:9'만 다음 줄로 떨어진다 */}
+            <span className="block text-[12px] text-gray-500 dark:text-white/50">마음에 담아 둔 말씀</span>
+            <b className="block text-[13px] font-bold text-brand whitespace-nowrap">{top.reference}</b>
             <span className={`grw-letter block mt-1 text-[15px] leading-[1.65] font-bold ${open ? '' : 'line-clamp-2'}`}>
               {top.text}
             </span>

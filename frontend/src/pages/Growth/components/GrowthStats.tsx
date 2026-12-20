@@ -6,7 +6,8 @@ import {
   MILESTONE_GLYPH,
 } from '../../../components/icons/GrowthIcons'
 import { formatNumberKo as fmt } from '../../../utils/formatNumber'
-import { footprintArt, type FootprintArtName } from './footprintArt'
+import { DELTA_ART, hasFootprintArt, type FootprintArtName } from './footprintArt'
+import FootprintArt from './GrowthArt'
 
 interface GrowthStatsProps {
   summary: GrowthSummaryData
@@ -93,10 +94,15 @@ const DeltaRow = ({ d }: { d: MonthDelta }) => {
   const diff = d.this_month - d.last_month
   const up = diff > 0
   const down = diff < 0
+  const art = DELTA_ART[d.key]
   return (
     <div className="flex items-center gap-3 py-2">
-      <span className="w-6 flex justify-center text-[var(--brand-muted)]">
-        <GrowthGlyph name={DELTA_GLYPH[d.key] ?? 'sprout'} size={17} />
+      <span className="w-8 flex justify-center text-[var(--brand-muted)]">
+        {art && hasFootprintArt(art) ? (
+          <FootprintArt name={art} size={32} />
+        ) : (
+          <GrowthGlyph name={DELTA_GLYPH[d.key] ?? 'sprout'} size={17} />
+        )}
       </span>
       <span className="flex-1 text-[13px] font-semibold text-gray-800 dark:text-white/85">
         {d.label}
@@ -303,31 +309,6 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
     </div>
   )
 }
-
-// 수채화 아이콘 — 라이트·다크 그림을 따로 깔고 테마로 하나만 보인다.
-// 0인 항목은 흑백+옅게 해서 숫자와 함께 물러난다(currentColor 대신 filter).
-const FootprintArt = ({ name }: { name: FootprintArtName }) => (
-  <span className="relative block w-11 h-11" aria-hidden="true">
-    <img
-      src={footprintArt(name, 'light')}
-      alt=""
-      width={44}
-      height={44}
-      decoding="async"
-      draggable={false}
-      className="w-11 h-11 dark:hidden"
-    />
-    <img
-      src={footprintArt(name, 'dark')}
-      alt=""
-      width={44}
-      height={44}
-      decoding="async"
-      draggable={false}
-      className="hidden w-11 h-11 dark:block"
-    />
-  </span>
-)
 
 const MiniChip = ({ label }: { label: string }) => (
   <span className="text-[11px] font-medium text-gray-600 dark:text-white/60 bg-gray-100 dark:bg-white/[0.06] rounded-full px-2.5 py-1">
