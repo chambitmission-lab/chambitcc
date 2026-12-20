@@ -4,9 +4,9 @@ import {
   DELTA_GLYPH,
   GrowthGlyph,
   MILESTONE_GLYPH,
-  type GrowthGlyphName,
 } from '../../../components/icons/GrowthIcons'
 import { formatNumberKo as fmt } from '../../../utils/formatNumber'
+import { footprintArt, type FootprintArtName } from './footprintArt'
 
 interface GrowthStatsProps {
   summary: GrowthSummaryData
@@ -65,8 +65,8 @@ const StatCell = ({
       className={
         'relative z-10 mb-0.5 flex justify-center ' +
         (tone === 'zero'
-          ? 'text-gray-300 dark:text-white/25'
-          : 'text-[var(--brand-muted)]')
+          ? 'grayscale opacity-40'
+          : '')
       }
     >
       {icon}
@@ -130,17 +130,17 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
   // 발자취 6칸 — 가장 활발한 항목(상위 2개)은 네온 강조, 0인 항목은 톤다운
   const footprints: {
     key: string
-    glyph: GrowthGlyphName
+    art: FootprintArtName
     value: number
     label: string
     zeroLabel?: string
   }[] = [
-    { key: 'prayers', glyph: 'prayer', value: totals.prayers, label: '기도' },
-    { key: 'intercessions', glyph: 'intercession', value: totals.intercessions, label: '함께 기도' },
-    { key: 'answered', glyph: 'answered', value: totals.answered, label: '응답', zeroLabel: '응답 대기 중' },
-    { key: 'verses_read', glyph: 'verses', value: totals.verses_read, label: '읽은 절' },
-    { key: 'devotional_notes', glyph: 'note', value: totals.devotional_notes, label: '묵상 노트' },
-    { key: 'thanks', glyph: 'thanks', value: totals.thanks, label: '감사', zeroLabel: '첫 감사 기다리는 중' },
+    { key: 'prayers', art: 'prayer', value: totals.prayers, label: '기도' },
+    { key: 'intercessions', art: 'intercession', value: totals.intercessions, label: '함께 기도' },
+    { key: 'answered', art: 'answered', value: totals.answered, label: '응답', zeroLabel: '응답 대기 중' },
+    { key: 'verses_read', art: 'verses', value: totals.verses_read, label: '읽은 절' },
+    { key: 'devotional_notes', art: 'note', value: totals.devotional_notes, label: '묵상 노트' },
+    { key: 'thanks', art: 'thanks', value: totals.thanks, label: '감사', zeroLabel: '첫 감사 기다리는 중' },
   ]
   const topKeys = footprints
     .filter((c) => c.value > 0)
@@ -225,7 +225,7 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
             return (
               <StatCell
                 key={c.key}
-                icon={<GrowthGlyph name={c.glyph} size={20} />}
+                icon={<FootprintArt name={c.art} />}
                 value={fmt(c.value)}
                 label={isZero && c.zeroLabel ? c.zeroLabel : c.label}
                 tone={isZero ? 'zero' : topKeys.includes(c.key) ? 'top' : 'normal'}
@@ -303,6 +303,31 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
     </div>
   )
 }
+
+// 수채화 아이콘 — 라이트·다크 그림을 따로 깔고 테마로 하나만 보인다.
+// 0인 항목은 흑백+옅게 해서 숫자와 함께 물러난다(currentColor 대신 filter).
+const FootprintArt = ({ name }: { name: FootprintArtName }) => (
+  <span className="relative block w-11 h-11" aria-hidden="true">
+    <img
+      src={footprintArt(name, 'light')}
+      alt=""
+      width={44}
+      height={44}
+      decoding="async"
+      draggable={false}
+      className="w-11 h-11 dark:hidden"
+    />
+    <img
+      src={footprintArt(name, 'dark')}
+      alt=""
+      width={44}
+      height={44}
+      decoding="async"
+      draggable={false}
+      className="hidden w-11 h-11 dark:block"
+    />
+  </span>
+)
 
 const MiniChip = ({ label }: { label: string }) => (
   <span className="text-[11px] font-medium text-gray-600 dark:text-white/60 bg-gray-100 dark:bg-white/[0.06] rounded-full px-2.5 py-1">
