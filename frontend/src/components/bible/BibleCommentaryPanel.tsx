@@ -14,7 +14,7 @@ import type {
 import { lazyModal } from '../../utils/lazyModal'
 // 관리자 전용 에디터(20KB)는 열 때만
 const BibleCommentaryEditor = lazyModal(() => import('./BibleCommentaryEditor'))
-import BibleCommentaryItem from './BibleCommentaryItem'
+import BibleCommentaryItem, { CommentaryInkDefs } from './BibleCommentaryItem'
 import CommentarySummaryFlow, { type ScriptureVerse } from './CommentarySummaryFlow'
 import { genreStyle } from './bookGenre'
 import { confirmDialog } from '../../utils/confirmDialog'
@@ -240,6 +240,7 @@ const BibleCommentaryPanel = ({
           aria-modal="true"
           aria-label={`${headerLabel} 말씀 해석`}
         >
+          <CommentaryInkDefs />
           {/* 헤더 — 색은 책 장르 액센트 하나로 통일해서 권 개관 시트와 같은 결로 읽힌다 */}
           <div className="relative shrink-0 flex items-center gap-3 px-5 pt-5 pb-3.5 border-b border-[var(--card-border)]">
             <SheetGrabber onClose={onClose} className="w-9 h-1 rounded-full bg-[var(--text-muted)]/40 absolute left-1/2 -translate-x-1/2 top-2 sm:hidden" />

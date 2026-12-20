@@ -29,12 +29,29 @@ const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥']
 /** 이보다 길면 접어두고 펼치게 한다 — 요약 해석은 본문이 열 절을 넘기도 한다 */
 const SCRIPTURE_CLAMP = 180
 
+/** 잉크 필터 — 성경 지도(#bmap-ink-*)·완주 카드(#bfin-ink-*)와 같은 붓 결.
+ *  패널(BibleCommentaryPanel)이 한 번만 그린다. pen = 붓으로 그은 선의 일렁임 */
+export const CommentaryInkDefs = () => (
+  <svg width="0" height="0" className="cmt-ink-defs" aria-hidden>
+    <filter id="cmt-ink-pen" x="-200%" y="-4%" width="500%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06 0.11" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="0.35" />
+    </filter>
+  </svg>
+)
+
 const ScriptureBlock = ({ text }: { text: string }) => {
   const [expanded, setExpanded] = useState(false)
   const long = text.length > SCRIPTURE_CLAMP
 
   return (
-    <div className="mt-3 pl-3.5 border-l-[3px]" style={{ borderColor: 'var(--genre)' }}>
+    <div className="cmt-scripture-block mt-3 pl-4">
+      {/* 세로 붓 선 — 꾹 눌러 찍은 머리 → 붓이 마르며 가늘어지는 꼬리 + 튄 잔점 */}
+      <span className="cmt-ink-rule" aria-hidden>
+        <i />
+      </span>
+      <i className="cmt-ink-dot" aria-hidden />
       <p
         className={`commentary-scripture cmt-scripture text-[15.5px] leading-[1.8] text-ink-strong ${
           long && !expanded ? 'line-clamp-4' : ''
@@ -188,12 +205,15 @@ const BibleCommentaryItem = ({
       {parsed.body && prose(parsed.body, 'mt-4')}
 
       {parsed.closing && (
-        <p
-          className="cmt-lead mt-4 pl-3 border-l-2 text-[15px] leading-[1.75] font-semibold text-ink-strong"
-          style={{ borderColor: 'var(--genre-line)' }}
-        >
-          {parsed.closing}
-        </p>
+        <div className="cmt-scripture-block cmt-ink-soft mt-4 pl-3.5">
+          {/* 맺음 문단 — 본문 인용과 같은 붓 선, 한 톤 옅고 가늘게 */}
+          <span className="cmt-ink-rule" aria-hidden>
+            <i />
+          </span>
+          <p className="cmt-lead text-[15px] leading-[1.75] font-semibold text-ink-strong">
+            {parsed.closing}
+          </p>
+        </div>
       )}
 
       {parsed.application && (

@@ -17,6 +17,69 @@
 }
 .cmt-step-line { background: var(--genre-line); }
 .cmt-key { color: var(--surface-container); }
+/* ── 본문 인용 세로줄 = 잉크 붓 선(2026-12-20) ──
+   성경 지도·완주 카드와 같은 잉크 결. 필터는 BibleCommentaryItem CommentaryInkDefs(#cmt-ink-pen).
+   머리는 꾹 눌러 굵고 진하게, 아래로 갈수록 붓이 말라 가늘고 옅어진다. 예전: 매끈한 3px border-left */
+.cmt-ink-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.cmt-scripture-block {
+  position: relative;
+  isolation: isolate;
+}
+.cmt-ink-rule {
+  position: absolute;
+  left: -1px;
+  top: 0.15em;
+  bottom: 0.3em;
+  width: 7px;
+  filter: url(#cmt-ink-pen);
+  pointer-events: none;
+}
+.cmt-ink-rule i {
+  position: absolute;
+  inset: 0 0.5px;
+  border-radius: 3px 3px 2px 2px / 4px 4px 40px 40px;
+  background: linear-gradient(
+    to bottom,
+    var(--genre) 0%,
+    var(--genre) 55%,
+    color-mix(in srgb, var(--genre) 55%, transparent) 100%
+  );
+  /* 머리에서 꼬리까지 목 없이 한 번에 가늘어진다(붓을 댄 자리가 제일 굵고, 마르며 좁아짐).
+     예전엔 머리에 따로 방울을 얹었더니 목이 잘록해 뱀머리처럼 보였다 */
+  clip-path: polygon(0 0, 100% 0, 88% 45%, 74% 100%, 26% 100%, 12% 45%);
+}
+/* 머리 옆에 튄 잔점 하나 (필터 밖이라 또렷) */
+.cmt-ink-dot {
+  position: absolute;
+  left: 7px;
+  top: -2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--genre);
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* 맺음 문단 — 같은 붓 선을 옅고 가늘게(예전: 2px --genre-line 테두리) */
+.cmt-ink-soft .cmt-ink-rule {
+  --genre-ink: color-mix(in srgb, var(--genre) 45%, transparent);
+  width: 5px;
+}
+.cmt-ink-soft .cmt-ink-rule i {
+  inset: 0 0.5px;
+  background: linear-gradient(
+    to bottom,
+    var(--genre-ink) 0%,
+    var(--genre-ink) 55%,
+    color-mix(in srgb, var(--genre) 22%, transparent) 100%
+  );
+}
+
 .cmt-quote {
   word-break: keep-all;
   overflow-wrap: anywhere;
