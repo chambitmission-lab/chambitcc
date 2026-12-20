@@ -321,6 +321,18 @@
 .bw-tc-sub li { position: relative; padding-left: 12px; }
 .bw-tc-sub li::before { content: ''; position: absolute; left: 2px; top: 0.8em; width: 5px; height: 1px; background: currentColor; }
 .bw-table th { border-top: 0; background: var(--bw-chip); color: var(--bw-mute); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+/* 글이 긴 표 — 모바일에선 가로 스크롤 대신 행 하나를 카드처럼 세로로 쌓는다(첫 칸 = 소제목, 나머지 칸 앞에 열 이름) */
+@media (max-width: 639px) {
+  .bw-table.is-stack, .bw-table.is-stack tbody { display: block; }
+  .bw-table.is-stack thead { display: none; }
+  .bw-table.is-stack tr { display: block; padding: 14px 14px 16px; }
+  .bw-table.is-stack tr + tr { border-top: 1px solid var(--bw-line); }
+  .bw-table.is-stack td { display: block; padding: 0; border-top: 0; min-width: 0; }
+  .bw-table.is-stack td:first-child { font-size: 15px; font-weight: 800; color: var(--bw-ink); }
+  .bw-table.is-stack td + td { margin-top: 12px; }
+  .bw-table.is-stack td.is-empty { display: none; }
+  .bw-table.is-stack td[data-label]:not([data-label=''])::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--brand); }
+}
 
 /* 설교 · 예배 시간 · 소식 상세 — 소식 카드(bw-nc)를 그대로 쓰고 몇 가지만 덧댄다 */
 .bw-nc.is-info { align-items: center; margin-bottom: 14px; cursor: default; }

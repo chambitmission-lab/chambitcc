@@ -768,8 +768,9 @@ export const ExtraSheet = ({ block, onClose }: { block: ExtraBlock; onClose: () 
             ))}
           </div>
         ) : (
+          // 글이 긴 표(비교 안내 등)는 모바일에서 옆으로 밀지 않게 행마다 세로로 쌓는다(.is-stack — 칸 앞에 열 이름)
           <div className="bw-tablewrap">
-            <table className="bw-table">
+            <table className={'bw-table' + (block.rows.some(r => r.slice(1).some(c => c.length > 24)) ? ' is-stack' : '')}>
               <thead>
                 <tr>
                   {block.columns.map((c, i) => (
@@ -781,7 +782,9 @@ export const ExtraSheet = ({ block, onClose }: { block: ExtraBlock; onClose: () 
                 {block.rows.map((r, i) => (
                   <tr key={i}>
                     {r.map((c, j) => (
-                      <td key={j}>{j === 0 ? c : <TableCell text={c} />}</td>
+                      <td key={j} data-label={j > 0 ? (block.columns[j] ?? '') : undefined} className={c.trim() ? undefined : 'is-empty'}>
+                        {j === 0 ? c : <TableCell text={c} />}
+                      </td>
                     ))}
                   </tr>
                 ))}
