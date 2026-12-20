@@ -61,8 +61,11 @@ import {
   missionDone,
   missionStreak,
   MISSIONS,
+  liveServiceName,
   nextWorship,
   parseAccounts,
+  readMyService,
+  saveMyService,
   sermonEntries,
   sermonForNow,
   sundayServices,
@@ -206,6 +209,13 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
   /* ── 미션 ── */
   // 기록은 이 기기 localStorage(safeStorage) — tick 은 저장 후 다시 읽게 하는 신호
   const [missionTick, setMissionTick] = useState(0)
+  // 내 예배 — 설교가 예배마다 다를 때 '설교 본문 읽기'가 내 예배 것으로 가게 한다
+  const [myService, setMyService] = useState(readMyService)
+  const rememberService = useCallback((name: string | null) => {
+    if (!name) return
+    saveMyService(name)
+    setMyService(name)
+  }, [])
   const [stamped, setStamped] = useState(false)
   // '알림 켜기'는 알림이 하나라도 켜져 있으면 저절로 된 것으로 본다
   const alarmOn = isLatest && alarms.loggedIn && (alarms.settings.new_bulletin || mine.length > 0 || alarms.settings.service || alarms.settings.dawn)
@@ -249,7 +259,7 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
   const next = isLatest ? nextWorship(data, now) : null
   const services = sundayServices(data)
   const sermons = sermonEntries(data)
-  const currentSermon = isLatest ? sermonForNow(data, now) : null
+  const currentSermon = isLatest ? sermonForNow(data, now, myService) : null
   const extras = data.extras ?? []
   const preview = weekAlarms(data, alarms.settings, alarms.reminders, now)
   const firstMine = [...chosen.entries()]
@@ -438,7 +448,7 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
     </section>
   ) : null
 
-  // 설교가 여럿이면 지금 시각의 예배 것으로(주일 4부 시간엔 4부 설교 본문). 주중엔 '지금 예배'가 없으니 시트에서 고른다
+  // 설교가 여럿이면 지금 드리는 예배 → 내 예배 → (주일) 곧 시작할 예배 것으로. 그래도 모르면 시트에서 고르고, 고른 예배를 기억한다
   const linked = sermons.filter(s => s.link)
   const bibleTarget = isLatest ? (currentSermon ? currentSermon.link : linked.length === 1 ? linked[0].link : null) : null
   const missionBlock = isLatest ? (
@@ -465,6 +475,8 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
                 setSheet({ k: 'news' })
               } else if (bibleTarget) {
                 mark('bible')
+                // 예배 중에 읽었으면 그 예배가 내 예배 — 예배가 끝난 뒤에도 같은 본문으로 간다
+                rememberService(liveServiceName(data, now))
                 navigate(bibleTarget)
               } else setSheet({ k: 'sermon' })
             }}
@@ -687,7 +699,16 @@ const BulletinWeekly = ({ onOpenPaper }: BulletinWeeklyProps) => {
         />
       )}
       {sheet?.k === 'verse' && <VerseSheet data={data} onClose={() => setSheet(null)} onRead={() => mark('bible')} />}
-      {sheet?.k === 'sermon' && <SermonSheet data={data} now={now} onClose={() => setSheet(null)} onRead={() => mark('bible')} />}
+      {sheet?.k === 'sermon' && <SermonSheet
+          data={data}
+          now={now}
+          myService={isLatest ? myService : null}
+          onClose={() => setSheet(null)}
+          onRead={service => {
+            mark('bible')
+            if (isLatest) rememberService(service)
+          }}
+        />}
       {sheet?.k === 'worship' && <WorshipSheet data={data} now={now} onClose={() => setSheet(null)} />}
       {sheet?.k === 'news' && <NewsSheet week={week} now={now} onOpen={index => setSheet({ k: 'event', index })} onOpenWeek={() => setSheet({ k: 'week' })} onClose={() => setSheet(null)} />}
       {sheet?.k === 'week' && (

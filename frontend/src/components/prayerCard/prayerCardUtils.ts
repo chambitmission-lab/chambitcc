@@ -16,13 +16,20 @@ export const emptyCardContent = (seed?: Partial<PrayerCardContent> | null): Pray
   wants_visit: seed?.wants_visit ?? false,
 })
 
-/** 저장 전 — 이름이 있고, 기도제목이 한 줄이라도 있어야 한다 */
-export const cardProblem = (c: PrayerCardContent): string | null => {
-  if (!c.name.trim()) return '이름을 적어 주세요'
+/** 저장 전 — 이름이 있고, 기도제목이 한 줄이라도 있어야 한다. 문구 키(t 로 읽는다)를 돌려준다 */
+export const cardProblem = (c: PrayerCardContent): 'pcNeedName' | 'pcNeedItem' | null => {
+  if (!c.name.trim()) return 'pcNeedName'
   const anything = [...ITEM_KEYS.map((k) => c[k]), c.etc].some((v) => (v ?? '').trim())
-  if (!anything) return '기도제목을 한 가지 이상 적어 주세요'
+  if (!anything) return 'pcNeedItem'
   return null
 }
+
+/**
+ * 카드 제목 — 관리자가 적은 제목은 한국어라, 영어 화면에선 기본 꼴("2027년 기도제목 카드")만 옮긴다.
+ * 따로 지은 제목은 그대로 둔다.
+ */
+export const campaignTitle = (c: { year: number; title: string }, language: string, yearTitle: string): string =>
+  language !== 'ko' && /^\s*\d{4}\s*년\s*기도\s*제목\s*카드\s*$/.test(c.title) ? yearTitle.replace('{year}', String(c.year)) : c.title
 
 /** 카드에서 한 줄 요약 — 목록에 쓰는 첫 기도제목 */
 export const firstLine = (c: PrayerCardContent): string =>

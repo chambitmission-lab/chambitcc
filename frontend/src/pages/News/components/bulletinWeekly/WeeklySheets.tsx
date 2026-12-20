@@ -31,6 +31,8 @@ import {
   parseAccounts,
   sermonEntries,
   sermonForNow,
+  sermonServiceNames,
+  liveServiceName,
   bibleLink,
   sundayServices,
   type PreviewAlarm,
@@ -276,7 +278,8 @@ const InfoBox = ({ title, rows }: { title?: string; rows: [string, string][] }) 
         {shown.map(([k, v]) => (
           <div className="bw-ib-r" key={k}>
             <span className="bw-ib-k">{k}</span>
-            <span className="bw-ib-v">{v}</span>
+            {/* "A / / B" 의 빈 칸은 접어서 보인다 */}
+            <span className="bw-ib-v">{v.replace(/(\s+\/)+(?=\s+\/)/g, '')}</span>
           </div>
         ))}
       </div>
@@ -284,30 +287,48 @@ const InfoBox = ({ title, rows }: { title?: string; rows: [string, string][] }) 
   )
 }
 
-export const SermonSheet = ({ data, now, onClose, onRead }: { data: BulletinData; now: Date; onClose: () => void; onRead: () => void }) => {
+export const SermonSheet = ({
+  data,
+  now,
+  myService,
+  onClose,
+  onRead,
+}: {
+  data: BulletinData
+  now: Date
+  myService: string | null
+  onClose: () => void
+  /** 본문을 읽으러 갈 때 — 그 설교의 예배 이름(내 예배로 기억한다) */
+  onRead: (service: string | null) => void
+}) => {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const sermons = sermonEntries(data)
-  // 설교가 여럿이면 지금 예배 것을 강조(주일만 정해짐)
-  const current = sermons.length > 1 ? sermonForNow(data, now) : null
+  // 설교가 여럿이면 지금 예배(없으면 내 예배) 것을 강조하고, 어느 예배 설교인지 적는다
+  const current = sermons.length > 1 ? sermonForNow(data, now, myService) : null
+  const names = sermons.length > 1 ? sermonServiceNames(data) : []
+  const live = liveServiceName(data, now)
   return (
     <WeeklySheet title={t('bwSermon')} onClose={onClose}>
       <div className="bw-ng" style={{ display: 'flex' }}>
         {sermons.map((s, i) => {
           const on = !!current && current.title === s.title && current.ref === s.ref
+          const of = names[i] ?? []
+          const mine = !live && !!myService && of.includes(myService)
           return (
             <div className={`bw-nc is-sermon ${on ? 'is-near' : ''}`} key={i}>
               <span className="bw-nc-m">
-                {on && <span className="bw-nc-k">{t('bwSermonNow')}</span>}
+                {on && <span className="bw-nc-k">{t(live ? 'bwSermonNow' : mine ? 'bwSermonMine' : 'bwSermonNext')}</span>}
                 <span className="bw-nc-t is-lg">{s.title || t('bwSermon')}</span>
                 {s.ref && <span className="bw-nc-ref">{s.ref.replace(/[()（）]/g, '').replace(/\s*((?:신약|구약)\s*\d+\s*쪽)/, ' · $1')}</span>}
+                {of.length > 0 && <span className="bw-cap" style={{ marginTop: 4 }}>{of.join(' · ')}</span>}
                 {s.link && (
                   <button
                     type="button"
                     className="bw-btn is-sm is-soft"
                     style={{ alignSelf: 'flex-start', marginTop: 12 }}
                     onClick={() => {
-                      onRead()
+                      onRead(live && of.includes(live) ? live : myService && of.includes(myService) ? myService : (of[0] ?? null))
                       navigate(s.link!)
                     }}
                   >

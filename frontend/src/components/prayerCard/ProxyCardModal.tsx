@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { PrayerCardCampaign, StaffPrayerCard } from '../../api/prayerCard'
 import { useSaveProxyCard } from '../../hooks/usePrayerCard'
 import { showToast } from '../../utils/toast'
+import { useLanguage } from '../../contexts/LanguageContext'
 import PrayerCardPaper from './PrayerCardPaper'
 import { cardProblem, emptyCardContent } from './prayerCardUtils'
 import PrayerCardSheet from './PrayerCardSheet'
@@ -21,11 +22,12 @@ const ProxyCardModal = ({
 }) => {
   const [value, setValue] = useState(() => emptyCardContent(card))
   const save = useSaveProxyCard()
+  const { t } = useLanguage()
 
   const submit = (another: boolean) => {
     const problem = cardProblem(value)
     if (problem) {
-      showToast(problem, 'error')
+      showToast(t(problem), 'error')
       return
     }
     save.mutate(

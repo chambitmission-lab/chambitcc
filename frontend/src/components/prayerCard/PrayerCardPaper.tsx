@@ -2,7 +2,8 @@
 // 성도 작성 화면·교역자 대리 등록(편집)과 교역자 상세(읽기)가 같은 종이를 쓴다.
 import { useId } from 'react'
 import type { PrayerCardCampaign, PrayerCardContent } from '../../api/prayerCard'
-import { ITEM_KEYS } from './prayerCardUtils'
+import { useLanguage } from '../../contexts/LanguageContext'
+import { campaignTitle, ITEM_KEYS } from './prayerCardUtils'
 
 const lineInput =
   'w-full min-w-0 bg-transparent border-0 border-b border-gray-300 dark:border-white/20 px-1 py-1.5 text-[15px] text-ink-strong placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:border-brand transition-colors'
@@ -40,17 +41,18 @@ interface Props {
 
 const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props) => {
   const uid = useId()
+  const { t, language } = useLanguage()
   const set = <K extends keyof PrayerCardContent>(key: K, v: PrayerCardContent[K]) => onChange?.({ ...value, [key]: v })
   const rows: { key: (typeof ITEM_KEYS)[number] | 'etc'; label: string }[] = [
     ...ITEM_KEYS.map((k, i) => ({ key: k, label: String(i + 1) })),
-    { key: 'etc', label: '기타' },
+    { key: 'etc', label: t('pcEtc') },
   ]
 
   return (
     <article className="rounded-2xl overflow-hidden bg-white dark:bg-card-dark border border-gray-200 dark:border-white/[0.08] shadow-sm">
       {/* 제목 띠 */}
       <header className="bg-[#4a4f5a] dark:bg-white/[0.08] px-5 py-3.5 text-center">
-        <h2 className="text-[20px] lg:text-[24px] font-extrabold text-white tracking-[-0.02em]">{campaign.title}</h2>
+        <h2 className="text-[20px] lg:text-[24px] font-extrabold text-white tracking-[-0.02em]">{campaignTitle(campaign, language, t('pcYearTitle'))}</h2>
       </header>
 
       <div className="px-5 pt-4 pb-5 space-y-4">
@@ -66,12 +68,12 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
         {/* 교구 · 지구 · 구역 / 이름 */}
         <div className="space-y-2.5">
           <div className="flex gap-3">
-            <PlaceField label="교구" value={value.parish} readOnly={readOnly} onChange={(v) => set('parish', v)} />
-            <PlaceField label="지구" value={value.zone} readOnly={readOnly} onChange={(v) => set('zone', v)} />
-            <PlaceField label="구역" value={value.cell} readOnly={readOnly} onChange={(v) => set('cell', v)} />
+            <PlaceField label={t('pcParish')} value={value.parish} readOnly={readOnly} onChange={(v) => set('parish', v)} />
+            <PlaceField label={t('pcZone')} value={value.zone} readOnly={readOnly} onChange={(v) => set('zone', v)} />
+            <PlaceField label={t('pcCell')} value={value.cell} readOnly={readOnly} onChange={(v) => set('cell', v)} />
           </div>
           <label className="flex items-end gap-2">
-            <span className="shrink-0 pb-1.5 text-[13px] font-semibold text-gray-600 dark:text-white/60">이름 :</span>
+            <span className="shrink-0 pb-1.5 text-[13px] font-semibold text-gray-600 dark:text-white/60">{t('pcName')}</span>
             {readOnly ? (
               <span className="flex-1 border-b border-gray-300 dark:border-white/20 px-1 py-1.5 text-[15px] font-bold text-ink-strong">
                 {value.name}
@@ -81,7 +83,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
                 className={`${lineInput} font-bold`}
                 value={value.name}
                 maxLength={50}
-                placeholder="이름 (가정이면 대표 이름)"
+                placeholder={t('pcNamePlaceholder')}
                 onChange={(e) => set('name', e.target.value)}
               />
             )}
@@ -94,7 +96,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
 
         {/* 기도제목 표 */}
         <div className="rounded-xl overflow-hidden border border-gray-300 dark:border-white/15">
-          <div className="bg-[#4a4f5a] dark:bg-white/[0.08] py-2 text-center text-[14px] font-bold text-white">{campaign.year}년 기도제목</div>
+          <div className="bg-[#4a4f5a] dark:bg-white/[0.08] py-2 text-center text-[14px] font-bold text-white">{t('pcYearItems').replace('{year}', String(campaign.year))}</div>
           {rows.map(({ key, label }) => {
             const text = value[key]
             const id = `${uid}-${key}`
@@ -104,7 +106,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
                   htmlFor={id}
                   className="shrink-0 w-11 flex items-center justify-center bg-gray-100 dark:bg-white/[0.05] text-[15px] font-bold text-gray-600 dark:text-white/65 border-r border-gray-300 dark:border-white/15"
                 >
-                  {label.length > 1 ? <span className="[writing-mode:vertical-rl] tracking-[0.3em]">{label}</span> : label}
+                  {key === 'etc' ? <span className="[writing-mode:vertical-rl] tracking-[0.3em]">{label}</span> : label}
                 </label>
                 {readOnly ? (
                   <p className="flex-1 min-h-[64px] px-3.5 py-3 text-[14.5px] text-ink-strong leading-relaxed whitespace-pre-wrap break-words">
@@ -116,7 +118,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
                     rows={key === 'etc' ? 3 : 2}
                     maxLength={2000}
                     value={text ?? ''}
-                    placeholder={key === 'etc' ? '심방을 원하시면 여기에 적어 주세요' : ''}
+                    placeholder={key === 'etc' ? t('pcEtcPlaceholder') : ''}
                     onChange={(e) => set(key, e.target.value)}
                     className="flex-1 min-w-0 resize-y min-h-[64px] px-3.5 py-3 bg-transparent text-[14.5px] text-ink-strong leading-relaxed placeholder:text-gray-400 dark:placeholder:text-white/30 focus:outline-none focus:bg-[var(--brand-soft)] transition-colors"
                   />
@@ -130,7 +132,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
         {readOnly ? (
           value.wants_visit ? (
             <p className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--brand-soft)] text-brand text-[13px] font-bold">
-              <span className="material-icons-outlined text-[16px]">home</span>가정·개인 심방을 원해요
+              <span className="material-icons-outlined text-[16px]">home</span>{t('pcWantsVisit')}
             </p>
           ) : null
         ) : (
@@ -141,7 +143,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
               onChange={(e) => set('wants_visit', e.target.checked)}
               className="w-5 h-5 accent-[var(--brand)]"
             />
-            <span className="text-[14px] font-semibold text-ink-strong">가정·개인 심방을 원해요</span>
+            <span className="text-[14px] font-semibold text-ink-strong">{t('pcWantsVisit')}</span>
           </label>
         )}
       </div>

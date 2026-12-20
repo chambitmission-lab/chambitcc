@@ -14,7 +14,7 @@ import {
   topThree,
   whenLabel,
 } from './bulletinWeek'
-import { sermonForNow } from './weeklyModel'
+import { liveServiceName, sermonEntries, sermonForNow, sermonServiceNames } from './weeklyModel'
 
 const at = (m: number, d: number, h = 0, mi = 0) => new Date(2026, m - 1, d, h, mi)
 const week = parseBulletinWeek(BULLETIN_1101)
@@ -114,6 +114,7 @@ describe('sermonForNow — 지금 예배의 설교', () => {
   const ref = (d: Date) => sermonForNow(BULLETIN_1101, d)?.ref
   const A = '열왕기하 23장 21~30절'
   const B = '마가복음 5장 1~20절'
+  const SERVICES = BULLETIN_1101.worship.schedule.map(s => s.name)
 
   it('주일 1~3부 시간엔 담임목사 설교', () => {
     expect(ref(at(11, 1, 6))).toBe(A)
@@ -121,10 +122,49 @@ describe('sermonForNow — 지금 예배의 설교', () => {
     expect(ref(at(11, 1, 12, 30))).toBe(A)
   })
 
-  it('3부가 끝나면 4부(열린 예배) 설교, 예배가 다 끝난 저녁에도', () => {
+  it('3부가 끝나면 4부(열린 예배) 설교', () => {
     expect(ref(at(11, 1, 12, 40))).toBe(B)
     expect(ref(at(11, 1, 14))).toBe(B)
-    expect(ref(at(11, 1, 18))).toBe(B)
+  })
+
+  it('예배가 다 끝난 저녁엔 짐작하지 않는다 — 내 예배를 알면 그 설교', () => {
+    const [first, last] = [SERVICES[0], SERVICES[SERVICES.length - 1]]
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 18))).toBeNull()
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 18), first)?.ref).toBe(A)
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 18), last)?.ref).toBe(B)
+    // 주중에도, 주일 새벽에도 내 예배 것
+    expect(sermonForNow(BULLETIN_1101, at(11, 4, 14), last)?.ref).toBe(B)
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 6), last)?.ref).toBe(B)
+    // 지금 드리는 중인 예배가 있으면 그쪽이 먼저
+    expect(liveServiceName(BULLETIN_1101, at(11, 1, 14))).toBe(last)
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 14), first)?.ref).toBe(B)
+    // 이번 주에 없는 예배 이름은 무시
+    expect(sermonForNow(BULLETIN_1101, at(11, 1, 18), '없는 예배')).toBeNull()
+  })
+
+  it('"A / / B" — 빈 칸은 앞 예배와 같은 설교(12/20 실제 주보)', () => {
+    const d = {
+      ...BULLETIN_1101,
+      worship: {
+        ...BULLETIN_1101.worship,
+        schedule: [
+          { name: '이른 예배', time: '오전 7:30', preacher: '배닛시 목사' },
+          { name: '밝은 예배', time: '오전 9:20', preacher: '배닛시 목사' },
+          { name: '깊은 예배', time: '오전 11:20', preacher: '안동철 담임목사' },
+        ],
+        sermon: { title: '【낮은 곳에 오신 평강의 왕】 / / 【위험한 은혜】', subtitle: '미가 5장 1~9절 / / 누가복음 1장 26~33절' },
+      },
+    }
+    expect(sermonEntries(d).map(s => [s.title, s.ref, !!s.link])).toEqual([
+      ['낮은 곳에 오신 평강의 왕', '미가 5장 1~9절', true],
+      ['위험한 은혜', '누가복음 1장 26~33절', true],
+    ])
+    expect(sermonServiceNames(d)).toEqual([['이른 예배', '밝은 예배'], ['깊은 예배']])
+    expect(sermonForNow(d, at(12, 20, 9, 30))?.ref).toBe('미가 5장 1~9절')
+    expect(sermonForNow(d, at(12, 20, 11, 30))?.ref).toBe('누가복음 1장 26~33절')
+    expect(sermonForNow(d, at(12, 20, 20, 5))).toBeNull()
+    expect(sermonForNow(d, at(12, 20, 20, 5), '밝은 예배')?.ref).toBe('미가 5장 1~9절')
+    expect(sermonForNow(d, at(12, 20, 20, 5), '깊은 예배')?.ref).toBe('누가복음 1장 26~33절')
   })
 
   it('주중엔 정하지 않는다(고르는 시트로)', () => {

@@ -148,41 +148,98 @@ export interface SermonEntry {
   link: string | null
 }
 
-/** 설교 제목·본문이 " / " 로 여럿이면 짝을 맞춘다 */
-export const sermonEntries = (data: BulletinData): SermonEntry[] => {
-  const titles = data.worship.sermon.title.split(/\s+\/\s+/).map(s => s.replace(/[【】]/g, '').trim()).filter(Boolean)
-  const refs = data.worship.sermon.subtitle.split(/\s+\/\s+/).map(s => s.trim()).filter(Boolean)
-  const n = Math.max(titles.length, refs.length)
-  return Array.from({ length: n }, (_, i) => ({
-    title: titles[i] ?? '',
-    ref: refs[i] ?? '',
-    link: refs[i] ? bibleLink(refs[i]) : null,
-  }))
-}
+/** " / " 로 나눈 칸 — "A / / B" 의 빈 칸도 자리를 지킨다 */
+const slashSlots = (raw: string): string[] => raw.split(/\s+\/(?=\s|$)/).map(s => s.trim())
 
 /**
- * 지금 시각에 맞는 설교 — 주보는 설교가 여럿일 때 어느 예배 것인지 따로 적지 않아 순서로 짝짓는다.
- * 설교 수 = 예배 수면 1:1, 아니면 설교자가 바뀌는 지점으로 묶는다(1~3부 담임목사 / 4부 다른 목사).
- * 주일엔 드리는 중이거나 곧 시작할 예배(nextWorship 과 같은 75분 창), 다 끝났으면 마지막 예배.
- * 설교가 여럿인데 주중이거나 짝을 못 지으면 null — 부르는 쪽이 고르게 한다.
+ * 설교 칸 읽기 — 제목·본문이 " / " 로 여럿이면 짝을 맞춘다.
+ * 빈 칸("A / / B" 의 가운데)은 '앞 예배와 같은 설교'라는 뜻이라 앞 설교를 잇는다.
+ * slotOf[i] = i번째 칸이 가리키는 설교 번호.
  */
-export const sermonForNow = (data: BulletinData, now: Date): SermonEntry | null => {
-  const sermons = sermonEntries(data)
-  if (sermons.length <= 1) return sermons[0] ?? null
-  if (now.getDay() !== 0) return null
-  const services = [...sundayServices(data)].sort((a, b) => a.minutes - b.minutes)
-  if (!services.length) return null
+const sermonSlots = (data: BulletinData): { sermons: SermonEntry[]; slotOf: number[] } => {
+  const titles = slashSlots(data.worship.sermon.title).map(s => s.replace(/[【】]/g, '').trim())
+  const refs = slashSlots(data.worship.sermon.subtitle)
+  const sermons: SermonEntry[] = []
+  const slotOf: number[] = []
+  for (let i = 0; i < Math.max(titles.length, refs.length); i++) {
+    const title = titles[i] ?? ''
+    const ref = refs[i] ?? ''
+    if (title || ref) sermons.push({ title, ref, link: ref ? bibleLink(ref) : null })
+    if (sermons.length) slotOf.push(sermons.length - 1)
+  }
+  return { sermons, slotOf }
+}
 
+/** 이번 주 설교 목록(같은 설교는 한 번만) */
+export const sermonEntries = (data: BulletinData): SermonEntry[] => sermonSlots(data).sermons
+
+/**
+ * 예배 ↔ 설교 짝 — 주보는 어느 예배 설교인지 따로 적지 않아 순서로 짝짓는다.
+ * 칸 수 = 예배 수면 1:1(빈 칸은 앞 설교), 아니면 설교자가 바뀌는 지점으로 묶는다(1~3부 담임목사 / 4부 다른 목사).
+ * 짝을 못 지으면 sermonOf 는 null.
+ */
+const sermonPlan = (data: BulletinData) => {
+  const { sermons, slotOf } = sermonSlots(data)
+  const services = [...sundayServices(data)].sort((x, y) => x.minutes - y.minutes)
   let group = 0
   const groupOf = services.map((s, i) => (i > 0 && s.preacher !== services[i - 1].preacher ? ++group : group))
   const sermonOf =
-    sermons.length === services.length ? services.map((_, i) => i) : group + 1 === sermons.length ? groupOf : null
-  if (!sermonOf) return null
-
-  const mins = now.getHours() * 60 + now.getMinutes()
-  const cur = services.findIndex(s => s.minutes + 75 > mins)
-  return sermons[sermonOf[cur < 0 ? services.length - 1 : cur]]
+    !services.length || !sermons.length
+      ? null
+      : slotOf.length === services.length
+        ? slotOf
+        : sermons.length === 1
+          ? services.map(() => 0)
+          : group + 1 === sermons.length
+            ? groupOf
+            : null
+  return { sermons, services, sermonOf }
 }
+
+/** 설교마다 그 설교를 듣는 예배 이름들(sermonEntries 와 같은 순서). 짝을 못 지으면 빈 배열들 */
+export const sermonServiceNames = (data: BulletinData): string[][] => {
+  const { sermons, services, sermonOf } = sermonPlan(data)
+  return sermons.map((_, i) => (sermonOf ? services.filter((_s, k) => sermonOf[k] === i).map(s => s.name) : []))
+}
+
+/** 주일에 지금 드리는 중인 예배 이름(시작 후 75분까지 — nextWorship 과 같은 창) */
+export const liveServiceName = (data: BulletinData, now: Date): string | null => {
+  if (now.getDay() !== 0) return null
+  const mins = now.getHours() * 60 + now.getMinutes()
+  return sundayServices(data).find(s => s.minutes <= mins && mins < s.minutes + 75)?.name ?? null
+}
+
+/**
+ * 내가 읽을 설교 — 설교가 여럿일 때 어느 예배 것인지 정한다.
+ * ① 주일에 지금 드리는 중인 예배 ② 내 예배(myService — 전에 고르거나 드린 예배) ③ 주일에 곧 시작할 예배.
+ * 예배가 다 끝났거나 주중인데 내 예배를 모르면 null — 부르는 쪽이 고르게 한다(짐작으로 보내지 않는다).
+ */
+export const sermonForNow = (data: BulletinData, now: Date, myService: string | null = null): SermonEntry | null => {
+  const { sermons, services, sermonOf } = sermonPlan(data)
+  if (sermons.length <= 1) return sermons[0] ?? null
+  if (!sermonOf) return null
+  const of = (name: string | null) => {
+    const i = name ? services.findIndex(s => s.name === name) : -1
+    return i < 0 ? null : sermons[sermonOf[i]]
+  }
+  const live = of(liveServiceName(data, now))
+  if (live) return live
+  const mine = of(myService)
+  if (mine) return mine
+  if (now.getDay() !== 0) return null
+  const mins = now.getHours() * 60 + now.getMinutes()
+  const next = services.findIndex(s => s.minutes > mins)
+  return next < 0 ? null : sermons[sermonOf[next]]
+}
+
+/* ── 내 예배 (이 기기에만 저장) ─────────────────────── */
+
+const MY_SERVICE_STORE = 'bw-my-service-v1'
+
+/** 내가 드리는 주일 예배 이름 — 설교 본문을 그 예배 것으로 연다 */
+export const readMyService = (): string | null => safeStorage.get(MY_SERVICE_STORE) || null
+
+export const saveMyService = (name: string) => safeStorage.set(MY_SERVICE_STORE, name)
 
 /* ── 헌금 계좌 ─────────────────────────────────────── */
 

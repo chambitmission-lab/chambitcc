@@ -5,12 +5,14 @@ import { useNavigate } from 'react-router-dom'
 import { useMyPrayerCard, useSaveMyPrayerCard } from '../../hooks/usePrayerCard'
 import { isAuthenticated } from '../../utils/auth'
 import { showToast } from '../../utils/toast'
+import { useLanguage } from '../../contexts/LanguageContext'
 import PrayerCardPaper from '../../components/prayerCard/PrayerCardPaper'
 import { cardProblem, emptyCardContent } from '../../components/prayerCard/prayerCardUtils'
 import type { PrayerCardContent } from '../../api/prayerCard'
 
 const PrayerCardPage = () => {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const loggedIn = isAuthenticated()
   const { data, isPending, isError } = useMyPrayerCard(loggedIn)
   const save = useSaveMyPrayerCard()
@@ -21,26 +23,26 @@ const PrayerCardPage = () => {
 
   useEffect(() => {
     if (!loggedIn) {
-      showToast('로그인 후 쓸 수 있어요', 'info')
+      showToast(t('pcLoginFirst'), 'info')
       navigate('/login')
     }
-  }, [loggedIn, navigate])
+  }, [loggedIn, navigate, t])
 
   const submitted = !!data?.card
   const submit = () => {
     if (!value) return
     const problem = cardProblem(value)
     if (problem) {
-      showToast(problem, 'error')
+      showToast(t(problem), 'error')
       return
     }
     save.mutate(value, {
       onSuccess: () => {
         setJustSaved(true)
-        showToast(submitted ? '카드를 고쳤어요' : '기도제목 카드를 냈어요', 'success')
+        showToast(submitted ? t('pcEdited') : t('pcSubmittedToast'), 'success')
         window.scrollTo({ top: 0 })
       },
-      onError: (e) => showToast(e instanceof Error ? e.message : '저장하지 못했습니다', 'error'),
+      onError: (e) => showToast(e instanceof Error ? e.message : t('pcSaveFailed'), 'error'),
     })
   }
 
@@ -52,21 +54,21 @@ const PrayerCardPage = () => {
             type="button"
             onClick={() => navigate(-1)}
             className="w-9 h-9 -ml-2 rounded-full flex items-center justify-center text-gray-600 dark:text-white/70 hover:text-brand"
-            aria-label="뒤로"
+            aria-label={t('pcBack')}
           >
             <span className="material-icons-outlined">arrow_back</span>
           </button>
-          <h1 className="text-[17px] font-bold text-ink-strong">기도제목 카드</h1>
+          <h1 className="text-[17px] font-bold text-ink-strong">{t('pcTitle')}</h1>
         </div>
 
         {isPending && loggedIn ? (
-          <p className="py-24 text-center text-[14px] text-ink-muted">카드를 불러오는 중...</p>
+          <p className="py-24 text-center text-[14px] text-ink-muted">{t('pcLoading')}</p>
         ) : isError ? (
-          <p className="py-24 text-center text-[14px] text-ink-muted">카드를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
+          <p className="py-24 text-center text-[14px] text-ink-muted">{t('pcLoadFailed')}</p>
         ) : !data?.campaign ? (
           <div className="py-24 text-center space-y-2">
-            <p className="text-[16px] font-bold text-ink-strong">지금은 기도제목 카드를 받지 않아요</p>
-            <p className="text-[13.5px] text-ink-muted">교회에서 카드를 나눠 드릴 때 다시 열립니다.</p>
+            <p className="text-[16px] font-bold text-ink-strong">{t('pcClosed')}</p>
+            <p className="text-[13.5px] text-ink-muted">{t('pcClosedSub')}</p>
           </div>
         ) : value ? (
           <div className="space-y-4">
@@ -74,9 +76,9 @@ const PrayerCardPage = () => {
               <div className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-[var(--brand-soft)] border border-[var(--brand-soft-strong)]">
                 <span className="material-icons-outlined text-brand text-[22px]">check_circle</span>
                 <div className="min-w-0">
-                  <p className="text-[14.5px] font-bold text-ink-strong">카드를 냈어요</p>
+                  <p className="text-[14.5px] font-bold text-ink-strong">{t('pcSubmitted')}</p>
                   <p className="text-[12.5px] text-ink-muted mt-0.5 leading-relaxed">
-                    목회자님들이 {data.campaign.year}년 한 해 동안 함께 기도합니다. 바뀐 기도제목이 있으면 언제든 고쳐 주세요.
+                    {t('pcSubmittedSub').replace('{year}', String(data.campaign.year))}
                   </p>
                 </div>
               </div>
@@ -86,7 +88,7 @@ const PrayerCardPage = () => {
 
             <p className="px-1 text-[12px] text-ink-muted leading-relaxed">
               <span className="material-icons-outlined text-[14px] align-[-2px] mr-1">lock</span>
-              이 카드는 나와 목회자님만 볼 수 있어요. 기도 피드에는 올라가지 않아요.
+              {t('pcPrivate')}
             </p>
           </div>
         ) : null}
@@ -101,7 +103,7 @@ const PrayerCardPage = () => {
               disabled={save.isPending}
               className="w-full py-3.5 rounded-2xl bg-brand text-white text-[15.5px] font-bold disabled:opacity-50 transition-opacity active:scale-[0.99]"
             >
-              {save.isPending ? '저장 중...' : submitted ? '고친 내용 저장' : '카드 내기'}
+              {save.isPending ? t('pcSaving') : submitted ? t('pcSaveEdit') : t('pcSubmit')}
             </button>
           </div>
         </div>

@@ -514,6 +514,8 @@ export const news = {
   bwNcLater: '다가오는 일정 {n}건 보기',
   bwNcMore: '외 {n}건',
   bwSermonNow: '지금 예배 설교',
+  bwSermonMine: '내 예배 설교',
+  bwSermonNext: '다음 예배 설교',
   bwReadText: '본문 읽기',
   bwWorshipOrder: '예배 안내',
   bwNextChip: '다음',

@@ -5,9 +5,12 @@ import { usePrayerCardHomeBanner } from '../../../hooks/usePrayerCard'
 import { useHomeBundlePending } from '../../../hooks/useHomeSummary'
 import { isAuthenticated } from '../../../utils/auth'
 import { preloadRoute } from '../../../utils/routePreload'
+import { useLanguage } from '../../../contexts/LanguageContext'
+import { campaignTitle } from '../../../components/prayerCard/prayerCardUtils'
 
 const PrayerCardBanner = () => {
   const navigate = useNavigate()
+  const { t, language } = useLanguage()
   const bundlePending = useHomeBundlePending()
   const { data: campaign } = usePrayerCardHomeBanner(isAuthenticated() && !bundlePending)
 
@@ -35,9 +38,9 @@ const PrayerCardBanner = () => {
 
         <div className="min-w-0 flex-1">
           <span className="text-[10.5px] font-bold tracking-[0.1em] text-brand">{campaign.year} PRAYER CARD</span>
-          <p className="text-[14.5px] font-bold text-ink-strong truncate">{campaign.title}</p>
+          <p className="text-[14.5px] font-bold text-ink-strong truncate">{campaignTitle(campaign, language, t('pcYearTitle'))}</p>
           <p className="text-[12px] text-ink-muted mt-0.5 truncate">
-            {campaign.theme_text ? `“${campaign.theme_text}”` : '한 해의 기도제목을 목회자님께 맡겨 주세요'}
+            {campaign.theme_text ? `“${campaign.theme_text}”` : t('pcBannerSub')}
           </p>
         </div>
 

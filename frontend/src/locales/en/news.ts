@@ -510,6 +510,8 @@ export const news = {
   bwNcLater: 'See {n} upcoming dates',
   bwNcMore: '+{n} more',
   bwSermonNow: 'Sermon for this service',
+  bwSermonMine: 'Sermon for my service',
+  bwSermonNext: 'Sermon for the next service',
   bwReadText: 'Read passage',
   bwWorshipOrder: 'Service details',
   bwNextChip: 'Next',
