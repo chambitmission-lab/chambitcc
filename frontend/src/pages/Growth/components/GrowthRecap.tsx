@@ -142,12 +142,12 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
       busiest,
       favoriteSlot,
       versesRead,
-      latestActive: activeDays[activeDays.length - 1]?.date ?? null,
     }
   }, [events, todayStr])
 
   const [picked, setPicked] = useState<string | null>(null)
-  const selectedDate = picked ?? recap.latestActive ?? todayStr
+  // 고르기 전에는 오늘 — 예전엔 '마지막으로 기록한 날'이 기본이라 오늘과 동그라미가 둘 그려졌다
+  const selectedDate = picked ?? todayStr
   const selected = useMemo(
     () => recap.columns.flat().find((d) => d?.date === selectedDate) ?? null,
     [recap.columns, selectedDate],
