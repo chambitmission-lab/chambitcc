@@ -1,6 +1,8 @@
+import { useTheme } from '../../../contexts/ThemeContext'
 import { footprintArt, type FootprintArtName } from './footprintArt'
 
-// 수채화 아이콘 — 라이트·다크 그림을 따로 깔고 테마로 하나만 보인다.
+// 수채화 아이콘 — 지금 테마 그림 한 장만 렌더한다.
+// (둘 다 깔고 dark:hidden 으로 가리면 <img> 는 display:none 이어도 내려받아 반대 테마까지 받는다)
 // sizes 를 실제 표시 크기로 주면 브라우저가 화면 배율에 맞는 파일(48~192w)을 고른다.
 const ArtImg = ({
   name,
@@ -30,11 +32,15 @@ const ArtImg = ({
   )
 }
 
-const FootprintArt = ({ name, size = 44 }: { name: FootprintArtName; size?: number }) => (
-  <span className="relative block" style={{ width: size, height: size }} aria-hidden="true">
-    <ArtImg name={name} theme="light" size={size} className="block w-full h-full dark:hidden" />
-    <ArtImg name={name} theme="dark" size={size} className="hidden w-full h-full dark:block" />
-  </span>
-)
+const FootprintArt = ({ name, size = 44 }: { name: FootprintArtName; size?: number }) => {
+  const { theme } = useTheme()
+  const active = theme === 'dark' ? 'dark' : 'light'
+  return (
+    <span className="relative block" style={{ width: size, height: size }} aria-hidden="true">
+      {/* key — 테마가 바뀌면 옛 그림을 새 src 로 갈아끼우지 않고 새로 그린다(받는 동안 옛 테마 그림이 남지 않게) */}
+      <ArtImg key={active} name={name} theme={active} size={size} className="block w-full h-full" />
+    </span>
+  )
+}
 
 export default FootprintArt

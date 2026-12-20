@@ -171,7 +171,10 @@ const RewindCard = ({
   return (
     <div className="px-4 pt-5">
       <h3 className="text-[14px] font-bold text-ink-strong mb-3 flex items-center gap-2 tracking-[-0.01em]">
-        <GrowthGlyph name="days" size={20} className="text-brand" />
+        {/* '연속 활동' 제목과 같은 문법 — 음수 여백으로 제목 줄 높이는 그대로 */}
+        <span className="-my-2 -ml-1 -mr-0.5">
+          <FootprintArt name="day" size={36} />
+        </span>
         다시 꺼내보는 기록
       </h3>
       <div className={cardClass}>

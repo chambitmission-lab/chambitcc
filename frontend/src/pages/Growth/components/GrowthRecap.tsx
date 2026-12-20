@@ -3,6 +3,8 @@ import type { TimelineDomain, TimelineEvent } from '../../../types/growth'
 import { DomainGlyph, GrowthGlyph } from '../../../components/icons/GrowthIcons'
 import { DOMAIN_META, DOMAIN_ORDER, WEEKDAY_KO, dayLabel, ymdLocal } from './timelineMeta'
 import GrowthInkBlot from './GrowthInkBlot'
+import FootprintArt from './GrowthArt'
+import { DOMAIN_ART, hasFootprintArt, type FootprintArtName } from './footprintArt'
 import './GrowthRecap.css'
 
 /**
@@ -15,6 +17,16 @@ import './GrowthRecap.css'
  */
 
 const WEEKS = 8
+
+// 돌아보는 한 줄 머리 그림 — 수채 그림이 있으면 색 타일 없이 그림만, 없으면 기존 선 아이콘 타일
+const FactIcon = ({ art, children }: { art?: FootprintArtName; children: React.ReactNode }) =>
+  art && hasFootprintArt(art) ? (
+    <span className="grc-fact-icon is-art">
+      <FootprintArt name={art} size={40} />
+    </span>
+  ) : (
+    <span className="grc-fact-icon">{children}</span>
+  )
 
 interface DayStat {
   date: string
@@ -317,7 +329,7 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
         <ul className="grc-facts">
           {top && (
             <li style={{ ['--grc-dot' as string]: DOMAIN_META[top.domain].color }}>
-              <span className="grc-fact-icon"><DomainGlyph domain={top.domain} size={18} /></span>
+              <FactIcon art={DOMAIN_ART[top.domain]}><DomainGlyph domain={top.domain} size={18} /></FactIcon>
               <span className="grc-fact-label">가장 많이 남긴 기록</span>
               <span className="grc-fact-value">
                 {DOMAIN_META[top.domain].label} {top.count}번
@@ -326,7 +338,7 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
           )}
           {recap.busiest && recap.busiest.count > 1 && (
             <li>
-              <span className="grc-fact-icon"><GrowthGlyph name="days" size={18} /></span>
+              <FactIcon art="day"><GrowthGlyph name="days" size={18} /></FactIcon>
               <span className="grc-fact-label">가장 뜨거웠던 날</span>
               <button
                 type="button"
@@ -342,7 +354,7 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
           )}
           {recap.favoriteSlot && (
             <li>
-              <span className="grc-fact-icon"><GrowthGlyph name="session" size={18} /></span>
+              <FactIcon art="time"><GrowthGlyph name="session" size={18} /></FactIcon>
               <span className="grc-fact-label">주님을 자주 찾은 시간</span>
               <span className="grc-fact-value">
                 {recap.favoriteSlot.label}
@@ -352,7 +364,7 @@ const GrowthRecap = ({ events, onJumpToDay }: GrowthRecapProps) => {
           )}
           {recap.versesRead > 0 && (
             <li>
-              <span className="grc-fact-icon"><GrowthGlyph name="verses" size={18} /></span>
+              <FactIcon art="read"><GrowthGlyph name="verses" size={18} /></FactIcon>
               <span className="grc-fact-label">함께 읽은 말씀</span>
               <span className="grc-fact-value">{recap.versesRead.toLocaleString('ko-KR')}절</span>
             </li>
