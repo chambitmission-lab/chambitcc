@@ -57,10 +57,10 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
 
       <div className="px-5 pt-4 pb-5 space-y-4">
         {campaign.theme_text ? (
-          <p className="text-center text-[15px] lg:text-[17px] font-bold text-ink-strong leading-snug">
+          <p className="text-center text-[15px] lg:text-[17px] font-bold text-ink-strong leading-snug break-keep [text-wrap:balance]">
             “{campaign.theme_text}”
             {campaign.theme_ref ? (
-              <span className="ml-1 text-[11.5px] font-medium text-gray-500 dark:text-white/50 align-middle">({campaign.theme_ref})</span>
+              <span className="ml-1 inline-block whitespace-nowrap text-[11.5px] font-medium text-gray-500 dark:text-white/50 align-middle">({campaign.theme_ref})</span>
             ) : null}
           </p>
         ) : null}
@@ -91,7 +91,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
         </div>
 
         {campaign.guide ? (
-          <p className="text-[12.5px] text-gray-600 dark:text-white/60 leading-relaxed whitespace-pre-line">※ {campaign.guide}</p>
+          <p className="text-[12.5px] text-gray-600 dark:text-white/60 leading-relaxed whitespace-pre-line break-keep [text-wrap:pretty]">※ {campaign.guide}</p>
         ) : null}
 
         {/* 기도제목 표 */}
@@ -106,7 +106,7 @@ const PrayerCardPaper = ({ campaign, value, onChange, readOnly = false }: Props)
                   htmlFor={id}
                   className="shrink-0 w-11 flex items-center justify-center bg-gray-100 dark:bg-white/[0.05] text-[15px] font-bold text-gray-600 dark:text-white/65 border-r border-gray-300 dark:border-white/15"
                 >
-                  {key === 'etc' ? <span className="[writing-mode:vertical-rl] tracking-[0.3em]">{label}</span> : label}
+                  {key === 'etc' ? <span className="whitespace-nowrap text-[13.5px] tracking-[-0.02em]">{label}</span> : label}
                 </label>
                 {readOnly ? (
                   <p className="flex-1 min-h-[64px] px-3.5 py-3 text-[14.5px] text-ink-strong leading-relaxed whitespace-pre-wrap break-words">
