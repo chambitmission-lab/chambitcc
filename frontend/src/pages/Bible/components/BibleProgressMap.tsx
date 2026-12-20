@@ -72,6 +72,44 @@ const GenreIcon = ({ id }: { id: GenreId }) => (
   </svg>
 )
 
+/** 잉크 필터(2026-12-20) — 한 번만 깔고 메달·칩·버튼이 같이 쓴다(map.css).
+ *  pen = 붓으로 그은 선(링), blot = 가장자리가 일렁이고 둘레가 옅게 번진 얼룩(메달 속·책 칩·고른 메달 바탕),
+ *  goo = 뭉글뭉글한 잉크 알약(읽기 버튼 — 홈 '나누기' #ink-btn-goo 와 같은 값) */
+const inkDefs = (
+  <svg width="0" height="0" className="bible-map__defs" aria-hidden="true">
+    <filter id="bmap-ink-pen" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="2" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="3" />
+    </filter>
+    <filter id="bmap-ink-blot" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="2" result="halo" />
+      <feComponentTransfer in="halo" result="bleed">
+        <feFuncA type="linear" slope="0.3" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="bleed" />
+        <feMergeNode in="rough" />
+      </feMerge>
+    </filter>
+    <filter id="bmap-ink-goo" x="-20%" y="-30%" width="140%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="b" />
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="4" result="n" />
+      <feDisplacementMap in="goo" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="3" result="halo" />
+      <feComponentTransfer in="halo" result="bleed">
+        <feFuncA type="linear" slope="0.38" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="bleed" />
+        <feMergeNode in="rough" />
+      </feMerge>
+    </filter>
+  </svg>
+)
+
 /** 메달 링 — 0%는 점선 트랙만, 진행 중은 구약/신약 색 호, 완주는 금빛 */
 const MedalRing = ({ rate }: { rate: number }) => {
   const size = 64
@@ -233,6 +271,12 @@ const BibleProgressMap = ({ books, infoMap, onBookSelect, currentBookNumber }: B
           <span>{t.goal(what, genreName)}</span>
         </span>
         <button type="button" className="bible-map__goal-btn" onClick={() => onBookSelect(target)}>
+          {/* 잉크 알약 + 튄 잔점(잔점은 goo 문턱에 지워지지 않게 필터 밖) */}
+          <span className="bible-map__goal-blot" aria-hidden="true">
+            <i />
+          </span>
+          <i className="bible-map__goal-dot" aria-hidden="true" style={{ width: 5, height: 5, right: -7, top: -4 }} />
+          <i className="bible-map__goal-dot" aria-hidden="true" style={{ width: 3.5, height: 3.5, left: -6, bottom: -2 }} />
           {t.go}
         </button>
       </div>
@@ -292,6 +336,7 @@ const BibleProgressMap = ({ books, infoMap, onBookSelect, currentBookNumber }: B
 
   return (
     <div className="bible-map">
+      {inkDefs}
       <div className="bible-map__summary">{t.medals(medalCount)}</div>
 
       {renderGoal()}
