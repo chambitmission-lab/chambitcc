@@ -14,6 +14,33 @@
   text-align: left;
   overflow: hidden;
   isolation: isolate;
+  /* 잉크(2026-12-20) — /bible 이어 읽기 카드(dashboard.css .dash-card--resume)와 같은 잉크 색.
+     완주 방울·'한 권 완주' 얼룩·이어서 읽기 버튼이 한 잉크로 이어진다. 예전: 매끈한 브랜드 파랑 링·알약·버튼 */
+  --ink-hi: #6aa4f6;
+  --ink: #4a84e8;
+  --ink-deep: #3a70d6;
+  --ink-text: #2f5fc4;
+}
+[data-theme='dark'] .bfin {
+  --ink-hi: #6ea2f4;
+  --ink: #4a80e0;
+  --ink-deep: #3a6ac8;
+  --ink-text: #9cc0ff;
+}
+.bfin__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* 튄 잔점 — 방울·버튼 공용 */
+.bfin__dot {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 /* 완주했을 때만 위쪽 가장자리에 1px 빛줄 */
@@ -41,10 +68,42 @@
   display: grid;
   place-items: center;
 }
+.bfin__ring {
+  isolation: isolate;
+}
 .bfin__ring > svg:first-child {
   position: absolute;
   inset: 0;
   transform: rotate(-90deg);
+  filter: url(#bfin-ink-pen);
+}
+/* 완주 방울 — 필터 상자는 번짐이 잘리지 않게 사방으로 넓힌다 */
+.bfin__blob {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  filter: url(#bfin-ink-goo);
+  pointer-events: none;
+}
+.bfin__blob i {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, var(--ink-hi) 0%, var(--ink) 45%, var(--ink-deep) 100%);
+  animation: bfin-ink-land 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.bfin__ring .bfin__dot {
+  z-index: 0;
+  animation: bfin-ink-dot 0.4s 0.3s ease-out both;
+}
+/* 똑 떨어져 눌렸다 퍼진다 */
+@keyframes bfin-ink-land {
+  0% { transform: scale(0.2); opacity: 0; }
+  55% { transform: scale(1.1, 0.9); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes bfin-ink-dot {
+  from { transform: scale(0); opacity: 0; }
 }
 .bfin__ring circle {
   fill: none;
@@ -54,7 +113,7 @@
   stroke: var(--brand-soft-strong);
 }
 .bfin__ring-fill {
-  stroke: var(--brand);
+  stroke: var(--ink);
   stroke-linecap: round;
   animation: bfin-ring 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -76,8 +135,9 @@
 .bfin__ring-check {
   width: 26px;
   height: 26px;
+  position: relative;
   fill: none;
-  stroke: var(--brand);
+  stroke: #fff;
   stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -93,15 +153,25 @@
 .bfin__titles {
   min-width: 0;
 }
+/* 알약 대신 옅게 번진 잉크 얼룩 위에 잉크색 글씨 */
 .bfin__eyebrow {
+  position: relative;
+  isolation: isolate;
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--brand-soft-strong);
-  color: var(--brand);
+  padding: 2px 9px;
+  color: var(--ink-text);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+}
+.bfin__eyebrow-wash {
+  position: absolute;
+  inset: 0 -1px;
+  z-index: -1;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 24%, transparent);
+  filter: url(#bfin-ink-wash);
+  pointer-events: none;
 }
 .bfin__title {
   margin: 6px 0 2px;
@@ -188,18 +258,35 @@
   align-items: center;
   gap: 12px;
   width: 100%;
+  position: relative;
+  isolation: isolate;
   padding: 14px 14px 14px 18px;
   border: none;
-  border-radius: 18px;
-  background: var(--brand);
+  background: none;
   color: #fff;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 8px 20px -10px var(--brand-glow);
-  transition: transform 0.15s, filter 0.15s;
+  transition: transform 0.15s;
 }
-.bfin__next:hover {
-  filter: brightness(1.05);
+/* 버튼 면 = 뭉글뭉글한 잉크(둘레 번짐은 필터가 그리므로 그림자 없음) */
+.bfin__blot {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  filter: url(#bfin-ink-goo);
+  pointer-events: none;
+}
+.bfin__blot-body {
+  position: absolute;
+  inset: 14px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse 85% 100% at 28% 22%, var(--ink-hi) 0%, var(--ink) 55%, var(--ink-deep) 100%);
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.bfin__next:hover .bfin__blot-body,
+.bfin__next:focus-visible .bfin__blot-body,
+.bfin__list--solo:hover .bfin__blot-body {
+  transform: scale(1.015, 1.04);
 }
 .bfin__next:active {
   transform: scale(0.98);
@@ -230,10 +317,11 @@
   flex-shrink: 0;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
+  /* 살짝 일그러진 고인 방울 */
+  border-radius: 54% 46% 52% 48% / 47% 55% 45% 53%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.2);
+  background: radial-gradient(circle at 38% 34%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.14));
 }
 .bfin__next-arrow svg {
   width: 20px;
@@ -270,12 +358,14 @@
 }
 /* 요한계시록처럼 다음 책이 없을 때는 목록 버튼이 주 버튼 */
 .bfin__list--solo {
-  background: var(--brand);
+  position: relative;
+  isolation: isolate;
+  background: none;
   color: #fff;
   padding: 14px;
 }
 .bfin__list--solo:hover {
-  background: var(--brand-dim);
+  background: none;
 }
 .bfin__list svg {
   width: 16px;
@@ -314,7 +404,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bfin__ring-fill,
-  .bfin__ring-check {
+  .bfin__ring-check,
+  .bfin__blob i,
+  .bfin__ring .bfin__dot {
     animation: none;
+  }
+  .bfin__blot-body {
+    transition: none;
   }
 }

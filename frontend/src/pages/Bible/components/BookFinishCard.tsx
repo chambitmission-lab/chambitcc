@@ -21,6 +21,48 @@ const eulReul = (word: string) => {
   return (last - 0xac00) % 28 === 0 ? '를' : '을'
 }
 
+/** 잉크 필터 — /bible 이어 읽기 카드(ResumeReadingCard #resume-ink-*)와 같은 값.
+ *  goo = 뭉글뭉글한 방울·알약(둥글게 녹이고 → 일렁이고 → 둘레 번짐), pen = 붓으로 그은 선, wash = 옅게 번진 얼룩 */
+const inkDefs = (
+  <svg width="0" height="0" className="bfin__defs" aria-hidden>
+    <filter id="bfin-ink-goo" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n" />
+      <feDisplacementMap in="goo" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="4" result="halo" />
+      <feComponentTransfer in="halo" result="bleed">
+        <feFuncA type="linear" slope="0.38" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="bleed" />
+        <feMergeNode in="rough" />
+      </feMerge>
+    </filter>
+    <filter id="bfin-ink-pen" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="2" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="3.5" />
+    </filter>
+    <filter id="bfin-ink-wash" x="-15%" y="-40%" width="130%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.07 0.12" numOctaves="2" seed="11" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="0.6" />
+    </filter>
+  </svg>
+)
+
+/** 버튼 뒤 잉크 면 + 튄 잔점(잔점은 goo 문턱에 지워지지 않게 필터 밖) */
+const buttonInk = (
+  <>
+    <span className="bfin__blot" aria-hidden>
+      <i className="bfin__blot-body" />
+    </span>
+    <i className="bfin__dot" aria-hidden style={{ width: 7, height: 7, right: -9, top: -5 }} />
+    <i className="bfin__dot" aria-hidden style={{ width: 5, height: 5, left: -8, bottom: 12 }} />
+    <i className="bfin__dot" aria-hidden style={{ width: 4, height: 4, right: 26, bottom: -9 }} />
+  </>
+)
+
 interface NextBook {
   name: string
   chapterCount: number
@@ -84,11 +126,21 @@ const BookFinishCard = ({
 
   return (
     <section className={`bfin${complete ? ' bfin--complete' : ''}`} aria-label={title}>
+      {inkDefs}
       {/* 넓은 화면(카드 폭 기준)에선 왼쪽 제목·진행 | 오른쪽 이어서 읽기 */}
       <div className="bfin__layout">
       <div className="bfin__head">
         {hasProgress && (
           <div className="bfin__ring" aria-hidden>
+            {/* 완주 = 꾹 떨어진 잉크 방울 + 흰 체크, 읽는 중 = 붓으로 그은 진행 원 */}
+            {complete ? (
+              <>
+                <span className="bfin__blob"><i /></span>
+                <i className="bfin__dot" style={{ width: 6, height: 6, right: -3, top: 2 }} />
+                <i className="bfin__dot" style={{ width: 4, height: 4, left: -4, bottom: 8 }} />
+                <i className="bfin__dot" style={{ width: 3.5, height: 3.5, right: 4, bottom: -4 }} />
+              </>
+            ) : (
             <svg viewBox="0 0 64 64">
               <circle className="bfin__ring-track" cx="32" cy="32" r={RING_R} />
               <circle
@@ -100,6 +152,7 @@ const BookFinishCard = ({
                 strokeDashoffset={RING_C * (1 - Math.min(1, done / totalChapters))}
               />
             </svg>
+            )}
             {complete ? (
               <svg className="bfin__ring-check" viewBox="0 0 24 24">
                 <path d="M5 12.5l4.2 4.2L19 7" />
@@ -113,7 +166,10 @@ const BookFinishCard = ({
           </div>
         )}
         <div className="bfin__titles">
-          <span className="bfin__eyebrow">{complete ? '한 권 완주' : '책의 끝'}</span>
+          <span className="bfin__eyebrow">
+            <i className="bfin__eyebrow-wash" aria-hidden />
+            {complete ? '한 권 완주' : '책의 끝'}
+          </span>
           <h3 className="bfin__title">{title}</h3>
           <p className="bfin__sub">{sub}</p>
         </div>
@@ -155,6 +211,7 @@ const BookFinishCard = ({
       <div className="bfin__actions">
         {nextBook && (
           <button type="button" className="bfin__next" onClick={onNextBook}>
+            {buttonInk}
             <span className="bfin__next-text">
               <span className="bfin__next-kicker">이어서 읽기</span>
               <span className="bfin__next-name">{nextBook.name} 1장</span>
@@ -174,6 +231,7 @@ const BookFinishCard = ({
           className={`bfin__list${nextBook ? '' : ' bfin__list--solo'}`}
           onClick={onPickBook}
         >
+          {!nextBook && buttonInk}
           <svg viewBox="0 0 24 24" aria-hidden>
             <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
             <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
