@@ -324,8 +324,15 @@ const BibleCommentaryPanel = ({
             <div className="shrink-0 px-6 py-3 border-t border-[var(--card-border)] bg-surface-container">
               <button
                 onClick={handleCreateClick}
-                className="w-full inline-flex items-center justify-center gap-1.5 h-12 rounded-xl bg-brand text-white text-[14px] font-bold shadow-[0_8px_24px_-8px_var(--brand-glow)] hover:shadow-[0_10px_28px_-6px_var(--brand-glow)] transition-all"
+                className="cmt-ink-btn w-full inline-flex items-center justify-center gap-1.5 h-12 text-white text-[14px] font-bold"
               >
+                {/* 버튼 면 = 뭉글한 잉크(번짐은 필터가 그리므로 그림자 없음) + 튄 잔점(필터 밖) */}
+                <span className="cmt-ink-btn__blot" aria-hidden>
+                  <i />
+                </span>
+                <i className="cmt-ink-btn__dot" aria-hidden style={{ width: 6, height: 6, right: -7, top: -5 }} />
+                <i className="cmt-ink-btn__dot" aria-hidden style={{ width: 4, height: 4, left: -6, bottom: 9 }} />
+                <i className="cmt-ink-btn__dot" aria-hidden style={{ width: 3.5, height: 3.5, right: 38, bottom: -7 }} />
                 <span className="material-icons-round text-[19px]">add</span>
                 해석 추가
               </button>

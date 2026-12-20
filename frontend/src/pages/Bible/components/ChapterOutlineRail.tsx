@@ -194,6 +194,23 @@ const ChapterOutlineRail = ({
 
       {/* 단락 개요 */}
       <p className="corl-label">이 장의 흐름</p>
+      {/* 잉크 필터(2026-12-20) — 말씀 해석 패널(#cmt-ink-*)·성경 지도와 같은 붓 결.
+          line = 붓으로 그은 세로 진행선(가늘어 가로 여유를 넉넉히), pen = 번호 원 테두리 일렁임, bleed = 지금 단락 번짐 */}
+      <svg width="0" height="0" className="corl-ink-defs" aria-hidden>
+        <filter id="corl-ink-line" x="-400%" y="-2%" width="900%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05 0.09" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="corl-ink-pen" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="corl-ink-bleed" x="-40%" y="-40%" width="180%" height="180%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="11" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="1.1" />
+        </filter>
+      </svg>
       {sections === null ? (
         <ul className="corl-list" aria-busy="true">
           {[0, 1, 2].map((i) => (
@@ -209,7 +226,10 @@ const ChapterOutlineRail = ({
             return (
               <li key={i} className={`corl-item ${state}`}>
                 <button type="button" className="corl-item-btn" onClick={() => onJumpToVerse(s.v[0])}>
-                  <span className="corl-num">{i + 1}</span>
+                  <span className="corl-num">
+                    {state === 'active' && <i className="corl-num-dot" aria-hidden />}
+                    {i + 1}
+                  </span>
                   <span className="corl-text">
                     <span className="corl-title">{s.title}</span>
                     <span className="corl-range">

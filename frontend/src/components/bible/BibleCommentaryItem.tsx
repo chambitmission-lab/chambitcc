@@ -38,6 +38,21 @@ export const CommentaryInkDefs = () => (
       <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="rough" />
       <feGaussianBlur in="rough" stdDeviation="0.35" />
     </filter>
+    {/* goo = 뭉글뭉글한 잉크 면(둥글게 녹이고 → 일렁이고 → 둘레 번짐) — 완주 카드 #bfin-ink-goo 와 같은 값 */}
+    <filter id="cmt-ink-goo" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="goo" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n" />
+      <feDisplacementMap in="goo" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G" result="rough" />
+      <feGaussianBlur in="rough" stdDeviation="4" result="halo" />
+      <feComponentTransfer in="halo" result="bleed">
+        <feFuncA type="linear" slope="0.38" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="bleed" />
+        <feMergeNode in="rough" />
+      </feMerge>
+    </filter>
   </svg>
 )
 

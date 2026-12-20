@@ -79,6 +79,55 @@
     color-mix(in srgb, var(--genre) 22%, transparent) 100%
   );
 }
+/* ── 관리자 '해석 추가' = 잉크 버튼(2026-12-20) ──
+   완주 카드 이어서 읽기 버튼(.bfin__next)과 같은 잉크 색·goo 필터. 예전: bg-brand 알약 + 파란 그림자 */
+.cmt-panel {
+  --ink-hi: #6aa4f6;
+  --ink: #4a84e8;
+  --ink-deep: #3a70d6;
+}
+[data-theme="dark"] .cmt-panel {
+  --ink-hi: #6ea2f4;
+  --ink: #4a80e0;
+  --ink-deep: #3a6ac8;
+}
+.cmt-ink-btn {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  transition: transform 0.15s;
+}
+.cmt-ink-btn:active {
+  transform: scale(0.98);
+}
+/* 필터 상자는 번짐이 잘리지 않게 버튼보다 둘레로 넉넉히 */
+.cmt-ink-btn__blot {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  filter: url(#cmt-ink-goo);
+  pointer-events: none;
+}
+.cmt-ink-btn__blot i {
+  position: absolute;
+  inset: 14px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse 85% 100% at 28% 22%, var(--ink-hi) 0%, var(--ink) 55%, var(--ink-deep) 100%);
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.cmt-ink-btn:hover .cmt-ink-btn__blot i,
+.cmt-ink-btn:focus-visible .cmt-ink-btn__blot i {
+  transform: scale(1.012, 1.05);
+}
+.cmt-ink-btn__dot {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.75;
+  pointer-events: none;
+}
 
 .cmt-quote {
   word-break: keep-all;
