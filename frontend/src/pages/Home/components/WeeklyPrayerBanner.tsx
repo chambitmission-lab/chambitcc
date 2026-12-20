@@ -43,7 +43,7 @@ const WeeklyPrayerBanner = () => {
       aria-label={t('homeWeeklyPrayerAria')}
     >
       <span
-        className="w-8 h-8 rounded-[10px] bg-[var(--brand-soft-strong)] text-brand flex items-center justify-center shrink-0"
+        className="w-8 h-8 flex items-center justify-center shrink-0"
         aria-hidden
       >
         <GraceIcon name="candles" className="grace-clay" />

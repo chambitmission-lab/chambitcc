@@ -38,7 +38,7 @@ const AnsweredPrayersBanner = () => {
       aria-label={t('homeAnsweredAria')}
     >
       <span
-        className="w-8 h-8 rounded-[10px] bg-[rgba(234,179,8,0.14)] flex items-center justify-center shrink-0"
+        className="w-8 h-8 flex items-center justify-center shrink-0"
         aria-hidden
       >
         <GraceIcon name="openDoor" className="answered-sparkle text-[#d9a514] grace-clay" />

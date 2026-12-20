@@ -1,0 +1,12 @@
+/* 홈 "함께 나누는 은혜" 수채 아이콘 — GraceIcons.tsx. 테마별 한 장만 받도록 배경 이미지로 그린다 */
+.grace-art {
+  display: block;
+  flex: none;
+  background: center / contain no-repeat;
+}
+.grace-art--thanksJar { background-image: url('/images/home/grace/jar-light.webp'); }
+.grace-art--candles { background-image: url('/images/home/grace/candles-light.webp'); }
+.grace-art--openDoor { background-image: url('/images/home/grace/door-light.webp'); }
+[data-theme='dark'] .grace-art--thanksJar { background-image: url('/images/home/grace/jar-dark.webp'); }
+[data-theme='dark'] .grace-art--candles { background-image: url('/images/home/grace/candles-dark.webp'); }
+[data-theme='dark'] .grace-art--openDoor { background-image: url('/images/home/grace/door-dark.webp'); }

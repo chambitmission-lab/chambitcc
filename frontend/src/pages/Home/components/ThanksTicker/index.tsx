@@ -52,7 +52,7 @@ const ThanksTicker = () => {
         >
           <div className="flex items-center gap-2.5 pl-3 pr-1.5 py-2.5">
             <span
-              className="w-8 h-8 rounded-[10px] bg-[rgba(236,95,143,0.12)] flex items-center justify-center shrink-0"
+              className="w-8 h-8 flex items-center justify-center shrink-0"
               aria-hidden
             >
               <GraceIcon name="thanksJar" className="text-[#ec5f8f] grace-clay" />
