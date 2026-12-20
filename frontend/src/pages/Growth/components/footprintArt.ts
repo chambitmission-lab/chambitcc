@@ -3,7 +3,7 @@
 // 한 장을 브라우저가 크게 줄이면 가는 선이 계단지므로, 크기별로 미리 줄여 두고 srcSet 으로 고른다.
 // 같은 폴더의 hero-*.webp(히어로 그림)는 빼고 아이콘만
 const files = import.meta.glob<string>(
-  '../../../assets/growth/{prayer,intercession,answered,verses,note,thanks,meditation}-*.webp',
+  '../../../assets/growth/{prayer,intercession,answered,verses,note,thanks,meditation,streak}-*.webp',
   {
     eager: true,
     import: 'default',
@@ -18,6 +18,7 @@ export type FootprintArtName =
   | 'note'
   | 'thanks'
   | 'meditation'
+  | 'streak'
 
 const WIDTHS = [48, 96, 144, 192] as const
 

@@ -21,11 +21,25 @@ const cardCls =
 
 const gradientNum = 'text-brand'
 
-const SectionTitle = ({ icon, children }: { icon: string; children: React.ReactNode }) => (
+const SectionTitle = ({
+  icon,
+  art,
+  children,
+}: {
+  icon: string
+  /** 있으면 material 아이콘 대신 수채 그림 */
+  art?: FootprintArtName
+  children: React.ReactNode
+}) => (
   <h3 className="text-[14px] font-bold text-ink-strong mb-3 flex items-center gap-2 tracking-[-0.01em]">
-    <span className="material-icons-outlined text-xl text-brand">
-      {icon}
-    </span>
+    {art && hasFootprintArt(art) ? (
+      // 세로로 긴 그림(촛불)은 정사각형 안에서 폭이 좁아 보여서 크게 — 음수 여백으로 제목 줄 높이는 그대로
+      <span className="-my-2 -ml-1 -mr-0.5">
+        <FootprintArt name={art} size={36} />
+      </span>
+    ) : (
+      <span className="material-icons-outlined text-xl text-brand">{icon}</span>
+    )}
     {children}
   </h3>
 )
@@ -158,7 +172,7 @@ const GrowthStats = ({ summary }: GrowthStatsProps) => {
     <div className="px-4 pt-5 space-y-5">
       {/* 연속 활동 — 블루 서피스, 아이콘 없이 숫자가 주인공 */}
       <div>
-        <SectionTitle icon="local_fire_department">연속 활동</SectionTitle>
+        <SectionTitle icon="local_fire_department" art="streak">연속 활동</SectionTitle>
         <div
           className="
             relative overflow-hidden rounded-2xl p-3.5
