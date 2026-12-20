@@ -8,6 +8,45 @@
   }
 }
 
+/* 잉크 링 — 색은 발자국 달력 잉크(.grc-board)와 같은 남색 */
+.gh-ink-track {
+  fill: none;
+  stroke: #3a68d4;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  opacity: 0.2;
+}
+.gh-ink-body,
+.gh-ink-bleed,
+.gh-ink-dot {
+  fill: #3a68d4;
+}
+.gh-ink-bleed {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: scale(1.05);
+  opacity: 0.16;
+}
+.gh-ink-dot {
+  opacity: 0.75;
+}
+/* 끝 마감은 링이 다 그려진 뒤에 나타난다(gh-ring-draw 0.9s) */
+.gh-ink-end {
+  animation: gh-ink-end 0.2s ease-out 0.85s both;
+}
+@keyframes gh-ink-end {
+  from { opacity: 0; }
+}
+[data-theme='dark'] .gh-ink-track {
+  stroke: #7aa6f5;
+  opacity: 0.25;
+}
+[data-theme='dark'] .gh-ink-body,
+[data-theme='dark'] .gh-ink-bleed,
+[data-theme='dark'] .gh-ink-dot {
+  fill: #7aa6f5;
+}
+
 .gh-ring-fill {
   animation: gh-ring-draw 0.9s ease-out both;
   transition: stroke-dashoffset 0.6s ease;
@@ -21,6 +60,11 @@
   line-height: 0;
   color: var(--text-muted);
   opacity: 0.7;
+}
+
+/* 촛불 그림은 색을 못 바꾸니 꺼진 상태는 흑백으로 */
+.gh-flame:not(.is-lit) img {
+  filter: grayscale(1);
 }
 
 .gh-flame.is-lit {
@@ -84,6 +128,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gh-cell,
   .gh-ring-fill,
+  .gh-ink-end,
   .gh-flame.is-lit {
     animation: none;
   }

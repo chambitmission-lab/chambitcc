@@ -2,6 +2,8 @@ import { useState, type CSSProperties } from 'react'
 import type { GlowLevel } from '../../../types/achievement'
 import { GLOW_LEVELS } from '../../../types/achievement'
 import { useLanguage } from '../../../contexts/LanguageContext'
+import FootprintArt from '../../Growth/components/GrowthArt'
+import { hasFootprintArt, type FootprintArtName } from '../../Growth/components/footprintArt'
 import './LevelProgress.css'
 
 interface LevelProgressProps {
@@ -172,11 +174,11 @@ const LevelProgress = ({
             <span className="material-icons-round text-[16px]" aria-hidden>chevron_right</span>
           </a>
         </div>
-        <RecordRow icon="volunteer_activism" tone="rose" label={t('totalPrayers')} value={totalCount} unit={t('statUnitTimes')} />
-        <RecordRow icon="date_range" tone="blue" label={t('profileThisWeekPrayers')} value={thisWeekCount} unit={t('statUnitTimes')} />
-        <RecordRow icon="local_fire_department" tone="amber" label={t('consecutivePrayers')} value={streakDays} unit={t('statUnitDays')} />
+        <RecordRow icon="volunteer_activism" art="prayer" tone="rose" label={t('totalPrayers')} value={totalCount} unit={t('statUnitTimes')} />
+        <RecordRow icon="date_range" art="day" tone="blue" label={t('profileThisWeekPrayers')} value={thisWeekCount} unit={t('statUnitTimes')} />
+        <RecordRow icon="local_fire_department" art="streak" tone="amber" label={t('consecutivePrayers')} value={streakDays} unit={t('statUnitDays')} />
         {bibleCompletions > 0 && (
-          <RecordRow icon="menu_book" tone="green" label={t('bibleCompletions')} value={bibleCompletions} unit={t('statUnitReadThrough')} />
+          <RecordRow icon="menu_book" art="read" tone="green" label={t('bibleCompletions')} value={bibleCompletions} unit={t('statUnitReadThrough')} />
         )}
       </section>
 
@@ -251,21 +253,30 @@ const LevelProgress = ({
 
 const RecordRow = ({
   icon,
+  art,
   tone,
   label,
   value,
   unit,
 }: {
   icon: string
+  /** /growth 수채 그림 — 있으면 색 타일·material 아이콘 대신 그림만 */
+  art?: FootprintArtName
   tone: 'rose' | 'blue' | 'amber' | 'green'
   label: string
   value: number
   unit: string
 }) => (
   <div className="pd-row">
-    <span className="pd-row__icon" data-tone={tone} aria-hidden="true">
-      <span className="material-icons-round">{icon}</span>
-    </span>
+    {art && hasFootprintArt(art) ? (
+      <span className="pd-row__art">
+        <FootprintArt name={art} size={44} />
+      </span>
+    ) : (
+      <span className="pd-row__icon" data-tone={tone} aria-hidden="true">
+        <span className="material-icons-round">{icon}</span>
+      </span>
+    )}
     <span className="pd-row__label">{label}</span>
     <span className="pd-row__value">
       {value.toLocaleString()}

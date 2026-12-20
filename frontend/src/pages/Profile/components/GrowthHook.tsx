@@ -1,10 +1,49 @@
+import { useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGrowthSummary, useGrowthRecentDays } from '../../../hooks/useGrowth'
 import { useLanguage } from '../../../contexts/LanguageContext'
 import { buildRecentCells, cellLevel } from './growthFootprints'
 import { SproutIcon, StreakFlameIcon } from '../../../components/icons/GrowthIcons'
+import FootprintArt from '../../Growth/components/GrowthArt'
+import { hasFootprintArt } from '../../Growth/components/footprintArt'
 import './GrowthHook.css'
 import { tokenStore } from '../../../utils/tokenStore'
+
+/**
+ * 성장 링 = 붓으로 한 번에 그은 잉크 동그라미(/growth 발자국 달력 잉크 얼룩과 같은 문법, 필터 없음).
+ * 시작은 굵고 끝으로 갈수록 가늘어지는 닫힌 도형을 미리 계산해 두고, 진행률은 마스크(원 스트로크)로 드러낸다.
+ * svg 가 -90도 돌아가 있어 각도 0(3시) = 화면의 12시, 시계 방향.
+ */
+// 손떨림 — 반지름이 살짝 출렁인다
+const inkMid = (a: number) => 25.6 + Math.sin(a * 3 + 0.7) * 0.45 + Math.sin(a * 7 + 2.1) * 0.2
+// 붓 굵기 — 처음 눌렀다가(굵게) 끝에서 들린다(가늘게), 중간에 한 번 숨을 쉰다
+// (5.6→2.5 로 굵게 했더니 꽉 찬 도넛처럼 보여 그림을 눌렀다 — 가는 붓으로)
+const inkWidth = (a: number) => 3.5 - (a / (Math.PI * 2)) * 2.1 + Math.sin(a * 2.3 + 0.4) * 0.3
+/** 다 채우면 한 바퀴가 닫힌다 — 틈(0.95)과 튄 잔점은 60px 크기에선 깨진 것처럼 보여 뺐다 */
+const INK_SWEEP = 1
+
+const INK_RING = (() => {
+  const N = 40
+  const f = (n: number) => n.toFixed(2)
+  const outer: string[] = []
+  const inner: string[] = []
+  const track: string[] = []
+  for (let i = 0; i <= N; i++) {
+    const p = i / N
+    const a = p * Math.PI * 2
+    const mid = inkMid(a)
+    const th = inkWidth(a)
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    outer.push(`${f(30 + c * (mid + th / 2))} ${f(30 + s * (mid + th / 2))}`)
+    inner.push(`${f(30 + c * (mid - th / 2))} ${f(30 + s * (mid - th / 2))}`)
+    track.push(`${f(30 + c * mid)} ${f(30 + s * mid)}`)
+  }
+  return {
+    body: `M${outer.join(' L')} L${inner.reverse().join(' L')}Z`,
+    track: `M${track.join(' L')}Z`,
+  }
+})()
 
 /** 발자국 스트립 일수 — 2주면 "요즘의 리듬"이 보이고 카드 한 줄에 들어간다 */
 const STRIP_DAYS = 14
@@ -19,6 +58,7 @@ const STRIP_DAYS = 14
  */
 const GrowthHook = () => {
   const navigate = useNavigate()
+  const maskId = useId()
   const hasToken = !!tokenStore.getAccess()
   const { data } = useGrowthSummary(hasToken)
   const { data: recent } = useGrowthRecentDays(STRIP_DAYS, hasToken)
@@ -42,6 +82,14 @@ const GrowthHook = () => {
   const ringPct = best > 0 ? Math.min(100, (current / best) * 100) : 0
   const R = 26
   const CIRC = 2 * Math.PI * R
+  // 붓이 멈춘 자리 — 마스크가 반듯하게 자른 끝을 둥글게 덮는다
+  const sweep = (ringPct / 100) * INK_SWEEP
+  const endA = sweep * Math.PI * 2
+  const endCap = {
+    cx: 30 + Math.cos(endA) * inkMid(endA),
+    cy: 30 + Math.sin(endA) * inkMid(endA),
+    r: inkWidth(endA) / 2,
+  }
 
   const streakLine = language === 'en'
     ? current > 0
@@ -86,7 +134,14 @@ const GrowthHook = () => {
                     className={`gh-flame${streak?.active_today ? ' is-lit' : ''}`}
                     aria-hidden="true"
                   >
-                    <StreakFlameIcon size={14} />
+                    {/* /growth '연속 활동'과 같은 촛불 그림 — 음수 여백으로 줄 높이는 그대로 */}
+                    {hasFootprintArt('streak') ? (
+                      <span className="-my-1.5 -ml-0.5">
+                        <FootprintArt name="streak" size={24} />
+                      </span>
+                    ) : (
+                      <StreakFlameIcon size={14} />
+                    )}
                   </span>
                 )}
                 <span>{streakLine}</span>
@@ -101,34 +156,43 @@ const GrowthHook = () => {
           {/* 성장 링 — 자기 최고 연속 기록 대비 현재. 가운데 새싹은 카드의 정체성 */}
           <div className="shrink-0 relative w-[60px] h-[60px] group-hover:scale-105 transition-transform">
             <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90" aria-hidden="true">
-              <circle
-                cx="30"
-                cy="30"
-                r={R}
-                fill="none"
-                stroke="var(--brand-soft-strong)"
-                strokeWidth="4"
-              />
+              {/* 아직 안 채운 자리 — 연필로 흐리게 그어 둔 밑그림 */}
+              <path className="gh-ink-track" d={INK_RING.track} />
               {ringPct > 0 && (
-                <circle
-                  className="gh-ring-fill"
-                  cx="30"
-                  cy="30"
-                  r={R}
-                  fill="none"
-                  stroke="var(--brand)"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeDasharray={CIRC}
-                  strokeDashoffset={CIRC * (1 - ringPct / 100)}
-                />
+                <>
+                  <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
+                    <circle
+                      className="gh-ring-fill"
+                      cx="30"
+                      cy="30"
+                      r={R}
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="16"
+                      strokeDasharray={CIRC}
+                      strokeDashoffset={CIRC * (1 - sweep)}
+                    />
+                  </mask>
+                  <g mask={`url(#${maskId})`}>
+                    {/* 번짐 — 같은 모양을 조금 키워 옅게 */}
+                    <path className="gh-ink-bleed" d={INK_RING.body} />
+                    <path className="gh-ink-body" d={INK_RING.body} />
+                  </g>
+                  {/* 붓을 처음 댄 자리 — 잉크가 고여 조금 더 굵다 */}
+                  <circle className="gh-ink-body" cx={30 + inkMid(0)} cy="30" r={inkWidth(0) / 2 + 0.2} />
+                  <circle className="gh-ink-body gh-ink-end" cx={endCap.cx} cy={endCap.cy} r={endCap.r} />
+                </>
               )}
             </svg>
             <span
               className="absolute inset-0 flex items-center justify-center text-brand"
               aria-hidden="true"
             >
-              <SproutIcon size={26} />
+              {hasFootprintArt('meditation') ? (
+                <FootprintArt name="meditation" size={34} />
+              ) : (
+                <SproutIcon size={26} />
+              )}
             </span>
           </div>
         </div>

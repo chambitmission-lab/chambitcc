@@ -66,6 +66,8 @@
   color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, transparent);
 }
 .pd-row__icon .material-icons-round { font-size: 21px; }
+/* 수채 그림(44px) — 타일 자리(40px)와 줄 높이가 같도록 음수 여백 */
+.pd-row__art { flex: none; margin: -2px; }
 .pd-row__icon[data-tone='rose'] { --tone: #f04452; }
 .pd-row__icon[data-tone='blue'] { --tone: var(--brand); }
 .pd-row__icon[data-tone='amber'] { --tone: #e07b00; }
