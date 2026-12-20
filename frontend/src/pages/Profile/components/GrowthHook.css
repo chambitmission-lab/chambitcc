@@ -70,20 +70,6 @@
 .gh-flame.is-lit {
   color: #f97316;
   opacity: 1;
-  animation: gh-flicker 2.4s ease-in-out infinite;
-}
-
-@keyframes gh-flicker {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-  35% {
-    transform: scale(1.14) rotate(-4deg);
-  }
-  70% {
-    transform: scale(1.05) rotate(3deg);
-  }
 }
 
 /* 발자국 한 칸 — 활동량에 따라 3단계로 진해진다 (GitHub 잔디 문법) */
@@ -128,8 +114,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gh-cell,
   .gh-ring-fill,
-  .gh-ink-end,
-  .gh-flame.is-lit {
+  .gh-ink-end {
     animation: none;
   }
 }
