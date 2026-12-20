@@ -95,6 +95,17 @@ const IconPrayerHeart = (p: IconProps) => (
   </Svg>
 )
 
+/* 기도제목 카드 — 번호 매긴 줄이 있는 카드 한 장 */
+const IconPrayerCard = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2.2" />
+    <path d="M4 7.5h16" />
+    <path d="M8 11.5h8" />
+    <path d="M8 15h8" />
+    <path d="M8 18.4h5" />
+  </Svg>
+)
+
 /* 새가족 앨범 — 새싹 */
 const IconSprout = (p: IconProps) => (
   <Svg {...p}>
@@ -327,6 +338,7 @@ export const ADMIN_ICONS = {
   adminNavOffering: IconOfferingBox,
   adminNavCouncil: IconCouncilSeal,
   adminNavWeeklyPrayer: IconPrayerHeart,
+  adminNavPrayerCard: IconPrayerCard,
   adminNavNewFamily: IconSprout,
   adminNavEventAlbum: IconCamera,
   adminNavPlan: IconBookCheck,

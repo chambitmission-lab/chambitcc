@@ -88,3 +88,12 @@ export const agreeConsent = (consent: ConsentPayload): Promise<{ consent_needed:
     json: consent,
     errorMessage: 'CONSENT_FAILED',
   })
+
+/** 본인 등불 레벨 맞추기 — 프로필에서 계산한 레벨(0~10)을 서버에 둬 남의 피드·댓글 사진 후광에 쓴다 */
+export const syncGlowLevel = (level: number): Promise<{ level: number }> =>
+  request<{ level: number }>('/auth/me/glow-level', {
+    method: 'PUT',
+    auth: 'required',
+    json: { level },
+    errorMessage: 'GLOW_LEVEL_SYNC_FAILED',
+  })

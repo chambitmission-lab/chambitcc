@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import type { Reply } from '../../types/prayer'
 import { AnimatedEmojiText } from './animatedEmoji'
 import { confirmDialog } from '../../utils/confirmDialog'
+import { glowHaloVars } from './glowHalo'
 
 interface ReplyListProps {
   replies: Reply[]
@@ -114,17 +115,22 @@ const ReplyList = ({
             <div data-tone={reply.id % 3} className="reply-avatar w-9 h-9 rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-500 dark:text-gray-400 shadow-[0_0_0_1px_var(--card-border)] flex-shrink-0">
               <span className="material-icons-outlined text-[18px]">person</span>
             </div>
-          ) : reply.avatar_url ? (
-            <img
-              src={reply.avatar_url}
-              alt=""
-              loading="lazy"
-              className="reply-avatar w-9 h-9 rounded-full object-cover shadow-[0_0_0_1px_var(--card-border)] flex-shrink-0"
-            />
           ) : (
-            <div className="reply-avatar w-9 h-9 rounded-full brand-gradient flex items-center justify-center text-sm font-semibold shadow-[0_2px_10px_var(--brand-glow)] flex-shrink-0">
-              {reply.display_name.charAt(0).toUpperCase()}
-            </div>
+            // 등불 후광 — 레벨 1 이상이면 사진/이니셜 둘레에 고정 빛 (익명·별명은 서버가 0)
+            <span className={glowHaloVars(reply.glow_level) ? 'glow-halo self-start' : 'contents'} style={glowHaloVars(reply.glow_level)}>
+              {reply.avatar_url ? (
+                <img
+                  src={reply.avatar_url}
+                  alt=""
+                  loading="lazy"
+                  className="reply-avatar w-9 h-9 rounded-full object-cover shadow-[0_0_0_1px_var(--card-border)] flex-shrink-0"
+                />
+              ) : (
+                <div className="reply-avatar w-9 h-9 rounded-full brand-gradient flex items-center justify-center text-sm font-semibold shadow-[0_2px_10px_var(--brand-glow)] flex-shrink-0">
+                  {reply.display_name.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </span>
           )}
 
           <div className="flex-1 min-w-0">

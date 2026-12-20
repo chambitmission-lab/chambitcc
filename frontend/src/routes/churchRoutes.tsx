@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { Route } from 'react-router-dom'
-import { eventDetailLoader, floorsClassicLoader, menuRouteLoaders } from '../utils/routePreload'
+import { eventDetailLoader, floorsClassicLoader, menuRouteLoaders, prayerCardLoader } from '../utils/routePreload'
 
 // 교회 소개·예배·소식·행사·참여(설문·좌석·선거)
 // 햄버거 메뉴 페이지는 routePreload 의 로더를 공유해 프리로드 청크를 재사용한다
@@ -25,6 +25,8 @@ const Online = lazy(() => import('../pages/Online/Online'))
 const Culture = lazy(menuRouteLoaders['/culture'])
 const SurveyList = lazy(menuRouteLoaders['/survey'])
 const SurveyDetail = lazy(() => import('../pages/Survey/SurveyDetail'))
+// 한 해 기도제목 카드 — 연말·연초 홈 배너로 들어온다
+const PrayerCardPage = lazy(prayerCardLoader)
 const SeatEventList = lazy(menuRouteLoaders['/seats'])
 const SeatEventDetail = lazy(() => import('../pages/Seats/SeatEventDetail'))
 const ElectionList = lazy(() => import('../pages/Election/ElectionList'))
@@ -61,6 +63,7 @@ export const churchRoutes = (
     <Route path="/culture" element={<Culture />} />
     <Route path="/survey" element={<SurveyList />} />
     <Route path="/survey/:id" element={<SurveyDetail />} />
+    <Route path="/prayer-card" element={<PrayerCardPage />} />
     <Route path="/seats" element={<SeatEventList />} />
     <Route path="/seats/:id" element={<SeatEventDetail />} />
     <Route path="/elections" element={<ElectionList />} />

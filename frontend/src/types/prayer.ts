@@ -14,6 +14,7 @@ export interface Prayer {
   id: number
   display_name: string
   avatar_url?: string | null // 작성자 프로필 사진 (익명/별명이면 null)
+  glow_level?: number // 작성자 등불 레벨 0~10 — 사진 둘레 후광 (익명/별명이면 0)
   title?: string | null  // 제목 (선택 — 없으면 내용만)
   content: string
   title_en?: string  // 한글→영어 번역 제목
@@ -118,6 +119,7 @@ export interface Reply {
   id: number
   display_name: string
   avatar_url?: string | null // 작성자 프로필 사진 (익명/별명이면 null)
+  glow_level?: number // 작성자 등불 레벨 0~10 — 사진 둘레 후광 (익명/별명이면 0)
   content: string
   created_at: string
   time_ago: string

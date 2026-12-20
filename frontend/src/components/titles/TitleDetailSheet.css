@@ -99,9 +99,73 @@
   font-size: 19px;
 }
 
+/* 프로필 배경 미리보기 — 장착하면 프로필에 깔리는 커버 그림(획득한 칭호만).
+   시트 패딩을 음수 마진으로 지워 윗변을 가득 채우고, 아랫단은 시트 바탕색으로 녹여 메달이 걸치게 한다 */
+.title-sheet-art {
+  position: relative;
+  flex: none;
+  width: calc(100% + 44px);
+  margin: -26px -22px 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-container-high);
+}
+
+.title-sheet-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  display: block;
+}
+
+.title-sheet-art::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 45%;
+  background: linear-gradient(to bottom, transparent, var(--surface-container));
+  pointer-events: none;
+}
+
+.title-sheet-art-label {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f6f7f9;
+  background: rgba(10, 14, 22, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+/* 그림 위에 얹히는 손잡이·닫기 — 어떤 그림 위에서도 보이도록 어두운 유리 */
+.title-sheet.has-art .title-sheet-grabber {
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.title-sheet.has-art .title-sheet-close {
+  z-index: 2;
+  color: #f6f7f9;
+  background: rgba(10, 14, 22, 0.55);
+  backdrop-filter: blur(6px);
+}
+
 .title-sheet-medal {
   margin-top: 6px;
   margin-bottom: 14px;
+}
+
+.title-sheet.has-art .title-sheet-medal {
+  position: relative;
+  z-index: 1;
+  margin-top: -48px;
 }
 
 .title-sheet-name {

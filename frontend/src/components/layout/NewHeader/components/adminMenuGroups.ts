@@ -41,6 +41,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { path: '/admin/offering', key: 'adminNavOffering' },
       { path: '/admin/council', key: 'adminNavCouncil' },
       { path: '/admin/weekly-prayers', key: 'adminNavWeeklyPrayer' },
+      { path: '/admin/prayer-cards', key: 'adminNavPrayerCard' },
       { path: '/admin/new-family', key: 'adminNavNewFamily' },
       { path: '/admin/event-albums', key: 'adminNavEventAlbum' },
       { path: '/admin/bible-plans', key: 'adminNavPlan' },

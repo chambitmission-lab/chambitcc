@@ -7,6 +7,7 @@ import type { GroupListResponse, Prayer } from '../types/prayer'
 import type { SituationCategory, SituationWithVerses } from '../types/situation'
 import type { WeeklyPrayerStats } from '../types/weeklyPrayerStats'
 import type { SurveySummary } from '../types/survey'
+import type { PrayerCardCampaign } from './prayerCard'
 import type { WeeklyPrayer } from '../types/weeklyPrayer'
 import type { IntercessionState } from './intercession'
 import type { SermonTakeaway } from './sermonTakeaway'
@@ -28,6 +29,8 @@ export interface HomeSummary {
   answered_total: number | null
   intercession: IntercessionState | null
   survey_banner: SurveySummary | null
+  /** 한 해 기도제목 카드 배너 — 옛 백엔드엔 없다(undefined) */
+  prayer_card_banner?: PrayerCardCampaign | null
   elections: ElectionSummary[] | null
   popup_notices: Notification[] | null
   my_groups: GroupListResponse | null

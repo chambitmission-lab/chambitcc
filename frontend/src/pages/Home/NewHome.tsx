@@ -33,6 +33,7 @@ import DailyMeditationCard from './components/DailyMeditationCard'
 import TimeCapsuleCard from './components/TimeCapsuleCardLazy'
 import IntercessionCard from './components/IntercessionCardGate'
 import SurveyBanner from './components/SurveyBanner'
+import PrayerCardBanner from './components/PrayerCardBanner'
 import ElectionBanner from './components/ElectionBanner'
 import MannaHomeBanner from './components/MannaHomeBanner'
 import TodayPlanCard from './components/TodayPlanCard'
@@ -511,6 +512,9 @@ const NewHome = () => {
 
             {/* 누군가의 기도 — 교회 전체 익명 중보 짝. 운영이 열렸을 때만, 쉬는 중이면 숨긴다 */}
             <IntercessionCard />
+
+            {/* 한 해 기도제목 카드 — 관리자가 켠 기간(연말·연초)에 아직 안 낸 성도에게만 뜬다 */}
+            <PrayerCardBanner />
 
             {/* 진행 중인 설문 — 아직 참여하지 않은 성도에게만 뜬다 */}
             <SurveyBanner />

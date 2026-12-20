@@ -8,6 +8,7 @@ import { getLanguageName } from '../../../../utils/languageFlags'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 // 피드 카드와 동일한 아바타 스타일(feed-avatar/anon-avatar) — 목록↔상세 일관성
 import { PastorIcon } from '../EmotionIcons'
+import { glowHaloVars } from '../../../../components/common/glowHalo'
 import '../PrayerArticle/PrayerHeader.css'
 import type { PrayerEmotion } from '../../../../types/prayer'
 
@@ -27,6 +28,8 @@ interface PrayerAuthorInfoProps {
   prayerId: number
   displayName: string
   avatarUrl?: string | null
+  /** 작성자 등불 레벨(0~10) — 피드와 같은 고정 후광 */
+  glowLevel?: number
   timeAgo: string
   isOwner: boolean
   isPrivate?: boolean
@@ -45,6 +48,7 @@ const PrayerAuthorInfo = ({
   prayerId,
   displayName,
   avatarUrl = null,
+  glowLevel = 0,
   timeAgo,
   isOwner,
   isPrivate = false,
@@ -64,11 +68,12 @@ const PrayerAuthorInfo = ({
   const shownName = isAnonymous ? t('anonymousDisplayName') : displayName
   // 익명 아바타 링 컬러 — 피드와 같은 공식(id 기반 골든앵글)이라 목록↔상세 색이 일치
   const anonRing = `hsl(${Math.round((prayerId * 137.508) % 360)} 62% 58%)`
+  const halo = isAnonymous ? undefined : glowHaloVars(glowLevel)
   return (
     <div className={`pd-author flex items-center justify-between gap-3 min-w-0 ${inHeader ? 'flex-1' : 'mb-6'}`}>
       <div className="flex items-center gap-3 min-w-0">
         {/* 피드 PrayerHeader와 동일한 아바타 — 화면 간 일관성 */}
-        <div className="shrink-0">
+        <div className={halo ? 'glow-halo' : 'shrink-0'} style={halo}>
           {isAnonymous ? (
             <div
               className="anon-avatar w-9 h-9 lg:w-[calc(40px*var(--fs,1))] lg:h-[calc(40px*var(--fs,1))] rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-400 dark:text-gray-500"

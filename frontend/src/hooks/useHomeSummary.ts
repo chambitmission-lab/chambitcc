@@ -11,6 +11,7 @@ import { groupKeys } from './useGroups'
 import { intercessionKeys } from './useIntercession'
 import { prayerKeys } from './usePrayersQuery'
 import { surveyKeys } from './useSurvey'
+import { prayerCardKeys } from './usePrayerCard'
 
 export const homeKeys = {
   all: ['home'] as const,
@@ -74,6 +75,9 @@ const seedPieces = (qc: QueryClient, s: HomeSummary) => {
   if (ok('intercession')) qc.setQueryData(intercessionKeys.me(), s.intercession)
   // 설문 배너는 "참여할 설문 없음" 이 정상값(null) — failed 만 아니면 심는다
   if (!failed.has('survey_banner')) qc.setQueryData(surveyKeys.homeBanner(), s.survey_banner)
+  // 기도제목 카드 배너도 null 이 정상값 — 옛 백엔드(조각 없음, undefined)면 심지 않고 단건 훅에 맡긴다
+  if (!failed.has('prayer_card_banner') && s.prayer_card_banner !== undefined)
+    qc.setQueryData(prayerCardKeys.homeBanner(), s.prayer_card_banner)
   if (ok('elections')) qc.setQueryData(electionKeys.list(), s.elections)
   if (ok('popup_notices')) qc.setQueryData(notificationKeys.popups(), s.popup_notices)
   if (ok('my_groups')) qc.setQueryData(groupKeys.myGroups(), s.my_groups)

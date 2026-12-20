@@ -27,6 +27,7 @@ const SECTIONS: Section[] = [
   { path: '/pastor/care', icon: 'volunteer_activism', label: '돌봄 레이더', ready: true },
   { path: '/pastor/members', icon: 'groups', label: '성도 명부', ready: true },
   { path: '/pastor/visits', icon: 'edit_note', label: '심방 기록', ready: true },
+  { path: '/pastor/prayer-cards', icon: 'style', label: '기도제목 카드', ready: true },
   { path: '/pastor/schedule', icon: 'event', label: '목회 일정', ready: true },
   { path: '/pastor/sermon', icon: 'menu_book', label: '설교 준비', ready: true },
   { path: '/pastor/report', icon: 'insights', label: '주간 리포트', ready: true },

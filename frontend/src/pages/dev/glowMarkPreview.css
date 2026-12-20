@@ -1,0 +1,137 @@
+/* /#/dev/glow-mark — 레벨 빛 표시 시안 (dev 전용) */
+.gm-root { --gm-white: #ffffff; min-height: 100vh; background: var(--bg, transparent); }
+:root:not([data-theme='dark']) .gm-root { --gm-white: #9aa6b8; }
+.gm-wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 80px; display: flex; flex-direction: column; gap: 22px; }
+.gm-head h1 { font-size: 20px !important; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px !important; }
+.gm-head p { font-size: 13px; color: var(--text-muted, #8b95a1); margin: 0 !important; line-height: 1.5; }
+.gm-tabs { display: flex; gap: 6px; margin: 14px 0 8px; }
+.gm-tabs button { flex: 1; padding: 9px 0; border-radius: 12px; font-size: 13.5px; font-weight: 700;
+  background: var(--surface-container, rgba(127,127,127,.08)); color: var(--text-muted, #8b95a1); border: 0; }
+.gm-tabs button.is-on { background: var(--brand); color: var(--on-brand, #fff); }
+.gm-desc { padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--brand) !important; font-weight: 600; }
+.gm-label { font-size: 12px; font-weight: 700; color: var(--text-muted, #8b95a1); margin-bottom: 8px; letter-spacing: -0.01em; }
+.gm-feed { display: flex; flex-direction: column; gap: 10px; }
+.gm-card { padding: 12px 14px; border-radius: 18px; }
+.gm-row { display: flex; align-items: center; gap: 10px; }
+.gm-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gm-meta--center { justify-content: center; gap: 4px; }
+.gm-name { font-size: 13.5px; font-weight: 700; letter-spacing: -0.015em; }
+.gm-name--sm { font-size: 12.5px; }
+.gm-time { font-size: 11.5px; color: var(--text-muted, #8b95a1); }
+.gm-group { font-size: 11.5px; font-weight: 600; color: var(--brand); }
+.gm-body { font-size: 14px; line-height: 1.6; margin: 8px 0 0 !important; }
+.gm-replies { display: flex; flex-direction: column; gap: 14px; }
+.gm-reply { display: flex; gap: 10px; align-items: flex-start; }
+.gm-reply__text { font-size: 13.5px; line-height: 1.5; margin: 2px 0 0 !important; }
+.gm-members { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 18px 10px; }
+.gm-member { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gm-ladder { display: flex; justify-content: space-between; padding: 18px 12px; }
+.gm-step { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gm-step__lv { font-size: 10.5px; color: var(--text-muted, #8b95a1); font-variant-numeric: tabular-nums; }
+
+/* 공통 아바타 */
+.gm-av { position: relative; flex-shrink: 0; border: 0; padding: 0; background: none; border-radius: 50%; display: inline-flex; cursor: pointer; }
+.gm-av__face { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; box-shadow: 0 0 0 1px var(--card-border); filter: var(--media-dim); }
+.gm-anon { flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(127,127,127,.12); color: var(--text-muted, #8b95a1); }
+
+/* A — 후광: 움직임 없이 고정된 빛. 두 겹 — 넓게 번지는 바깥 후광(::before) + 사진에 붙은 안쪽 광륜(얼굴 box-shadow).
+   레벨(--gm-k 0~1)이 오를수록 번짐 폭·농도가 커진다 */
+.gm-av--a::before { content: ''; position: absolute; inset: calc(-5px - 11px * var(--gm-k)); border-radius: 50%;
+  background: radial-gradient(circle, var(--gm-c) 0%, color-mix(in srgb, var(--gm-c) 45%, transparent) 38%, transparent 70%);
+  opacity: calc(0.45 + 0.55 * var(--gm-k)); }
+.gm-av--a .gm-av__face { box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--gm-c) 85%, transparent),
+    0 0 calc(4px + 10px * var(--gm-k)) calc(1px * var(--gm-k)) var(--gm-c); }
+.gm-av--a.is-zero::before { display: none; }
+.gm-av--a.is-zero .gm-av__face { box-shadow: 0 0 0 1px var(--card-border); }
+
+/* B — 아바타는 그대로, 이름 옆 점 */
+.gm-dot { width: 7px; height: 7px; border-radius: 50%; border: 0; padding: 0; flex-shrink: 0; cursor: pointer;
+  background: var(--gm-c); box-shadow: 0 0 calc(3px + 6px * var(--gm-k)) var(--gm-c); }
+.gm-dot.is-high { animation: gm-twinkle 3.2s ease-in-out infinite; }
+:root:not([data-theme='dark']) .gm-dot { box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 0 calc(2px + 5px * var(--gm-k)) var(--gm-c); }
+
+/* C — 빛 테두리 */
+.gm-av--c::before { content: ''; position: absolute; inset: -2.5px; border-radius: 50%;
+  background: var(--gm-c); opacity: calc(0.35 + 0.5 * var(--gm-k));
+  -webkit-mask: radial-gradient(circle, transparent calc(50% - 1.8px), #000 calc(50% - 1.2px));
+          mask: radial-gradient(circle, transparent calc(50% - 1.8px), #000 calc(50% - 1.2px)); }
+.gm-av--c.is-high::before { opacity: 1;
+  background: conic-gradient(from 0deg, var(--gm-c), transparent 35%, var(--gm-c) 55%, transparent 85%, var(--gm-c));
+  animation: gm-spin 9s linear infinite; }
+.gm-av--c.is-high::after { content: ''; position: absolute; inset: -6px; border-radius: 50%;
+  background: radial-gradient(circle, var(--gm-c) 0%, transparent 68%); opacity: .28; }
+.gm-av--c.is-zero::before { display: none; }
+
+/* 눌렀을 때 작은 카드 */
+.gm-pop-dim { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.gm-pop { width: 100%; max-width: 280px; border-radius: 22px; padding: 26px 20px 16px; text-align: center;
+  background: var(--surface-container, #fff); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+:root:not([data-theme='dark']) .gm-pop { background: #fff; }
+.gm-pop__lamp { display: block; width: 18px; height: 18px; margin: 0 auto 14px; border-radius: 50%;
+  background: var(--gm-c); box-shadow: 0 0 22px 6px var(--gm-c); animation: gm-twinkle 3.2s ease-in-out infinite; }
+.gm-pop__name { font-size: 12.5px; color: var(--text-muted, #8b95a1); }
+.gm-pop__title { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+.gm-pop__line { font-size: 12.5px; line-height: 1.5; color: var(--text-muted, #8b95a1); margin: 8px 0 14px !important; }
+.gm-pop__close { width: 100%; padding: 10px 0; border-radius: 12px; border: 0; font-weight: 700; font-size: 13.5px;
+  background: var(--brand-soft); color: var(--brand); }
+
+@keyframes gm-breathe { 0%,100% { transform: scale(.96); filter: brightness(.85); } 50% { transform: scale(1.08); filter: brightness(1.1); } }
+@keyframes gm-twinkle { 0%,100% { opacity: .65; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes gm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .gm-av--a::before, .gm-dot.is-high, .gm-av--c.is-high::before, .gm-pop__lamp { animation: none; }
+}
+
+/* 사진 표본 */
+img.gm-av__face { object-fit: cover; display: block; }
+
+/* ── 프로필 사진 확대 + 후광 (A) ── 실제 AvatarZoomModal 틀: 검정 80% + blur, 340px 원 */
+.gmz-backdrop { position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 40px; padding: 32px; background: rgba(0,0,0,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.gmz-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.gmz-halo { --s: min(72vw, 320px); position: relative; width: var(--s); height: var(--s); border-radius: 50%; }
+/* 후광 v2 — 2026-12-20 "어색하다" 피드백: 딱딱한 고리 선·진한 테두리를 없애고
+   빛이 사진 가장자리에서 시작해 바깥으로 자연스럽게 사그라지게 (box-shadow 는 테두리부터 번져 경계가 없다) */
+/* 후광 v3 — "둥근 판이 겹쳐 보인다" 피드백: spread 큰 box-shadow 는 평평한 원판+경계가 생긴다.
+   사진 가장자리(R)에서 시작해 먼 곳까지 지수적으로 옅어지는 라디얼 하나로 — 경계 없이 안개처럼 퍼진다.
+   --x = 빛이 닿는 거리(레벨 비례), 스톱은 길이 단위라 사진 크기와 무관하게 가장자리에서 시작한다 */
+.gmz-halo::before { --r: calc(var(--s) / 2); --x: calc(90px + 110px * var(--gm-k));
+  content: ''; position: absolute; inset: calc(-1 * var(--x)); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle closest-side,
+    color-mix(in srgb, var(--gm-c) 60%, transparent) 0,
+    color-mix(in srgb, var(--gm-c) 60%, transparent) var(--r),
+    color-mix(in srgb, var(--gm-c) 38%, transparent) calc(var(--r) + var(--x) * 0.08),
+    color-mix(in srgb, var(--gm-c) 22%, transparent) calc(var(--r) + var(--x) * 0.2),
+    color-mix(in srgb, var(--gm-c) 11%, transparent) calc(var(--r) + var(--x) * 0.38),
+    color-mix(in srgb, var(--gm-c) 5%, transparent) calc(var(--r) + var(--x) * 0.6),
+    color-mix(in srgb, var(--gm-c) 1.5%, transparent) calc(var(--r) + var(--x) * 0.82),
+    transparent calc(var(--r) + var(--x)));
+  opacity: calc(0.6 + 0.4 * var(--gm-k)); filter: blur(6px); }
+/* 2겹 — 사진 바로 바깥의 얇은 빛 번짐(spread 없이 blur 만 — 선이 생기지 않게) */
+.gmz-halo::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 calc(10px + 14px * var(--gm-k)) color-mix(in srgb, var(--gm-c) 55%, transparent); }
+.gmz-halo.is-zero::before, .gmz-halo.is-zero::after { display: none; }
+/* 3겹 — 사진 안쪽 가장자리로 빛이 살짝 스며드는 림 라이트(선 대신) */
+.gmz-photo { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gm-c) 35%, rgba(255,255,255,.1)); }
+.gmz-rim { position: absolute; inset: 0; z-index: 2; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 calc(16px + 14px * var(--gm-k)) color-mix(in srgb, var(--gm-c) 38%, transparent); }
+.gmz-halo.is-zero .gmz-rim { display: none; }
+.gmz-halo.is-zero .gmz-photo { box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 20px 60px -12px rgba(0,0,0,.7); }
+.gmz-halo { isolation: isolate; }
+.gmz-photo--initial { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 72px; font-weight: 800; }
+.gmz-cap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gmz-name { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; color: rgba(255,255,255,.92); }
+.gmz-lamp { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.85);
+  background: color-mix(in srgb, var(--gm-c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--gm-c) 35%, transparent); }
+.gmz-lamp i { width: 7px; height: 7px; border-radius: 50%; background: var(--gm-c); box-shadow: 0 0 8px 2px var(--gm-c); }
+.gmz-chips { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gmz-chips__label { font-size: 11px; color: rgba(255,255,255,.4); }
+.gmz-chips__row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.gmz-chips__row button { width: 28px; height: 28px; border-radius: 50%; border: 0; font-size: 11.5px; font-weight: 700;
+  color: rgba(255,255,255,.75); background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gm-c) 60%, transparent); }
+.gmz-chips__row button.is-on { background: var(--gm-c); color: #111; }

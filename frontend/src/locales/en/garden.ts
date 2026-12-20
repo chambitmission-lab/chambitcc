@@ -48,6 +48,8 @@ export const garden = {
   titleEquippedChip: 'Equipped',
   titleEquip: 'Equip',
   titleUnequip: 'Unequip',
+  titleSheetBackdropPreview: 'Profile backdrop when equipped',
+  titleSheetBackdropEquipped: 'Your current profile backdrop',
   titleEarnedDone: 'Earned',
 
   // Unlock popup

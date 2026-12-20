@@ -48,6 +48,8 @@ export const garden = {
   titleEquippedChip: '장착중',
   titleEquip: '장착',
   titleUnequip: '해제',
+  titleSheetBackdropPreview: '장착하면 프로필 배경',
+  titleSheetBackdropEquipped: '지금 내 프로필 배경',
   titleEarnedDone: '획득 완료',
 
   // 해금 팝업

@@ -194,6 +194,7 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
               prayerId={prayer.id}
               displayName={prayer.display_name}
               avatarUrl={prayer.avatar_url ?? null}
+              glowLevel={prayer.glow_level ?? 0}
               timeAgo={prayer.time_ago}
               isOwner={isOwner}
               isPrivate={isPrivate}

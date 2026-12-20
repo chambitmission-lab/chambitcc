@@ -7,6 +7,7 @@ import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { localizeTitle } from './titleI18n'
 import { TIER_VISUALS, CATEGORY_META } from './titleVisuals'
 import { TitleMedal } from './TitleMedal'
+import { titleBackdropPosition, titleBackdropSrc } from './TitleBackdrop'
 import './TitleDetailSheet.css'
 
 interface TitleDetailSheetProps {
@@ -25,6 +26,9 @@ export const TitleDetailSheet: React.FC<TitleDetailSheetProps> = ({ title, onTog
   const locked = !title.earned
   const concealed = locked && title.hidden
   const text = localizeTitle(title, language)
+  // 장착하면 프로필에 깔릴 커버 그림 — 획득한 칭호만 미리 보여 준다(미획득은 해금 때의 놀라움으로 남김)
+  const art = locked ? undefined : titleBackdropSrc(title.key)
+  const artPos = art ? titleBackdropPosition(title.key) : undefined
 
   const pct = title.progress && title.progress.target > 0
     ? Math.min(100, Math.round((title.progress.current / title.progress.target) * 100))
@@ -33,7 +37,7 @@ export const TitleDetailSheet: React.FC<TitleDetailSheetProps> = ({ title, onTog
   return createPortal(
     <div className="title-sheet-overlay" onClick={onClose}>
       <div
-        className={`title-sheet title-sheet-tier-${title.tier}${locked ? ' is-locked' : ''}`}
+        className={`title-sheet title-sheet-tier-${title.tier}${locked ? ' is-locked' : ''}${art ? ' has-art' : ''}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -42,6 +46,21 @@ export const TitleDetailSheet: React.FC<TitleDetailSheetProps> = ({ title, onTog
         <button type="button" className="title-sheet-close" onClick={onClose} aria-label={t('close')}>
           <span className="material-icons-round">close</span>
         </button>
+
+        {art && (
+          <div className="title-sheet-art">
+            <img
+              src={art}
+              alt=""
+              draggable={false}
+              decoding="async"
+              style={artPos ? { objectPosition: artPos } : undefined}
+            />
+            <span className="title-sheet-art-label">
+              {t(title.equipped ? 'titleSheetBackdropEquipped' : 'titleSheetBackdropPreview')}
+            </span>
+          </div>
+        )}
 
         <div className="title-sheet-medal">
           <TitleMedal title={title} size="lg" />

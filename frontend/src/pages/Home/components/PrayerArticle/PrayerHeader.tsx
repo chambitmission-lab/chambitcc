@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import type { GroupColorTheme } from '../../../../utils/groupColors'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import AvatarZoomModal from '../../../../components/AvatarZoomModal'
+import { glowHaloVars } from '../../../../components/common/glowHalo'
 import { PastorIcon } from '../EmotionIcons'
 import './PrayerHeader.css'
 
@@ -9,6 +10,8 @@ interface PrayerHeaderProps {
   prayerId: number
   displayName: string
   avatarUrl?: string | null
+  /** 작성자 등불 레벨(0~10) — 1 이상이면 사진 둘레 고정 후광 */
+  glowLevel?: number
   timeAgo: string
   groupName?: string
   /** 그룹 방 안 피드처럼 모든 카드가 같은 그룹이면 이름은 숨긴다 (색 정체성은 유지) */
@@ -24,6 +27,7 @@ const PrayerHeader = ({
   prayerId,
   displayName,
   avatarUrl = null,
+  glowLevel = 0,
   timeAgo,
   groupName,
   showGroupName = true,
@@ -41,6 +45,8 @@ const PrayerHeader = ({
   const anonRing = `hsl(${Math.round((prayerId * 137.508) % 360)} 62% 58%)`
   // 그룹이 없으면 기존 브랜드 스타일 사용
   const useGroupColor = !!groupName && !isAnonymous
+  // 등불 후광 — 익명이면 서버가 0 을 내리지만 한 번 더 막는다
+  const halo = isAnonymous ? undefined : glowHaloVars(glowLevel)
 
   // 인스타그램 피드 헤더 벤치마크 — "이름 · 시간" 한 줄 메타.
   // 아바타는 굵은 링 대신 1px 헤어라인 + 숨 쉬는 후광(PrayerHeader.css)으로
@@ -49,7 +55,7 @@ const PrayerHeader = ({
     <>
     <div className="px-4 py-2.5 lg:py-3 flex items-center justify-between">
       <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
-        <div className="shrink-0">
+        <div className={halo ? 'glow-halo' : 'shrink-0'} style={halo}>
           {isAnonymous ? (
             <div
               className="anon-avatar w-9 h-9 lg:w-[calc(40px*var(--fs,1))] lg:h-[calc(40px*var(--fs,1))] rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-400 dark:text-gray-500"
@@ -146,6 +152,7 @@ const PrayerHeader = ({
       <AvatarZoomModal
         src={avatarUrl}
         name={shownName}
+        glowLevel={halo ? glowLevel : 0}
         onClose={() => setShowAvatarZoom(false)}
       />
     )}

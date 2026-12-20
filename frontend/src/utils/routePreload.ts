@@ -43,6 +43,8 @@ export const promiseMapLoader: RouteLoader = () => import('../pages/Bible/Messia
 // 예수님의 비유 도감 — /bible 허브 타일·카드로 들어온다
 export const parablesLoader: RouteLoader = () => import('../pages/Bible/Parables/ParablesPage')
 export const pastorHomeLoader: RouteLoader = () => import('../pages/Pastor/PastorHome')
+// 한 해 기도제목 카드 쓰기 — 홈 배너 목적지. routes/churchRoutes 의 lazy 가 같은 함수를 쓴다
+export const prayerCardLoader: RouteLoader = () => import('../pages/PrayerCard/PrayerCardPage')
 // 기도멍(비 오는 창가) — /prayer-focus 첫 화면 '그냥 머물기' 버튼으로만 들어온다 (메뉴 스윕엔 넣지 않는다)
 export const prayerRestLoader: RouteLoader = () => import('../pages/PrayerRest')
 
@@ -84,6 +86,7 @@ export const adminRouteLoaders = {
   '/admin/photo-verse': () => import('../pages/Admin/PhotoVerseManagement'),
   '/admin/bible-engagement': () => import('../pages/Admin/BibleEngagementManagement'),
   '/admin/weekly-prayers': () => import('../pages/Admin/WeeklyPrayerManagement'),
+  '/admin/prayer-cards': () => import('../pages/Admin/PrayerCardManagement'),
 } satisfies Record<string, RouteLoader>
 
 // 햄버거 메뉴에서 진입하는 lazy 페이지들의 동적 import를 한곳에 모음.
@@ -327,6 +330,9 @@ const deepLinkRouteLoaders: { key: string; match: RegExp; load: RouteLoader }[] 
   // 발자취 시범 화면 — 기존 /history 상단 배너로만 들어오므로 메뉴 프리로드에 넣지 않는다
   { key: 'floors/classic', match: /^\/floors\/classic$/, load: floorsClassicLoader },
   { key: 'survey/detail', match: /^\/survey\/[^/]+$/, load: () => import('../pages/Survey/SurveyDetail') },
+  // 기도제목 카드 — 연말·연초 홈 배너로만 들어온다(메뉴에 없다)
+  { key: 'prayer-card', match: /^\/prayer-card$/, load: prayerCardLoader },
+  { key: 'pastor/prayer-cards', match: /^\/pastor\/prayer-cards$/, load: () => import('../pages/Pastor/PastorPrayerCards') },
   { key: 'seats/detail', match: /^\/seats\/[^/]+$/, load: () => import('../pages/Seats/SeatEventDetail') },
   // 일정 상세 — 표에 없어 청크 프리로드가 무효였다. 라우터가 전환을 startTransition 으로 돌려
   // 청크가 올 때까지 목록 화면에 멈춰 보이던 곳 (푸시·알림 딥링크도 여기로 들어온다)

@@ -143,6 +143,7 @@ const PrayerArticle = ({
             prayerId={prayer.id}
             displayName={prayer.display_name}
             avatarUrl={prayer.avatar_url ?? null}
+            glowLevel={prayer.glow_level ?? 0}
             timeAgo={prayer.time_ago}
             groupName={prayer.group?.name}
             showGroupName={showGroupName}

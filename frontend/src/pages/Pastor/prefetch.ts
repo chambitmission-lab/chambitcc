@@ -23,6 +23,8 @@ import {
   fetchWeeklyReport,
 } from '../../api/pastor'
 import { fetchPastorCareRadar } from '../../api/admin'
+import { getStaffCampaigns } from '../../api/prayerCard'
+import { prayerCardKeys } from '../../hooks/usePrayerCard'
 import { isPastor } from '../../utils/access'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
 
@@ -62,6 +64,10 @@ const SECTIONS: Record<string, SectionPrefetch> = {
   '/pastor/visits': {
     chunk: () => import('./PastorVisits'),
     data: qc => qc.prefetchQuery({ queryKey: pastorKeys.visits(), queryFn: fetchMyVisits }),
+  },
+  '/pastor/prayer-cards': {
+    chunk: () => import('./PastorPrayerCards'),
+    data: qc => qc.prefetchQuery({ queryKey: prayerCardKeys.campaigns(), queryFn: getStaffCampaigns }),
   },
   '/pastor/schedule': {
     chunk: () => import('./PastorSchedule'),

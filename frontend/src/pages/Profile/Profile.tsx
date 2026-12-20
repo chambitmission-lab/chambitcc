@@ -36,6 +36,7 @@ import {
   getNewlyUnlockedAchievements 
 } from '../../utils/achievementCalculator'
 import { tokenStore } from '../../utils/tokenStore'
+import { syncGlowLevel } from '../../api/auth'
 import { preloadRoute } from '../../utils/routePreload'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
 import { readCoverHintKey, writeCoverHintKey } from './coverHint'
@@ -181,6 +182,19 @@ const Profile = () => {
     if (glowLevel.level !== prev) {
       safeStorage.set(KEY, String(glowLevel.level))
     }
+  }, [isLoading, bmLoading, hasToken, data, glowLevel])
+
+  // 등불 레벨을 서버에 맞춘다 — 남의 피드·댓글에서 내 사진 둘레 후광 색이 된다.
+  // 레벨업 판정과 같은 이유로 데이터가 다 온 뒤에만, 마지막으로 보낸 값과 다를 때만 보낸다.
+  // 실패하면 기록하지 않아 다음 방문에 다시 보낸다(꾸밈 값이라 조용히 넘어간다).
+  useEffect(() => {
+    if (!hasToken || isLoading || bmLoading || !data) return
+    const KEY = 'glow_level_synced'
+    const level = glowLevel.level
+    if (safeStorage.get(KEY) === String(level)) return
+    syncGlowLevel(level)
+      .then(() => safeStorage.set(KEY, String(level)))
+      .catch(() => {})
   }, [isLoading, bmLoading, hasToken, data, glowLevel])
 
   const hasData = !!data
