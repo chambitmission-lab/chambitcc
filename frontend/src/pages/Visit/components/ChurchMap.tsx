@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../../contexts/LanguageContext'
-import { ExpandIcon, MapIcon, PinIcon } from '../icons'
+import { CrosshairIcon, ExpandIcon, MapIcon, MinusIcon, PinIcon, PlusIcon } from '../icons'
 
 /**
  * 카카오맵 — 레거시 홈페이지가 주던 "여기 어디쯤이구나"의 안심을 되돌려 놓는다.
  *
- * 탐색용 지도가 아니라 확인용 지도라서 드래그·확대를 모두 잠가 둔다.
- * (모바일에서 지도가 페이지 스크롤을 가로채는 문제도 이걸로 함께 사라진다)
- * 실제 탐색은 지도 표면 전체를 덮은 버튼 → 카카오맵 앱/웹에 넘긴다.
+ * 마우스가 있는 화면(PC)에서는 그 자리에서 바로 끌어 움직이고 휠·+/− 로 확대한다.
+ * 손가락 화면(모바일)에서는 한 손가락 끌기가 페이지 스크롤을 가로채므로 예전처럼
+ * 잠가 두고, 지도 표면 전체가 카카오맵 앱/웹으로 가는 버튼이 된다.
  */
 
 const KAKAO_JS_KEY = import.meta.env.VITE_KAKAO_JS_KEY as string | undefined
@@ -16,14 +16,35 @@ type KakaoNamespace = {
   maps: {
     load: (cb: () => void) => void
     LatLng: new (lat: number, lng: number) => unknown
-    Map: new (el: HTMLElement, opts: Record<string, unknown>) => {
-      setDraggable: (v: boolean) => void
-      setZoomable: (v: boolean) => void
-    }
+    Map: new (el: HTMLElement, opts: Record<string, unknown>) => KakaoMap
+    event: { addListener: (target: unknown, type: string, cb: () => void) => void }
     Marker: new (opts: Record<string, unknown>) => unknown
     CustomOverlay: new (opts: Record<string, unknown>) => unknown
   }
 }
+
+type KakaoMap = {
+  setDraggable: (v: boolean) => void
+  setZoomable: (v: boolean) => void
+  getLevel: () => number
+  setLevel: (level: number, opts?: { animate?: boolean }) => void
+  setMinLevel: (level: number) => void
+  setMaxLevel: (level: number) => void
+  getCenter: () => { getLat: () => number; getLng: () => number }
+  panTo: (latlng: unknown) => void
+}
+
+/** level 3 ≈ 100m 축척 — 레거시 홈페이지가 보여주던 '골목까지 보이는' 거리감 */
+const HOME_LEVEL = 3
+const MIN_LEVEL = 1
+/** 8 ≈ 부천·인천·서울 서남부가 한 장에 — 그보다 멀리는 '크게 보기'의 몫 */
+const MAX_LEVEL = 8
+
+/** 마우스로 끄는 화면인가 — 손가락 화면에서는 지도 끌기가 페이지 스크롤을 가로챈다 */
+const canExploreInPlace = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 let sdkPromise: Promise<KakaoNamespace> | null = null
 
@@ -78,6 +99,11 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
   const { t } = useLanguage()
   const boxRef = useRef<HTMLDivElement | null>(null)
   const [status, setStatus] = useState<'idle' | 'ready' | 'failed'>('idle')
+  const [live] = useState(canExploreInPlace)
+  const mapRef = useRef<{ map: KakaoMap; center: unknown } | null>(null)
+  const [level, setLevel] = useState(HOME_LEVEL)
+  /** 교회 자리에서 벗어났는가 — '교회로 돌아오기'를 그때만 보여준다 */
+  const [away, setAway] = useState(false)
 
   // 키나 좌표가 없으면 지도를 시도조차 하지 않는다 — 렌더 시점에 결론이 나는 값이라
   // 상태로 끌어들이지 않고 그대로 쓴다
@@ -94,11 +120,32 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
         if (!alive || !box) return
 
         const center = new kakao.maps.LatLng(coords.lat, coords.lng)
-        // level 3 ≈ 100m 축척 — 레거시 홈페이지가 보여주던 '골목까지 보이는' 거리감
-        const map = new kakao.maps.Map(box, { center, level: 3 })
-        // 확인용 지도 — 손가락으로 움직이지 않게 잠근다
-        map.setDraggable(false)
-        map.setZoomable(false)
+        const map = new kakao.maps.Map(box, { center, level: HOME_LEVEL })
+        // 손가락 화면에서는 끌기·핀치 모두 잠근다 (페이지 스크롤을 붙잡는다)
+        map.setZoomable(live)
+        map.setDraggable(live)
+
+        if (live) {
+          map.setMinLevel(MIN_LEVEL)
+          map.setMaxLevel(MAX_LEVEL)
+          mapRef.current = { map, center }
+          // idle 은 손으로 끌었을 때만 오고 버튼 확대·돌아오기(코드로 움직임)에는 오지 않아
+          // 중심·축척 변화도 함께 듣는다. 값이 그대로면 setState 가 리렌더를 건너뛴다.
+          const sync = () => {
+            if (!alive) return
+            const c = map.getCenter()
+            const lv = map.getLevel()
+            setLevel(lv)
+            setAway(
+              lv !== HOME_LEVEL ||
+                Math.abs(c.getLat() - coords.lat) > 0.0002 ||
+                Math.abs(c.getLng() - coords.lng) > 0.0002,
+            )
+          }
+          for (const type of ['idle', 'zoom_changed', 'center_changed']) {
+            kakao.maps.event.addListener(map, type, sync)
+          }
+        }
 
         // 이름표는 마커 옆이 아니라 상단 글래스 바가 맡는다 (지도 위 라벨 중복·여백 문제)
         new kakao.maps.Marker({ map, position: center })
@@ -111,11 +158,28 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
 
     return () => {
       alive = false
+      mapRef.current = null
     }
-  }, [coords])
+  }, [coords, live])
+
+  const zoomBy = (delta: number) => {
+    const m = mapRef.current?.map
+    if (!m) return
+    const next = Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, m.getLevel() + delta))
+    m.setLevel(next, { animate: true })
+  }
+
+  const goHome = () => {
+    const ref = mapRef.current
+    if (!ref) return
+    ref.map.setLevel(HOME_LEVEL)
+    ref.map.panTo(ref.center)
+  }
+
+  const explorable = live && view === 'ready'
 
   return (
-    <div className={`visit-map${view === 'ready' ? ' is-ready' : ''}`}>
+    <div className={`visit-map${view === 'ready' ? ' is-ready' : ''}${explorable ? ' visit-map--live' : ''}`}>
       <div className="visit-map-canvas" ref={boxRef} aria-hidden="true" />
 
       {view !== 'ready' && (
@@ -127,15 +191,47 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
 
       {/* 상단 글래스 바 — 여기가 어디인지(핀 라벨) */}
       {view === 'ready' && pinLabel && (
-        <div className="visit-map-bar visit-map-bar--top" aria-hidden="true">
-          <span className="visit-map-glass visit-map-glass--label">
+        <div className="visit-map-bar visit-map-bar--top">
+          <span className="visit-map-glass visit-map-glass--label" aria-hidden="true">
             <PinIcon size={13} strokeWidth={2.2} />
             <span>{pinLabel}</span>
           </span>
+          {/* 움직였을 때만 — 길을 잃지 않게 교회 자리로 되돌리는 손잡이 */}
+          {explorable && away && (
+            <button type="button" className="visit-map-glass visit-map-ctl visit-map-home" onClick={goHome}>
+              <CrosshairIcon size={14} />
+              <span>{t('visitMapRecenter')}</span>
+            </button>
+          )}
         </div>
       )}
 
-      {/* 표면 전체가 카카오맵으로 가는 버튼 — 하단 글래스 바에 '크게 보기' 필 */}
+      {/* 확대·축소 — 휠로도 되지만 어르신께는 눈에 보이는 버튼이 먼저다 */}
+      {explorable && (
+        <div className="visit-map-zoom">
+          <button
+            type="button"
+            className="visit-map-glass visit-map-ctl"
+            onClick={() => zoomBy(-1)}
+            disabled={level <= MIN_LEVEL}
+            aria-label={t('visitMapZoomIn')}
+          >
+            <PlusIcon size={16} strokeWidth={2.2} />
+          </button>
+          <button
+            type="button"
+            className="visit-map-glass visit-map-ctl"
+            onClick={() => zoomBy(1)}
+            disabled={level >= MAX_LEVEL}
+            aria-label={t('visitMapZoomOut')}
+          >
+            <MinusIcon size={16} strokeWidth={2.2} />
+          </button>
+        </div>
+      )}
+
+      {/* 손가락 화면: 표면 전체가 카카오맵으로 가는 버튼.
+          마우스 화면: 표면은 지도에 내주고 '크게 보기' 필만 눌린다 (map.css .visit-map--live) */}
       <button
         type="button"
         className="visit-map-tap"

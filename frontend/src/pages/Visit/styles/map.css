@@ -1,6 +1,7 @@
 /* ── 지도 ──────────────────────────────────
    레거시 홈페이지처럼 "여기 어디쯤"을 한 장으로 보여주는 자리.
-   드래그·확대는 컴포넌트에서 잠갔고, 표면 전체가 카카오맵으로 가는 버튼이다. */
+   손가락 화면: 드래그·확대를 잠그고 표면 전체가 카카오맵으로 가는 버튼.
+   마우스 화면(.visit-map--live): 그 자리에서 끌어 보고, 휠·+/− 로 확대한다. */
 .visit-map {
   position: relative;
   height: 236px;
@@ -116,6 +117,60 @@
 
 .visit-map-chip {
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+/* ── 마우스 화면: 그 자리에서 둘러보기 ──
+   표면은 지도에 내주고(끌기), 버튼으로는 '크게 보기' 필만 남긴다 */
+.visit-map--live .visit-map-tap {
+  pointer-events: none;
+  cursor: default;
+}
+.visit-map--live .visit-map-chip {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.visit-map-ctl {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.visit-map-ctl:hover:not(:disabled) {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.visit-map-ctl:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.visit-map-ctl:focus-visible,
+.visit-map-tap:focus-visible .visit-map-chip {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.visit-map-home {
+  color: var(--brand);
+}
+
+/* 확대·축소 — 오른쪽 가운데 세로 두 칸 */
+.visit-map-zoom {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.visit-map-zoom .visit-map-ctl {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
 }
 
 .visit-map-tap:hover .visit-map-chip {

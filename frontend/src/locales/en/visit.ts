@@ -29,6 +29,9 @@ export const visit = {
 
   // ── Map ───────────────────────────────
   visitOpenBigMap: 'Open larger map',
+  visitMapZoomIn: 'Zoom in',
+  visitMapZoomOut: 'Zoom out',
+  visitMapRecenter: 'Back to the church',
   visitMapUnavailable: 'The map could not load. Please use the directions buttons below.',
 
   // ── How to get here (collapsible) ─────

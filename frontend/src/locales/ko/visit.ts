@@ -32,6 +32,9 @@ export const visit = {
 
   // ── 지도 ──────────────────────────────
   visitOpenBigMap: '지도 크게 보기',
+  visitMapZoomIn: '지도 확대',
+  visitMapZoomOut: '지도 축소',
+  visitMapRecenter: '교회로 돌아오기',
   visitMapUnavailable: '지도를 불러오지 못했어요. 아래 길찾기를 이용해 주세요.',
 
   // ── 오시는 방법(접이식) ───────────────

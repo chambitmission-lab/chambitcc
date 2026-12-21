@@ -165,6 +165,20 @@ export const MapIcon = (props: IconProps) => (
   </Svg>
 )
 
+/** 더하기 — 지도 확대 */
+export const PlusIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+)
+
+/** 빼기 — 지도 축소 */
+export const MinusIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <path d="M5 12h14" />
+  </Svg>
+)
+
 /** 네 귀퉁이 화살표 — "지도 크게 보기" */
 export const ExpandIcon = (props: IconProps) => (
   <Svg {...props}>
