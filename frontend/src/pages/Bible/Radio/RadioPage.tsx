@@ -45,7 +45,7 @@ export default function RadioPage() {
   }, [])
 
   const { track, why } = r.pick
-  const air = !r.on ? '방송 준비됨' : r.stopped ? '잠시 끊겼어요' : r.waiting ? '소리를 받아오는 중' : r.playing ? '참빛교회에서 들려드립니다' : '잠시 멈춤'
+  const air = !r.on ? '방송 준비됨' : r.stopped ? '잠시 끊겼어요' : r.waiting ? '소리를 받아오는 중' : r.playing ? (r.intro ? '이어서 들려드릴 말씀' : '참빛교회에서 들려드립니다') : '잠시 멈춤'
   const progress = r.dur > 0 ? Math.min(1, r.time / r.dur) : 0
 
   return (

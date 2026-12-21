@@ -3,7 +3,7 @@
 
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InfiniteData } from '@tanstack/react-query'
-import { deleteWallCard, deleteWallComment, fetchWall, fetchWallComments, postWallComment, setWallLike } from '../../../api/photoVerse'
+import { deleteWallCard, deleteWallComment, fetchWall, fetchWallComments, postWallComment, reportWallComment, setWallLike } from '../../../api/photoVerse'
 import type { WallCard, WallComment, WallPage } from '../../../api/photoVerse'
 import { photoVerseKeys } from '../../../hooks/queryKeys'
 
@@ -74,7 +74,13 @@ export const useWallMutations = () => {
     patch(cardId, (c) => ({ comment_count: Math.max(0, c.comment_count - 1) }))
   }
 
-  return { added, remove, like, comment, uncomment }
+  /** 신고한 댓글은 내 화면에서 바로 사라진다(서버도 나에게는 다시 주지 않는다) */
+  const report = async (cardId: number, commentId: number) => {
+    await reportWallComment(commentId)
+    queryClient.setQueryData<WallComment[]>(photoVerseKeys.comments(cardId), (prev) => (prev ?? []).filter((c) => c.id !== commentId))
+  }
+
+  return { added, remove, like, comment, uncomment, report }
 }
 
 /** 카드 한 장의 댓글 — 크게 볼 때마다 새로 받는다(전역 기본값은 마운트 리페치가 꺼져 있다) */

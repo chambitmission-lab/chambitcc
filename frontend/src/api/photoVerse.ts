@@ -19,7 +19,7 @@ export type PhotoVerseEvent =
   | `start:${'photo' | 'bg' | 'sample' | 'sermon' | 'sermon_ready' | 'theme' | 'draw' | 'remix' | 'resume' | 'wall' | 'moment'}`
   | `start:occasion:${string}`
   | `export:${'save' | 'share' | 'kakao' | 'motion' | 'style_link'}`
-  | `wall:${'view' | 'post' | 'remix' | 'like' | 'comment'}`
+  | `wall:${'view' | 'post' | 'remix' | 'like' | 'comment' | 'report' | 'notice'}`
   // 지금 어울리는 말씀(날씨·절기·시간대) — 사진을 고르자 저절로 올라감 · 다른 말씀으로 넘김
   | `moment:${'auto' | 'next'}`
 
@@ -180,6 +180,8 @@ export interface WallComment {
   is_mine: boolean
   /** 쓴 사람 · 카드를 건 사람 · 관리자 */
   can_delete: boolean
+  /** 남이 쓴 댓글만 신고한다 */
+  can_report?: boolean
   created_at: string | null
 }
 
@@ -201,6 +203,41 @@ export const postWallComment = (id: number, body: string): Promise<WallComment> 
 
 export const deleteWallComment = async (commentId: number): Promise<void> => {
   await requestRaw(`${BASE}/wall/comments/${commentId}`, { method: 'DELETE', auth: 'required', errorMessage: '댓글을 지우지 못했어요' })
+}
+
+/** 댓글 신고 — 신고한 사람에게는 바로 가려지고, 관리자가 살핀다 */
+export const reportWallComment = async (commentId: number): Promise<void> => {
+  await requestRaw(`${BASE}/wall/comments/${commentId}/report`, { method: 'POST', auth: 'required', errorMessage: '신고를 보내지 못했어요' })
+}
+
+/** 카드 한 장 — 알림에서 눌러 들어올 때(?wall=<id>) */
+export const fetchWallCard = (id: number): Promise<WallCard> =>
+  request<WallCard>(`${BASE}/wall/${id}`, { auth: 'required', errorMessage: '이미 내려간 카드예요' })
+
+// ── 신고된 댓글 (관리자) ─────────────────────────────────────────
+export interface ReportedComment {
+  id: number
+  body: string
+  author_name: string
+  card_id: number
+  ref_label: string
+  thumb_url: string | null
+  /** 신고한 사람 수 */
+  reports: number
+  /** 여럿이 신고해 지금 모두에게 가려져 있는지 */
+  hidden: boolean
+  created_at: string | null
+}
+
+export const fetchReportedComments = async (): Promise<ReportedComment[]> =>
+  (await request<{ items: ReportedComment[] }>(`${BASE}/wall/reported-comments`, {
+    auth: 'required',
+    errorMessage: '신고된 댓글을 불러오지 못했어요',
+  })).items
+
+/** 살펴보니 괜찮은 댓글 — 신고를 걷어 다시 보이게 한다 */
+export const clearCommentReports = async (commentId: number): Promise<void> => {
+  await requestRaw(`${BASE}/wall/comments/${commentId}/reports`, { method: 'DELETE', auth: 'required', errorMessage: '신고를 걷지 못했어요' })
 }
 
 // ── 쓰임새 보기 (관리자) ─────────────────────────────────────────

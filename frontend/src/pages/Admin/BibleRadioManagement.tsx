@@ -1,0 +1,173 @@
+// 성경 라디오 쓰임새 (admin, /admin/bible-radio)
+// Single Responsibility: 라디오를 얼마나 켜고, 어떤 장면을 끝까지 듣고 어디서 넘기는지 보기.
+// 숫자는 횟수다(사람 수가 아니다) — 누가 들었는지는 서버에 남기지 않는다.
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { fetchBibleRadioStats } from '../../api/bibleRadio'
+import { bibleRadioKeys } from '../../hooks/queryKeys'
+import { can } from '../../utils/access'
+import { showToast } from '../../utils/toast'
+import { CHANNEL_NAMES, RADIO_SERIES, chapterLabel, type ChannelId } from '../Bible/Radio/catalog'
+import { Bars, Tile } from './components/UsageBits'
+
+const PERIODS = [7, 30, 90] as const
+/** 날짜별 막대는 가장 최근 이만큼만 — 90일을 다 그리면 읽을 수 없다 */
+const DAILY_SHOWN = 14
+/** 이보다 적게 틀어진 장면의 비율은 믿을 수 없다 — 비율 대신 줄표를 적는다 */
+const RATE_MIN_PLAYS = 5
+
+const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
+const hours = (mins: number) => (mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`)
+const dayLabel = (iso: string) => {
+  const [, m, d] = iso.split('-')
+  return `${Number(m)}월 ${Number(d)}일`
+}
+
+const BibleRadioManagement = () => {
+  const navigate = useNavigate()
+  const admin = can('admin:access')
+  const [days, setDays] = useState<(typeof PERIODS)[number]>(30)
+
+  useEffect(() => {
+    if (!admin) {
+      showToast('관리자 권한이 필요합니다', 'error')
+      navigate('/')
+    }
+  }, [admin, navigate])
+
+  const stats = useQuery({
+    queryKey: bibleRadioKeys.stats(days),
+    queryFn: () => fetchBibleRadioStats(days),
+    enabled: admin,
+    refetchOnMount: 'always',
+    placeholderData: (prev) => prev,
+  })
+
+  /** 열쇠 → 화면에 적을 이름. 장면 토막은 편성표에서, 장 단위로 세던 때의 열쇠는 장 이름으로 */
+  const names = useMemo(() => {
+    const map = new Map<string, { title: string; ref: string }>()
+    for (const s of RADIO_SERIES) for (const t of s.tracks) map.set(t.key, { title: t.title, ref: t.ref })
+    return map
+  }, [])
+  const nameOf = (key: string) => {
+    const known = names.get(key)
+    if (known) return known
+    const [book, chapter, verse] = key.split('_').map(Number)
+    return verse ? { title: '지금 편성에 없는 장면', ref: `${chapterLabel(book, chapter)} ${verse}절부터` } : { title: '장 통째로 틀던 때', ref: chapterLabel(book, chapter) }
+  }
+
+  const data = stats.data
+  const sum = (pick: (d: NonNullable<typeof data>['days'][number]) => number) => (data ? data.days.reduce((a, d) => a + pick(d), 0) : 0)
+  const on = sum((d) => d.on)
+  const plays = sum((d) => d.plays)
+  const dones = sum((d) => d.dones)
+  const skips = sum((d) => d.skips)
+  const earlies = sum((d) => d.earlies)
+  const mins = sum((d) => d.mins)
+  const tracks = data?.tracks ?? []
+
+  return (
+    <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100">
+      <div className="max-w-[1040px] mx-auto px-4 pt-5 pb-16">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => navigate(-1)} className="lg:hidden -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
+            <span className="material-icons-round">arrow_back</span>
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong">성경 라디오 쓰임새</h1>
+            <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">횟수로 세요(사람 수가 아니에요). 누가 들었는지는 남기지 않아요.</p>
+          </div>
+          <button type="button" onClick={() => navigate('/bible/radio')} className="h-9 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75">
+            라디오 열어 보기
+          </button>
+          <div className="inline-flex rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
+            {PERIODS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={days === d}
+                onClick={() => setDays(d)}
+                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
+              >
+                {d}일
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {stats.isError && !data ? (
+          <p className="mt-8 text-[15px] text-gray-600 dark:text-white/60">쓰임새를 불러오지 못했어요.</p>
+        ) : (
+          <>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Tile label="라디오를 켬" value={on} />
+              <Tile label="들은 시간" value={hours(mins)} note={on > 0 ? `한 번 켜면 평균 ${Math.round(mins / on)}분` : undefined} />
+              <Tile label="틀어진 장면" value={plays} />
+              <Tile label="끝까지 들음" value={dones} note={`틀어진 것의 ${percent(dones, plays)}`} />
+              <Tile label="다음으로 넘김" value={skips} note={`그중 30초 안에 ${earlies.toLocaleString()}번`} />
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <Bars
+                title={`날짜별 켠 횟수 (최근 ${Math.min(DAILY_SHOWN, days)}일)`}
+                keepOrder
+                rows={(data?.days ?? []).slice(-DAILY_SHOWN).map((d) => ({ label: dayLabel(d.day), value: d.on }))}
+              />
+              <Bars
+                title="직접 고른 채널"
+                rows={(data?.channels ?? []).map((c) => ({ label: CHANNEL_NAMES[c.channel as ChannelId] ?? c.channel, value: c.tunes }))}
+              />
+            </div>
+
+            <section className="mt-4 rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
+              <h2 className="text-[15.5px] font-extrabold text-ink-strong">장면별</h2>
+              <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">
+                많이 틀어진 차례예요. 끝까지 들은 비율이 낮고 30초 안에 넘긴 수가 많은 장면은 편성에서 빼거나 자리를 바꿔 볼 만해요.
+              </p>
+              {tracks.length === 0 ? (
+                <p className="mt-3 text-[14px] text-gray-500 dark:text-white/50">아직 기록이 없어요</p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-[14px]">
+                    <thead>
+                      <tr className="text-left text-[13px] text-gray-500 dark:text-white/50">
+                        <th className="py-2 pr-3 font-semibold">장면</th>
+                        <th className="py-2 px-2 font-semibold text-right">틀어짐</th>
+                        <th className="py-2 px-2 font-semibold text-right">끝까지</th>
+                        <th className="py-2 px-2 font-semibold text-right">넘김</th>
+                        <th className="py-2 pl-2 font-semibold text-right">30초 안에</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tracks.map((t) => {
+                        const name = nameOf(t.key)
+                        return (
+                          <tr key={t.key} className="border-t border-gray-100 dark:border-white/[0.06]">
+                            <td className="py-2.5 pr-3">
+                              <span className="font-bold text-ink-strong">{name.title}</span>
+                              <span className="ml-2 text-[13px] text-gray-500 dark:text-white/50">{name.ref}</span>
+                            </td>
+                            <td className="py-2.5 px-2 text-right tabular-nums font-bold text-ink-strong">{t.plays.toLocaleString()}</td>
+                            <td className="py-2.5 px-2 text-right tabular-nums">
+                              {t.dones.toLocaleString()}
+                              <span className="ml-1.5 text-[13px] text-gray-500 dark:text-white/50">{t.plays >= RATE_MIN_PLAYS ? percent(t.dones, t.plays) : '—'}</span>
+                            </td>
+                            <td className="py-2.5 px-2 text-right tabular-nums">{t.skips.toLocaleString()}</td>
+                            <td className="py-2.5 pl-2 text-right tabular-nums">{t.earlies.toLocaleString()}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default BibleRadioManagement

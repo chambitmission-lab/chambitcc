@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useR
 import { markPostcardSent } from '../../../components/share/sharePostcardsShared'
 import type { ChangeEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { countPhotoVerse } from '../../../api/photoVerse'
+import { countPhotoVerse, fetchWallCard } from '../../../api/photoVerse'
 import type { PhotoVerseEvent, WallCard } from '../../../api/photoVerse'
 import { useLanguage } from '../../../contexts/LanguageContext'
 import { useBibleBooks } from '../../../hooks/useBible'
@@ -200,6 +200,18 @@ const PhotoVerse = () => {
   const showToast = useCallback((msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast(null), 2500)
+  }, [])
+
+  // 알림에서 눌러 들어온 길(?wall=<카드>) — 그 카드를 바로 크게 연다. 주소의 꼬리는 지워 뒤로 갔다 와도 다시 열리지 않게
+  useEffect(() => {
+    const id = Number(new URLSearchParams(location.search).get('wall'))
+    if (!signedIn || !Number.isInteger(id) || id <= 0) return
+    navigate(location.pathname, { replace: true, state: location.state })
+    countPhotoVerse('wall:notice')
+    void fetchWallCard(id)
+      .then((card) => setWallView({ card }))
+      .catch(() => showToast(t.wallGone))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ── 쓰임새 세기 — 어디서 들어와 어디까지 갔는지의 횟수만(api/photoVerse.ts) ──

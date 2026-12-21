@@ -1,17 +1,18 @@
 // 말씀 카드 쓰임새 (admin, /admin/photo-verse)
-// Single Responsibility: 말씀 카드 화면에 얼마나 들어와 어디까지 갔는지 보기 + 교회 카드 벽에 걸린 카드 살피기(내리기).
+// Single Responsibility: 말씀 카드 화면에 얼마나 들어와 어디까지 갔는지 보기 + 교회 카드 벽에 걸린 카드 살피기(내리기) + 신고된 댓글 살피기.
 // 숫자는 횟수다(사람 수가 아니다) — 누가 했는지는 서버에 남기지 않는다.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { fetchPhotoVerseStats } from '../../api/photoVerse'
-import type { WallCard } from '../../api/photoVerse'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { clearCommentReports, deleteWallComment, fetchPhotoVerseStats, fetchReportedComments } from '../../api/photoVerse'
+import type { ReportedComment, WallCard } from '../../api/photoVerse'
 import { photoVerseKeys } from '../../hooks/queryKeys'
 import { can } from '../../utils/access'
 import { confirmDialog } from '../../utils/confirmDialog'
 import { showToast } from '../../utils/toast'
 import { OCCASIONS } from '../Bible/PhotoVerse/occasions'
 import { useWall, useWallMutations, wallCards } from '../Bible/PhotoVerse/useWall'
+import { Bars, Tile } from './components/UsageBits'
 
 const PERIODS = [7, 30, 90] as const
 
@@ -53,40 +54,6 @@ const startLabel = (event: string): string => {
 
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
 
-const Tile = ({ label, value, note }: { label: string; value: number; note?: string }) => (
-  <div className="flex-1 min-w-[140px] rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
-    <p className="text-[13.5px] font-semibold text-gray-600 dark:text-white/60">{label}</p>
-    <p className="mt-1 text-[32px] leading-none font-extrabold tabular-nums text-ink-strong">{value.toLocaleString()}</p>
-    {note && <p className="mt-2 text-[13px] text-gray-500 dark:text-white/50">{note}</p>}
-  </div>
-)
-
-/** 한 가지 색 가로 막대 — 값은 막대 옆에 글자로 적는다 */
-const Bars = ({ title, rows }: { title: string; rows: { label: string; value: number }[] }) => {
-  const shown = rows.filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
-  const max = Math.max(1, ...shown.map((r) => r.value))
-  return (
-    <section className="rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
-      <h2 className="text-[15.5px] font-extrabold text-ink-strong">{title}</h2>
-      {shown.length === 0 ? (
-        <p className="mt-3 text-[14px] text-gray-500 dark:text-white/50">아직 기록이 없어요</p>
-      ) : (
-        <ul className="mt-3 space-y-2.5">
-          {shown.map((r) => (
-            <li key={r.label} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-3" title={`${r.label} ${r.value.toLocaleString()}회`}>
-              <span className="truncate text-[14px] text-gray-700 dark:text-white/75">{r.label}</span>
-              <span className="h-2.5 rounded-full bg-gray-100 dark:bg-white/[0.06]">
-                <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
-              </span>
-              <span className="text-right text-[14px] font-bold tabular-nums text-ink-strong">{r.value.toLocaleString()}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
 const PhotoVerseManagement = () => {
   const navigate = useNavigate()
   const admin = can('admin:access')
@@ -109,6 +76,26 @@ const PhotoVerseManagement = () => {
   const wall = useWall(false, admin)
   const cards = wallCards(wall.data)
   const { remove } = useWallMutations()
+  const queryClient = useQueryClient()
+  const reported = useQuery({
+    queryKey: photoVerseKeys.reported(),
+    queryFn: fetchReportedComments,
+    enabled: admin,
+    refetchOnMount: 'always',
+  })
+
+  /** 신고된 댓글을 지우거나(remove) 신고를 걷는다(keep) — 어느 쪽이든 이 목록에서는 빠진다 */
+  const settle = async (c: ReportedComment, how: 'remove' | 'keep') => {
+    if (how === 'remove' && !(await confirmDialog({ message: '이 댓글을 지울까요?', confirmText: '네, 지울게요', tone: 'danger' }))) return
+    try {
+      await (how === 'remove' ? deleteWallComment(c.id) : clearCommentReports(c.id))
+      queryClient.setQueryData<ReportedComment[]>(photoVerseKeys.reported(), (prev) => (prev ?? []).filter((x) => x.id !== c.id))
+      void queryClient.invalidateQueries({ queryKey: photoVerseKeys.comments(c.card_id) })
+      showToast(how === 'remove' ? '댓글을 지웠어요' : '신고를 걷었어요. 댓글이 다시 보여요', 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '처리하지 못했어요', 'error')
+    }
+  }
 
   const totals = stats.data?.totals ?? {}
   const opened = totals.open ?? 0
@@ -174,6 +161,36 @@ const PhotoVerseManagement = () => {
             </div>
           </>
         )}
+
+        <section className="mt-8">
+          <h2 className="text-[17px] font-extrabold text-ink-strong">신고된 댓글</h2>
+          <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">세 사람이 신고한 댓글은 살피기 전에도 모두에게 가려져 있어요.</p>
+          {!reported.data || reported.data.length === 0 ? (
+            <p className="mt-4 text-[14px] text-gray-500 dark:text-white/50">{reported.isLoading ? '불러오는 중…' : reported.isError ? '신고된 댓글을 불러오지 못했어요' : '신고된 댓글이 없어요'}</p>
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {reported.data.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] p-3">
+                  {c.thumb_url && <img src={c.thumb_url} alt="" loading="lazy" className="w-12 h-[60px] rounded-lg object-cover bg-gray-100 dark:bg-white/[0.06]" />}
+                  <div className="flex-1 min-w-[200px]">
+                    <p className="text-[15px] text-ink-strong break-words">{c.body}</p>
+                    <p className="mt-1 text-[13px] text-gray-500 dark:text-white/50">
+                      {c.author_name} · {c.ref_label} 카드 · 신고 {c.reports}명{c.hidden ? ' · 지금 가려져 있음' : ''}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => void settle(c, 'keep')} className="h-10 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75">
+                      괜찮아요
+                    </button>
+                    <button type="button" onClick={() => void settle(c, 'remove')} className="h-10 px-3.5 rounded-xl bg-red-600 text-white text-[14px] font-bold">
+                      지우기
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="mt-8">
           <h2 className="text-[17px] font-extrabold text-ink-strong">카드 벽에 걸린 카드</h2>

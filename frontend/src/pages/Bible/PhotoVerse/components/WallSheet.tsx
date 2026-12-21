@@ -37,7 +37,7 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
   const [busy, setBusy] = useState(false)
   const wall = useWall(mine, true)
   const cards = wallCards(wall.data)
-  const { remove, like, comment, uncomment } = useWallMutations()
+  const { remove, like, comment, uncomment, report } = useWallMutations()
   const comments = useWallComments(open?.id ?? null)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -86,6 +86,17 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
     try {
       await uncomment(card.id, c.id)
       setOpen((cur) => (cur && cur.id === card.id ? { ...cur, comment_count: Math.max(0, cur.comment_count - 1) } : cur))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t.wallFailed)
+    }
+  }
+
+  const reportComment = async (card: WallCard, c: WallComment) => {
+    if (!(await confirmDialog({ message: t.wallCommentReportAsk, confirmText: t.wallCommentReportYes, tone: 'danger' }))) return
+    try {
+      await report(card.id, c.id)
+      countPhotoVerse('wall:report')
+      onToast(t.wallCommentReported)
     } catch (err) {
       onToast(err instanceof Error ? err.message : t.wallFailed)
     }
@@ -183,6 +194,12 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
                           onClick={() => void removeComment(open, c)}
                         >
                           <span className="material-icons-round text-[18px]">close</span>
+                        </button>
+                      )}
+                      {/* 지울 수 있는 사람(쓴 사람·카드 주인·관리자)에겐 지우기만 — 나머지에겐 신고 */}
+                      {c.can_report && !c.can_delete && (
+                        <button type="button" className="pv-wall-comment__report" onClick={() => void reportComment(open, c)}>
+                          {t.wallCommentReport}
                         </button>
                       )}
                     </li>

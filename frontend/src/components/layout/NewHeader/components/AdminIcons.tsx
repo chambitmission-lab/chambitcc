@@ -252,6 +252,16 @@ const IconVerseCard = (p: IconProps) => (
   </Svg>
 )
 
+/* 성경 라디오 쓰임새 — 안테나 달린 라디오 */
+const IconRadio = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="8" width="17" height="12" rx="2.6" />
+    <path d="m7 8 9.5-4.5" />
+    <circle cx="9" cy="14" r="2.6" />
+    <path d="M15 12.4h2.6M15 15.6h2.6" />
+  </Svg>
+)
+
 /* 섹션 헤더 — 관리 권한 방패 */
 export const IconShield = (p: IconProps) => (
   <Svg {...p}>
@@ -350,6 +360,7 @@ export const ADMIN_ICONS = {
   adminNavFeedback: IconFeedback,
   adminNavClientErrors: IconScreenPulse,
   adminNavPhotoVerse: IconVerseCard,
+  adminNavBibleRadio: IconRadio,
   adminNavSurvey: IconSurveyBoard,
   adminNavHandwriting: IconPenSparkle,
   adminNavIntercession: IconCandle,

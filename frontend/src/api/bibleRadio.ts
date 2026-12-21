@@ -3,6 +3,7 @@
 // 말씀 카드(api/photoVerse.ts)와 같은 문법 — 브라우저에 모아 두었다가 몇 분에 한 번, 또는 앱을 닫을 때 한 묶음으로 보낸다.
 import { API_V1 } from '../config/api'
 import { safeStorage } from '../utils/safeStorage'
+import { request } from './utils/request'
 
 const BASE = `${API_V1}/bible-radio`
 
@@ -13,7 +14,7 @@ const BUFFER_KEY = 'chambit:bible-radio-events'
 const FLUSH_AFTER_MS = 1000 * 60 * 2
 const MAX_ITEMS = 60
 const MAX_COUNT = 600
-const EVENT_RE = /^(on|mins|tune:[a-z]{2,12}|(play|done|skip|early):\d{1,2}_\d{1,3})$/
+const EVENT_RE = /^(on|mins|tune:[a-z]{2,12}|(play|done|skip|early):\d{1,2}_\d{1,3}(_\d{1,3})?)$/
 
 type Pending = Record<string, number>
 
@@ -87,3 +88,32 @@ export const countBibleRadio = (event: BibleRadioEvent, n = 1) => {
   listen()
   if (!timer) timer = setTimeout(flushBibleRadioEvents, FLUSH_AFTER_MS)
 }
+
+// ── 토막 소개 한마디(소리) ───────────────────────────────────────
+/** 토막 열쇠 → 받아 둔 소개 소리 주소. null 은 아직 만들기 전 — radioLeadStreamUrl 로 틀면 서버가 그때 만든다 */
+export type RadioLeads = Record<string, string | null>
+
+/** 소개 소리 주소 묶음 — 못 받으면(예전 서버·오프라인) null. 그땐 소개 없이 본문부터 튼다 */
+export const fetchRadioLeads = async (): Promise<RadioLeads | null> => {
+  try {
+    const res = await fetch(`${BASE}/leads`)
+    if (!res.ok) return null
+    const data = (await res.json()) as { leads?: RadioLeads }
+    return data.leads && typeof data.leads === 'object' ? data.leads : null
+  } catch {
+    return null
+  }
+}
+
+export const radioLeadStreamUrl = (key: string) => `${BASE}/lead/${key}`
+
+// ── 쓰임새 보기 (관리자) ─────────────────────────────────────────
+export interface BibleRadioStats {
+  days: { day: string; on: number; plays: number; dones: number; skips: number; earlies: number; mins: number }[]
+  /** key: "<책>_<장>"(장 단위로 세던 때) 또는 "<책>_<장>_<첫 절>"(장면 토막) */
+  tracks: { key: string; plays: number; dones: number; skips: number; earlies: number }[]
+  channels: { channel: string; tunes: number }[]
+}
+
+export const fetchBibleRadioStats = (days: number): Promise<BibleRadioStats> =>
+  request<BibleRadioStats>(`${BASE}/stats`, { auth: 'required', query: { days }, errorMessage: '쓰임새를 불러오지 못했어요' })

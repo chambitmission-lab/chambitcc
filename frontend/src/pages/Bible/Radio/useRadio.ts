@@ -1,10 +1,12 @@
 // 성경 라디오 재생 엔진 — 켜기 한 번, 다음 한 번.
 // 소리: 기존 오디오북 캐시(R2 mp3 + 절 타이밍)를 resolve 로 미리 받아 두고 누르는 순간 바로 튼다.
 //       (iOS 는 손짓 안에서 play() 가 불려야 해서, 누른 뒤에 주소를 물으면 늦는다 — 다음에 틀 두 장을 미리 받아 둔다)
+// 소개: 토막을 틀기 전에 어떤 장면인지 한마디를 같은 목소리로 먼저 들려준다(3차) — 화면을 끄고 들어도 장면이 바뀐 걸 알게.
+//       소개 소리 → 본문 소리를 한 Audio 로 잇는다(끝남 사건에서 주소만 바꿔 다시 튼다 — 토막에서 토막으로 넘어갈 때와 같은 길).
 // 읽음 처리는 하지 않는다 — 통독 플랜·칭호·교회 숫자는 그대로다. 오디오북 설정(배속)은 읽기만 한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getBibleChapter } from '../../../api/bible'
-import { countBibleRadio, flushBibleRadioEvents } from '../../../api/bibleRadio'
+import { countBibleRadio, fetchRadioLeads, flushBibleRadioEvents, radioLeadStreamUrl, type RadioLeads } from '../../../api/bibleRadio'
 import { fetchTtsResolve, fetchTtsTimings, getTtsStreamUrl, prewarmTts, type VerseTiming } from '../../../api/bibleTts'
 import { safeStorage } from '../../../utils/safeStorage'
 import { getAudioSettings } from '../data/audioSettings'
@@ -48,6 +50,10 @@ export const useRadio = () => {
   const segRef = useRef<{ start: number; end: number | null } | null>(null)
   /** 구간 끝에 닿아 다음으로 넘기는 중(같은 timeupdate 가 두 번 넘기지 않게) */
   const endingRef = useRef(false)
+  /** 받아 둔 소개 소리 주소 묶음 — 못 받았으면 null(소개 없이 본문부터) */
+  const leadsRef = useRef<RadioLeads | null>(null)
+  /** 지금 나오는 소리가 소개 한마디인지 본문인지 */
+  const phaseRef = useRef<'lead' | 'body'>('body')
   const prepared = useRef(new Map<string, Prepared>())
   const planRef = useRef<{ onDone: Pick; onSkip: Pick } | null>(null)
   const errorsRef = useRef(0)
@@ -64,6 +70,7 @@ export const useRadio = () => {
   const [verses, setVerses] = useState<RadioVerse[]>([])
   const [timings, setTimings] = useState<VerseTiming[] | null>(null)
   const [stopped, setStopped] = useState<string | null>(null)
+  const [intro, setIntro] = useState(false)
 
   const channelRef = useRef(channel)
   channelRef.current = channel
@@ -125,24 +132,21 @@ export const useRadio = () => {
     }
   }
 
-  /** 이 장을 튼다 — 손짓 안에서 불려야 하므로 기다리지 않는다 */
-  const tune = useCallback(
-    (next: Pick, c: ChannelId) => {
+  /** 쓰임새 사건에 쓰는 열쇠 — 소개 묶음을 받았다는 건 서버가 토막 열쇠를 아는 판이라는 뜻이다. 아니면 예전처럼 장 단위로 */
+  const evKey = (track: RadioTrack) => (leadsRef.current ? track.key : track.eventKey)
+
+  /** 토막의 본문 소리를 튼다 — 소개가 없으면 손짓 안에서, 있으면 소개가 끝난 사건에서 불린다 */
+  const startBody = useCallback(
+    (track: RadioTrack) => {
       const a = audioRef.current
       if (!a) return
-      const track = next.track
       const entry = prepare(track)
+      phaseRef.current = 'body'
+      setIntro(false)
+      // 소개가 끝나고 본문 소리를 받는 짧은 틈 — '잠시 멈춤'으로 보이지 않게
+      setWaiting(true)
       fellBackRef.current = !entry.ready?.url
       minsRef.current.last = 0
-      // 화면이 다시 그려지기 전에 아래 약속들이 먼저 끝날 수 있다(소리 사건에서 불린 경우) — 지금 트는 것을 바로 적어 둔다
-      pickRef.current = next
-      setPick(next)
-      setTime(0)
-      setDur(0)
-      setStopped(null)
-      setWaiting(true)
-      setVerses([])
-      setTimings(entry.ready?.timings ?? null)
       const seg = segmentOf(track, entry.ready?.timings ?? null)
       segRef.current = seg
       endingRef.current = false
@@ -153,7 +157,43 @@ export const useRadio = () => {
       a.defaultPlaybackRate = rate
       a.playbackRate = rate
       void a.play().catch(() => setPlaying(false))
-      countBibleRadio(`play:${track.eventKey}`)
+    },
+    [prepare],
+  )
+
+  /** 이 장을 튼다 — 손짓 안에서 불려야 하므로 기다리지 않는다 */
+  const tune = useCallback(
+    (next: Pick, c: ChannelId) => {
+      const a = audioRef.current
+      if (!a) return
+      const track = next.track
+      const entry = prepare(track)
+      minsRef.current.last = 0
+      // 화면이 다시 그려지기 전에 아래 약속들이 먼저 끝날 수 있다(소리 사건에서 불린 경우) — 지금 트는 것을 바로 적어 둔다
+      pickRef.current = next
+      setPick(next)
+      setTime(0)
+      setDur(0)
+      setStopped(null)
+      setWaiting(true)
+      setVerses([])
+      setTimings(entry.ready?.timings ?? null)
+      const leads = leadsRef.current
+      if (leads && track.key in leads) {
+        // 소개 한마디부터 — 끝나면(ended) 본문으로 잇는다. 못 받으면(error) 소개 없이 본문으로
+        phaseRef.current = 'lead'
+        setIntro(true)
+        segRef.current = null
+        endingRef.current = false
+        a.src = leads[track.key] ?? radioLeadStreamUrl(track.key)
+        const rate = getAudioSettings().rate
+        a.defaultPlaybackRate = rate
+        a.playbackRate = rate
+        void a.play().catch(() => setPlaying(false))
+      } else {
+        startBody(track)
+      }
+      countBibleRadio(`play:${evKey(track)}`)
 
       const plan = planNext(c, track, tasteRef.current, ctx)
       planRef.current = plan
@@ -166,15 +206,15 @@ export const useRadio = () => {
       void entry.url.then((r) => {
         if (pickRef.current.track.key !== track.key || !r.timings) return
         setTimings(r.timings)
-        // 누르는 순간엔 타이밍이 없었다(처음 켠 직후) — 뒤늦게라도 토막 자리로 옮긴다
-        if (!segRef.current) {
+        // 누르는 순간엔 타이밍이 없었다(처음 켠 직후) — 뒤늦게라도 토막 자리로 옮긴다(소개가 나오는 중이면 본문을 틀 때 맞춘다)
+        if (phaseRef.current === 'body' && !segRef.current) {
           const late = segmentOf(track, r.timings)
           segRef.current = late
           if (late && a.currentTime < late.start - 1) a.currentTime = late.start
         }
       })
     },
-    [ctx, prepare],
+    [ctx, prepare, startBody],
   )
 
   /** 지금 나오던 장을 떠난다 — 횟수를 세고 취향을 고친다 */
@@ -184,14 +224,16 @@ export const useRadio = () => {
     const track = pickRef.current.track
     // 토막은 토막 길이 기준으로 잰다
     const seg = segRef.current
+    // 소개만 듣고 떠났으면 본문은 하나도 안 들은 것이다
+    const inBody = phaseRef.current === 'body'
     const from = seg?.start ?? 0
     const until = seg?.end ?? (a.duration || 0)
-    const duration = Math.max(0, until - from)
-    const heard = how === 'done' ? duration || a.currentTime - from : Math.max(0, a.currentTime - from)
-    if (how === 'done') countBibleRadio(`done:${track.eventKey}`)
+    const duration = inBody ? Math.max(0, until - from) : 0
+    const heard = !inBody ? 0 : how === 'done' ? duration || a.currentTime - from : Math.max(0, a.currentTime - from)
+    if (how === 'done') countBibleRadio(`done:${evKey(track)}`)
     if (how === 'skip') {
-      countBibleRadio(`skip:${track.eventKey}`)
-      if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${track.eventKey}`)
+      countBibleRadio(`skip:${evKey(track)}`)
+      if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${evKey(track)}`)
     }
     saveTaste(learn(tasteRef.current, track, how, heard, duration))
   }, [])
@@ -237,10 +279,14 @@ export const useRadio = () => {
   // 처음 틀 장을 미리 받아 둔다 — '켜기'가 바로 소리로 이어지게
   useEffect(() => {
     prepare(pickRef.current.track)
+    // 소개 소리 주소 묶음 — '켜기'를 누르기 전에 와 있으면 첫 토막부터 소개가 붙는다(늦으면 다음 토막부터)
+    void fetchRadioLeads().then((leads) => {
+      leadsRef.current = leads
+    })
   }, [prepare])
 
-  const latest = useRef({ next, tune, leave })
-  latest.current = { next, tune, leave }
+  const latest = useRef({ next, tune, leave, startBody })
+  latest.current = { next, tune, leave, startBody }
 
   useEffect(() => {
     const a = audioRef.current
@@ -252,6 +298,7 @@ export const useRadio = () => {
       latest.current.tune(plan.onDone, channelRef.current)
     }
     const onTime = () => {
+      if (phaseRef.current === 'lead') return countMinutes(a.currentTime)
       const seg = segRef.current
       // 토막 끝 — 장의 나머지를 읽지 않고 다음 토막으로
       if (seg?.end != null && a.currentTime >= seg.end && !endingRef.current) {
@@ -263,6 +310,8 @@ export const useRadio = () => {
       countMinutes(a.currentTime)
     }
     const onDur = () => {
+      // 소개가 나오는 동안엔 진행 막대를 움직이지 않는다 — 본문 길이는 본문을 틀 때 잰다
+      if (phaseRef.current === 'lead') return
       const seg = segRef.current
       const whole = isFinite(a.duration) ? a.duration : 0
       setDur(seg ? Math.max(0, (seg.end ?? whole) - seg.start) : whole)
@@ -281,6 +330,7 @@ export const useRadio = () => {
     const onPause = () => setPlaying(false)
     const onWaiting = () => setWaiting(true)
     const onEnded = () => {
+      if (phaseRef.current === 'lead') return latest.current.startBody(pickRef.current.track)
       if (endingRef.current) return
       endingRef.current = true
       finish()
@@ -288,6 +338,8 @@ export const useRadio = () => {
     const onError = () => {
       if (!a.src) return
       const track = pickRef.current.track
+      // 소개 소리를 못 받았다 — 소개 없이 본문으로
+      if (phaseRef.current === 'lead') return latest.current.startBody(track)
       // R2 파일이 사라졌으면(본문 수정으로 해시가 바뀜) 서버가 만들어 주는 길로 한 번 더
       if (!fellBackRef.current) {
         fellBackRef.current = true
@@ -375,7 +427,7 @@ export const useRadio = () => {
 
   /** 지금 낭독 중인 절(없으면 null — 장 머리말을 읽는 첫 2~3초, 또는 타이밍이 아직 없음) */
   const verse = useMemo<RadioVerse | null>(() => {
-    if (!timings || verses.length === 0) return null
+    if (intro || !timings || verses.length === 0) return null
     // time 은 토막 기준 — 절은 실제 소리 시각으로 찾는다
     const at = time + (segmentOf(pick.track, timings)?.start ?? 0)
     let now: number | null = null
@@ -388,7 +440,7 @@ export const useRadio = () => {
     const range = pick.track.range
     if (range && (now < range[0] || now > range[1])) return null
     return verses.find((v) => v.verse === now) ?? null
-  }, [timings, verses, time, pick])
+  }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, hasTimings: !!timings, stopped, advent: ctx.advent, turnOn, toggle, next, pickChannel }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, advent: ctx.advent, turnOn, toggle, next, pickChannel }
 }

@@ -285,7 +285,14 @@ export const photoVerseKeys = {
   wall: (mine: boolean) => [...photoVerseKeys.all, 'wall', 'infinite', mine ? 'mine' : 'all'] as const,
   walls: () => [...photoVerseKeys.all, 'wall'] as const,
   comments: (cardId: number) => [...photoVerseKeys.all, 'comments', cardId] as const,
+  reported: () => [...photoVerseKeys.all, 'reported'] as const,
   stats: (days: number) => [...photoVerseKeys.all, 'stats', days] as const,
+}
+
+/** 성경 라디오 쓰임새(/admin/bible-radio) */
+export const bibleRadioKeys = {
+  all: ['bibleRadio'] as const,
+  stats: (days: number) => [...bibleRadioKeys.all, 'stats', days] as const,
 }
 
 export const personalEventKeys = {

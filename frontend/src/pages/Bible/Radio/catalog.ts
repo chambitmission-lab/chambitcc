@@ -187,6 +187,9 @@ export const RADIO_SERIES: RadioSeries[] = [
   ]),
 ]
 
+/** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
+export const chapterLabel = (book: number, chapter: number): string => (BOOK_NAMES[book] ?? book + '번 책') + ' ' + chapter + (book === 19 ? '편' : '장')
+
 export const CHANNEL_NAMES: Record<ChannelId, string> = {
   today: '오늘의 추천',
   advent: '성탄 이야기',
