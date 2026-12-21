@@ -13,7 +13,7 @@ import CapsuleOpenRail from './CapsuleOpenRail'
 import { useThemeArt } from '../../hooks/useThemeArt'
 import { CAPSULE_LETTER, CAPSULE_SEALED } from '../../utils/themeAssets'
 import { daysUntil, formatKoreanDate } from './capsuleDates'
-import { CalendarGlyph, Icon, MicGlyph, PenGlyph, PhotoGlyph } from './capsuleIcons'
+import { CalendarGlyph, Icon, PhotoGlyph } from './capsuleIcons'
 import HandwrittenLetter from './open/HandwrittenLetter'
 import './capsule.css'
 import { ensureFontFamily } from '../../utils/deferredFonts'
@@ -25,7 +25,7 @@ import { ArrivalTrail } from './open/ArrivalTrail'
 import { DawnSky, LetterStamp } from './open/LetterDecor'
 import { DevelopingPolaroid } from './open/DevelopingPolaroid'
 import { POLAROID_TILTS, filmStamp } from './open/polaroidBits'
-import { MetaChip, SealDial, SealedLetterPreview } from './open/SealedScreen'
+import { SealDial, SealedLetterPreview, SealedTitle } from './open/SealedScreen'
 import { VoiceTape } from './open/VoiceTape'
 import { addressTo, arrivalNarration, senderLine, signatureFrom } from './open/letterText'
 import { redirectAfterLogin } from '../../utils/redirectAfterLogin'
@@ -298,27 +298,11 @@ const CapsuleOpen = ({ preview }: { preview?: CapsuleDetail } = {}) => {
             <p className="capsule-waiting__sender text-[12.5px] font-bold text-[var(--text-muted)]">
               {senderLine(capsule)}
             </p>
-            <h2 className="text-[20px] font-extrabold mt-1.5 break-keep">
-              {capsule.title || '봉인된 타임캡슐'}
-            </h2>
-
-            <div className="mt-3.5 flex flex-wrap justify-center gap-1.5">
-              <MetaChip icon={<CalendarGlyph />}>
-                {formatKoreanDate(capsule.sealed_at)} 봉인
-              </MetaChip>
-              {(capsule.photo_count ?? 0) > 0 && (
-                <MetaChip icon={<PhotoGlyph />}>사진 {capsule.photo_count}장</MetaChip>
-              )}
-              {capsule.has_handwriting && <MetaChip icon={<PenGlyph />}>손글씨 편지</MetaChip>}
-              {capsule.has_audio && <MetaChip icon={<MicGlyph />}>음성 편지</MetaChip>}
-            </div>
+            <SealedTitle capsule={capsule} />
 
             <div className="mt-7">
               <SealedLetterPreview capsule={capsule} />
             </div>
-            <p className="text-[12.5px] text-gray-400 dark:text-white/40 mt-4 leading-[1.7]">
-              그날까지는 누구도 — 쓴 사람도 — 열어볼 수 없어요.
-            </p>
             {capsule.role === 'sender' &&
               capsule.capsule_type === 'invite' &&
               capsule.invite_code && (

@@ -81,11 +81,10 @@ const CapsuleOpenRail = ({
           {attachments && <InfoRow label="동봉된 것" value={attachments} />}
         </div>
 
-        {!capsule.openable && (
+        {/* 기다리는 동안의 안내("그날까지는 누구도…")는 가운데 편지 카드가 한 번만 말한다 */}
+        {!capsule.openable && dday <= 0 && (
           <p className="mt-3 text-[11.5px] leading-[1.7] text-gray-500 dark:text-white/50 break-keep">
-            {dday > 0
-              ? `개봉까지 ${dday}일 남았어요. 그날까지는 누구도 — 쓴 사람도 — 열어볼 수 없어요.`
-              : '오늘 아침 열 수 있어요.'}
+            오늘 아침 열 수 있어요.
           </p>
         )}
       </section>

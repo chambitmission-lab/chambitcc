@@ -51,11 +51,6 @@
   z-index: 1;
 }
 
-/* 그림이 깔리면 브랜드 글로우가 금고 문을 뿌옇게 덮는다 */
-.capsule-waiting .capsule-dial__halo {
-  opacity: 0.3;
-}
-
 /* 다이얼과 제목 사이 — 비어 있는 게 아니라 양·의자·텐트·자는 새끼양이 앉는 자리 */
 .capsule-waiting__sender {
   margin-top: 108px;
@@ -66,6 +61,11 @@
    대신 금고 다이얼 — 봉인일→개봉일의 경과를 눈금과 링으로 읽힌다.
    기다림이 빈 화면이 아니라 진행 중인 상태로 보이는 게 목적. */
 .capsule-dial {
+  /* 잉크 색 — 묵상 제목(#mpl-ink)·레일 잉크와 같은 남색 */
+  --dial-ink-hi: #3f74ea;
+  --dial-ink: #1a46c4;
+  --dial-ink-deep: #12318f;
+  --dial-wash: rgba(32, 72, 196, 0.16);
   position: relative;
   width: 208px;
   height: 208px;
@@ -73,39 +73,34 @@
   animation: capsule-dial-in 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
-.capsule-dial__halo {
-  position: absolute;
-  inset: -16%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--brand-glow) 0%, transparent 62%);
-  opacity: 0.5;
-  pointer-events: none;
+.dark .capsule-dial {
+  --dial-ink-hi: #a9c7ff;
+  --dial-ink: #6ea2ff;
+  --dial-ink-deep: #3b78ee;
+  --dial-wash: rgba(90, 140, 240, 0.22);
 }
 
-/* 12시 방향에서 시계 방향으로 차오르게 */
 .capsule-dial__svg {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);
+  overflow: visible;
 }
 
-/* 눈금 60개 — dasharray로 그린다(요소 60개를 만들지 않는다).
-   stroke-width가 반지름 방향이라 짧은 dash가 방사형 눈금이 된다. */
-.capsule-dial__ticks {
-  stroke: var(--text-muted);
-  opacity: 0.3;
+/* 한 바퀴 옅은 물칠 — 아직 남은 길도 보인다 */
+.capsule-dial__wash {
+  stroke: var(--dial-wash);
 }
 
-.capsule-dial__track {
-  stroke: var(--card-border);
+/* 먹 붓 한 획 — 모양은 inkRing.ts, 결은 #capsule-ring-ink */
+.capsule-dial__ink {
+  fill: var(--dial-ink);
 }
 
-.capsule-dial__arc {
-  stroke: var(--brand);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 1.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+.capsule-dial__ink-core {
+  fill: var(--dial-ink-deep);
+  opacity: 0.55;
 }
 
 .capsule-dial__core {
@@ -113,18 +108,12 @@
   inset: 30px;
   border-radius: 50%;
   background: var(--surface-container);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
+  box-shadow: 0 0 0 1px var(--card-border);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-}
-
-.capsule-dial__lock {
-  color: var(--brand);
-  opacity: 0.85;
+  gap: 2px;
 }
 
 .capsule-dial__label {
@@ -134,20 +123,137 @@
   letter-spacing: 0.02em;
 }
 
-.capsule-dial__dday {
-  font-size: 40px;
+/* 남은 밤 = 먹으로 쓴 숫자. 위는 밝고 아래로 고이는 농담 + 둘레 번짐 */
+.capsule-dial__nights {
+  font-size: 60px;
   line-height: 1;
-  font-weight: 800;
-  color: var(--brand);
+  font-weight: 900;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  background: linear-gradient(170deg, var(--dial-ink-hi) 0%, var(--dial-ink) 45%, var(--dial-ink-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#capsule-num-ink);
 }
 
-.capsule-dial__elapsed {
-  font-size: 11px;
-  font-weight: 600;
+.capsule-dial__night-copy {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dial-ink);
+}
+
+/* ── 봉인 제목 = 잉크 글자(T1) ─────────────────────────────────────
+   홈 묵상 제목(.meditation-passage-label)과 같은 문법. 필터는 SealedScreen.tsx SealedTitle 안. */
+.capsule-title-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.capsule-ink-title {
+  --ct-ink-hi: #3f74ea;
+  --ct-ink: #1a46c4;
+  --ct-ink-deep: #12318f;
+  --ct-wash: rgba(32, 72, 196, 0.18);
+  --ct-wash-thin: rgba(32, 72, 196, 0.1);
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.dark .capsule-ink-title {
+  --ct-ink-hi: #8db6ff;
+  --ct-ink: #6ea2ff;
+  --ct-ink-deep: #3b78ee;
+  --ct-wash: rgba(72, 124, 236, 0.26);
+  --ct-wash-thin: rgba(72, 124, 236, 0.12);
+}
+
+.capsule-ink-title__text {
+  position: relative;
+  background: linear-gradient(170deg, var(--ct-ink-hi) 0%, var(--ct-ink) 45%, var(--ct-ink-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#capsule-title-ink);
+}
+
+.capsule-ink-title__wash,
+.capsule-ink-title__stroke {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 옅은 붓 밑칠 — 글자 아래 절반, 오른쪽 끝에서 마른다 */
+.capsule-ink-title__wash {
+  z-index: -1;
+  left: -8px;
+  right: -12px;
+  bottom: 3px;
+  height: 13px;
+  filter: url(#capsule-title-wash);
+}
+
+.capsule-ink-title__wash i {
+  position: absolute;
+  inset: 0;
+  border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
+  background: linear-gradient(97deg, var(--ct-wash-thin) 0, var(--ct-wash) 10%, var(--ct-wash) 70%, transparent 100%);
+}
+
+/* 가는 진한 획 — 눌러 시작해 오른쪽으로 빼며 가늘어진다 */
+.capsule-ink-title__stroke {
+  left: -2px;
+  right: -4px;
+  bottom: -4px;
+  height: 5px;
+  filter: url(#capsule-title-stroke);
+}
+
+.capsule-ink-title__stroke i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(97deg, var(--ct-ink-hi) 0%, var(--ct-ink) 30%, var(--ct-ink) 70%, var(--ct-ink-deep) 100%);
+  clip-path: polygon(0 30%, 3% 0, 45% 20%, 100% 50%, 100% 60%, 45% 85%, 3% 100%, 0 70%);
+}
+
+/* 정보 한 줄 — 회색 칩 상자 대신 먹 점으로 잇는다 */
+.capsule-ink-facts {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--text-muted);
-  opacity: 0.75;
+}
+
+.capsule-ink-facts__item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.capsule-ink-facts__dot {
+  width: 5px;
+  height: 5px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: #1a46c4;
+  opacity: 0.55;
+  filter: url(#capsule-title-dot);
+}
+
+.dark .capsule-ink-facts__dot {
+  background: #6ea2ff;
 }
 
 @keyframes capsule-dial-in {
@@ -161,16 +267,27 @@
   }
 }
 
-/* ── 봉인된 편지 프리뷰 ───────────────────────────────────────────
-   서버가 내용을 내려주지 않는다는 사실 자체를 화면 언어로 쓴다.
-   블러 처리된 글줄 = "안에 뭔가 들어 있다"는 촉감. */
+/* ── 봉인된 편지 프리뷰(L3) ─────────────────────────────────────
+   글줄 = 옅은 먹 붓(#capsule-title-wash 결), 사진 = 먹 번짐, 아래 = 남은 밤 징검다리.
+   필터는 SealedScreen.tsx(SealedTitle·NightsTrail) 안. 튄 점·goo는 넣지 않는다. */
 .capsule-redacted {
+  --cr-ink: #1a46c4;
+  --cr-ink-deep: #12318f;
+  --cr-wash: rgba(32, 72, 196, 0.13);
+  --cr-wash-strong: rgba(32, 72, 196, 0.22);
   border-radius: 20px;
   background: var(--surface-container);
   border: 1px solid var(--card-border);
   padding: 20px 20px 0;
   text-align: left;
   overflow: hidden;
+}
+
+.dark .capsule-redacted {
+  --cr-ink: #6ea2ff;
+  --cr-ink-deep: #3b78ee;
+  --cr-wash: rgba(90, 140, 240, 0.16);
+  --cr-wash-strong: rgba(90, 140, 240, 0.28);
 }
 
 .capsule-redacted__label {
@@ -186,42 +303,158 @@
 .capsule-redacted__lines {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  filter: blur(4px);
-  opacity: 0.42;
+  gap: 13px;
   user-select: none;
 }
 
+/* 붓으로 덮은 글줄 — 왼쪽에서 눌러 시작해 오른쪽 끝에서 마른다 */
 .capsule-redacted__line {
-  height: 10px;
-  border-radius: 99px;
-  background: var(--text-muted);
+  position: relative;
+  height: 11px;
+  filter: url(#capsule-title-wash);
+}
+
+.capsule-redacted__line i {
+  position: absolute;
+  inset: 0;
+  border-radius: 46% 54% 50% 50% / 60% 48% 52% 40%;
+  background: linear-gradient(97deg, var(--cr-wash) 0, var(--cr-wash-strong) 8%, var(--cr-wash) 75%, transparent 100%);
 }
 
 .capsule-redacted__strip {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   margin-top: 16px;
-  filter: blur(4px);
-  opacity: 0.32;
   user-select: none;
 }
 
+/* 사진 자리 = 먹 번짐 한 점 */
 .capsule-redacted__thumb {
   width: 46px;
-  height: 46px;
-  border-radius: 10px;
-  background: var(--text-muted);
+  height: 44px;
+  filter: url(#capsule-nights-wash);
+}
+
+.capsule-redacted__thumb i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 44% 56% 48% 52% / 52% 46% 54% 48%;
+  background: var(--cr-wash);
 }
 
 .capsule-redacted__foot {
+  position: relative;
   margin: 20px -20px 0;
-  padding: 13px 20px 15px;
-  border-top: 1px dashed var(--card-border);
-  background: var(--brand-soft);
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--brand);
-  text-align: center;
+  padding: 16px 20px 16px;
 }
 
+/* 파란 띠·점선 대신 가는 붓 선 한 줄 */
+.capsule-redacted__sep {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0;
+  height: 2px;
+  filter: url(#capsule-title-stroke);
+}
+
+.capsule-redacted__sep i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--cr-wash-strong) 15%, var(--cr-wash-strong) 85%, transparent);
+}
+
+.capsule-redacted__when {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* ── 남은 밤 징검다리 ── */
+.capsule-nights {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+
+.capsule-nights__node {
+  position: relative;
+  flex: 0 0 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 점과 점 사이 — 마른 붓 점선. 남는 폭을 고르게 나눠 가진다 */
+.capsule-nights__path {
+  flex: 1 1 0;
+  min-width: 10px;
+  height: 6px;
+  margin-top: 10px;
+}
+
+.capsule-nights__path svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.capsule-nights__path path {
+  fill: none;
+  stroke: var(--cr-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.capsule-nights__mark {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  fill: var(--cr-ink);
+}
+
+.capsule-nights__mark--goal {
+  width: 34px;
+  height: 34px;
+  margin: -4px 0 -4px;
+}
+
+.capsule-nights__ring {
+  fill: none;
+  stroke: var(--cr-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.capsule-nights__ring--thin {
+  stroke-width: 1.7;
+  stroke-opacity: 0.6;
+}
+
+.capsule-nights__wash {
+  fill: var(--cr-wash-strong);
+}
+
+.capsule-nights__label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.capsule-nights__node--today .capsule-nights__label,
+.capsule-nights__node--goal .capsule-nights__label {
+  color: var(--cr-ink);
+  font-weight: 800;
+}

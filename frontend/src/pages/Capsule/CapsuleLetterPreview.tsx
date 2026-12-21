@@ -1,5 +1,6 @@
 // /dev/capsule-letter — 개봉 후 편지 화면(아침 하늘 + 우표 + 종이테이프)을 로그인·서버 없이 본다.
 // ?arrival=1 이면 아직 열지 않은 도착 화면(빛에 비춰보는 봉투 → 선물 → 도착 도장)부터.
+// ?sealed=1 이면 아직 못 여는 봉인 대기 화면(금고 문 + 먹 붓 링, 4밤 남음).
 // DEV 전용 라우트라 App.tsx가 import.meta.env.DEV일 때만 lazy import 한다.
 import { useSearchParams } from 'react-router-dom'
 import type { CapsuleDetail } from '../../types/timeCapsule'
@@ -62,11 +63,27 @@ const ARRIVAL: CapsuleDetail = {
   },
 }
 
+// 봉인 대기 화면용 — 139일 전에 봉인, 4밤 뒤 개봉, 내용은 서버가 내려주지 않는다
+const SEALED: CapsuleDetail = {
+  ...MOCK,
+  title: '수고 했어',
+  sender_name: '과거의 나',
+  open_at: iso(-4),
+  open_label: '성탄절',
+  sealed_at: iso(139),
+  opened_at: null,
+  openable: false,
+  photo_count: 1,
+  content: null,
+}
+
 const CapsuleLetterPreview = () => {
   const [params] = useSearchParams()
   const arrival = params.get('arrival') === '1'
-  // key — 도착/편지를 오갈 때 개봉 단계 상태를 새로 시작한다
-  return <CapsuleOpen key={arrival ? 'arrival' : 'letter'} preview={arrival ? ARRIVAL : MOCK} />
+  const sealed = params.get('sealed') === '1'
+  // key — 도착/편지/봉인을 오갈 때 개봉 단계 상태를 새로 시작한다
+  const key = sealed ? 'sealed' : arrival ? 'arrival' : 'letter'
+  return <CapsuleOpen key={key} preview={sealed ? SEALED : arrival ? ARRIVAL : MOCK} />
 }
 
 export default CapsuleLetterPreview
