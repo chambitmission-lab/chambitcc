@@ -34,6 +34,8 @@ export const visit = {
   visitMapZoomIn: 'Zoom in',
   visitMapZoomOut: 'Zoom out',
   visitMapRecenter: 'Back to the church',
+  visitMapUnlock: 'Move the map',
+  visitMapLock: 'Lock',
   visitMapUnavailable: 'The map could not load. Please use the directions buttons below.',
 
   // ── How to get here (collapsible) ─────

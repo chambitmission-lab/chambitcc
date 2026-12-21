@@ -122,6 +122,22 @@ export const CrosshairIcon = (props: IconProps) => (
 )
 
 
+/** 지도 움직이기 (네 방향 화살표) */
+export const MoveIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <path d="M12 3v18M3 12h18" />
+    <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+  </Svg>
+)
+
+/** 지도 고정 (자물쇠) */
+export const LockIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <rect x="5" y="11" width="14" height="9.5" rx="2.5" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+)
+
 /** 공유 */
 export const ShareIcon = (props: IconProps) => (
   <Svg {...props}>

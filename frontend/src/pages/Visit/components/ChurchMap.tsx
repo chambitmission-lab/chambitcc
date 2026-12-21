@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../../contexts/LanguageContext'
-import { CrosshairIcon, ExpandIcon, MapIcon, MinusIcon, PinIcon, PlusIcon } from '../icons'
+import { CrosshairIcon, ExpandIcon, LockIcon, MapIcon, MinusIcon, MoveIcon, PinIcon, PlusIcon } from '../icons'
 
 /**
  * 카카오맵 — 레거시 홈페이지가 주던 "여기 어디쯤이구나"의 안심을 되돌려 놓는다.
  *
  * 마우스가 있는 화면(PC)에서는 그 자리에서 바로 끌어 움직이고 휠·+/− 로 확대한다.
- * 손가락 화면(모바일)에서는 한 손가락 끌기가 페이지 스크롤을 가로채므로 예전처럼
- * 잠가 두고, 지도 표면 전체가 카카오맵 앱/웹으로 가는 버튼이 된다.
+ * 손가락 화면(모바일)에서는 한 손가락 끌기가 페이지 스크롤을 가로채므로 평소엔
+ * 잠가 두고(표면 전체가 카카오맵으로 가는 버튼), '지도 움직이기'를 눌렀을 때만
+ * 끌기·핀치·+/− 를 푼다. 지도 밖을 누르거나 '고정하기'를 누르면 다시 잠긴다.
  */
 
 const KAKAO_JS_KEY = import.meta.env.VITE_KAKAO_JS_KEY as string | undefined
@@ -97,9 +98,12 @@ interface ChurchMapProps {
 
 const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
   const { t } = useLanguage()
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const boxRef = useRef<HTMLDivElement | null>(null)
   const [status, setStatus] = useState<'idle' | 'ready' | 'failed'>('idle')
   const [live] = useState(canExploreInPlace)
+  /** 손가락 화면에서 '지도 움직이기'로 잠금을 풀었는가 */
+  const [unlocked, setUnlocked] = useState(false)
   const mapRef = useRef<{ map: KakaoMap; center: unknown } | null>(null)
   const [level, setLevel] = useState(HOME_LEVEL)
   /** 교회 자리에서 벗어났는가 — '교회로 돌아오기'를 그때만 보여준다 */
@@ -121,30 +125,30 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
 
         const center = new kakao.maps.LatLng(coords.lat, coords.lng)
         const map = new kakao.maps.Map(box, { center, level: HOME_LEVEL })
-        // 손가락 화면에서는 끌기·핀치 모두 잠근다 (페이지 스크롤을 붙잡는다)
+        // 손가락 화면에서는 끌기·핀치 모두 잠근 채 시작한다 (페이지 스크롤을 붙잡는다).
+        // 푸는 일은 아래 unlocked 이펙트가 맡는다.
         map.setZoomable(live)
         map.setDraggable(live)
+        map.setMinLevel(MIN_LEVEL)
+        map.setMaxLevel(MAX_LEVEL)
+        mapRef.current = { map, center }
+        setUnlocked(false)
 
-        if (live) {
-          map.setMinLevel(MIN_LEVEL)
-          map.setMaxLevel(MAX_LEVEL)
-          mapRef.current = { map, center }
-          // idle 은 손으로 끌었을 때만 오고 버튼 확대·돌아오기(코드로 움직임)에는 오지 않아
-          // 중심·축척 변화도 함께 듣는다. 값이 그대로면 setState 가 리렌더를 건너뛴다.
-          const sync = () => {
-            if (!alive) return
-            const c = map.getCenter()
-            const lv = map.getLevel()
-            setLevel(lv)
-            setAway(
-              lv !== HOME_LEVEL ||
-                Math.abs(c.getLat() - coords.lat) > 0.0002 ||
-                Math.abs(c.getLng() - coords.lng) > 0.0002,
-            )
-          }
-          for (const type of ['idle', 'zoom_changed', 'center_changed']) {
-            kakao.maps.event.addListener(map, type, sync)
-          }
+        // idle 은 손으로 끌었을 때만 오고 버튼 확대·돌아오기(코드로 움직임)에는 오지 않아
+        // 중심·축척 변화도 함께 듣는다. 값이 그대로면 setState 가 리렌더를 건너뛴다.
+        const sync = () => {
+          if (!alive) return
+          const c = map.getCenter()
+          const lv = map.getLevel()
+          setLevel(lv)
+          setAway(
+            lv !== HOME_LEVEL ||
+              Math.abs(c.getLat() - coords.lat) > 0.0002 ||
+              Math.abs(c.getLng() - coords.lng) > 0.0002,
+          )
+        }
+        for (const type of ['idle', 'zoom_changed', 'center_changed']) {
+          kakao.maps.event.addListener(map, type, sync)
         }
 
         // 이름표는 마커 옆이 아니라 상단 글래스 바가 맡는다 (지도 위 라벨 중복·여백 문제)
@@ -162,6 +166,25 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
     }
   }, [coords, live])
 
+  // 손가락 화면: 잠금을 풀고 잠글 때마다 끌기·핀치를 따라 켜고 끈다
+  useEffect(() => {
+    if (live) return
+    const m = mapRef.current?.map
+    if (!m) return
+    m.setDraggable(unlocked)
+    m.setZoomable(unlocked)
+  }, [live, unlocked])
+
+  // 풀어 둔 채 지도 밖을 누르면(= 다시 페이지를 읽으러 가면) 조용히 잠근다
+  useEffect(() => {
+    if (!unlocked) return
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setUnlocked(false)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
+  }, [unlocked])
+
   const zoomBy = (delta: number) => {
     const m = mapRef.current?.map
     if (!m) return
@@ -176,10 +199,13 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
     ref.map.panTo(ref.center)
   }
 
-  const explorable = live && view === 'ready'
+  const explorable = (live || unlocked) && view === 'ready'
 
   return (
-    <div className={`visit-map${view === 'ready' ? ' is-ready' : ''}${explorable ? ' visit-map--live' : ''}`}>
+    <div
+      ref={rootRef}
+      className={`visit-map${view === 'ready' ? ' is-ready' : ''}${explorable ? ' visit-map--live' : ''}`}
+    >
       <div className="visit-map-canvas" ref={boxRef} aria-hidden="true" />
 
       {view !== 'ready' && (
@@ -196,13 +222,28 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
             <PinIcon size={13} strokeWidth={2.2} />
             <span>{pinLabel}</span>
           </span>
-          {/* 움직였을 때만 — 길을 잃지 않게 교회 자리로 되돌리는 손잡이 */}
-          {explorable && away && (
-            <button type="button" className="visit-map-glass visit-map-ctl visit-map-home" onClick={goHome}>
-              <CrosshairIcon size={14} />
-              <span>{t('visitMapRecenter')}</span>
-            </button>
-          )}
+          <span className="visit-map-bar-group">
+            {/* 움직였을 때만 — 길을 잃지 않게 교회 자리로 되돌리는 손잡이.
+                잠근 뒤에도 남겨 둔다 (누르기만 하는 버튼이라 스크롤을 붙잡지 않는다) */}
+            {away && (
+              <button type="button" className="visit-map-glass visit-map-ctl visit-map-home" onClick={goHome}>
+                <CrosshairIcon size={14} />
+                <span>{t('visitMapRecenter')}</span>
+              </button>
+            )}
+            {/* 손가락 화면 전용 — 눌러서 풀고, 다시 눌러 잠근다 */}
+            {!live && (
+              <button
+                type="button"
+                className={`visit-map-glass visit-map-ctl visit-map-unlock${unlocked ? ' is-on' : ''}`}
+                onClick={() => setUnlocked((v) => !v)}
+                aria-pressed={unlocked}
+              >
+                {unlocked ? <LockIcon size={14} /> : <MoveIcon size={14} />}
+                <span>{t(unlocked ? 'visitMapLock' : 'visitMapUnlock')}</span>
+              </button>
+            )}
+          </span>
         </div>
       )}
 
@@ -230,8 +271,9 @@ const ChurchMap = ({ coords, pinLabel, onOpen }: ChurchMapProps) => {
         </div>
       )}
 
-      {/* 손가락 화면: 표면 전체가 카카오맵으로 가는 버튼.
-          마우스 화면: 표면은 지도에 내주고 '크게 보기' 필만 눌린다 (map.css .visit-map--live) */}
+      {/* 잠긴 손가락 화면: 표면 전체가 카카오맵으로 가는 버튼.
+          마우스 화면·풀어 둔 손가락 화면: 표면은 지도에 내주고 '크게 보기' 필만 눌린다
+          (map.css .visit-map--live) */}
       <button
         type="button"
         className="visit-map-tap"

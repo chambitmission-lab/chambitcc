@@ -83,7 +83,15 @@
   gap: 8px;
   pointer-events: none;
 }
-.visit-map-bar--top { top: 12px; }
+/* 위 바는 표면 버튼(.visit-map-tap, 뒤에 오는 형제)보다 위에 — 잠긴 손가락 화면에서도
+   '지도 움직이기'·'교회로 돌아오기'가 눌려야 한다 */
+.visit-map-bar--top { top: 12px; z-index: 3; }
+.visit-map-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
 .visit-map-bar--bottom { bottom: 12px; }
 
 .visit-map-glass {
@@ -136,7 +144,16 @@
   font-family: inherit;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.visit-map-ctl:hover:not(:disabled) {
+/* 손가락 화면에서는 hover 가 눌린 뒤에도 붙어 남으므로 마우스 화면에서만 */
+@media (hover: hover) {
+  .visit-map-ctl:hover:not(:disabled) {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--on-brand);
+  }
+}
+/* 풀려 있는 동안 — 지금 지도가 손을 따라온다는 표시 */
+.visit-map-unlock.is-on {
   background: var(--brand);
   border-color: var(--brand);
   color: var(--on-brand);
