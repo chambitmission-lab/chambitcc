@@ -21,6 +21,7 @@ import {
 import { VISIT_KIND_ICON, VISIT_KIND_LABEL } from '../labels'
 import { Avatar, FieldLabel, GhostButton, PastorModal, PrimaryButton } from './ui'
 import { formatDay, inputCls, todayIso } from './pastorUtils'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 
 interface Picked {
   memberId: number
@@ -84,6 +85,7 @@ const chipCls = (active: boolean) =>
 const QuickVisitSheet = ({ onClose }: { onClose: () => void }) => {
   const qc = useQueryClient()
   const [draft, setDraftState] = useState<Draft>(() => savedDraft ?? emptyDraft())
+  const isTouch = useMediaQuery('(pointer: coarse)')
   const [q, setQ] = useState('')
   const [followOpen, setFollowOpen] = useState(() => !!savedDraft?.followUp)
   // 저장 직후 — 대심방처럼 이어서 여러 집을 다닐 때 바로 다음 분을 적게
@@ -380,10 +382,13 @@ const QuickVisitSheet = ({ onClose }: { onClose: () => void }) => {
               placeholder="형편, 기도 제목, 함께 읽은 말씀"
               onChange={e => setDraft({ summary: e.target.value })}
             />
-            <span className="mt-1 flex items-center gap-1 text-[12px] text-gray-500 dark:text-white/50">
-              <span className="material-icons-outlined text-[15px]">mic</span>
-              휴대폰 키보드의 마이크 버튼을 누르면 말로 적을 수 있어요
-            </span>
+            {/* 키보드 받아쓰기 안내 — 손가락으로 쓰는 기기(휴대폰·태블릿)에서만. PC 키보드엔 마이크 버튼이 없다 */}
+            {isTouch && (
+              <span className="mt-1 flex items-center gap-1 text-[12px] text-gray-500 dark:text-white/50">
+                <span className="material-icons-outlined text-[15px]">mic</span>
+                휴대폰 키보드의 마이크 버튼을 누르면 말로 적을 수 있어요
+              </span>
+            )}
           </label>
 
           <div>
