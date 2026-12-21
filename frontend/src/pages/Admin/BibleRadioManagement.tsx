@@ -71,17 +71,20 @@ const BibleRadioManagement = () => {
     <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100">
       <div className="max-w-[1040px] mx-auto px-4 pt-5 pb-16">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => navigate(-1)} className="lg:hidden -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
-            <span className="material-icons-round">arrow_back</span>
-          </button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong">성경 라디오 쓰임새</h1>
-            <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">횟수로 세요(사람 수가 아니에요). 누가 들었는지는 남기지 않아요.</p>
+          {/* 좁은 화면에선 제목이 한 줄을 다 쓰고, 단추들은 그 아래 줄로 내려간다(제목이 세로로 눌리지 않게) */}
+          <div className="flex items-start gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
+            <button type="button" onClick={() => navigate(-1)} className="lg:hidden flex-none -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
+              <span className="material-icons-round">arrow_back</span>
+            </button>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong break-keep">성경 라디오 쓰임새</h1>
+              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">횟수로 세요(사람 수가 아니에요). 누가 들었는지는 남기지 않아요.</p>
+            </div>
           </div>
-          <button type="button" onClick={() => navigate('/bible/radio')} className="h-9 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75">
+          <button type="button" onClick={() => navigate('/bible/radio')} className="h-9 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75 whitespace-nowrap">
             라디오 열어 보기
           </button>
-          <div className="inline-flex rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
+          <div className="inline-flex flex-none ml-auto sm:ml-0 rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
             {PERIODS.map((d) => (
               <button
                 key={d}
@@ -89,7 +92,7 @@ const BibleRadioManagement = () => {
                 role="radio"
                 aria-checked={days === d}
                 onClick={() => setDays(d)}
-                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
+                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold whitespace-nowrap ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
               >
                 {d}일
               </button>
@@ -122,13 +125,29 @@ const BibleRadioManagement = () => {
 
             <section className="mt-4 rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
               <h2 className="text-[15.5px] font-extrabold text-ink-strong">장면별</h2>
-              <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">
+              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">
                 많이 틀어진 차례예요. 끝까지 들은 비율이 낮고 30초 안에 넘긴 수가 많은 장면은 편성에서 빼거나 자리를 바꿔 볼 만해요.
               </p>
               {tracks.length === 0 ? (
                 <p className="mt-3 text-[14px] text-gray-500 dark:text-white/50">아직 기록이 없어요</p>
               ) : (
-                <div className="mt-3 overflow-x-auto">
+                <>
+                <ul className="mt-3 sm:hidden">
+                  {tracks.map((t) => {
+                    const name = nameOf(t.key)
+                    return (
+                      <li key={t.key} className="py-3 border-t border-gray-100 dark:border-white/[0.06]">
+                        <p className="text-[15px] font-bold text-ink-strong break-keep">{name.title}</p>
+                        <p className="text-[13px] text-gray-500 dark:text-white/50">{name.ref}</p>
+                        <p className="mt-1.5 text-[14px] tabular-nums text-gray-700 dark:text-white/75">
+                          틀어짐 <b className="text-ink-strong">{t.plays.toLocaleString()}</b> · 끝까지 {t.dones.toLocaleString()}
+                          {t.plays >= RATE_MIN_PLAYS ? ` (${percent(t.dones, t.plays)})` : ''} · 넘김 {t.skips.toLocaleString()} · 30초 안에 {t.earlies.toLocaleString()}
+                        </p>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="mt-3 hidden sm:block overflow-x-auto">
                   <table className="w-full min-w-[560px] text-[14px]">
                     <thead>
                       <tr className="text-left text-[13px] text-gray-500 dark:text-white/50">
@@ -161,6 +180,7 @@ const BibleRadioManagement = () => {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </section>
           </>

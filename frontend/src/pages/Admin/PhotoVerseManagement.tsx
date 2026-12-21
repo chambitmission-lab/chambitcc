@@ -120,14 +120,17 @@ const PhotoVerseManagement = () => {
     <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100">
       <div className="max-w-[1040px] mx-auto px-4 pt-5 pb-16">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => navigate(-1)} className="lg:hidden -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
-            <span className="material-icons-round">arrow_back</span>
-          </button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong">말씀 카드 쓰임새</h1>
-            <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">횟수로 세요(사람 수가 아니에요). 누가 했는지는 남기지 않아요.</p>
+          {/* 좁은 화면에선 제목이 한 줄을 다 쓰고, 기간 단추는 그 아래 줄로 내려간다(제목 끝 글자가 혼자 떨어지지 않게) */}
+          <div className="flex items-start gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
+            <button type="button" onClick={() => navigate(-1)} className="lg:hidden flex-none -ml-2 p-1.5 rounded-xl text-gray-600 dark:text-white/70" aria-label="뒤로">
+              <span className="material-icons-round">arrow_back</span>
+            </button>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[21px] font-extrabold tracking-[-0.02em] text-ink-strong break-keep">말씀 카드 쓰임새</h1>
+              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">횟수로 세요(사람 수가 아니에요). 누가 했는지는 남기지 않아요.</p>
+            </div>
           </div>
-          <div className="inline-flex rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
+          <div className="inline-flex flex-none rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
             {PERIODS.map((d) => (
               <button
                 key={d}
@@ -135,7 +138,7 @@ const PhotoVerseManagement = () => {
                 role="radio"
                 aria-checked={days === d}
                 onClick={() => setDays(d)}
-                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
+                className={`h-9 px-3.5 rounded-[10px] text-[14px] font-bold whitespace-nowrap ${days === d ? 'bg-[var(--brand)] text-white' : 'text-gray-600 dark:text-white/60'}`}
               >
                 {d}일
               </button>
@@ -164,7 +167,7 @@ const PhotoVerseManagement = () => {
 
         <section className="mt-8">
           <h2 className="text-[17px] font-extrabold text-ink-strong">신고된 댓글</h2>
-          <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">세 사람이 신고한 댓글은 살피기 전에도 모두에게 가려져 있어요.</p>
+          <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">세 사람이 신고한 댓글은 살피기 전에도 모두에게 가려져 있어요.</p>
           {!reported.data || reported.data.length === 0 ? (
             <p className="mt-4 text-[14px] text-gray-500 dark:text-white/50">{reported.isLoading ? '불러오는 중…' : reported.isError ? '신고된 댓글을 불러오지 못했어요' : '신고된 댓글이 없어요'}</p>
           ) : (
@@ -194,7 +197,7 @@ const PhotoVerseManagement = () => {
 
         <section className="mt-8">
           <h2 className="text-[17px] font-extrabold text-ink-strong">카드 벽에 걸린 카드</h2>
-          <p className="mt-0.5 text-[13.5px] text-gray-500 dark:text-white/50">어울리지 않는 카드는 여기서 내릴 수 있어요.</p>
+          <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">어울리지 않는 카드는 여기서 내릴 수 있어요.</p>
           {cards.length === 0 ? (
             <p className="mt-4 text-[14px] text-gray-500 dark:text-white/50">{wall.isLoading ? '불러오는 중…' : '아직 걸린 카드가 없어요'}</p>
           ) : (
