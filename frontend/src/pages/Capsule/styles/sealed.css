@@ -461,3 +461,140 @@
   color: var(--cr-ink);
   font-weight: 800;
 }
+
+/* ── PC 레일 정보 카드 = 세로 오솔길(R1, 2026-12-21) ─────────────────────
+   마크업은 open/RailWaitingPath.tsx. 지나온 길(봉인→지금) = 붓 선, 남은 길(지금→열리는 날) = 점선. */
+.rail-path__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.rail-path {
+  --rp-ink: #1a46c4;
+  --rp-ink-deep: #12318f;
+  --rp-wash: rgba(32, 72, 196, 0.16);
+  position: relative;
+  margin: 18px 0 0;
+  padding: 0 0 0 30px;
+  list-style: none;
+}
+
+.dark .rail-path,
+.dark .rail-path__facts {
+  --rp-ink: #6ea2ff;
+  --rp-ink-deep: #3b78ee;
+  --rp-wash: rgba(90, 140, 240, 0.22);
+}
+
+.rail-path__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 22px;
+}
+
+.rail-path__step:last-child {
+  padding-bottom: 0;
+}
+
+/* 다음 점까지 잇는 선 — 마커 가운데(왼쪽 -19px)에서 아래로 */
+.rail-path__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 20px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 3px;
+}
+
+.rail-path__step--done::before {
+  background: linear-gradient(180deg, var(--rp-ink-deep), var(--rp-ink));
+  opacity: 0.7;
+  filter: url(#rail-path-brush);
+}
+
+.rail-path__step--now::before {
+  left: -19.5px;
+  width: 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--rp-ink) 45%, transparent) 0 4px,
+    transparent 4px 9px
+  );
+}
+
+.rail-path__mark {
+  position: absolute;
+  left: -30px;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  fill: var(--rp-ink);
+}
+
+.rail-path__mark--goal {
+  left: -32px;
+  top: -2px;
+  width: 26px;
+  height: 26px;
+}
+
+.rail-path__ring {
+  fill: none;
+  stroke: var(--rp-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.rail-path__wash {
+  fill: var(--rp-wash);
+}
+
+.rail-path__key {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.rail-path__val {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-strong, inherit);
+  word-break: keep-all;
+}
+
+.rail-path__step--now .rail-path__val,
+.rail-path__val em {
+  font-style: normal;
+  color: var(--rp-ink);
+}
+
+.rail-path__facts {
+  --rp-ink: #1a46c4;
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rail-path__fact {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rail-path__dot {
+  width: 5px;
+  height: 5px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background: var(--rp-ink);
+  opacity: 0.55;
+}

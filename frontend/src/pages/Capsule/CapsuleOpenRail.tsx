@@ -5,6 +5,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { CapsuleDetail } from '../../types/timeCapsule'
 import { daysUntil, formatKoreanDate } from './capsuleDates'
+import { RailWaitingPath } from './open/RailWaitingPath'
 
 const cardClass =
   'rounded-2xl p-4 bg-white dark:bg-card-dark border border-gray-200/70 dark:border-white/[0.07] shadow-sm dark:shadow-none'
@@ -67,19 +68,25 @@ const CapsuleOpenRail = ({
           {capsule.content?.title || capsule.title || '봉인된 타임캡슐'}
         </p>
 
-        <div className="mt-3.5 pt-3.5 border-t border-[var(--card-border)] flex flex-col gap-2">
-          <InfoRow label="봉인한 날" value={formatKoreanDate(capsule.sealed_at)} />
-          <InfoRow
-            label={capsule.openable ? '열린 날' : '열리는 날'}
-            value={
-              capsule.open_label
-                ? `${formatKoreanDate(capsule.open_at)} · ${capsule.open_label}`
-                : formatKoreanDate(capsule.open_at)
-            }
-          />
-          {span && <InfoRow label="건너온 시간" value={span} />}
-          {attachments && <InfoRow label="동봉된 것" value={attachments} />}
-        </div>
+        {/* 아직 못 여는 캡슐은 표 대신 걸어온 길(R1 세로 오솔길) — 열린 뒤에는 담담한 표 */}
+        {!capsule.openable && dday > 0 ? (
+          <RailWaitingPath capsule={capsule} attachments={attachments} />
+        ) : (
+          <div className="mt-3.5 pt-3.5 border-t border-[var(--card-border)] flex flex-col gap-2">
+            <InfoRow label="봉인한 날" value={formatKoreanDate(capsule.sealed_at)} />
+            <InfoRow
+              label={capsule.openable ? '열린 날' : '열리는 날'}
+              value={
+                capsule.open_label
+                  ? `${formatKoreanDate(capsule.open_at)} · ${capsule.open_label}`
+                  : formatKoreanDate(capsule.open_at)
+              }
+            />
+            {span && <InfoRow label="건너온 시간" value={span} />}
+            {attachments && <InfoRow label="동봉된 것" value={attachments} />}
+          </div>
+  
+        )}
 
         {/* 기다리는 동안의 안내("그날까지는 누구도…")는 가운데 편지 카드가 한 번만 말한다 */}
         {!capsule.openable && dday <= 0 && (
