@@ -1,5 +1,6 @@
 // 성경 라디오(/bible/radio) — "뭐 읽을지 고민하지 마세요. 그냥 틀기만 하세요."
 // 2026-12-21 1차(시안 C '예배당 방송'): 참빛교회 계절 사진이 방송국, 켜기 한 번·다음 한 번, 본문은 지금 한 절만 크게.
+// 2차: 장 통째가 아니라 장면 한 토막씩 — 토막을 틀 때 어떤 장면인지 한마디를 먼저 띄운다.
 // 반응을 보려는 단계라 메뉴엔 넣지 않는다 — 주소로만 들어온다. 화면 위 '의견 보내기'를 늘 둔다.
 import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -80,6 +81,8 @@ export default function RadioPage() {
               <div className="bradio-ref" key={track.key}>
                 <b>{track.ref}</b>
                 <span>{track.title}</span>
+                {/* 어떤 장면인지 한마디 — 듣는 내내 제목 아래에 둔다(낭독이 곧바로 시작해 따로 띄울 틈이 없다) */}
+                {track.lead && <p>{track.lead}</p>}
               </div>
               <div className="bradio-verse" key={track.key + ':' + (r.verse?.verse ?? 0)}>
                 {r.stopped ? (

@@ -9,9 +9,18 @@ import { fetchTtsResolve, fetchTtsTimings, getTtsStreamUrl, prewarmTts, type Ver
 import { safeStorage } from '../../../utils/safeStorage'
 import { getAudioSettings } from '../data/audioSettings'
 import { CHANNEL_NAMES, isAdventSeason, type ChannelId, type RadioTrack } from './catalog'
-import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, type Pick, type Taste, type TunerCtx } from './tuner'
+import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
 
-const TASTE_KEY = 'chambit:bible-radio-taste-v1'
+// v2 — 편성이 장에서 장면 토막으로 바뀌어 묶음 안 자리(pos)가 달라졌다. 갈래 취향(like)만 v1 에서 물려받는다
+const TASTE_KEY = 'chambit:bible-radio-taste-v2'
+const TASTE_KEY_V1 = 'chambit:bible-radio-taste-v1'
+const loadTaste = (): Taste => {
+  const saved = safeStorage.getJson(TASTE_KEY)
+  if (saved) return reviveTaste(saved)
+  const old = safeStorage.getJson(TASTE_KEY_V1) as { like?: unknown } | undefined
+  return reviveTaste(old && typeof old === 'object' ? { like: old.like } : null)
+}
+
 const VOICE = 'male' as const
 /** 소리를 못 받은 장이 이만큼 이어지면 멈춘다(끝없이 넘기지 않게) */
 const MAX_ERRORS_IN_A_ROW = 3
@@ -34,7 +43,11 @@ interface Prepared {
 export const useRadio = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const ctx = useMemo<TunerCtx>(() => ({ advent: isAdventSeason(), rand: Math.random }), [])
-  const tasteRef = useRef<Taste>(reviveTaste(safeStorage.getJson(TASTE_KEY)))
+  const tasteRef = useRef<Taste>(loadTaste())
+  /** 지금 토막의 소리 구간 — 장 전체면 null */
+  const segRef = useRef<{ start: number; end: number | null } | null>(null)
+  /** 구간 끝에 닿아 다음으로 넘기는 중(같은 timeupdate 가 두 번 넘기지 않게) */
+  const endingRef = useRef(false)
   const prepared = useRef(new Map<string, Prepared>())
   const planRef = useRef<{ onDone: Pick; onSkip: Pick } | null>(null)
   const errorsRef = useRef(0)
@@ -60,6 +73,8 @@ export const useRadio = () => {
   if (!audioRef.current && typeof Audio !== 'undefined') {
     audioRef.current = new Audio()
     audioRef.current.preload = 'auto'
+    // 개발 서버에서만 — 토막 끝 넘김을 손으로 확인할 때 소리 시각을 옮겨 볼 수 있게
+    if (import.meta.env.DEV) (window as unknown as { __radioAudio?: HTMLAudioElement }).__radioAudio = audioRef.current
   }
 
   /** 한 장의 소리 주소·타이밍·본문을 미리 받아 둔다(한 번만) */
@@ -119,6 +134,8 @@ export const useRadio = () => {
       const entry = prepare(track)
       fellBackRef.current = !entry.ready?.url
       minsRef.current.last = 0
+      // 화면이 다시 그려지기 전에 아래 약속들이 먼저 끝날 수 있다(소리 사건에서 불린 경우) — 지금 트는 것을 바로 적어 둔다
+      pickRef.current = next
       setPick(next)
       setTime(0)
       setDur(0)
@@ -126,12 +143,17 @@ export const useRadio = () => {
       setWaiting(true)
       setVerses([])
       setTimings(entry.ready?.timings ?? null)
-      a.src = entry.ready?.url ?? getTtsStreamUrl(track.book, track.chapter, VOICE)
+      const seg = segmentOf(track, entry.ready?.timings ?? null)
+      segRef.current = seg
+      endingRef.current = false
+      const base = entry.ready?.url ?? getTtsStreamUrl(track.book, track.chapter, VOICE)
+      // 토막은 그 자리부터 — 미디어 조각 주소(#t=)로 처음부터 그 지점을 받게 하고, 아래 loadedmetadata 에서 한 번 더 맞춘다
+      a.src = seg && seg.start > 0.5 ? base + '#t=' + seg.start.toFixed(2) : base
       const rate = getAudioSettings().rate
       a.defaultPlaybackRate = rate
       a.playbackRate = rate
       void a.play().catch(() => setPlaying(false))
-      countBibleRadio(`play:${track.key}`)
+      countBibleRadio(`play:${track.eventKey}`)
 
       const plan = planNext(c, track, tasteRef.current, ctx)
       planRef.current = plan
@@ -142,7 +164,14 @@ export const useRadio = () => {
         if (pickRef.current.track.key === track.key) setVerses(v)
       })
       void entry.url.then((r) => {
-        if (pickRef.current.track.key === track.key && r.timings) setTimings(r.timings)
+        if (pickRef.current.track.key !== track.key || !r.timings) return
+        setTimings(r.timings)
+        // 누르는 순간엔 타이밍이 없었다(처음 켠 직후) — 뒤늦게라도 토막 자리로 옮긴다
+        if (!segRef.current) {
+          const late = segmentOf(track, r.timings)
+          segRef.current = late
+          if (late && a.currentTime < late.start - 1) a.currentTime = late.start
+        }
       })
     },
     [ctx, prepare],
@@ -153,12 +182,16 @@ export const useRadio = () => {
     const a = audioRef.current
     if (!a) return
     const track = pickRef.current.track
-    const heard = how === 'done' ? a.duration || a.currentTime : a.currentTime
-    const duration = a.duration || 0
-    if (how === 'done') countBibleRadio(`done:${track.key}`)
+    // 토막은 토막 길이 기준으로 잰다
+    const seg = segRef.current
+    const from = seg?.start ?? 0
+    const until = seg?.end ?? (a.duration || 0)
+    const duration = Math.max(0, until - from)
+    const heard = how === 'done' ? duration || a.currentTime - from : Math.max(0, a.currentTime - from)
+    if (how === 'done') countBibleRadio(`done:${track.eventKey}`)
     if (how === 'skip') {
-      countBibleRadio(`skip:${track.key}`)
-      if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${track.key}`)
+      countBibleRadio(`skip:${track.eventKey}`)
+      if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${track.eventKey}`)
     }
     saveTaste(learn(tasteRef.current, track, how, heard, duration))
   }, [])
@@ -212,11 +245,34 @@ export const useRadio = () => {
   useEffect(() => {
     const a = audioRef.current
     if (!a) return
+    const finish = () => {
+      const plan = planRef.current
+      if (!plan) return
+      latest.current.leave('done')
+      latest.current.tune(plan.onDone, channelRef.current)
+    }
     const onTime = () => {
-      setTime(a.currentTime)
+      const seg = segRef.current
+      // 토막 끝 — 장의 나머지를 읽지 않고 다음 토막으로
+      if (seg?.end != null && a.currentTime >= seg.end && !endingRef.current) {
+        endingRef.current = true
+        finish()
+        return
+      }
+      setTime(Math.max(0, a.currentTime - (seg?.start ?? 0)))
       countMinutes(a.currentTime)
     }
-    const onDur = () => setDur(isFinite(a.duration) ? a.duration : 0)
+    const onDur = () => {
+      const seg = segRef.current
+      const whole = isFinite(a.duration) ? a.duration : 0
+      setDur(seg ? Math.max(0, (seg.end ?? whole) - seg.start) : whole)
+    }
+    /** #t= 를 모르는 브라우저·서버가 만들어 주는 길에서도 토막 자리에서 시작하게 */
+    const onMeta = () => {
+      const seg = segRef.current
+      if (seg && a.currentTime < seg.start - 1) a.currentTime = seg.start
+      onDur()
+    }
     const onPlay = () => setPlaying(true)
     const onPlaying = () => {
       setWaiting(false)
@@ -225,10 +281,9 @@ export const useRadio = () => {
     const onPause = () => setPlaying(false)
     const onWaiting = () => setWaiting(true)
     const onEnded = () => {
-      const plan = planRef.current
-      if (!plan) return
-      latest.current.leave('done')
-      latest.current.tune(plan.onDone, channelRef.current)
+      if (endingRef.current) return
+      endingRef.current = true
+      finish()
     }
     const onError = () => {
       if (!a.src) return
@@ -237,6 +292,7 @@ export const useRadio = () => {
       if (!fellBackRef.current) {
         fellBackRef.current = true
         a.src = getTtsStreamUrl(track.book, track.chapter, VOICE)
+        endingRef.current = false
         void a.play().catch(() => setPlaying(false))
         return
       }
@@ -252,6 +308,7 @@ export const useRadio = () => {
     }
     a.addEventListener('timeupdate', onTime)
     a.addEventListener('durationchange', onDur)
+    a.addEventListener('loadedmetadata', onMeta)
     a.addEventListener('play', onPlay)
     a.addEventListener('playing', onPlaying)
     a.addEventListener('pause', onPause)
@@ -261,6 +318,7 @@ export const useRadio = () => {
     return () => {
       a.removeEventListener('timeupdate', onTime)
       a.removeEventListener('durationchange', onDur)
+      a.removeEventListener('loadedmetadata', onMeta)
       a.removeEventListener('play', onPlay)
       a.removeEventListener('playing', onPlaying)
       a.removeEventListener('pause', onPause)
@@ -318,14 +376,19 @@ export const useRadio = () => {
   /** 지금 낭독 중인 절(없으면 null — 장 머리말을 읽는 첫 2~3초, 또는 타이밍이 아직 없음) */
   const verse = useMemo<RadioVerse | null>(() => {
     if (!timings || verses.length === 0) return null
+    // time 은 토막 기준 — 절은 실제 소리 시각으로 찾는다
+    const at = time + (segmentOf(pick.track, timings)?.start ?? 0)
     let now: number | null = null
     for (const t of timings) {
-      if (t.start <= time + 0.15) now = t.verse
+      if (t.start <= at + 0.15) now = t.verse
       else break
     }
     if (now === null) return null
+    // 토막 밖의 절(자리를 옮기는 사이 잠깐 스치는 앞 절)은 띄우지 않는다
+    const range = pick.track.range
+    if (range && (now < range[0] || now > range[1])) return null
     return verses.find((v) => v.verse === now) ?? null
-  }, [timings, verses, time])
+  }, [timings, verses, time, pick])
 
   return { channel, pick, on, playing, waiting, time, dur, verse, hasTimings: !!timings, stopped, advent: ctx.advent, turnOn, toggle, next, pickChannel }
 }

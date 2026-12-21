@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RADIO_SERIES, visibleChannels } from './catalog'
-import { emptyTaste, firstPick, learn, planNext, reviveTaste, type TunerCtx } from './tuner'
+import { emptyTaste, firstPick, learn, planNext, reviveTaste, segmentOf, type TunerCtx } from './tuner'
 
 const ctx = (advent = false, r = 0.9): TunerCtx => ({ advent, rand: () => r })
 const track = (seriesId: string, i = 0) => RADIO_SERIES.find((s) => s.id === seriesId)!.tracks[i]
@@ -9,6 +9,13 @@ describe('편성표', () => {
   it('장 열쇠가 겹치지 않는다', () => {
     const keys = RADIO_SERIES.flatMap((s) => s.tracks.map((t) => t.key))
     expect(new Set(keys).size).toBe(keys.length)
+  })
+  it('쓰임새 열쇠는 서버가 받는 "<책>_<장>" 꼴이고, 토막 구간은 앞뒤가 맞는다', () => {
+    for (const t of RADIO_SERIES.flatMap((s) => s.tracks)) {
+      expect(t.eventKey).toMatch(/^\d{1,2}_\d{1,3}$/)
+      if (t.range) expect(t.range[0]).toBeLessThan(t.range[1])
+      if (t.kind !== 'psalm') expect(t.lead.length).toBeGreaterThan(5)
+    }
   })
   it('성탄 이야기 채널은 철에만 보인다', () => {
     expect(visibleChannels(true)).toContain('advent')
@@ -92,5 +99,26 @@ describe('취향 배우기', () => {
     expect(revived.like.psalm).toBe(0)
     expect(revived.pos).toEqual({ joseph: 3 })
     expect(revived.last).toBeNull()
+  })
+})
+
+describe('토막의 소리 구간', () => {
+  const timings = [1, 2, 3, 4, 5].map((verse, i) => ({ verse, start: 3 + i * 10 }))
+  const scene = (range: [number, number] | null) => ({ ...track('joseph', 0), range })
+  it('첫 절부터 끝 절 다음 절 앞까지', () => {
+    const seg = segmentOf(scene([2, 3]), timings)!
+    expect(seg.start).toBeCloseTo(12.85)
+    expect(seg.end).toBeCloseTo(32.75)
+  })
+  it('끝 절이 장의 마지막이면 소리 끝까지', () => {
+    expect(segmentOf(scene([4, 5]), timings)!.end).toBeNull()
+  })
+  it('첫 절이 앞 절에 합쳐져 있으면 그다음 절부터', () => {
+    const merged = timings.filter((t) => t.verse !== 2)
+    expect(segmentOf(scene([2, 4]), merged)!.start).toBeCloseTo(22.85)
+  })
+  it('장 전체이거나 타이밍이 없으면 자르지 않는다', () => {
+    expect(segmentOf(scene(null), timings)).toBeNull()
+    expect(segmentOf(scene([2, 3]), null)).toBeNull()
   })
 })

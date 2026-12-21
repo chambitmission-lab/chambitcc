@@ -164,3 +164,14 @@ export const learn = (taste: Taste, track: RadioTrack, how: 'done' | 'skip' | 's
     last: s.id,
   }
 }
+
+/** 토막의 소리 구간(초) — 첫 절이 시작하는 때부터 끝 절 다음 절이 시작하기 전까지. 끝 절이 장의 마지막이면 end 는 null */
+export const segmentOf = (track: RadioTrack, timings: { verse: number; start: number }[] | null): { start: number; end: number | null } | null => {
+  if (!track.range || !timings || timings.length === 0) return null
+  const [from, to] = track.range
+  const first = timings.find((t) => t.verse >= from)
+  if (!first) return null
+  const after = timings.find((t) => t.verse > to)
+  // 절 사이 숨 고르는 틈까지 듣고 끊는다 — 다음 절 첫소리가 새지 않게 조금 앞에서
+  return { start: Math.max(0, first.start - 0.15), end: after ? Math.max(first.start + 1, after.start - 0.25) : null }
+}

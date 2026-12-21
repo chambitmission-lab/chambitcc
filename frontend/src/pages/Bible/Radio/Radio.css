@@ -46,6 +46,7 @@
 .bradio-ref { flex: none; text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; animation: bradio-rise .5s both; }
 .bradio-ref b { font-size: 17px; font-weight: 800; color: #ffd98a; }
 .bradio-ref span { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .86); }
+.bradio-ref p { flex-basis: 100%; margin: 4px 0 0; font-size: 15.5px; font-weight: 500; line-height: 1.45; color: rgba(255, 255, 255, .78); word-break: keep-all; }
 
 .bradio-verse { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: bradio-rise .55s both; }
 .bradio-verse p { margin: 0; max-height: 100%; font-family: 'Gowun Batang', serif; font-weight: 700; line-height: 1.55; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
