@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSituationCategories } from '../../../../hooks/useSituation'
 import { passageLabel, usePassageVerses, useRecentSermonPassage } from '../../PhotoVerse/churchVerses'
@@ -11,6 +11,18 @@ import miraclesImg from '../../Story/img/miracles.webp'
 import lostImg from '../../Story/img/lost.webp'
 import resurrectionImg from '../../Story/img/resurrection.webp'
 import paulImg from '../../Story/img/paul.webp'
+import fearL from '../../../../assets/search-moods/fear-light.webp'
+import fearD from '../../../../assets/search-moods/fear-dark.webp'
+import worryL from '../../../../assets/search-moods/worry-light.webp'
+import worryD from '../../../../assets/search-moods/worry-dark.webp'
+import distantL from '../../../../assets/search-moods/distant-light.webp'
+import distantD from '../../../../assets/search-moods/distant-dark.webp'
+import burdenL from '../../../../assets/search-moods/burden-light.webp'
+import burdenD from '../../../../assets/search-moods/burden-dark.webp'
+import crisisL from '../../../../assets/search-moods/crisis-light.webp'
+import crisisD from '../../../../assets/search-moods/crisis-dark.webp'
+import gloomL from '../../../../assets/search-moods/gloom-light.webp'
+import gloomD from '../../../../assets/search-moods/gloom-dark.webp'
 
 // 검색 시작 화면의 탐색 블록 — 빈 검색창 앞에서 "무엇을 칠지" 고민하지 않게 길을 몇 개 열어 둔다.
 //  1) 이번 주일 설교 본문  (최근 검색어)  2) 지금 내 마음은(상황별 성구 → 검색 탭의 마음 답변)  3) 이야기로 찾기(스토리 모드 삽화)
@@ -36,6 +48,18 @@ const STORIES: StoryTile[] = [
 ]
 
 const MOOD_LIMIT = 6
+
+// '지금 내 마음은' 타일 배경 — 카테고리 이름 → 라이트/다크 그림 + 그림 속 금빛 자리(타일 기준 x% y%, 호버 때 그 불이 켜진다).
+// 없는(어드민 추가) 카테고리는 아이콘 그대로
+type MoodArt = { l: string; d: string; gl: string; gd: string }
+const MOOD_ART: Record<string, MoodArt> = {
+  '두려울 때': { l: fearL, d: fearD, gl: '74.4% 55%', gd: '74.4% 57%' },
+  '걱정될 때': { l: worryL, d: worryD, gl: '77.8% 72%', gd: '76.7% 70%' },
+  '하나님과 멀어졌을 때': { l: distantL, d: distantD, gl: '65.5% 61%', gd: '68.9% 57%' },
+  '괴로울 때': { l: burdenL, d: burdenD, gl: '76.7% 72%', gd: '87.8% 84%' },
+  '위기일 때': { l: crisisL, d: crisisD, gl: '77.8% 24%', gd: '77.8% 26%' },
+  '우울할 때': { l: gloomL, d: gloomD, gl: '92.2% 46%', gd: '93.3% 46%' },
+}
 
 /** '2026-11-01' → { md: '11.1', day: '주일' } — 날짜 인장용 */
 const stampOf = (ymd?: string): { md: string; day: string } | null => {
@@ -110,12 +134,21 @@ const SearchExploreHome = ({
             </button>
           </div>
           <div className="search-moods">
-            {moods.map(c => (
-              <button key={c.id} type="button" className="search-mood" onClick={() => onSearch(c.name)}>
-                <span className="material-icons-round" aria-hidden="true">{c.icon}</span>
-                <span className="search-mood__name">{c.name}</span>
-              </button>
-            ))}
+            {moods.map(c => {
+              const art = MOOD_ART[c.name]
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`search-mood${art ? ' search-mood--art' : ''}`}
+                  style={art ? ({ '--mood-art-l': `url(${art.l})`, '--mood-art-d': `url(${art.d})`, '--mood-glow-l': art.gl, '--mood-glow-d': art.gd } as CSSProperties) : undefined}
+                  onClick={() => onSearch(c.name)}
+                >
+                  {art ? <span className="search-mood__glow" aria-hidden="true" /> : <span className="material-icons-round" aria-hidden="true">{c.icon}</span>}
+                  <span className="search-mood__name">{c.name}</span>
+                </button>
+              )
+            })}
           </div>
         </section>
       )}
