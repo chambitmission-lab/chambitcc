@@ -2,6 +2,7 @@
 import type { DashboardMetric } from '../admin'
 import type { SuggestionData } from './assistant'
 import type { FollowUp, PastoralVisit } from './roster'
+import { scopeQuery, type PastorScope, type ScopeMode } from './parish'
 import { pastorGet } from './_http'
 
 /** 목사님께 맡겨진 기도 — 아직 어느 목회자도 답하지 않은 '목사님과 함께' 기도 */
@@ -35,6 +36,10 @@ export interface PastorHeart {
 
 export interface PastorHomeData {
   generated_at: string
+  /** 돌봄·목회 비서에 걸린 범위(내 교구 | 전체) — 옛 백엔드는 없다 */
+  scope?: PastorScope
+  /** 넘겨받고 아직 확인 안 한 인수인계 수 */
+  handover_unread?: number
   pastoral: {
     waiting_count: number
     replied_recent: number
@@ -118,5 +123,5 @@ export interface PastorHomeData {
   assistant: SuggestionData
 }
 
-export const fetchPastorHome = (): Promise<PastorHomeData> =>
-  pastorGet('/pastor/home', '목회자 홈을 불러오는데 실패했습니다')
+export const fetchPastorHome = (scope: ScopeMode | 'auto' = 'auto'): Promise<PastorHomeData> =>
+  pastorGet(`/pastor/home${scopeQuery(scope)}`, '목회자 홈을 불러오는데 실패했습니다')

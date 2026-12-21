@@ -141,9 +141,9 @@ const ProfileCard = ({ data, onEdit }: { data: MemberDetail; onEdit: () => void 
                   {p.church_title}
                 </span>
               )}
-              {p?.district && (
+              {(p?.parish || p?.district) && (
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-white/65">
-                  {p.district}
+                  {[p.parish, p.district].filter(Boolean).join(' · ')}
                 </span>
               )}
             </div>
@@ -164,7 +164,7 @@ const ProfileCard = ({ data, onEdit }: { data: MemberDetail; onEdit: () => void 
 
         {!p ? (
           <p className="mt-4 py-4 text-center text-[12.5px] text-gray-500 dark:text-white/55 rounded-xl border border-dashed border-gray-200 dark:border-white/[0.1]">
-            아직 명부가 없습니다. 직분·구역·생일·가족을 적어 두면 교역자 모두가 함께 봅니다.
+            아직 명부가 없습니다. 직분·교구·구역·생일·가족을 적어 두면 교역자 모두가 함께 봅니다.
           </p>
         ) : (
           <>
@@ -422,8 +422,14 @@ const VisitsCard = ({
                   </button>
                 )}
               </div>
-              {v.is_mine ? (
+              {v.is_mine || v.shared_to_me ? (
                 <>
+                  {v.shared_to_me && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-bold text-[var(--amber)]">
+                      <span className="material-icons-outlined text-[14px]" aria-hidden>move_to_inbox</span>
+                      {v.pastor_name} 님이 인수인계로 넘겨준 기록
+                    </p>
+                  )}
                   {v.summary && (
                     <p className="mt-1 text-[13px] text-[#4b5563] dark:text-white/70 whitespace-pre-wrap leading-relaxed">
                       {v.summary}

@@ -11,6 +11,7 @@ const PastorMemberDetail = lazy(() => import('../pages/Pastor/PastorMemberDetail
 const PastorVisits = lazy(() => import('../pages/Pastor/PastorVisits'))
 const PastorPrayerCards = lazy(() => import('../pages/Pastor/PastorPrayerCards'))
 const PastorAssistant = lazy(() => import('../pages/Pastor/PastorAssistant'))
+const PastorParishes = lazy(() => import('../pages/Pastor/PastorParishes'))
 const PastorReport = lazy(() => import('../pages/Pastor/PastorReport'))
 const PastorSchedule = lazy(() => import('../pages/Pastor/PastorSchedule'))
 const PastorSermon = lazy(() => import('../pages/Pastor/PastorSermon'))
@@ -32,6 +33,7 @@ export const pastorRoutes = (
     <Route path="/pastor/visits" element={<PastorVisits />} />
     <Route path="/pastor/prayer-cards" element={<PastorPrayerCards />} />
     <Route path="/pastor/assistant" element={<PastorAssistant />} />
+    <Route path="/pastor/parishes" element={<PastorParishes />} />
     <Route path="/pastor/report" element={<PastorReport />} />
     <Route path="/pastor/schedule" element={<PastorSchedule />} />
     <Route path="/pastor/sermon" element={<PastorSermon />} />

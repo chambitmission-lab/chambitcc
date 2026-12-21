@@ -20,6 +20,8 @@ import { PastorSectionNav } from '../Pastor/components/PastorShell'
 import TextScaleToggle from '../Pastor/components/TextScaleToggle'
 import { pastorScaleProps, usePastorTextScale } from '../Pastor/components/textScale'
 import { formatMonthDay } from '../../utils/date'
+import ScopeToggle from '../Pastor/components/ScopeToggle'
+import { usePastorScope } from '../Pastor/components/pastorScope'
 
 export type CareTab = 'quiet' | 'newcomers'
 
@@ -57,9 +59,11 @@ const CareRadar = ({ scope = 'admin' }: { scope?: 'admin' | 'pastor' }) => {
     }
   }, [allowed, pastorScope, navigate])
 
+  // 목회자 화면 — 내 교구 | 전체 (세션 동안 목회자 화면끼리 같은 범위)
+  const viewScope = usePastorScope()
   const { data, isPending, isError } = useQuery<CareRadarData>({
-    queryKey: pastorScope ? pastorKeys.careRadar(quietDays) : adminKeys.careRadar(quietDays),
-    queryFn: () => (pastorScope ? fetchPastorCareRadar : fetchCareRadar)(quietDays),
+    queryKey: pastorScope ? pastorKeys.careRadar(quietDays, viewScope) : adminKeys.careRadar(quietDays),
+    queryFn: () => (pastorScope ? fetchPastorCareRadar(quietDays, viewScope) : fetchCareRadar(quietDays)),
     enabled: allowed,
     // 기준 기간을 바꿀 때 스켈레톤 대신 이전 목록을 유지해 깜빡임 방지
     placeholderData: keepPreviousData,
@@ -152,6 +156,12 @@ export const CareRadarView = ({
             <aside className={`lg:col-start-2 lg:row-start-1 space-y-4 ${pastorScope ? '' : 'lg:sticky lg:top-[72px]'}`}>
               <DashCard title="무엇을 볼까요">
                 <div className="space-y-4">
+                  {pastorScope && data?.scope?.available && (
+                    <div>
+                      <p className="mb-2 text-[14px] font-bold text-gray-600 dark:text-white/60">누구를 볼까요</p>
+                      <ScopeToggle scope={data.scope} />
+                    </div>
+                  )}
                   {tabs}
                   {periods}
                 </div>
@@ -294,6 +304,11 @@ const NewcomerSummary = ({ data }: { data: CareRadarData }) => {
           <p className="mt-3 text-[14px] text-gray-600 dark:text-white/60 leading-relaxed break-keep">
             가입 뒤 한 번이라도 해 봤으면 도달로 봐요. 막대가 짧은 단계가 새가족이 막힌 곳이에요.
           </p>
+          {data.scope?.mode === 'mine' && (
+            <p className="mt-2 text-[14px] text-gray-600 dark:text-white/60 leading-relaxed break-keep">
+              교구가 아직 정해지지 않은 새가족은 모든 교역자에게 함께 보여요.
+            </p>
+          )}
         </>
       )}
     </DashCard>
@@ -339,6 +354,7 @@ const NewcomerRow = ({ member, steps }: { member: NewcomerMember; steps: CareRad
               ? '오늘 가입'
               : `가입 ${member.days_since_join}일째`}
           {missing.length > 0 && <> · 다음: {missing[0].label}</>}
+          {member.parish_unset && <> · 교구 미정</>}
         </p>
       </div>
       <span className="shrink-0 flex flex-col items-end gap-1">

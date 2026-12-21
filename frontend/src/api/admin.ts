@@ -1,6 +1,7 @@
 // Admin API
 import type { PrayerGroup } from '../types/prayer'
 import { request, requestData, requestRaw } from './utils/request'
+import { scopeQuery, type PastorScope, type ScopeMode } from './pastor/parish'
 
 // 관리자용 그룹 목록 조회
 export interface AdminGroupListResponse {
@@ -132,10 +133,14 @@ export interface NewcomerMember {
   days_since_join: number | null
   /** 도달한 단계 키 목록 */
   done: string[]
+  /** 목회자 '내 교구' 범위에서 — 교구가 아직 비어 모두에게 함께 보이는 새가족 */
+  parish_unset?: boolean
 }
 
 export interface CareRadarData {
   generated_at: string
+  /** 목회자 화면에서만 — 내 교구 | 전체 */
+  scope?: PastorScope
   quiet_days: number
   summary: {
     members: number
@@ -159,9 +164,9 @@ export const fetchCareRadar = (quietDays: number): Promise<CareRadarData> =>
   )
 
 /** 목회자 영역용 — 같은 데이터를 목회자 권한(is_pastor)으로 받는다 */
-export const fetchPastorCareRadar = (quietDays: number): Promise<CareRadarData> =>
+export const fetchPastorCareRadar = (quietDays: number, scope: ScopeMode | 'auto' = 'auto'): Promise<CareRadarData> =>
   adminGet(
-    `/pastor/care-radar?quiet_days=${quietDays}`,
+    `/pastor/care-radar?quiet_days=${quietDays}${scopeQuery(scope, '&')}`,
     '돌봄 레이더를 불러오는데 실패했습니다'
   )
 

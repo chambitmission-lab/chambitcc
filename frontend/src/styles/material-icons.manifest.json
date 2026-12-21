@@ -154,6 +154,7 @@
     "how_to_reg",
     "http",
     "image",
+    "inbox",
     "info",
     "input",
     "insights",
@@ -198,6 +199,7 @@
     "more_horiz",
     "more_vert",
     "mouse",
+    "move_to_inbox",
     "movie",
     "music_note",
     "music_off",
@@ -365,10 +367,10 @@
   ],
   "outlined": {
     "file": "material-icons-outlined.woff2",
-    "bytes": 29240
+    "bytes": 29296
   },
   "round": {
     "file": "material-icons-round.woff2",
-    "bytes": 32532
+    "bytes": 32604
   }
 }

@@ -1,9 +1,9 @@
 // 성도 명부 편집 — 교역자 공동 편집. 성도 본인에게는 보이지 않는 목양 정보.
 import { pastorKeys } from '../../../hooks/queryKeys'
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { showToast } from '../../../utils/toast'
-import { saveMemberProfile, type MemberProfile } from '../../../api/pastor'
+import { fetchParishOverview, saveMemberProfile, type MemberProfile } from '../../../api/pastor'
 import { FieldLabel, GhostButton, PastorModal, PrimaryButton } from './ui'
 import { inputCls, pickerCls, todayIso } from './pastorUtils'
 import DatePicker from '../../../components/common/DatePicker'
@@ -27,6 +27,7 @@ const ProfileEditor = ({ memberId, memberName, profile, districtSuggestions, onC
   const qc = useQueryClient()
   const [form, setForm] = useState({
     church_title: profile?.church_title ?? '',
+    parish: profile?.parish ?? '',
     district: profile?.district ?? '',
     birthday: profile?.birthday ?? '',
     birthday_lunar: profile?.birthday_lunar ?? false,
@@ -54,12 +55,18 @@ const ProfileEditor = ({ memberId, memberName, profile, districtSuggestions, onC
       void qc.invalidateQueries({ queryKey: pastorKeys.home() })
       void qc.invalidateQueries({ queryKey: pastorKeys.suggestions() })
       void qc.invalidateQueries({ queryKey: pastorKeys.briefing(memberId) })
+      // 교구를 바꾸면 범위(내 교구)와 교구별 성도 수가 바뀐다
+      void qc.invalidateQueries({ queryKey: pastorKeys.parishes() })
+      void qc.invalidateQueries({ queryKey: ['pastor-care-radar'] })
       onClose()
     },
     onError: (e: Error) => showToast(e.message, 'error'),
   })
 
   const districts = districtSuggestions.filter(d => d !== form.district).slice(0, 12)
+  // 교구 목록 = 조직표의 교구(교구 배정 화면과 같은 출처)
+  const { data: parishInfo } = useQuery({ queryKey: pastorKeys.parishes(), queryFn: fetchParishOverview })
+  const parishNames = parishInfo?.parishes.map(p => p.name) ?? []
 
   return (
     <PastorModal
@@ -109,6 +116,32 @@ const ProfileEditor = ({ memberId, memberName, profile, districtSuggestions, onC
           placeholder="직접 입력 (예: 시무권사)"
           onChange={e => set('church_title', e.target.value)}
         />
+      </div>
+
+      <div>
+        <FieldLabel hint="담당 교역자를 나누는 단위">교구</FieldLabel>
+        <div className="flex flex-wrap gap-1.5 lg:gap-2">
+          {[...parishNames, ...(form.parish && !parishNames.includes(form.parish) ? [form.parish] : [])].map(p => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => set('parish', form.parish === p ? '' : p)}
+              aria-pressed={form.parish === p}
+              className={`px-3 py-1.5 lg:px-4 lg:py-2.5 rounded-full border text-[12.5px] lg:text-[15px] font-semibold transition-colors ${
+                form.parish === p
+                  ? 'bg-brand border-brand text-white'
+                  : 'border-gray-200 dark:border-white/[0.1] text-gray-600 dark:text-white/70 hover:border-brand'
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+          {parishNames.length === 0 && (
+            <span className="text-[12.5px] lg:text-[14px] text-gray-500 dark:text-white/55">
+              교구 목록을 불러오는 중이거나, 사역과 섬김에 교구가 아직 없습니다
+            </span>
+          )}
+        </div>
       </div>
 
       <div>

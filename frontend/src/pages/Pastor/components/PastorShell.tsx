@@ -32,6 +32,7 @@ const SECTIONS: Section[] = [
   { path: '/pastor/sermon', icon: 'menu_book', label: '설교 준비', ready: true },
   { path: '/pastor/report', icon: 'insights', label: '주간 리포트', ready: true },
   { path: '/pastor/assistant', icon: 'tips_and_updates', label: '목회 비서', ready: true },
+  { path: '/pastor/parishes', icon: 'diversity_3', label: '교구 · 인수인계', ready: true },
 ]
 
 // 설교 준비실 — 담임목사님께만 보인다(서버가 직분으로 판단). '설교 준비' 바로 뒤에 둔다

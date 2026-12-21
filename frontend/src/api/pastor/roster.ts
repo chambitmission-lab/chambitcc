@@ -1,6 +1,7 @@
 // 성도 명부 · 심방 기록
 import type { MemberSituation, SituationKind } from './situations'
 import { pastorDelete, pastorGet, pastorSend } from './_http'
+import type { PastorScope } from './parish'
 
 export type VisitKind = 'visit' | 'call' | 'hospital' | 'counsel' | 'message' | 'other'
 
@@ -10,6 +11,8 @@ export interface RosterMember {
   avatar_url: string | null
   joined_at: string | null
   church_title: string | null
+  /** 교구 — 담당 교역자를 나누는 단위 */
+  parish?: string | null
   district: string | null
   birthday: string | null
   phone: string | null
@@ -26,6 +29,9 @@ export interface RosterMember {
 export interface RosterData {
   total: number
   with_profile: number
+  /** 기본 범위와 내 교구 — 명부는 전부 내려오고 화면이 거른다 */
+  scope?: PastorScope | null
+  parishes?: Array<{ value: string; count: number }>
   districts: Array<{ value: string; count: number }>
   titles: Array<{ value: string; count: number }>
   /** 지금 겪는 일이 하나라도 있는 성도 수 */
@@ -35,6 +41,7 @@ export interface RosterData {
 
 export interface MemberProfile {
   church_title: string | null
+  parish?: string | null
   district: string | null
   birthday: string | null
   birthday_lunar: boolean
@@ -60,6 +67,8 @@ export interface PastoralVisit {
   kind: VisitKind
   pastor_name: string | null
   is_mine: boolean
+  /** 쓴 교역자가 인수인계로 나에게 내용을 넘긴 기록(읽기만) */
+  shared_to_me?: boolean
   summary: string | null
   follow_up: string | null
   follow_up_date: string | null

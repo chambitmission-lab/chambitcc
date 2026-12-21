@@ -10,7 +10,10 @@
  * 이 파일은 런타임 import 가 없다(타입만). utils 모듈(notificationStream 등)이 훅 모듈과의
  * 순환 import 걱정 없이 키를 가져다 쓸 수 있게 유지한다.
  */
-import type { NoteFilters } from '../api/pastor'
+import type { NoteFilters, ScopeMode } from '../api/pastor'
+
+/** 목회자 화면 범위 키 — 'auto' 는 서버가 고른 기본 */
+export type PastorScopeKey = ScopeMode | 'auto'
 import type { EmotionTag, TimeOfDay } from '../types/meditation'
 
 export const profileKeys = {
@@ -162,15 +165,22 @@ export const adminKeys = {
  * 인자 없는 팩토리(members·outlineAll·reports…)는 invalidate 용 prefix 다.
  */
 export const pastorKeys = {
-  home: () => ['pastor-home'] as const,
-  careRadar: (quietDays: number) => ['pastor-care-radar', quietDays] as const,
+  /** 범위('auto' = 서버 기본 · mine · all)를 꼬리에 — 무효화는 범위 없는 머리 키로 한 번에 */
+  home: (scope?: PastorScopeKey) => (scope ? (['pastor-home', scope] as const) : (['pastor-home'] as const)),
+  careRadar: (quietDays: number, scope: PastorScopeKey = 'auto') => ['pastor-care-radar', quietDays, scope] as const,
   roster: () => ['pastor-roster'] as const,
   members: () => ['pastor-member'] as const,
   member: (memberId: number) => [...pastorKeys.members(), memberId] as const,
   briefing: (memberId: number) => ['pastor-briefing', memberId] as const,
   visits: () => ['pastor-visits'] as const,
   agenda: () => ['pastor-agenda'] as const,
-  suggestions: () => ['pastor-suggestions'] as const,
+  suggestions: (scope?: PastorScopeKey) =>
+    scope ? (['pastor-suggestions', scope] as const) : (['pastor-suggestions'] as const),
+  /** 교구 배정 — 배정·내 교구·교구별 성도 수 */
+  parishes: () => ['pastor-parishes'] as const,
+  handovers: () => ['pastor-handover'] as const,
+  handoverPrepare: (parish: string | null) => ['pastor-handover', 'prepare', parish ?? ''] as const,
+  handoverInbox: () => ['pastor-handover', 'inbox'] as const,
   reports: () => ['pastor-report'] as const,
   report: (week: number) => [...pastorKeys.reports(), week] as const,
   planProgress: () => ['pastor-plan-progress'] as const,

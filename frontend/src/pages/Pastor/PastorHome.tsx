@@ -1,7 +1,7 @@
 import { pastorKeys } from '../../hooks/queryKeys'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useNowMs } from '../../hooks/useNowMs'
 import { showToast } from '../../utils/toast'
@@ -17,6 +17,8 @@ import SermonEchoCard from './components/SermonEchoCard'
 import HeartCard from './components/HeartCard'
 import { Avatar } from './components/ui'
 import { formatDay as formatIsoDay, usePastorGate } from './components/pastorUtils'
+import ScopeToggle from './components/ScopeToggle'
+import { usePastorScope } from './components/pastorScope'
 import { KO_WEEKDAYS, formatMonthDay } from '../../utils/date'
 import { event as eventKo } from '../../locales/ko/event'
 
@@ -51,10 +53,13 @@ const PastorHome = () => {
   // 이번 주일 설교 — PC 는 우측 열 맨 위, 모바일은 인사 바로 아래(한 줄 흐름에선 우측 열이 뒤로 밀리므로)
   const isDesk = useMediaQuery('(min-width: 1024px)')
 
+  const scope = usePastorScope()
   const { data, isPending, isError, refetch } = useQuery<PastorHomeData>({
-    queryKey: pastorKeys.home(),
-    queryFn: fetchPastorHome,
+    queryKey: pastorKeys.home(scope),
+    queryFn: () => fetchPastorHome(scope),
     enabled: pastor,
+    // 내 교구 | 전체를 바꿀 때 스피너 대신 지금 화면을 두고 바꿔 그린다
+    placeholderData: keepPreviousData,
     // 전역 기본(5분 fresh, 만료 시 마운트 재조회)을 따른다 — 'always' 는 섹션 탭을 오갈 때마다
     // 서버 집계를 다시 물었다. 답글·기도하기(useReplies·usePrayerToggle)와 심방·명부 저장은
     // pastorKeys.home() 을 invalidate 하므로 다른 화면에서 답하고 돌아와도 대기 목록이 맞는다.
@@ -139,6 +144,20 @@ const Greeting = ({ data }: { data: PastorHomeData }) => {
             <p className="mt-1 text-[13.5px] text-gray-600 dark:text-white/60 leading-relaxed">
               성도님들이 목사님께 맡긴 기도와 안부가 필요한 분들을 모았습니다.
             </p>
+            {(data.scope?.available || (data.handover_unread ?? 0) > 0) && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <ScopeToggle scope={data.scope} />
+                {(data.handover_unread ?? 0) > 0 && (
+                  <Link
+                    to="/pastor/parishes?tab=inbox"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[var(--amber-soft)] text-[var(--amber)] text-[13.5px] font-bold hover:brightness-95"
+                  >
+                    <span className="material-icons-outlined text-[18px]" aria-hidden>move_to_inbox</span>
+                    넘겨받은 기록 {data.handover_unread}건
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-0 lg:grid-cols-4 lg:shrink-0">
             {stats.map(s => {

@@ -8,6 +8,8 @@ import { SectionCard, StatSpinner } from '../Admin/components/StatCards'
 import PastorShell from './components/PastorShell'
 import { Avatar } from './components/ui'
 import { agoLabel, daysSince, formatDay, usePastorGate } from './components/pastorUtils'
+import ScopeToggle from './components/ScopeToggle'
+import { usePastorScope } from './components/pastorScope'
 
 // 성도 명부 — 관리자 리스트 패턴(검색·필터·정렬 한 카드 + 통계 chip + 컴팩트 행).
 // 인원이 수백 명 수준이라 필터·정렬은 전부 클라이언트에서 한다.
@@ -40,6 +42,8 @@ const PastorMembers = () => {
   const pastor = usePastorGate()
   const [q, setQ] = useState('')
   const [district, setDistrict] = useState<string | null>(null)
+  const [parish, setParish] = useState<string | null>(null)
+  const scopeKey = usePastorScope()
   const [title, setTitle] = useState<string | null>(null)
   const [quick, setQuick] = useState<Quick>('all')
   const [sort, setSort] = useState<Sort>('name')
@@ -50,11 +54,19 @@ const PastorMembers = () => {
     enabled: pastor,
   })
 
+  // 명부는 전부 받아 두고 범위는 여기서 거른다 — 고르기 전(auto)엔 서버가 알려 준 기본을 따른다
+  const scope = data?.scope
+  const mode = scope?.available ? (scopeKey === 'auto' ? scope.mode : scopeKey) : 'all'
+  const viewScope = scope ? { ...scope, mode } : null
+
   const rows = useMemo(() => {
     if (!data) return []
+    const mine = mode === 'mine' ? new Set(scope?.parishes ?? []) : null
     const month = new Date().getMonth() + 1
     const needle = q.trim().toLowerCase()
     const list = data.items.filter(m => {
+      if (mine && !(m.parish && mine.has(m.parish))) return false
+      if (parish && m.parish !== parish) return false
       if (district && m.district !== district) return false
       if (title && m.church_title !== title) return false
       if (quick === 'care' && m.situations.length === 0) return false
@@ -65,7 +77,7 @@ const PastorMembers = () => {
       }
       if (quick === 'birthday' && (!m.birthday || Number(m.birthday.slice(5, 7)) !== month)) return false
       if (needle) {
-        const hay = [m.name, m.phone, m.district, m.church_title].filter(Boolean).join(' ').toLowerCase()
+        const hay = [m.name, m.phone, m.parish, m.district, m.church_title].filter(Boolean).join(' ').toLowerCase()
         if (!hay.includes(needle)) return false
       }
       return true
@@ -80,7 +92,7 @@ const PastorMembers = () => {
       list.sort((a, b) => (b.days_since ?? 99999) - (a.days_since ?? 99999) || byName(a, b))
     }
     return list
-  }, [data, q, district, title, quick, sort])
+  }, [data, q, district, parish, title, quick, sort, mode, scope])
 
   return (
     <PastorShell>
@@ -101,6 +113,7 @@ const PastorMembers = () => {
               </span>
             }
           >
+            {viewScope?.available && <ScopeToggle scope={viewScope} className="self-start" />}
             <div className="relative">
               <span className="material-icons-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-gray-500">
                 search
@@ -108,7 +121,7 @@ const PastorMembers = () => {
               <input
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder="이름 · 연락처 · 구역으로 찾기"
+                placeholder="이름 · 연락처 · 교구 · 구역으로 찾기"
                 className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] text-[14px] text-ink-strong placeholder:text-gray-500 focus:outline-none focus:border-brand"
               />
             </div>
@@ -122,6 +135,10 @@ const PastorMembers = () => {
               ))}
             </div>
 
+            {/* 내 교구로 볼 땐 교구 고르기가 겹치니 감춘다 */}
+            {mode === 'all' && (data.parishes?.length ?? 0) > 0 && (
+              <FacetRow label="교구" values={data.parishes ?? []} selected={parish} onSelect={setParish} />
+            )}
             {data.districts.length > 0 && (
               <FacetRow
                 label="구역"
@@ -157,7 +174,7 @@ const PastorMembers = () => {
             {/* PC 열 머리 */}
             <div className="hidden lg:grid lg:grid-cols-[minmax(0,1.4fr)_110px_120px_120px_130px_150px] gap-3 px-4 pb-2 text-[12px] font-semibold text-gray-500 dark:text-white/55">
               <span>이름</span>
-              <span>구역</span>
+              <span>교구 · 구역</span>
               <span>생일</span>
               <span>연락처</span>
               <span>마지막 활동</span>
@@ -214,13 +231,13 @@ const MemberRow = ({ m }: { m: RosterMember }) => {
             </span>
             {/* 모바일 한 줄 요약 */}
             <span className="lg:hidden block text-[12px] text-gray-600 dark:text-white/60 truncate">
-              {[m.district, `활동 ${agoLabel(m.days_since)}`, m.last_visit ? `심방 ${agoLabel(visitDays)}` : '심방 없음']
+              {[m.parish, m.district, `활동 ${agoLabel(m.days_since)}`, m.last_visit ? `심방 ${agoLabel(visitDays)}` : '심방 없음']
                 .filter(Boolean)
                 .join(' · ')}
             </span>
           </span>
         </span>
-        <Cell>{m.district ?? '—'}</Cell>
+        <Cell>{[m.parish, m.district].filter(Boolean).join(' · ') || '—'}</Cell>
         <Cell>{m.birthday ? formatDay(m.birthday, false).replace(/^\d+년 /, '') : '—'}</Cell>
         <Cell>{m.phone ?? '—'}</Cell>
         <Cell tone={m.days_since != null && m.days_since >= 21 ? 'warn' : undefined}>{agoLabel(m.days_since)}</Cell>

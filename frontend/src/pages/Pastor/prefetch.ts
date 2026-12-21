@@ -16,6 +16,7 @@ import {
   fetchMyVisits,
   fetchNotes,
   fetchOutlines,
+  fetchParishOverview,
   fetchPastorHome,
   fetchRoster,
   fetchSermonPrep,
@@ -27,6 +28,7 @@ import { getStaffCampaigns } from '../../api/prayerCard'
 import { prayerCardKeys } from '../../hooks/usePrayerCard'
 import { isPastor } from '../../utils/access'
 import { preloadBudget, scheduleAfterFirstScreen } from '../../utils/idlePreload'
+import { pastorScopeNow } from './components/pastorScope'
 
 // 각 화면의 기본 필터값 — 화면 useState 초기값과 맞춰야 캐시가 이어진다
 const CARE_QUIET_DAYS = 21 // CareRadar
@@ -45,7 +47,7 @@ const SECTIONS: Record<string, SectionPrefetch> = {
     // 홈 우측 맨 위 '이번 주일 설교' 카드가 개요 목록을 함께 쓴다
     data: qc =>
       Promise.all([
-        qc.prefetchQuery({ queryKey: pastorKeys.home(), queryFn: fetchPastorHome }),
+        qc.prefetchQuery({ queryKey: pastorKeys.home(pastorScopeNow()), queryFn: () => fetchPastorHome(pastorScopeNow()) }),
         qc.prefetchQuery({ queryKey: pastorKeys.outlines(), queryFn: fetchOutlines }),
       ]).then(() => undefined),
   },
@@ -53,8 +55,8 @@ const SECTIONS: Record<string, SectionPrefetch> = {
     chunk: () => import('../Admin/CareRadar'),
     data: qc =>
       qc.prefetchQuery({
-        queryKey: pastorKeys.careRadar(CARE_QUIET_DAYS),
-        queryFn: () => fetchPastorCareRadar(CARE_QUIET_DAYS),
+        queryKey: pastorKeys.careRadar(CARE_QUIET_DAYS, pastorScopeNow()),
+        queryFn: () => fetchPastorCareRadar(CARE_QUIET_DAYS, pastorScopeNow()),
       }),
   },
   '/pastor/members': {
@@ -101,9 +103,14 @@ const SECTIONS: Record<string, SectionPrefetch> = {
         queryFn: () => fetchWeeklyReport(REPORT_WEEK),
       }),
   },
+  '/pastor/parishes': {
+    chunk: () => import('./PastorParishes'),
+    data: qc => qc.prefetchQuery({ queryKey: pastorKeys.parishes(), queryFn: fetchParishOverview }),
+  },
   '/pastor/assistant': {
     chunk: () => import('./PastorAssistant'),
-    data: qc => qc.prefetchQuery({ queryKey: pastorKeys.suggestions(), queryFn: fetchSuggestions }),
+    data: qc =>
+      qc.prefetchQuery({ queryKey: pastorKeys.suggestions(pastorScopeNow()), queryFn: () => fetchSuggestions(pastorScopeNow()) }),
   },
 }
 
