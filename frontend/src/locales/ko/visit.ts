@@ -18,6 +18,8 @@ export const visit = {
   visitRouteStep3Desc: '도보 약 5분',
   visitRouteDone: '완료',
   visitRouteArrive: '도착',
+  visitRouteStart: '출발',
+  visitRouteVia: '길목',
 
   // ── 기본 정보 ─────────────────────────
   visitAddress: '경기도 부천시 송내대로265번길 29 (상동, 참빛교회)',
@@ -84,6 +86,9 @@ export const visit = {
   visitCopyFailed: '복사에 실패했습니다',
   visitCall: '전화하기',
   visitExitLabel: '출구',
+  visitAddressLabel: '주소',
+  visitPhoneLabel: '전화',
+  visitRouteLabel: '쓰시는 지도 앱으로 길찾기',
 
   // ── 지금 출발하면 ─────────────────────
   visitNowTitle: '지금 출발하면',
@@ -108,6 +113,8 @@ export const visit = {
   visitInviteCopy: '초대 링크 복사',
   visitInviteCopied: '초대 링크를 복사했습니다',
   visitInviteQr: 'QR로 보여주기',
+  visitInviteQrHide: 'QR 접기',
+  visitInviteShare: '공유하기',
 
   visitAdminHint: '✏️ 아이콘을 눌러 주소·출구·주차 안내를 바로 수정할 수 있습니다. 비워 두면 화면에서 숨겨집니다.',
 } as const

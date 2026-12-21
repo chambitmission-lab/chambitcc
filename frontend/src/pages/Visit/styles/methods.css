@@ -1,10 +1,14 @@
-/* ── 오시는 방법 — 탭 + 벤토 ──────────────
-   상단 전환 탭(대중교통 / 자가용·주차 / 처음 오시는 분) 아래에 정보 단위 타일이 깔린다.
-   탭 마커는 /news 세그먼트와 같은 인장(seal-marker) 문법 */
+/* ── 오시는 방법 — 한 장의 카드(탭 머리 + 내용) ──────────────
+   탭 줄과 내용이 따로 뜬 카드 두 장이던 것을 한 장으로 묶었다(2026-12-21).
+   고른 탭 = 옅은 트랙 위의 흰 엄지 + 파란 글자. 안쪽 정보 칸은 가는 선으로만 나눈다 */
 .visit-guide {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--surface-container);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 
 .visit-tabs {
@@ -12,10 +16,8 @@
   isolation: isolate;
   display: flex;
   padding: 4px;
-  border-radius: 16px;
-  background: var(--surface-container);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
+  border-radius: 15px;
+  background: var(--surface-inset);
 }
 
 .visit-tabs-marker {
@@ -25,7 +27,10 @@
   bottom: 4px;
   left: 4px;
   border-radius: 12px;
-  transition: transform 0.3s cubic-bezier(0.34, 1.3, 0.5, 1);
+  background: var(--surface-container);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 1px 2px rgba(10, 24, 60, 0.08), 0 4px 10px -6px rgba(10, 24, 60, 0.25);
+  transition: transform 0.22s ease;
   will-change: transform;
 }
 
@@ -50,22 +55,21 @@
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s ease, background-color 0.15s ease, transform 0.15s ease;
+  transition: color 0.2s ease;
 }
 
 .visit-tab:hover {
-  color: var(--brand);
-  background: var(--brand-soft);
+  color: var(--text-strong);
 }
 
 .visit-tab.is-active,
 .visit-tab.is-active:hover {
-  color: var(--on-brand);
-  background: transparent;
+  color: var(--brand);
 }
 
-.visit-tab:active {
-  transform: scale(0.97);
+.visit-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,11 +78,13 @@
   }
 }
 
-/* 벤토 — 2열, 넓은 타일은 두 칸 */
+/* 내용 — 2열, 넓은 칸은 두 칸. 칸은 상자가 아니라 가는 선으로 나뉜 줄이다(카드 속 카드 금지) */
 .visit-bento {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  column-gap: 20px;
+  padding: 4px 14px 8px;
+  overflow: hidden; /* 첫 줄 윗선을 가린다(아래 margin-top:-1px) */
 }
 
 .visit-tile {
@@ -86,36 +92,29 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-container);
-  box-shadow: var(--card-shadow);
+  padding: 18px 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* 탭 바로 아래 첫 칸은 윗선 없이 */
+.visit-bento > .visit-tile:first-child {
+  border-top-color: transparent;
 }
 
 .visit-tile--wide {
   grid-column: 1 / -1;
 }
 
+/* 머리말 — 큰 문장 위의 작은 파란 한 줄(아이콘은 상자 없이 글자 옆에) */
 .visit-tile-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-strong);
-}
-
-.visit-tile-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: var(--brand-soft);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--brand);
 }
 
@@ -132,7 +131,6 @@
 /* 숫자 타일 — 주차 가능 대수 */
 .visit-tile--stat {
   justify-content: space-between;
-  background: linear-gradient(160deg, var(--brand-soft), transparent 70%), var(--surface-container);
 }
 
 .visit-stat {
@@ -162,8 +160,11 @@
 
 /* 꿀팁 타일 — 앰버 포인트 */
 .visit-tile--tip {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--amber-soft-strong);
+  border-radius: 14px;
   background: var(--amber-soft);
-  border-color: var(--amber-soft-strong);
 }
 
 .visit-tile--tip .visit-tile-label,
@@ -180,12 +181,80 @@
   word-break: keep-all;
 }
 
+/* ── 안내 문장 — 글자가 주인공(기도방 '한 문장 무대' 문법, 2026-12-21) ──
+   작은 머리말(파랑) + 크고 굵은 첫 문장 + 한 단계 낮춘 받침 줄. 건질 낱말만 파랑(SayText.tsx).
+   탭을 고를 때 첫 문장이 한 번 올라온다 */
+.visit-say {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  word-break: keep-all;
+}
+
+.visit-say-head {
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+  color: var(--text-strong);
+  text-wrap: balance;
+  animation: visit-say-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.visit-say-head em {
+  font-style: normal;
+  color: var(--brand);
+}
+
+.visit-say-rest {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--text-strong) 78%, transparent);
+}
+
+.visit-say-rest em {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+@keyframes visit-say-rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visit-say-head {
+    animation: none;
+  }
+}
+
+.visit-line-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff; /* 호선 색 위 숫자 — 역 표지와 같은 흰 글자 */
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 출구 번호 — 지하철 안내의 첫 줄에서 가장 크게 읽혀야 하는 정보 */
 .visit-exit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-muted);

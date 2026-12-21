@@ -15,6 +15,8 @@ export const visit = {
   visitRouteStep3Desc: 'About 5 min on foot',
   visitRouteDone: 'Done',
   visitRouteArrive: 'Arrive',
+  visitRouteStart: 'Start',
+  visitRouteVia: 'Via',
 
   // ── Basics ────────────────────────────
   visitAddress: '29, Songnae-daero 265beon-gil, Bucheon-si, Gyeonggi-do',
@@ -76,6 +78,9 @@ export const visit = {
   visitCopyFailed: 'Could not copy',
   visitCall: 'Call',
   visitExitLabel: 'Exit',
+  visitAddressLabel: 'Address',
+  visitPhoneLabel: 'Phone',
+  visitRouteLabel: 'Get directions in your map app',
 
   // ── Leave now ─────────────────────────
   visitNowTitle: 'If you leave now',
@@ -100,6 +105,8 @@ export const visit = {
   visitInviteCopy: 'Copy invite link',
   visitInviteCopied: 'Invite link copied',
   visitInviteQr: 'Show QR',
+  visitInviteQrHide: 'Hide QR',
+  visitInviteShare: 'Share',
 
   visitAdminHint: '✏️ Tap the pencil to edit the address, exit and parking info. Empty fields stay hidden.',
 } as const

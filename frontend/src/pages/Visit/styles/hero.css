@@ -217,13 +217,28 @@
   color: var(--hero-accent);
 }
 
+/* 제목 — 글자가 주인공(2026-12-21): 가장 굵게·자간을 조여 한 덩어리로. 들어올 때 한 번 올라온다.
+   모바일은 건물 위 여백이 좁아 크기는 그대로 두고 굵기·자간만 바꾼다(조인 만큼 폭은 오히려 줄어든다) */
 .visit-hero-title {
   margin: 0;
   font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
   color: var(--hero-ink);
+  word-break: keep-all;
+  animation: visit-hero-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes visit-hero-rise {
+  from {
+    transform: translateY(35%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visit-hero-title {
+    animation: none;
+  }
 }
 .dark .visit-hero-title {
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
@@ -232,8 +247,17 @@
 .visit-hero-subtitle {
   margin: 0;
   font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.5;
   color: var(--hero-sub);
+  word-break: keep-all;
+}
+/* 건질 낱말(호선·역·분) — 사진 위라 색 대신 굵기와 제목 잉크로 세운다 */
+.visit-hero-subtitle em {
+  font-style: normal;
+  font-weight: 900;
+  color: var(--hero-ink);
 }
 
 /* 길찾기 CTA — 얇은 링의 필 버튼. 낮은 흰 유리, 밤은 금빛 링 */

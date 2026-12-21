@@ -2,7 +2,7 @@
    다음 예배 카운트다운 + 내 위치 기준 어림 거리·시간. 카드 문법은 연락처 카드와 같다 */
 .visit-now {
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--surface-container);
   border: 1px solid var(--card-border);
   box-shadow: var(--card-shadow);
@@ -142,11 +142,13 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 11px 14px;
+  min-height: 46px;
+  padding: 0 14px;
   border-radius: 12px;
   border: 1px solid var(--brand-soft-strong);
   background: var(--brand-soft);
   color: var(--brand);
+  font-family: inherit;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;

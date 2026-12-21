@@ -3,6 +3,7 @@ import { useLanguage } from '../../../contexts/LanguageContext'
 import { useAboutContent } from '../../../hooks/useAboutContent'
 import { EditableText } from '../../../components/AboutEditor'
 import { ChevronRightIcon, SproutIcon } from '../icons'
+import SayText from './SayText'
 
 interface FirstVisitCardProps {
   isAdminUser: boolean
@@ -19,16 +20,14 @@ const FirstVisitCard = ({ isAdminUser }: FirstVisitCardProps) => {
 
   return (
     <section className="visit-first">
-      <div className="visit-first-head">
-        <span className="visit-first-icon">
-          <SproutIcon size={18} />
-        </span>
-        <h2 className="visit-first-title">{t('visitFirstTitle')}</h2>
-      </div>
+      <h2 className="visit-tile-title">
+        <SproutIcon size={16} />
+        <span>{t('visitFirstTitle')}</span>
+      </h2>
 
-      <p className="visit-body-text">
+      <p className="visit-say">
         <EditableText fieldKey="visitFirstBody" multiline isAdmin={isAdminUser}>
-          {tx('visitFirstBody')}
+          <SayText text={tx('visitFirstBody')} />
         </EditableText>
       </p>
 

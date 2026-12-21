@@ -1,4 +1,7 @@
-/* ── 주소 · 전화 · 길찾기 ──────────────── */
+/* ── 주소 · 전화 · 길찾기 ────────────────
+   한 장의 카드에 세 줄. 줄마다 작은 이름표(무엇) + 글자 버튼(할 일).
+   이 페이지 버튼 공통 문법(2026-12-21): 모서리 12px · 높이 44px 이상 · 호버는 색만(움직임 없음)
+     으뜸 = 브랜드 면 / 버금 = 옅은 브랜드 면 / 보통 = 흰 면 + 가는 테두리 */
 .visit-actions {
   display: flex;
   flex-direction: column;
@@ -6,7 +9,7 @@
 }
 
 .visit-contact {
-  border-radius: 16px;
+  border-radius: 20px;
   border: 1px solid var(--card-border);
   background: var(--surface-container);
   box-shadow: var(--card-shadow);
@@ -17,23 +20,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 15px 16px;
+  padding: 16px 18px;
 }
 
 .visit-contact-row + .visit-contact-row {
   border-top: 1px solid var(--card-border);
-}
-
-.visit-contact-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
 }
 
 .visit-contact-main {
@@ -41,11 +32,18 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+}
+
+.visit-contact-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
 }
 
 .visit-contact-value {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.45;
@@ -54,50 +52,63 @@
 }
 
 .visit-contact-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
+/* 줄 끝 버튼 — 하는 일을 글자로 적는다(주소 복사 / 전화하기) */
 .visit-contact-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: 12px;
   border: 1px solid var(--brand-soft-strong);
   background: var(--brand-soft);
   color: var(--brand);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .visit-contact-action:hover {
   background: var(--brand);
   border-color: var(--brand);
   color: var(--on-brand);
-  transform: translateY(-1px);
 }
 
-/* 길찾기 — 브랜드 마크가 들어간 큼직한 필(pill) 버튼 3개.
-   모바일에서 엄지로 바로 누를 크기(높이 48px), 텍스트는 굵게 */
+/* 길찾기 줄 — 이름표 아래로 지도 앱 버튼이 나란히 */
+.visit-contact-row--maps {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .visit-maps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 8px;
 }
 
 .visit-map-btn {
+  flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 48px;
-  padding: 10px 12px;
-  border-radius: 999px;
+  padding: 8px 10px;
+  border-radius: 12px;
   border: 1px solid var(--card-border);
-  background: var(--surface-container);
+  background: var(--surface-inset);
   color: var(--text-strong);
   font-family: inherit;
   font-size: 13.5px;
@@ -105,36 +116,40 @@
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--card-shadow);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .visit-map-btn svg {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
+  width: 22px;
+  height: 22px;
 }
 
 .visit-map-btn:hover {
-  transform: translateY(-2px);
   border-color: var(--brand-soft-strong);
   background: var(--brand-soft);
-  box-shadow: 0 12px 24px -12px rgba(10, 24, 60, 0.35);
 }
 
-.visit-map-btn:active {
-  transform: translateY(0);
+.visit-contact-action:focus-visible,
+.visit-map-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* T맵은 웹 길찾기가 없고 앱으로만 열린다 — 마우스 화면(PC)에서는 눌러도 갈 곳이 없어 감춘다 */
+@media (hover: hover) and (pointer: fine) {
+  .visit-map-btn--app {
+    display: none;
+  }
 }
 
 /* 좁은 폰에서는 라벨이 잘리지 않게 세로 쌓기 */
 @media (max-width: 380px) {
   .visit-maps {
-    grid-template-columns: 1fr;
+    flex-direction: column;
   }
   .visit-map-btn {
     justify-content: flex-start;
     padding-left: 16px;
   }
 }
-

@@ -4,19 +4,33 @@ import { useAboutContent } from '../../../hooks/useAboutContent'
 import { EditableText } from '../../../components/AboutEditor'
 import { BusIcon, CarIcon, ParkingIcon, SproutIcon, SubwayIcon } from '../icons'
 import FirstVisitCard from './FirstVisitCard'
+import SayText from './SayText'
 
 type Tab = 'transit' | 'drive' | 'first'
+
+/** 수도권 지하철 호선 색 — 역에서 보던 그 색 동그라미가 가장 빨리 읽힌다 */
+const LINE_COLOR: Record<string, string> = {
+  '1': '#0052A4',
+  '2': '#00A84D',
+  '3': '#EF7C1C',
+  '4': '#00A5DE',
+  '5': '#996CAC',
+  '6': '#CD7C2F',
+  '7': '#747F00',
+  '8': '#E6186C',
+  '9': '#BDB092',
+}
 
 interface TransportInfoProps {
   isAdminUser: boolean
 }
 
 /**
- * 오시는 방법 — 상단 전환 탭(대중교통 / 자가용·주차 / 처음 오시는 분) + 탭마다 벤토 타일.
+ * 오시는 방법 — 한 장의 카드. 머리에 전환 탭(대중교통 / 자가용·주차 / 처음 오시는 분), 그 아래 내용.
  *
- * 접이식 두 개가 세로로 늘어서던 것을, 한 번에 한 주제만 보는 탭으로 바꿨다.
- * 탭 마커는 /news 세그먼트와 같은 인장(seal-marker) 문법. 탭 안은 정보 단위별
- * 타일(지하철·버스 / 내비·주차 대수·꿀팁·공영주차장)이라 필요한 칸만 눈에 걸린다.
+ * 탭 줄과 내용이 따로 뜬 카드 두 장이던 것을 한 장으로 묶었다(2026-12-21) — 탭이 무엇을
+ * 바꾸는지 한눈에 이어진다. 고른 탭은 파란 인장 대신 흰 엄지 + 파란 글자로 조용히 표시하고,
+ * 안쪽 정보 칸은 카드 속 카드가 되지 않게 가는 선으로만 나눈다.
  * 값이 빈 타일은 방문자에게 숨기고 관리자에게만 등록 자리로 보인다.
  */
 const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
@@ -33,6 +47,9 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
   const parkingCapacity = tx('visitParkingCapacity').trim()
   const parkingNearby = tx('visitParkingNearby').trim()
 
+  // 호선 번호는 히어로 경로 레일과 같은 편집 문구에서 읽는다(두 곳이 어긋나지 않게)
+  const line = tx('visitRouteStep1Desc').match(/\d+/)?.[0]
+
   const TABS: { key: Tab; Icon: typeof SubwayIcon; label: string }[] = [
     { key: 'transit', Icon: SubwayIcon, label: t('visitTransitTitle') },
     { key: 'drive', Icon: CarIcon, label: t('visitDriveTitle') },
@@ -42,11 +59,11 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
 
   return (
     <section className="visit-guide">
-      {/* 탭 — 트랙 위를 미끄러지는 인장 마커 */}
+      {/* 탭 — 옅은 트랙 위를 미끄러지는 흰 엄지 */}
       <div className="visit-tabs" role="tablist" aria-label={t('visitTransitTitle')}>
         <span
           aria-hidden="true"
-          className="visit-tabs-marker seal-marker [--seal-radius:0.75rem]"
+          className="visit-tabs-marker"
           style={{
             width: `calc((100% - 0.5rem) / ${TABS.length})`,
             transform: `translateX(${Math.max(index, 0) * 100}%)`,
@@ -63,7 +80,7 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
             className={`visit-tab${tab === key ? ' is-active' : ''}`}
             onClick={() => setTab(key)}
           >
-            <Icon size={15} />
+            <Icon size={16} />
             <span>{label}</span>
           </button>
         ))}
@@ -73,8 +90,15 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
       {tab === 'transit' && (
         <div className="visit-bento" id="visit-panel-transit" role="tabpanel" aria-labelledby="visit-tab-transit">
           <article className="visit-tile visit-tile--wide">
+            {/* 머리말 — 역에서 보던 호선 색 동그라미가 아이콘 자리를 맡는다 */}
             <h3 className="visit-tile-title">
-              <span className="visit-tile-icon"><SubwayIcon size={16} /></span>
+              {line && LINE_COLOR[line] ? (
+                <span className="visit-line-badge" style={{ background: LINE_COLOR[line] }}>
+                  {line}
+                </span>
+              ) : (
+                <SubwayIcon size={16} />
+              )}
               <span>{t('visitSubwayTitle')}</span>
             </h3>
             {(subwayExit || isAdminUser) && (
@@ -87,9 +111,9 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
                 <span>{t('visitExitLabel')}</span>
               </p>
             )}
-            <p className="visit-body-text">
+            <p className="visit-say">
               <EditableText fieldKey="visitSubwayBody" multiline isAdmin={isAdminUser}>
-                {tx('visitSubwayBody')}
+                <SayText text={tx('visitSubwayBody')} />
               </EditableText>
             </p>
           </article>
@@ -97,12 +121,12 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
           {(busBody || isAdminUser) && (
             <article className="visit-tile visit-tile--wide">
               <h3 className="visit-tile-title">
-                <span className="visit-tile-icon"><BusIcon size={16} /></span>
+                <BusIcon size={16} />
                 <span>{t('visitBusTitle')}</span>
               </h3>
-              <p className="visit-body-text">
+              <p className="visit-say">
                 <EditableText fieldKey="visitBusBody" multiline isAdmin={isAdminUser}>
-                  {busBody || (ko ? '버스 노선을 등록해주세요' : 'Add bus routes')}
+                  <SayText text={busBody || (ko ? '버스 노선을 등록해주세요' : 'Add bus routes')} />
                 </EditableText>
               </p>
             </article>
@@ -115,12 +139,12 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
         <div className="visit-bento" id="visit-panel-drive" role="tabpanel" aria-labelledby="visit-tab-drive">
           <article className="visit-tile visit-tile--wide">
             <h3 className="visit-tile-title">
-              <span className="visit-tile-icon"><CarIcon size={16} /></span>
+              <CarIcon size={16} />
               <span>{t('visitCarTitle')}</span>
             </h3>
-            <p className="visit-body-text">
+            <p className="visit-say">
               <EditableText fieldKey="visitCarBody" multiline isAdmin={isAdminUser}>
-                {tx('visitCarBody')}
+                <SayText text={tx('visitCarBody')} />
               </EditableText>
             </p>
           </article>
@@ -143,7 +167,7 @@ const TransportInfo = ({ isAdminUser }: TransportInfoProps) => {
           {(parkingBody || isAdminUser) && (
             <article className={`visit-tile${parkingCapacity || isAdminUser ? '' : ' visit-tile--wide'}`}>
               <h3 className="visit-tile-title">
-                <span className="visit-tile-icon"><ParkingIcon size={16} /></span>
+                <ParkingIcon size={16} />
                 <span>{t('visitParkingTitle')}</span>
               </h3>
               <p className="visit-body-text">

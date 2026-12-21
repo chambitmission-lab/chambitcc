@@ -16,6 +16,7 @@ import HeroWalk from './components/HeroWalk'
 import HeroFalling from '../../components/scenery/HeroFalling'
 import InviteCard from './components/InviteCard'
 import LeaveNowCard from './components/LeaveNowCard'
+import { KeyText } from './components/SayText'
 import { parseCoords } from './geo'
 import { ChurchIcon, CopyIcon, KakaoMapIcon, NaverMapIcon, PhoneIcon, PinIcon, StoreIcon, SubwayIcon, TmapIcon } from './icons'
 import './Visit.css'
@@ -126,7 +127,7 @@ const Visit = () => {
       return { key, icon, titleKey, descKey, title: tx(titleKey).trim(), desc: tx(descKey).trim(), last: false }
     })
     .filter((s) => s.title || isAdminUser)
-    .map((s, i, arr) => ({ ...s, last: i === arr.length - 1 }))
+    .map((s, i, arr) => ({ ...s, first: i === 0, last: i === arr.length - 1 }))
 
   const walkStation = routeSteps.find((s) => s.key === 1)?.title
   const walkLine = routeSteps.find((s) => s.key === 1)?.desc.match(/\d+/)?.[0]
@@ -182,8 +183,9 @@ const Visit = () => {
                   </EditableText>
                 </h1>
                 <p className="visit-hero-subtitle">
+                  {/* 호선·역·분만 굵게 건진다 — 아래 안내 문장과 같은 규칙(SayText) */}
                   <EditableText fieldKey="visitSubtitle" isAdmin={isAdminUser}>
-                    {tx('visitSubtitle')}
+                    <KeyText text={tx('visitSubtitle')} />
                   </EditableText>
                 </p>
                 {/* 길찾기 — 히어로에서 바로 카카오맵 경로로. 아래 3버튼(카카오/네이버/T맵)은 그대로 */}
@@ -207,8 +209,10 @@ const Visit = () => {
               >
                 {routeSteps.map((step) => (
                   <li key={step.key} className={`visit-route-step${step.last ? ' is-last' : ''}`}>
-                    {/* 스텝 번호 — 완료/도착 배지 대신 순서가 곧 진행도다 */}
-                    <span className="visit-route-num">{step.last ? t('visitRouteArrive') : `STEP ${step.key}`}</span>
+                    {/* 머리말 — 영어 STEP n 대신 출발 · 길목 · 도착 */}
+                    <span className="visit-route-num">
+                      {step.last ? t('visitRouteArrive') : step.first ? t('visitRouteStart') : t('visitRouteVia')}
+                    </span>
                     <span className="visit-route-dot">{step.icon}</span>
                     <strong className="visit-route-title">
                       <EditableText fieldKey={step.titleKey} isAdmin={isAdminUser}>
@@ -236,12 +240,12 @@ const Visit = () => {
           <div className="visit-columns">
             <div className="visit-col-side">
               <section className="visit-actions">
+                {/* 주소 · 전화 · 길찾기 — 한 장의 카드. 줄마다 '무엇'(작은 이름표)과 '할 일'(글자 버튼)이 짝을 이룬다.
+                    아이콘만 있는 동그란 버튼은 무슨 일을 하는지 눌러 봐야 알아서, 글자를 적은 버튼으로 바꿨다 */}
                 <div className="visit-contact">
                   <div className="visit-contact-row">
-                    <span className="visit-contact-icon">
-                      <PinIcon size={18} />
-                    </span>
                     <span className="visit-contact-main">
+                      <span className="visit-contact-label">{t('visitAddressLabel')}</span>
                       <span className="visit-contact-value">
                         <EditableText fieldKey="visitAddress" isAdmin={isAdminUser}>
                           {address}
@@ -255,23 +259,16 @@ const Visit = () => {
                         </span>
                       )}
                     </span>
-                    <button
-                      type="button"
-                      className="visit-contact-action"
-                      onClick={copyAddress}
-                      aria-label={t('visitCopyAddress')}
-                      title={t('visitCopyAddress')}
-                    >
-                      <CopyIcon size={17} />
+                    <button type="button" className="visit-contact-action" onClick={copyAddress}>
+                      <CopyIcon size={15} />
+                      <span>{t('visitCopyAddress')}</span>
                     </button>
                   </div>
 
                   {(phone || isAdminUser) && (
                     <div className="visit-contact-row">
-                      <span className="visit-contact-icon">
-                        <PhoneIcon size={18} />
-                      </span>
                       <span className="visit-contact-main">
+                        <span className="visit-contact-label">{t('visitPhoneLabel')}</span>
                         <span className="visit-contact-value">
                           <EditableText fieldKey="visitPhone" isAdmin={isAdminUser}>
                             {phone}
@@ -279,33 +276,33 @@ const Visit = () => {
                         </span>
                       </span>
                       {phone && (
-                        <a
-                          className="visit-contact-action"
-                          href={`tel:${phone.replace(/[^0-9+]/g, '')}`}
-                          aria-label={t('visitCall')}
-                          title={t('visitCall')}
-                        >
-                          <PhoneIcon size={17} />
+                        <a className="visit-contact-action" href={`tel:${phone.replace(/[^0-9+]/g, '')}`}>
+                          <PhoneIcon size={15} />
+                          <span>{t('visitCall')}</span>
                         </a>
                       )}
                     </div>
                   )}
-                </div>
 
-                {/* 길찾기 — 실제 내비게이션은 각자 쓰는 앱에 위임한다 */}
-                <div className="visit-maps">
-                  <button type="button" className="visit-map-btn" onClick={() => openWeb(kakaoRouteUrl)}>
-                    <KakaoMapIcon size={22} />
-                    <span>{t('visitOpenKakao')}</span>
-                  </button>
-                  <button type="button" className="visit-map-btn" onClick={() => openWeb(naverUrl)}>
-                    <NaverMapIcon size={22} />
-                    <span>{t('visitOpenNaver')}</span>
-                  </button>
-                  <button type="button" className="visit-map-btn" onClick={openTmap}>
-                    <TmapIcon size={22} />
-                    <span>{t('visitOpenTmap')}</span>
-                  </button>
+                  {/* 길찾기 — 실제 내비게이션은 각자 쓰는 앱에 위임한다.
+                      T맵은 앱 스킴뿐이라 마우스 화면(PC)에서는 숨긴다(contact.css) */}
+                  <div className="visit-contact-row visit-contact-row--maps">
+                    <span className="visit-contact-label">{t('visitRouteLabel')}</span>
+                    <div className="visit-maps">
+                      <button type="button" className="visit-map-btn" onClick={() => openWeb(kakaoRouteUrl)}>
+                        <KakaoMapIcon size={22} />
+                        <span>{t('visitOpenKakao')}</span>
+                      </button>
+                      <button type="button" className="visit-map-btn" onClick={() => openWeb(naverUrl)}>
+                        <NaverMapIcon size={22} />
+                        <span>{t('visitOpenNaver')}</span>
+                      </button>
+                      <button type="button" className="visit-map-btn visit-map-btn--app" onClick={openTmap}>
+                        <TmapIcon size={22} />
+                        <span>{t('visitOpenTmap')}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </section>
 

@@ -26,12 +26,16 @@ const InviteCard = () => {
     })
   }
 
+  // 공유 시트는 손가락 화면에서만 — PC 에서는 '복사'라고 적힌 버튼이 공유 창을 띄우면 어긋난다
+  const [canShare] = useState(
+    () =>
+      typeof navigator.share === 'function' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches,
+  )
+
   const share = () => {
-    if (navigator.share) {
-      navigator.share({ title: t('visitTitle'), url }).catch(() => {})
-      return
-    }
-    copy()
+    navigator.share({ title: t('visitTitle'), url }).catch(() => {})
   }
 
   return (
@@ -40,8 +44,15 @@ const InviteCard = () => {
       <p className="visit-invite-desc">{t('visitInviteDesc')}</p>
 
       <div className="visit-invite-actions">
-        <button type="button" className="visit-invite-btn is-primary" onClick={share}>
-          <ShareIcon size={16} />
+        {/* 버튼마다 하는 일을 글자로 적는다 — 으뜸 버튼은 화면에 맞는 하나(손가락=공유, 마우스=복사) */}
+        {canShare && (
+          <button type="button" className="visit-invite-btn is-primary" onClick={share}>
+            <ShareIcon size={16} />
+            <span>{t('visitInviteShare')}</span>
+          </button>
+        )}
+        <button type="button" className={`visit-invite-btn${canShare ? '' : ' is-primary'}`} onClick={copy}>
+          <CopyIcon size={16} />
           <span>{t('visitInviteCopy')}</span>
         </button>
         <button
@@ -51,10 +62,7 @@ const InviteCard = () => {
           aria-expanded={showQr}
         >
           <QrIcon size={16} />
-          <span>{t('visitInviteQr')}</span>
-        </button>
-        <button type="button" className="visit-invite-btn" onClick={copy} aria-label={t('visitInviteCopy')}>
-          <CopyIcon size={16} />
+          <span>{showQr ? t('visitInviteQrHide') : t('visitInviteQr')}</span>
         </button>
       </div>
 

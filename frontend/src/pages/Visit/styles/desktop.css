@@ -272,9 +272,10 @@
     font-size: 12px;
   }
 
+  /* 화면 폭을 따라 커지되 글자 칸(무대의 44%)에서 한 줄을 지킨다 */
   .visit-hero-title {
-    font-size: 36px;
-    line-height: 1.2;
+    font-size: clamp(36px, 2.9vw, 48px);
+    line-height: 1.15;
   }
 
   .visit-hero-subtitle {
@@ -287,20 +288,106 @@
     font-size: 15px;
   }
 
+  /* ── 경로 요약(PC) — 글자가 주인공인 노선도(2026-12-21) ──
+     가운데 정렬 작은 글씨 3칸이던 것을, 왼쪽 정렬 큰 글자 3칸으로. 칸마다 위에 점 하나,
+     점에서 다음 칸 점까지 가는 선이 이어진다. 작은 파란 머리말(출발·길목·도착) + 크고 굵은 이름 + 받침 줄.
+     칸이 들썩이던 호버는 뺐다. 모바일은 route.css 의 가로 3칸 그대로 */
   .visit-route {
     --route-dot: 34px;
-    --route-pad-x: 24px;
-    --route-tile-pad: 12px;
-    --route-gap: 10px;
-    padding: 18px var(--route-pad-x) 18px;
+    --route-pad-x: 32px;
+    --route-gap: 28px;
+    padding: 26px var(--route-pad-x) 28px;
   }
 
   .visit-route::before {
-    top: calc(18px + var(--route-tile-pad) + var(--route-num-h) + 4px + var(--route-dot) / 2 - 1px);
+    display: none;
+  }
+
+  .visit-route-step,
+  .visit-route-step:hover {
+    align-items: flex-start;
+    text-align: left;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    animation: visit-route-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .visit-route-step:nth-child(2) { animation-delay: 0.12s; }
+  .visit-route-step:nth-child(3) { animation-delay: 0.24s; }
+  @keyframes visit-route-rise {
+    from {
+      transform: translateY(14px);
+      opacity: 0;
+    }
+  }
+
+  /* 점에서 다음 칸의 점까지 */
+  .visit-route-step:not(.is-last)::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--route-dot) / 2 - 1px);
+    left: calc(var(--route-dot) + 10px);
+    right: calc(-1 * var(--route-gap) + 10px);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--brand-soft-strong);
+  }
+  /* 도착 바로 앞 구간은 종점 색으로 물든다 */
+  .visit-route-step:nth-last-child(2)::after {
+    background: linear-gradient(90deg, var(--brand-soft-strong), var(--brand));
+  }
+
+  .visit-route-dot,
+  .visit-route-step:hover .visit-route-dot {
+    order: -1;
+    margin: 0 0 16px;
+    transform: none;
+    box-shadow: inset 0 0 0 1.5px var(--brand-soft-strong);
+  }
+  .visit-route-step.is-last .visit-route-dot,
+  .visit-route-step.is-last:hover .visit-route-dot {
+    box-shadow: 0 0 0 4px var(--brand-soft-strong);
+  }
+
+  .visit-route-num {
+    height: auto;
+    line-height: 1.3;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--brand);
   }
 
   .visit-route-title {
-    font-size: 14px;
+    margin-top: 4px;
+    font-size: clamp(24px, 2.1vw, 30px);
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.05em;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+  .visit-route-step.is-last .visit-route-title {
+    color: var(--brand);
+  }
+
+  .visit-route-desc {
+    margin-top: 6px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.02em;
+    color: color-mix(in srgb, var(--text-strong) 78%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .visit-route-step {
+      animation: none;
+    }
   }
 
   /* ── 지도 — 레거시처럼 큼직하게 한 장 ── */
@@ -348,13 +435,22 @@
     gap: 7px;
   }
 
-  /* ── 왼쪽: 벤토 타일은 넓은 칸에서 조금 여유 있게 ── */
+  /* ── 왼쪽: 한 장의 카드 안쪽을 넓은 칸에서 조금 여유 있게 ── */
+  .visit-guide {
+    padding: 8px;
+  }
+
   .visit-bento {
-    gap: 12px;
+    column-gap: 28px;
+    padding: 6px 20px 10px;
   }
 
   .visit-tile {
-    padding: 18px 20px;
+    padding: 22px 0;
+  }
+
+  .visit-first {
+    padding: 22px 0 12px;
   }
 
   .visit-tab {
@@ -385,6 +481,12 @@
     grid-column: 2;
     grid-row: 1 / 3;
     margin-top: 0;
+    flex-wrap: nowrap;
+  }
+
+  .visit-invite-btn,
+  .visit-invite-btn.is-primary {
+    flex: 0 0 auto;
   }
 
   .visit-invite-qr {
@@ -637,7 +739,7 @@
   }
 
   .visit-hero-subtitle {
-    font-size: 17.5px;
+    font-size: 20px;
   }
 
   .visit-hero-cta {
@@ -645,23 +747,7 @@
     font-size: 16.5px;
   }
 
-  /* 경로 요약 — 번호 줄 높이를 같이 올려 진행선 y 계산을 맞춘다 */
-  .visit-route {
-    --route-num-h: 16px;
-  }
-
-  .visit-route-num {
-    font-size: 11.5px;
-  }
-
-  .visit-route-title {
-    font-size: 15.5px;
-  }
-
-  .visit-route-desc {
-    font-size: 13.5px;
-    color: var(--text-body);
-  }
+  /* 경로 요약 — 글자 크기는 위 '글자가 주인공인 노선도' 블록이 정한다 */
 
   /* 지도 위 글래스 필 */
   .visit-map-glass {
@@ -684,16 +770,19 @@
     color: var(--text-body);
   }
 
+  .visit-contact-label {
+    font-size: 13.5px;
+    color: var(--text-body);
+  }
+
   .visit-contact-action {
-    width: 46px;
-    height: 46px;
+    min-height: 46px;
+    font-size: 15px;
   }
 
   .visit-map-btn {
     min-height: 52px;
-    padding: 10px;
-    gap: 6px;
-    font-size: 15px;
+    font-size: 15.5px;
   }
 
   /* 지금 출발하면 */
@@ -744,7 +833,7 @@
   }
 
   .visit-tile-title {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .visit-tile-label {
@@ -773,8 +862,27 @@
     color: var(--text-body);
   }
 
+  .visit-say {
+    gap: 10px;
+  }
+
+  .visit-say-head {
+    font-size: 31px;
+    line-height: 1.25;
+    letter-spacing: -0.05em;
+  }
+
+  .visit-say-rest {
+    font-size: 18px;
+  }
+
+  .visit-line-badge {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+
   /* 처음 오시는 분 · 초대 */
-  .visit-first-title,
   .visit-invite-title {
     font-size: 17px;
   }
@@ -790,7 +898,7 @@
   }
 
   .visit-invite-btn {
-    min-height: 46px;
+    min-height: 48px;
     padding-left: 18px;
     padding-right: 18px;
     font-size: 15px;
@@ -826,6 +934,10 @@
   .visit-hero.has-scene[data-scene-ink='white'] .visit-hero-subtitle {
     color: #fff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.65), 0 8px 28px rgba(0, 0, 0, 0.55);
+  }
+  /* 흰 글씨 장면에서는 건진 낱말도 흰색 그대로 — 굵기만으로 선다 */
+  .visit-hero.has-scene[data-scene-ink='white'] .visit-hero-subtitle em {
+    color: inherit;
   }
   .visit-hero.has-scene[data-scene-ink='white'] .visit-hero-label svg {
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
@@ -893,6 +1005,9 @@
   .visit-hero.has-scene[data-scene-ink-m='white'] .visit-hero-subtitle {
     color: #fff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 2px 10px rgba(0, 0, 0, 0.65), 0 8px 28px rgba(0, 0, 0, 0.55);
+  }
+  .visit-hero.has-scene[data-scene-ink-m='white'] .visit-hero-subtitle em {
+    color: inherit;
   }
   .visit-hero.has-scene[data-scene-ink-m='white'] .visit-hero-label svg {
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
