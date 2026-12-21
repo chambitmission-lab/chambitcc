@@ -46,9 +46,20 @@ const PrayerCardPage = () => {
     })
   }
 
+  const submitButton = (
+    <button
+      type="button"
+      onClick={submit}
+      disabled={save.isPending}
+      className="w-full py-3.5 rounded-2xl bg-brand text-white text-[15.5px] font-bold disabled:opacity-50 transition-opacity active:scale-[0.99]"
+    >
+      {save.isPending ? t('pcSaving') : submitted ? t('pcSaveEdit') : t('pcSubmit')}
+    </button>
+  )
+
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark">
-      <div className="max-w-[640px] mx-auto px-4 pt-3 pb-32">
+      <div className="max-w-[640px] mx-auto px-4 pt-3 pb-32 lg:pb-16">
         <div className="flex items-center gap-2 py-2">
           <button
             type="button"
@@ -90,22 +101,16 @@ const PrayerCardPage = () => {
               <span className="material-icons-outlined text-[14px] align-[-2px] mr-1">lock</span>
               {t('pcPrivate')}
             </p>
+
+            {/* PC — 화면 바닥 고정 띠는 좌측 레일만큼 본문과 어긋난다. 카드 바로 아래, 같은 폭으로 둔다 */}
+            <div className="hidden lg:block pt-2">{submitButton}</div>
           </div>
         ) : null}
       </div>
 
       {data?.campaign && value && (
-        <div className="fixed inset-x-0 bottom-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur border-t border-border-light dark:border-border-dark px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-          <div className="max-w-[640px] mx-auto">
-            <button
-              type="button"
-              onClick={submit}
-              disabled={save.isPending}
-              className="w-full py-3.5 rounded-2xl bg-brand text-white text-[15.5px] font-bold disabled:opacity-50 transition-opacity active:scale-[0.99]"
-            >
-              {save.isPending ? t('pcSaving') : submitted ? t('pcSaveEdit') : t('pcSubmit')}
-            </button>
-          </div>
+        <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur border-t border-border-light dark:border-border-dark px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+          <div className="max-w-[640px] mx-auto">{submitButton}</div>
         </div>
       )}
     </div>
