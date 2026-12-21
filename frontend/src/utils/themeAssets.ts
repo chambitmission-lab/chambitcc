@@ -132,8 +132,8 @@ export const CAPSULE_LETTER: ThemePair = {
 }
 /** 봉인 대기 화면의 금고 (capsule.css --vault-art) */
 export const CAPSULE_SEALED: ThemePair = {
-  light: '/images/capsule/sealed-light.webp',
-  dark: '/images/capsule/sealed-dark.webp',
+  light: '/images/capsule/sealed-light-v2.webp',
+  dark: '/images/capsule/sealed-dark-v2.webp',
 }
 /** /capsule/new 단계별 배달부 양 삽화 (styles/create.css) — 기존 캡슐 그림에서 잘라 낸 판.
  *  첫 단계만 매니페스트로 선요청하고, 나머지는 화면이 다음 단계 그림을 미리 데운다 */

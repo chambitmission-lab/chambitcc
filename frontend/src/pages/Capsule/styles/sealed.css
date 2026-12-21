@@ -9,7 +9,10 @@
   padding-top: 76px;
   /* 좌우로 삐져나온 페이드 여백이 가로 스크롤을 만들지 않게 */
   overflow: hidden;
-  --vault-art: url('/images/capsule/sealed-light.webp');
+  /* v2(2026-12-21): 빈 배경을 투명으로 — 옛 그림은 회청색 바탕이 불투명하게 구워져
+     크림 조명·카드 바탕 위에서 네모 얼룩과 압축 계단이 보였다. 금고 창 안쪽만 불투명 유지.
+     public/ 그림은 SW 캐시로 안 바뀌어 파일명에 버전을 붙인다 */
+  --vault-art: url('/images/capsule/sealed-light-v2.webp');
   /* 그림 속 조명색(크림 #fdf9ed) 그대로 — PC에서 카드 폭까지 번지는 층 */
   --vault-glow: radial-gradient(
     58% 52% at 50% 34%,
@@ -20,7 +23,7 @@
 }
 
 .dark .capsule-waiting {
-  --vault-art: url('/images/capsule/sealed-dark.webp');
+  --vault-art: url('/images/capsule/sealed-dark-v2.webp');
   /* 다크는 등불 주변의 따뜻한 어둠 — 밝히지 않고 색만 데운다 */
   --vault-glow: radial-gradient(
     58% 52% at 50% 34%,
