@@ -130,7 +130,7 @@ const CapsuleOpenRail = ({
               <button
                 type="button"
                 onClick={() => navigate('/capsule/new')}
-                className="relative w-full py-3 rounded-2xl bg-brand text-white text-[13.5px] font-bold hover:-translate-y-0.5 transition-all seal-chip [--seal-radius:1rem] [--seal-drop:0_10px_30px_-8px_var(--brand-glow)]"
+                className="capsule-cta capsule-cta--block"
               >
                 다음 캡슐 이어서 봉인하기
               </button>

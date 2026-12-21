@@ -570,7 +570,7 @@ const CapsuleOpen = ({ preview }: { preview?: CapsuleDetail } = {}) => {
               <button
                 type="button"
                 onClick={() => navigate('/capsule/new')}
-                className="mt-3 w-full py-3.5 rounded-2xl bg-brand text-white text-[14.5px] font-bold shadow-[0_10px_30px_-8px_var(--brand-glow)] inline-flex items-center justify-center gap-1.5"
+                className="capsule-cta capsule-cta--block mt-3"
               >
                 {/* 봉인된 편지 — CapsuleList 히어로 버튼과 동일한 아이콘으로 통일 */}
                 <svg
