@@ -41,7 +41,7 @@ const AnsweredPrayersBanner = () => {
         className="w-8 h-8 flex items-center justify-center shrink-0"
         aria-hidden
       >
-        <GraceIcon name="openDoor" className="answered-sparkle text-[#d9a514] grace-clay" />
+        <GraceIcon name="openDoor" className="text-[#d9a514] grace-clay" />
       </span>
       <span className="text-xs font-bold text-[var(--text-strong)] whitespace-nowrap shrink-0">
         {t('homeAnsweredLabel')}

@@ -1,20 +1,7 @@
 /* 응답의 전당 행 — 공동체 그룹 리스트 카드의 한 행.
- * 배경·테두리는 부모 그룹 카드(.feed-card)가 담당하고,
- * 여기서는 sparkle 아이콘의 미세한 호흡 애니메이션만 유지한다.
+ * 배경·테두리는 부모 그룹 카드(.feed-card)가 담당한다.
+ * 문 그림은 다른 두 행(항아리·촛불)처럼 멈춰 둔다 — 예전 호흡(sparkle-pulse) 애니메이션은 2026-12-21 뺌.
  */
-
-.answered-sparkle {
-  animation: sparkle-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes sparkle-pulse {
-  0%, 100% { opacity: 0.8; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .answered-sparkle { animation: none; }
-}
 
 /* 은혜 3행 클레이 아이콘 — 아래로 살짝 떨어지는 그림자로 칩 위에 "올려진" 느낌 */
 .grace-clay {
