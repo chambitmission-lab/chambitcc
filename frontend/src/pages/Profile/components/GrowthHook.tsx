@@ -113,7 +113,8 @@ const GrowthHook = () => {
           bg-white/80 dark:bg-card-dark
           border border-gray-200/70 dark:border-white/[0.08]
           shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_24px_var(--brand-soft)]
-          transition-all duration-200 hover:-translate-y-0.5
+          transition-[box-shadow,border-color] duration-200
+          hover:shadow-md hover:border-[var(--brand-soft-strong)]
         "
       >
         <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-white/[0.05] via-transparent to-white/[0.02] pointer-events-none" />
@@ -157,7 +158,7 @@ const GrowthHook = () => {
           </div>
 
           {/* 성장 링 — 자기 최고 연속 기록 대비 현재. 가운데 새싹은 카드의 정체성 */}
-          <div className={`shrink-0 relative ${isDesktop ? 'w-[80px] h-[80px] -mr-1' : 'w-[60px] h-[60px]'} group-hover:scale-105 transition-transform`}>
+          <div className={`shrink-0 relative ${isDesktop ? 'w-[80px] h-[80px] -mr-1' : 'w-[60px] h-[60px]'}`}>
             {isDesktop && <span className="gh-ring-disc" aria-hidden="true" />}
             <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90" aria-hidden="true">
               {/* 아직 안 채운 자리 — 연필로 흐리게 그어 둔 밑그림 */}

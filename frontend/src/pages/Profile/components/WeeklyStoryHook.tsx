@@ -51,7 +51,7 @@ const WeeklyStoryHook = ({ thisWeekCount }: WeeklyStoryHookProps) => {
           bg-gradient-to-br from-[#1b6ef3] via-[#3182f6] to-[#5ba3ff]
           shadow-[0_4px_16px_rgba(0,0,0,0.10),0_8px_24px_var(--brand-glow)]
           dark:shadow-[0_4px_16px_rgba(0,0,0,0.4),0_12px_28px_var(--brand-glow),inset_0_1px_0_rgba(255,255,255,0.10)]
-          transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl
+          transition-shadow duration-200 hover:shadow-xl
           active:scale-[0.99]
         "
       >
@@ -118,7 +118,7 @@ const WeeklyStoryHook = ({ thisWeekCount }: WeeklyStoryHookProps) => {
             ))}
           </div>
 
-          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-brand shadow-md transition-transform group-hover:scale-[1.03] group-active:scale-95">
+          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-brand shadow-md transition-transform group-active:scale-95">
             <span className="material-icons-round text-[15px]">
               play_arrow
             </span>
