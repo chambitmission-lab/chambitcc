@@ -25,6 +25,18 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
   const [index, setIndex] = useState(initialIndex)
   // 키를 연달아 누르면 스크롤이 끝나기 전에 다음 목표가 와야 해서, 목표 장은 ref 로 따로 든다
   const targetRef = useRef(initialIndex)
+  // 버튼·키·점으로 부드럽게 넘기는 동안엔 스크롤 중간값으로 장 번호를 되돌리지 않는다
+  // (안 그러면 4 → 3 → 4 로 숫자·점·빛이 깜빡인다)
+  const glidingRef = useRef(false)
+  const glideTimerRef = useRef<number | null>(null)
+  const endGlide = useCallback(() => {
+    glidingRef.current = false
+    if (glideTimerRef.current !== null) {
+      window.clearTimeout(glideTimerRef.current)
+      glideTimerRef.current = null
+    }
+  }, [])
+  useEffect(() => endGlide, [endGlide])
   // 첫 그림이 뜨면 살며시 떠오르게
   const [entered, setEntered] = useState(false)
   const total = post.photos.length
@@ -43,6 +55,11 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
   const handleScroll = () => {
     const el = scrollRef.current
     if (!el || el.clientWidth === 0) return
+    if (glidingRef.current) {
+      // 목표 장에 닿으면 끝 — 그 전의 중간값은 흘려보낸다
+      if (Math.abs(el.scrollLeft - targetRef.current * el.clientWidth) < 2) endGlide()
+      return
+    }
     const next = Math.round(el.scrollLeft / el.clientWidth)
     if (next !== index) setIndex(next)
     // 손으로 넘겨 멈춘 자리를 목표로 삼는다 (부드러운 이동 중 중간값은 무시)
@@ -57,9 +74,13 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
       if (clamped === targetRef.current) return
       targetRef.current = clamped
       setIndex(clamped)
+      endGlide()
+      glidingRef.current = true
+      // 도착 신호를 못 받는 경우(창 크기 변경 등)에도 풀리도록
+      glideTimerRef.current = window.setTimeout(endGlide, 1200)
       el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' })
     },
-    [total],
+    [total, endGlide],
   )
   const go = useCallback((dir: 1 | -1) => goTo(targetRef.current + dir), [goTo])
 
@@ -139,6 +160,9 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
         <div
           ref={scrollRef}
           onScroll={handleScroll}
+          // 넘어가는 도중 손·휠로 직접 밀면 다시 스크롤 위치를 따른다
+          onTouchStart={endGlide}
+          onWheel={endGlide}
           onClick={(e) => {
             if (total < 2) return
             const rect = e.currentTarget.getBoundingClientRect()
