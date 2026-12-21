@@ -6,6 +6,7 @@ import moodLightUrl from '../../../assets/situation-moods/rest-light-sm.webp'
 import moodDarkUrl from '../../../assets/situation-moods/rest-dark-sm.webp'
 import { HUB_PARABLE_PICKS } from '../data/parables/hubPicks'
 import { useParableRead } from '../Parables/parableProgress'
+import { getNaturalSeason } from '../../../utils/naturalSeason'
 import { dashTexts } from '../bibleStudyTexts'
 
 /**
@@ -40,6 +41,13 @@ const ATLAS_ART = artVars(parchmentUrl, parchmentNightUrl)
 const MOOD_ART = artVars(moodLightUrl, moodDarkUrl)
 // 사진 카드 미리보기 속 '내 사진' — 무대 그림과 겹치지 않게 씨 뿌리는 자·겨자씨 중 하나
 const photoArtFor = (stageId: string) => parableArt(stageId === 'sower' ? 'mustard-seed' : 'sower')
+
+/** 성경 라디오 미리보기 — 라디오 화면과 같은 참빛교회 계절·낮밤 사진의 작은 판(480×180, 10KB 안팎) */
+const radioArt = (): CSSProperties => {
+  const now = new Date()
+  const hour = now.getHours()
+  return { backgroundImage: `url(/images/visit/scene-${getNaturalSeason(now)}-${hour >= 7 && hour < 17 ? 'day' : 'night'}-stamp.webp)` }
+}
 
 /** 한국 날짜 기준 일련번호 — 다섯 편을 다 읽은 뒤 '오늘의 비유'를 하루 한 편씩 돌린다 */
 const kstDayIndex = () => Math.floor((Date.now() + 9 * 60 * 60 * 1000) / 86_400_000)
@@ -130,8 +138,8 @@ const HubTools = ({
         </span>
       </button>
 
-      {/* 썸네일 — 3열. 비로그인은 다섯 개라 첫 칸(처음 만나는 성경)이 두 칸을 쓴다 */}
-      <div className={`hub-thumbs${showFavorites ? '' : ' hub-thumbs--five'}`}>
+      {/* 썸네일 — 3열. 로그인하면 일곱 개라 첫 칸(처음 만나는 성경)과 성경 라디오가 두 칸씩 쓴다(3줄 꽉 참). 비로그인은 여섯 개 그대로 */}
+      <div className={`hub-thumbs${showFavorites ? ' hub-thumbs--seven' : ''}`}>
         {thumb(
           'story',
           '/bible/story',
@@ -193,6 +201,22 @@ const HubTools = ({
             </span>
           </span>,
         )}
+        {/* 성경 라디오 — 들어온 길(hub)을 함께 넘긴다(api/bibleRadio.ts radioSourceOf) */}
+        <button
+          type="button"
+          className="hub-thumb hub-thumb--radio"
+          aria-label={`${dt.radioTitle} — ${dt.radioText}`}
+          onClick={() => navigate('/bible/radio', { state: { from: 'hub' } })}
+          {...warmRoute('/bible/radio')}
+        >
+          <span className="hub-thumb__pv hub-thumb__pv--radio" style={radioArt()} aria-hidden="true">
+            <span className="hub-thumb__air">
+              <i />
+              ON AIR
+            </span>
+          </span>
+          <span className="hub-thumb__name">{dt.radioTitle}</span>
+        </button>
         {showFavorites && (
           <button
             type="button"

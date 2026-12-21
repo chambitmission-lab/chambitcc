@@ -36,6 +36,7 @@ import SurveyBanner from './components/SurveyBanner'
 import PrayerCardBanner from './components/PrayerCardBanner'
 import ElectionBanner from './components/ElectionBanner'
 import MannaHomeBanner from './components/MannaHomeBanner'
+import RadioHomeBanner from './components/RadioHomeBanner'
 import TodayPlanCard from './components/TodayPlanCard'
 import SermonTakeawayEcho from './components/SermonTakeawayEcho'
 import LiveReadingCard from './components/LiveReadingCard'
@@ -492,6 +493,9 @@ const NewHome = () => {
             <div id={HOME_CARD_IDS.live}>
               <LiveReadingCard />
             </div>
+
+            {/* 성경 라디오 — 새로 연 라디오 알림(기간 한정·닫을 수 있다). 반응을 보려고 카드 묶음 앞쪽에 둔다 */}
+            <RadioHomeBanner />
 
             {/* 공동체 소식 — 감사 한 줄 + 응답의 전당을 하나의 그룹 리스트 카드로 묶어
                 "관련 항목 한 덩어리"로 스캔되게 한다 (토스식 grouped list) */}

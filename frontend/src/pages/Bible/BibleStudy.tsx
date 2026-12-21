@@ -36,7 +36,7 @@ const warmRoute = (path: string) => ({
 })
 /** 허브 타일이 유휴 시간에 순서대로 데워 둘 목적지 — 상황별 성구(청크+카테고리+히어로 구절)가 먼저,
  *  나머지는 'low' 우선순위. 지도·필사 청크는 하단 도크/레일도 받지만 inflight 맵이 중복을 막는다 */
-const HUB_TILE_PRELOAD_ROUTES = ['/bible/story', '/bible/photo-verse', '/bible/atlas', '/bible/typing', '/bible/parables']
+const HUB_TILE_PRELOAD_ROUTES = ['/bible/story', '/bible/photo-verse', '/bible/atlas', '/bible/typing', '/bible/parables', '/bible/radio']
 
 const BibleSearch = lazyModal(() => import('./components/BibleSearch'), <ChapterLoader />)
 const FavoritesPlaylistModal = lazyModal(() => import('./components/FavoritesPlaylistModal'))

@@ -3,6 +3,7 @@ import { navEntry } from '../layout/navCatalog'
 import { translations, type Translation } from '../../locales'
 import {
   Books,
+  Broadcast,
   CalendarDots,
   EnvelopeSimple,
   ChatCircleText,
@@ -86,6 +87,7 @@ const EXTRA_PAGES: PageEntry[] = [
   { to: '/bible/story', label: { ko: '처음 만나는 성경', en: 'Meeting the Bible' }, desc: { ko: '초보자용 42화 스토리 모드', en: '42-episode story mode for beginners' }, glyph: Books, keywords: ['스토리', '처음', '초보', '입문', 'story', 'beginner'] },
   { to: '/bible/situation', label: { ko: '상황별 성구', en: 'Verses by Situation' }, desc: { ko: '지금 마음에 맞는 말씀', en: 'A verse for how you feel' }, glyph: ChatCircleText, keywords: ['상황', '위로', '불안', '감사', '성구', 'situation', 'comfort', 'anxiety'] },
   { to: '/bible/photo-verse', label: { ko: '말씀 카드 만들기', en: 'Verse Card' }, desc: { ko: '사진 · 필터 · 프레임', en: 'Photo · filter · frame' }, glyph: ImageSquare, keywords: ['말씀카드', '카드', '사진', '이미지', 'card', 'photo'] },
+  { to: '/bible/radio', label: { ko: '성경 라디오', en: 'Bible Radio' }, desc: { ko: '틀기만 하면 들려주는 말씀', en: 'Turn it on and listen' }, glyph: Broadcast, keywords: ['라디오', '방송', '듣기', '오디오', '낭독', 'radio', 'listen', 'audio'] },
   { to: '/bible/wordbook', label: { ko: '단어장', en: 'Wordbook' }, desc: { ko: '밑줄 친 단어 모음', en: 'Words you underlined' }, glyph: PencilLine, keywords: ['단어장', '단어', 'wordbook'], memberOnly: true },
   { to: '/news?tab=council', label: { ko: '당회소식', en: 'Session News' }, desc: { ko: '당회 결정사항 공지', en: 'Church session decisions' }, glyph: Scroll, keywords: ['당회', '당회소식', '결정사항', '결의', '장로', 'session', 'council', 'elders'] },
   { to: '/feed', label: { ko: '기도 커뮤니티', en: 'Prayer Feed' }, desc: { ko: '기도제목 나누고 아멘하기', en: 'Share prayers, say amen' }, glyph: HandsPraying, keywords: ['기도', '커뮤니티', '피드', '아멘', 'prayer', 'feed', 'amen'], quick: true },

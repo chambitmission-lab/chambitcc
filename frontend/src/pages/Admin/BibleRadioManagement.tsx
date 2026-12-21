@@ -17,6 +17,9 @@ const DAILY_SHOWN = 14
 /** 이보다 적게 틀어진 장면의 비율은 믿을 수 없다 — 비율 대신 줄표를 적는다 */
 const RATE_MIN_PLAYS = 5
 
+/** 들어온 길 이름 — api/bibleRadio.ts RADIO_SOURCES */
+const SOURCE_NAMES: Record<string, string> = { home: '홈 배너', hub: '성경 허브 타일', kakao: '카카오톡 링크', qr: 'QR(주보)', link: '주소로 바로 · 검색' }
+
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
 const hours = (mins: number) => (mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`)
 const dayLabel = (iso: string) => {
@@ -66,6 +69,7 @@ const BibleRadioManagement = () => {
   const earlies = sum((d) => d.earlies)
   const mins = sum((d) => d.mins)
   const tracks = data?.tracks ?? []
+  const sources = data?.sources ?? []
 
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] dark:bg-background-dark text-gray-900 dark:text-gray-100">
@@ -81,7 +85,7 @@ const BibleRadioManagement = () => {
               <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">횟수로 세요(사람 수가 아니에요). 누가 들었는지는 남기지 않아요.</p>
             </div>
           </div>
-          <button type="button" onClick={() => navigate('/bible/radio')} className="h-9 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75 whitespace-nowrap">
+          <button type="button" onClick={() => navigate('/bible/radio', { state: { from: 'admin' } })} className="h-9 px-3.5 rounded-xl border border-gray-200 dark:border-white/10 text-[14px] font-bold text-gray-700 dark:text-white/75 whitespace-nowrap">
             라디오 열어 보기
           </button>
           <div className="inline-flex flex-none ml-auto sm:ml-0 rounded-xl border border-gray-200 dark:border-white/10 p-0.5" role="radiogroup" aria-label="기간">
@@ -122,6 +126,28 @@ const BibleRadioManagement = () => {
                 rows={(data?.channels ?? []).map((c) => ({ label: CHANNEL_NAMES[c.channel as ChannelId] ?? c.channel, value: c.tunes }))}
               />
             </div>
+
+            <section className="mt-4 rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
+              <h2 className="text-[15.5px] font-extrabold text-ink-strong">들어온 길</h2>
+              <p className="mt-0.5 text-[13.5px] leading-[1.5] text-gray-500 dark:text-white/50 break-keep">
+                어느 입구로 라디오 화면에 들어왔고, 그중 몇 번이 켜기로 이어졌는지예요. 나누는 링크 끝에 ?from=kakao · ?from=qr 을 붙이면 따로 세요.
+              </p>
+              {sources.length === 0 ? (
+                <p className="mt-3 text-[14px] text-gray-500 dark:text-white/50">아직 기록이 없어요</p>
+              ) : (
+                <ul className="mt-2">
+                  {sources.map((s) => (
+                    <li key={s.source} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 border-t border-gray-100 dark:border-white/[0.06] first:border-t-0">
+                      <span className="flex-1 min-w-[8rem] text-[15px] font-bold text-ink-strong break-keep">{SOURCE_NAMES[s.source] ?? s.source}</span>
+                      <span className="text-[14px] tabular-nums text-gray-700 dark:text-white/75 whitespace-nowrap">
+                        들어옴 <b className="text-ink-strong">{s.visits.toLocaleString()}</b> · 켬 {s.starts.toLocaleString()}
+                        {s.visits >= RATE_MIN_PLAYS ? ` (${percent(s.starts, s.visits)})` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
             <section className="mt-4 rounded-2xl border border-gray-200/70 dark:border-white/[0.08] bg-white dark:bg-white/[0.04] px-4 py-4">
               <h2 className="text-[15.5px] font-extrabold text-ink-strong">장면별</h2>

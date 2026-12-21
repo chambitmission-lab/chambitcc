@@ -1,5 +1,5 @@
 // 성경 라디오(/bible/radio) — 쓰임새 횟수 보내기.
-// "몇 번 켰고, 어느 장이 몇 번 나오고 몇 번 끝까지 들렸는가"의 횟수만 센다. 누가 들었는지는 보내지 않는다.
+// "몇 번 켰고, 어느 장이 몇 번 나오고 몇 번 끝까지 들렸는가, 어느 길로 들어왔는가"의 횟수만 센다. 누가 들었는지는 보내지 않는다.
 // 말씀 카드(api/photoVerse.ts)와 같은 문법 — 브라우저에 모아 두었다가 몇 분에 한 번, 또는 앱을 닫을 때 한 묶음으로 보낸다.
 import { API_V1 } from '../config/api'
 import { safeStorage } from '../utils/safeStorage'
@@ -7,14 +7,29 @@ import { request } from './utils/request'
 
 const BASE = `${API_V1}/bible-radio`
 
+/** 들어온 길 — home 홈 배너 · hub 성경 허브 타일 · kakao·qr 나눈 링크(주소 끝에 ?from=kakao) · link 주소로 바로 */
+export const RADIO_SOURCES = ['home', 'hub', 'kakao', 'qr', 'link'] as const
+export type RadioSource = (typeof RADIO_SOURCES)[number]
+
+/**
+ * 이번 방문이 어느 길로 왔는지 — 앱 안 입구는 navigate state({ from }), 밖에서 나눈 링크는 ?from= 으로 알린다.
+ * 모르는 값·아무 표시 없음은 'link'. 관리자 쓰임새 화면에서 열어 본 것(from: 'admin')은 세지 않는다(null).
+ */
+export const radioSourceOf = (state: unknown, search: string): RadioSource | null => {
+  const fromState = state && typeof state === 'object' ? (state as { from?: unknown }).from : undefined
+  if (fromState === 'admin') return null
+  const raw = typeof fromState === 'string' ? fromState : new URLSearchParams(search).get('from')
+  return (RADIO_SOURCES as readonly string[]).includes(raw ?? '') ? (raw as RadioSource) : 'link'
+}
+
 // 사건 이름은 서버 schemas/bible_radio.py 의 EVENT_RE 와 맞춘다
-export type BibleRadioEvent = 'on' | 'mins' | `tune:${string}` | `${'play' | 'done' | 'skip' | 'early'}:${string}`
+export type BibleRadioEvent = 'on' | 'mins' | `tune:${string}` | `${'from' | 'start'}:${RadioSource}` | `${'play' | 'done' | 'skip' | 'early'}:${string}`
 
 const BUFFER_KEY = 'chambit:bible-radio-events'
 const FLUSH_AFTER_MS = 1000 * 60 * 2
 const MAX_ITEMS = 60
 const MAX_COUNT = 600
-const EVENT_RE = /^(on|mins|tune:[a-z]{2,12}|(play|done|skip|early):\d{1,2}_\d{1,3}(_\d{1,3})?)$/
+const EVENT_RE = /^(on|mins|(tune|from|start):[a-z]{2,12}|(play|done|skip|early):\d{1,2}_\d{1,3}(_\d{1,3})?)$/
 
 type Pending = Record<string, number>
 
@@ -113,6 +128,8 @@ export interface BibleRadioStats {
   /** key: "<책>_<장>"(장 단위로 세던 때) 또는 "<책>_<장>_<첫 절>"(장면 토막) */
   tracks: { key: string; plays: number; dones: number; skips: number; earlies: number }[]
   channels: { channel: string; tunes: number }[]
+  /** 들어온 길별 — visits 화면에 들어옴 · starts 그 길로 들어와 켬. 예전 서버는 이 칸이 없다 */
+  sources?: { source: string; visits: number; starts: number }[]
 }
 
 export const fetchBibleRadioStats = (days: number): Promise<BibleRadioStats> =>

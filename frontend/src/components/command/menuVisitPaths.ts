@@ -11,6 +11,7 @@ export const EXTRA_MENU_PATHS = [
   '/bible/story',
   '/bible/situation',
   '/bible/photo-verse',
+  '/bible/radio',
   '/bible/wordbook',
   '/news?tab=council',
   '/feed',

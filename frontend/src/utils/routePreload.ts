@@ -40,6 +40,8 @@ export const genealogyLoader: RouteLoader = () => import('../pages/Bible/Genealo
 export const floorsClassicLoader: RouteLoader = () => import('../pages/Floors/classic/FloorsClassic')
 // 약속과 성취 지도 — 읽기 화면 약속 시트의 꼬리 링크로만 들어온다 (메뉴 스윕엔 넣지 않는다)
 export const promiseMapLoader: RouteLoader = () => import('../pages/Bible/Messiah/PromiseMap')
+// 성경 라디오 — 홈 배너·/bible 허브 타일로 들어온다 (메뉴 스윕엔 넣지 않는다)
+export const radioLoader: RouteLoader = () => import('../pages/Bible/Radio/RadioPage')
 // 예수님의 비유 도감 — /bible 허브 타일·카드로 들어온다
 export const parablesLoader: RouteLoader = () => import('../pages/Bible/Parables/ParablesPage')
 export const pastorHomeLoader: RouteLoader = () => import('../pages/Pastor/PastorHome')
@@ -351,6 +353,7 @@ const deepLinkRouteLoaders: { key: string; match: RegExp; load: RouteLoader }[] 
   { key: 'bible/genealogy', match: /^\/bible\/genealogy$/, load: genealogyLoader },
   { key: 'bible/promises', match: /^\/bible\/promises$/, load: promiseMapLoader },
   { key: 'bible/parables', match: /^\/bible\/parables$/, load: parablesLoader },
+  { key: 'bible/radio', match: /^\/bible\/radio$/, load: radioLoader },
   // 스토리 화 읽기 — 지도 카드·허브 '돌아가기' 칩이 부른다. 본문·절 선요청은 Story/storyWarm 이 한다
   { key: 'bible/story/episode', match: /^\/bible\/story\/[^/]+$/, load: storyEpisodeLoader },
   // 동행 상세 — 표에 없어 짝 카드를 누른 뒤에야 청크가 내려왔다(그동안 목록에 멈춰 보임).

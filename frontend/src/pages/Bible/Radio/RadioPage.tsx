@@ -1,15 +1,20 @@
 // 성경 라디오(/bible/radio) — "뭐 읽을지 고민하지 마세요. 그냥 틀기만 하세요."
 // 2026-12-21 1차(시안 C '예배당 방송'): 참빛교회 계절 사진이 방송국, 켜기 한 번·다음 한 번, 본문은 지금 한 절만 크게.
 // 2차: 장 통째가 아니라 장면 한 토막씩 — 토막을 틀 때 어떤 장면인지 한마디를 먼저 띄운다.
-// 반응을 보려는 단계라 메뉴엔 넣지 않는다 — 주소로만 들어온다. 화면 위 '의견 보내기'를 늘 둔다.
-import { useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+// 반응을 보려는 단계라 정식 메뉴(성경 도크·레일)엔 넣지 않는다 — 홈 배너(기간 한정)·성경 허브 타일·나눈 링크로 들어온다.
+// 어느 길로 들어왔는지(from:*)와 그 길로 들어와 켰는지(start:*)를 센다. 화면 위 '의견 보내기'를 늘 둔다.
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { countBibleRadio, radioSourceOf } from '../../../api/bibleRadio'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { feedbackHref } from '../../../utils/feedbackContext'
 import { getNaturalSeason } from '../../../utils/naturalSeason'
 import { CHANNEL_NAMES, visibleChannels } from './catalog'
 import { useRadio } from './useRadio'
 import './Radio.css'
+
+/** 마지막으로 센 방문(location.key) — 개발 모드의 이중 마운트가 같은 방문을 두 번 세지 않게 */
+let countedVisit: string | null = null
 
 const mmss = (s: number) => (isFinite(s) && s > 0 ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00')
 
@@ -29,7 +34,19 @@ const NextIcon = () => (
 
 export default function RadioPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const r = useRadio()
+  // 들어온 길 — 들어온 때의 것으로 굳힌다
+  const [source] = useState(() => radioSourceOf(location.state, location.search))
+  useEffect(() => {
+    if (!source || countedVisit === location.key) return
+    countedVisit = location.key
+    countBibleRadio(`from:${source}`)
+  }, [source, location.key])
+  const turnOn = () => {
+    if (source) countBibleRadio(`start:${source}`)
+    r.turnOn()
+  }
   const channels = useMemo(() => visibleChannels(r.advent), [r.advent])
   const ci = Math.max(0, channels.indexOf(r.channel))
 
@@ -113,7 +130,7 @@ export default function RadioPage() {
           ) : (
             <div className="bradio-off">
               <p>뭐 읽을지 고민하지 마세요.<br />그냥 틀기만 하세요.</p>
-              <button type="button" className="bradio-switch" onClick={r.turnOn}>
+              <button type="button" className="bradio-switch" onClick={turnOn}>
                 <b>ON</b>
                 <span>누르면 바로 들려드려요</span>
               </button>
