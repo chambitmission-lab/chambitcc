@@ -113,6 +113,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       // 기도방 '모임 만들기' 시트(2026-12-16 한 문장 무대 문법) — 로그인 없이
       ['group-meeting', () => import('../pages/dev/GroupMeetingPreview')],      // 기도멍(/prayer-rest) '함께' 시안 — 올려드릴 때 건너편 창 반응·창에 불빛 건네기·불 켜두고 가기(시연 조작판)
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
+      // 성경 라디오 1차 시안 — ?v=a 갈색 다이얼|b 그림 라디오|c 예배당 방송 (운영 R2 낭독 표본 6장을 실제로 튼다)
+      ['bible-radio', () => import('../pages/dev/BibleRadioPreview')],
     ]
   : []
 

@@ -1,0 +1,147 @@
+/* /#/dev/bible-radio 시안 — 세 안 모두 어두운 몰입 화면(라이트·다크 공통) */
+.brd-stage {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; flex-direction: column; align-items: center;
+  background: #0d0b0a; color: #f4ece0;
+  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+}
+.brd-switch { display: flex; gap: 6px; padding: 8px; flex: none; }
+.brd-switch button {
+  border: 1px solid rgba(255,255,255,.18); background: transparent; color: rgba(255,255,255,.75);
+  font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+}
+.brd-switch button.is-on { background: #f4ece0; color: #1a130e; border-color: transparent; }
+.brd-phone { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 440px; max-height: 900px; overflow: hidden; }
+@media (min-width: 600px) { .brd-phone { border-radius: 28px; margin-bottom: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.6); } }
+
+/* ── 공통 조각 ── */
+.brd-lyrics { position: relative; overflow: hidden; min-height: 0; flex: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 74%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 74%, transparent 100%); }
+.brd-lyrics-roll { transition: transform .7s cubic-bezier(.22,.8,.2,1); will-change: transform; }
+.brd-lyrics p {
+  margin: 0; padding: 9px 0; font-family: 'Gowun Batang', serif; font-size: 19px; line-height: 1.62;
+  color: rgba(244,236,224,.42); transition: color .5s, font-size .5s; word-break: keep-all;
+}
+.brd-lyrics p.is-past { color: rgba(244,236,224,.3); }
+.brd-lyrics p.is-now { color: #fff; font-size: 23px; font-weight: 700; }
+.brd-lyrics sup { font-family: 'Pretendard Variable', sans-serif; font-size: 11px; font-weight: 700; margin-right: 6px; opacity: .7; vertical-align: .5em; }
+
+.brd-why { margin: 0; font-size: 13.5px; font-weight: 600; text-align: center; color: rgba(244,236,224,.78); min-height: 20px; flex: none; }
+.brd-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(244,236,224,.7); flex: none; }
+.brd-progress i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+.brd-progress b { display: block; height: 100%; background: currentColor; transform-origin: left; transition: transform .25s linear; }
+
+.brd-key { border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; }
+.brd-key svg { width: 30px; height: 30px; fill: currentColor; }
+.brd-key-play { width: 76px; height: 76px; border-radius: 50%; }
+.brd-key-play:active, .brd-key-next:active, .brd-on-btn:active, .brd-c-key:active, .brd-c-switch:active { transform: scale(.96); }
+.brd-key-next { height: 76px; padding: 0 30px; border-radius: 40px; font-size: 20px; }
+
+.brd-channels { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: none; padding-bottom: 2px; }
+.brd-channels::-webkit-scrollbar { display: none; }
+.brd-channels button {
+  flex: none; border: 1px solid rgba(255,255,255,.22); background: transparent; color: rgba(244,236,224,.85);
+  font-size: 15px; font-weight: 700; padding: 10px 15px; border-radius: 999px; cursor: pointer;
+}
+
+.brd-on-btn {
+  border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  height: 72px; padding: 0 34px 0 26px; border-radius: 40px; font-size: 21px; font-weight: 800;
+}
+.brd-on-btn svg { width: 30px; height: 30px; fill: currentColor; }
+
+@keyframes brd-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ── A. 갈색 다이얼 ── */
+.brd-a {
+  --gold: #e3bd7a; height: 100%; display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 22px 20px; background: linear-gradient(180deg, #3a2618 0%, #24160d 55%, #170e08 100%);
+}
+.brd-a-top { display: flex; justify-content: space-between; align-items: center; font-family: 'Gmarket Sans', sans-serif; font-size: 13px; flex: none; }
+.brd-a-brand { color: var(--gold); font-weight: 700; letter-spacing: .04em; }
+.brd-a-lamp { display: inline-flex; align-items: center; gap: 7px; color: rgba(244,236,224,.75); font-weight: 500; }
+.brd-a-lamp::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #6a5443; transition: background .4s, box-shadow .4s; }
+.brd-a.is-on .brd-a-lamp::before { background: #d6392f; box-shadow: 0 0 10px #d6392f; }
+.brd-a-now { flex: none; animation: brd-rise .6s both; }
+.brd-a-now em { font-style: normal; font-size: 14px; font-weight: 700; color: var(--gold); }
+.brd-a-now h1 { margin: 4px 0 2px; font-family: 'Gmarket Sans', sans-serif; font-size: 31px; line-height: 1.22; font-weight: 700; color: #fff; word-break: keep-all; }
+.brd-a-now p { margin: 0; font-size: 16px; font-weight: 600; color: rgba(244,236,224,.8); }
+
+.brd-a-dial { position: relative; height: 74px; flex: none; margin: 0 6px; border-top: 1px solid rgba(227,189,122,.35); border-bottom: 1px solid rgba(227,189,122,.35); }
+.brd-a-ticks i { position: absolute; top: 0; width: 1px; height: 12px; background: rgba(227,189,122,.45); }
+.brd-a-ticks i.is-major { height: 22px; background: var(--gold); }
+.brd-a-labels span { position: absolute; bottom: 6px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: rgba(244,236,224,.6); white-space: nowrap; }
+.brd-a-labels span:first-child { transform: none; }
+.brd-a-labels span:last-child { transform: translateX(-100%); }
+.brd-a-needle { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #d6392f; box-shadow: 0 0 12px rgba(214,57,47,.8);
+  transition: left 1.1s cubic-bezier(.3,1.35,.5,1); opacity: .35; }
+.brd-a.is-on .brd-a-needle { opacity: 1; }
+.brd-a-needle b { position: absolute; top: 24px; left: 8px; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; background: #d6392f; padding: 2px 8px; border-radius: 6px; }
+.brd-a-lyrics { margin-top: 2px; }
+.brd-a .brd-progress { color: var(--gold); }
+.brd-a-keys { display: flex; justify-content: center; align-items: center; gap: 16px; flex: none; }
+.brd-a .brd-key-play { background: var(--gold); color: #24160d; }
+.brd-a .brd-key-next { background: rgba(227,189,122,.14); color: var(--gold); border: 1px solid rgba(227,189,122,.5); }
+.brd-a .brd-channels button.is-on { background: var(--gold); color: #24160d; border-color: transparent; }
+.brd-a-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; text-align: center; }
+.brd-a-off p { margin: 0; font-family: 'Gmarket Sans', sans-serif; font-size: 25px; line-height: 1.5; font-weight: 500; color: #fff; }
+.brd-a .brd-on-btn { background: var(--gold); color: #24160d; box-shadow: 0 0 0 10px rgba(227,189,122,.12), 0 0 0 22px rgba(227,189,122,.06); }
+
+/* ── B. 그림 라디오 ── */
+.brd-b { position: relative; height: 100%; background: #0b1020; }
+.brd-b-art { position: absolute; inset: 0; overflow: hidden; animation: brd-b-in 1.1s both; }
+.brd-b-art img { width: 100%; height: 50%; object-fit: cover; animation: brd-b-drift 38s ease-in-out infinite alternate; transform-origin: 50% 60%; }
+@keyframes brd-b-in { from { opacity: 0; transform: translateY(5%); } to { opacity: 1; transform: none; } }
+@keyframes brd-b-drift { from { transform: scale(1.06) translateX(-2.5%); } to { transform: scale(1.22) translateX(2.5%); } }
+.brd-b-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,12,26,.55) 0%, rgba(8,12,26,0) 16%, rgba(8,12,26,0) 28%, rgba(8,12,26,.88) 44%, #080c1a 50%); }
+.brd-b-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 16px 20px; font-family: 'Gmarket Sans', sans-serif; font-size: 13px; color: #fff; }
+.brd-b-top b { background: rgba(0,0,0,.45); padding: 4px 11px; border-radius: 999px; font-weight: 500; }
+.brd-b-body { position: absolute; left: 0; right: 0; bottom: 0; top: 43%; display: flex; flex-direction: column; gap: 12px; padding: 0 22px 20px; }
+.brd-b-now { flex: none; animation: brd-rise .7s .15s both; }
+.brd-b-now h1 { margin: 0; font-family: 'Gmarket Sans', sans-serif; font-size: 29px; font-weight: 700; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.7); word-break: keep-all; }
+.brd-b-now p { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: #ffd98a; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+.brd-b .brd-progress { color: #ffd98a; }
+.brd-b-keys { display: flex; justify-content: center; align-items: center; gap: 16px; flex: none; }
+.brd-b .brd-key-play { background: #fff; color: #0b1020; }
+.brd-b .brd-key-next { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+.brd-b .brd-channels button.is-on { background: #ffd98a; color: #1b1405; border-color: transparent; }
+.brd-b-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; }
+.brd-b-off p { margin: 0; font-family: 'Gmarket Sans', sans-serif; font-size: 24px; line-height: 1.5; font-weight: 500; color: #fff; }
+.brd-b .brd-on-btn { background: #ffd98a; color: #1b1405; }
+
+/* ── C. 예배당 방송 ── */
+.brd-c { height: 100%; display: flex; flex-direction: column; background: #0a1024; }
+.brd-c-photo { position: relative; flex: none; height: 34%; overflow: hidden; }
+.brd-c-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 82% 50%; filter: brightness(.42) saturate(.7); transition: filter 1.6s ease, transform 6s ease; transform: scale(1.04); }
+.brd-c.is-on .brd-c-photo img { filter: none; transform: scale(1.12); }
+.brd-c-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,16,36,0) 55%, #0a1024 100%); }
+.brd-c-air { position: absolute; left: 18px; top: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #fff; background: rgba(0,0,0,.5); padding: 7px 13px; border-radius: 999px; }
+.brd-c-air i { width: 9px; height: 9px; border-radius: 50%; background: #7b8194; }
+.brd-c.is-on .brd-c-air i { background: #ff4b3e; animation: brd-c-blink 1.6s infinite; }
+@keyframes brd-c-blink { 50% { opacity: .35; } }
+.brd-c-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; }
+.brd-c-dialrow { display: flex; align-items: center; gap: 10px; flex: none; }
+.brd-c-dialrow > div { flex: 1; text-align: center; animation: brd-rise .45s both; }
+.brd-c-dialrow em { display: block; font-style: normal; font-size: 13px; font-weight: 700; color: #9fb4e6; }
+.brd-c-dialrow b { font-family: 'Gmarket Sans', sans-serif; font-size: 26px; font-weight: 700; color: #fff; }
+.brd-c-dialrow button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.brd-c-ref { flex: none; text-align: center; font-size: 16px; font-weight: 700; color: #ffd98a; animation: brd-rise .5s both; }
+.brd-c-verse { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: brd-rise .6s both; }
+.brd-c-verse p { margin: 0; font-family: 'Gowun Batang', serif; font-size: clamp(21px, 6.2vw, 27px); line-height: 1.55; font-weight: 700; color: #fff; text-align: center; word-break: keep-all; }
+.brd-c-verse sup { font-family: 'Pretendard Variable', sans-serif; font-size: 13px; margin-right: 6px; color: #ffd98a; vertical-align: .6em; }
+.brd-c-keys { display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; flex: none; }
+.brd-c-key { height: 92px; border-radius: 24px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 24px; font-weight: 800; }
+.brd-c-key svg { width: 34px; height: 34px; fill: currentColor; }
+.brd-c-key-next { background: #ffd98a; color: #1b1405; border-color: transparent; }
+.brd-c-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+.brd-c-off p { margin: 0; font-family: 'Gmarket Sans', sans-serif; font-size: 22px; font-weight: 500; color: #fff; }
+.brd-c-switch { width: 190px; height: 190px; border-radius: 50%; border: 0; cursor: pointer; background: #ffd98a; color: #1b1405; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: 0 0 0 12px rgba(255,217,138,.14), 0 0 0 28px rgba(255,217,138,.06); animation: brd-c-breathe 2.8s ease-in-out infinite; }
+.brd-c-switch b { font-family: 'Gmarket Sans', sans-serif; font-size: 52px; font-weight: 700; line-height: 1; }
+.brd-c-switch span { font-size: 13px; font-weight: 700; }
+@keyframes brd-c-breathe { 50% { box-shadow: 0 0 0 18px rgba(255,217,138,.18), 0 0 0 40px rgba(255,217,138,.05); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .brd-b-art img, .brd-c-switch, .brd-c-air i { animation: none !important; }
+}

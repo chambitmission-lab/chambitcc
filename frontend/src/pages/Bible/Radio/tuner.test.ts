@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import { RADIO_SERIES, visibleChannels } from './catalog'
+import { emptyTaste, firstPick, learn, planNext, reviveTaste, type TunerCtx } from './tuner'
+
+const ctx = (advent = false, r = 0.9): TunerCtx => ({ advent, rand: () => r })
+const track = (seriesId: string, i = 0) => RADIO_SERIES.find((s) => s.id === seriesId)!.tracks[i]
+
+describe('편성표', () => {
+  it('장 열쇠가 겹치지 않는다', () => {
+    const keys = RADIO_SERIES.flatMap((s) => s.tracks.map((t) => t.key))
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+  it('성탄 이야기 채널은 철에만 보인다', () => {
+    expect(visibleChannels(true)).toContain('advent')
+    expect(visibleChannels(false)).not.toContain('advent')
+  })
+})
+
+describe('처음 틀 것', () => {
+  it('대림절엔 성탄 이야기부터, 아니면 이야기부터', () => {
+    expect(firstPick('today', emptyTaste(), ctx(true)).track.seriesId).toBe('advent')
+    const p = firstPick('today', emptyTaste(), ctx(false))
+    expect(p.track.kind).toBe('story')
+    expect(p.track.seriesId).not.toBe('advent')
+  })
+  it('듣던 묶음이 있으면 거기서 잇는다', () => {
+    const taste = learn(emptyTaste(), track('joseph', 0), 'done', 300, 300)
+    expect(firstPick('today', taste, ctx(true)).track.key).toBe(track('joseph', 1).key)
+  })
+  it('채널을 고르면 그 채널 안에서만', () => {
+    expect(firstPick('psalm', emptyTaste(), ctx()).track.seriesId).toBe('psalms')
+  })
+})
+
+describe('다음에 틀 것', () => {
+  it('끝까지 들으면 같은 이야기의 다음 장', () => {
+    const plan = planNext('today', track('joseph', 0), emptyTaste(), ctx())
+    expect(plan.onDone.track.key).toBe(track('joseph', 1).key)
+  })
+  it('넘기면 다른 갈래로', () => {
+    const plan = planNext('today', track('joseph', 0), emptyTaste(), ctx())
+    expect(plan.onSkip.track.kind).not.toBe('story')
+  })
+  it('이야기가 끝나면 다른 묶음으로 — 가끔은 다른 갈래', () => {
+    const joseph = RADIO_SERIES.find((s) => s.id === 'joseph')!
+    const lastTrack = joseph.tracks[joseph.tracks.length - 1]
+    const explore = planNext('today', lastTrack, emptyTaste(), ctx(false, 0.1))
+    expect(explore.onDone.track.kind).not.toBe('story')
+    expect(explore.onDone.track.seriesId).not.toBe('joseph')
+    const stay = planNext('today', lastTrack, emptyTaste(), ctx(false, 0.9))
+    expect(stay.onDone.track.seriesId).not.toBe('joseph')
+  })
+  it('묶음이 하나뿐인 채널에선 넘기면 다음 장', () => {
+    const plan = planNext('psalm', track('psalms', 0), emptyTaste(), ctx())
+    expect(plan.onSkip.track.key).toBe(track('psalms', 1).key)
+  })
+  it('옛이야기 채널에선 넘기면 다음 이야기', () => {
+    const plan = planNext('story', track('joseph', 0), emptyTaste(), ctx())
+    expect(plan.onSkip.track.seriesId).toBe('moses')
+  })
+  it('성탄 이야기는 철이 아니면 오늘의 추천에 섞이지 않는다', () => {
+    for (const r of [0, 0.2, 0.5, 0.99]) {
+      const plan = planNext('today', track('psalms', 0), emptyTaste(), ctx(false, r))
+      expect(plan.onSkip.track.seriesId).not.toBe('advent')
+    }
+  })
+})
+
+describe('취향 배우기', () => {
+  it('30초 안에 넘기면 줄이고, 끝까지 들으면 늘린다', () => {
+    const t = track('joseph', 0)
+    expect(learn(emptyTaste(), t, 'skip', 10, 300).like.story).toBe(-1)
+    expect(learn(emptyTaste(), t, 'done', 300, 300).like.story).toBe(1)
+    expect(learn(emptyTaste(), t, 'skip', 100, 300).like.story).toBe(0)
+    expect(learn(emptyTaste(), t, 'skip', 200, 300).like.story).toBe(1)
+  })
+  it('채널을 돌린 것은 싫다는 뜻이 아니다', () => {
+    const next = learn(emptyTaste(), track('joseph', 0), 'switch', 5, 300)
+    expect(next.like.story).toBe(0)
+    expect(next.pos.joseph).toBeUndefined()
+  })
+  it('선호는 -3 ~ 3 을 넘지 않고, 묶음 끝에선 처음으로 돌아간다', () => {
+    let taste = emptyTaste()
+    for (let i = 0; i < 6; i++) taste = learn(taste, track('joseph', 0), 'skip', 1, 300)
+    expect(taste.like.story).toBe(-3)
+    const david = RADIO_SERIES.find((s) => s.id === 'david')!
+    expect(learn(emptyTaste(), david.tracks[david.tracks.length - 1], 'done', 300, 300).pos.david).toBe(0)
+  })
+  it('저장값이 이상해도 꼴을 맞춘다', () => {
+    const revived = reviveTaste({ like: { story: 99, psalm: 'x' }, pos: { joseph: 3, nope: 2, david: 50 }, last: 'nope' })
+    expect(revived.like.story).toBe(3)
+    expect(revived.like.psalm).toBe(0)
+    expect(revived.pos).toEqual({ joseph: 3 })
+    expect(revived.last).toBeNull()
+  })
+})
