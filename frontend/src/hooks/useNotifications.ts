@@ -154,6 +154,9 @@ export const useDeleteMyNotification = () => {
             notifications: p.notifications.filter((n) => n.id !== id),
             total: Math.max(0, p.total - 1),
             unread_count: Math.max(0, p.unread_count - unreadDelta),
+            // 지울 수 있는 것은 개인 알림뿐 — 칩 숫자도 같이 줄인다
+            unread_personal_count:
+              p.unread_personal_count == null ? null : Math.max(0, p.unread_personal_count - unreadDelta),
           })),
         })
       }
@@ -191,6 +194,9 @@ export const useDeleteAllMyNotifications = () => {
             notifications: p.notifications.filter((n) => n.target_user_id == null),
             total: Math.max(0, p.total - personal.length),
             unread_count: Math.max(0, p.unread_count - unreadDelta),
+            // 지울 수 있는 것은 개인 알림뿐 — 칩 숫자도 같이 줄인다
+            unread_personal_count:
+              p.unread_personal_count == null ? null : Math.max(0, p.unread_personal_count - unreadDelta),
           })),
         })
       }

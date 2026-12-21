@@ -19,6 +19,9 @@ export interface NotificationsResponse {
   notifications: Notification[]
   total: number
   unread_count: number
+  /** 안 읽은 수를 종류별로 가른 것(합 = unread_count). 서버가 안 주면(옛 응답) null — 칩 숫자를 숨긴다 */
+  unread_notice_count: number | null
+  unread_personal_count: number | null
   page: number
   has_next: boolean
 }

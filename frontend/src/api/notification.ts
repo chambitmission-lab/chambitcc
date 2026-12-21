@@ -27,6 +27,8 @@ export const getNotifications = async (params?: {
     notifications: data.notifications ?? [],
     total: data.total ?? 0,
     unread_count: data.unread_count ?? 0,
+    unread_notice_count: data.unread_notice_count ?? null,
+    unread_personal_count: data.unread_personal_count ?? null,
     page: data.page ?? params?.page ?? 1,
     has_next: data.has_next ?? false,
   }
@@ -54,6 +56,8 @@ export const getAdminNotifications = async (params?: {
     notifications: data.notifications ?? [],
     total: data.total ?? 0,
     unread_count: 0,
+    unread_notice_count: null,
+    unread_personal_count: null,
     page: data.page ?? params?.page ?? 1,
     has_next: data.has_next ?? false,
   }

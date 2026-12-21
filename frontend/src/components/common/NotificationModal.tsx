@@ -152,6 +152,13 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
     [data],
   )
   const unreadCount = data?.pages[0]?.unread_count ?? 0
+  // 칩에 붙는 종류별 안 읽은 수 — 서버가 합계와 같은 조회에서 갈라 준다.
+  // 불러온 목록에서 세면 아직 안 받은 페이지가 빠져 합계와 어긋난다.
+  const unreadByKind: Record<KindFilter, number> = {
+    all: 0, // 합계는 제목 옆 배지가 이미 말한다
+    notice: data?.pages[0]?.unread_notice_count ?? 0,
+    mine: data?.pages[0]?.unread_personal_count ?? 0,
+  }
 
   const markAsReadMutation = useMarkAsRead()
   const markAllAsReadMutation = useMarkAllAsRead()
@@ -401,6 +408,7 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
             <div className="mt-2.5 lg:mt-3.5 flex gap-1.5 lg:gap-2" role="tablist" aria-label="알림 종류">
               {FILTERS.map((f) => {
                 const active = filter === f.key
+                const count = unreadByKind[f.key]
                 return (
                   <button
                     key={f.key}
@@ -408,6 +416,7 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(f.key)}
+                    aria-label={count > 0 ? `${f.label}, 안 읽음 ${count}개` : undefined}
                     className={`h-8 lg:h-10 px-3.5 lg:px-[18px] rounded-full text-[13px] lg:text-[15.5px] font-semibold transition-colors ${
                       active
                         ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
@@ -415,6 +424,16 @@ const NotificationModal = ({ isOpen, onClose }: NotificationModalProps) => {
                     }`}
                   >
                     {f.label}
+                    {count > 0 && (
+                      <span
+                        className={`ml-1 lg:ml-1.5 font-bold tabular-nums ${
+                          active ? 'opacity-80' : 'text-brand'
+                        }`}
+                        aria-hidden
+                      >
+                        {count > 99 ? '99+' : count}
+                      </span>
+                    )}
                   </button>
                 )
               })}
