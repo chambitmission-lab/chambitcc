@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGrowthSummary, useGrowthRecentDays } from '../../../hooks/useGrowth'
 import { useLanguage } from '../../../contexts/LanguageContext'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { buildRecentCells, cellLevel } from './growthFootprints'
 import { SproutIcon, StreakFlameIcon } from '../../../components/icons/GrowthIcons'
 import FootprintArt from '../../Growth/components/GrowthArt'
@@ -59,6 +60,8 @@ const STRIP_DAYS = 14
 const GrowthHook = () => {
   const navigate = useNavigate()
   const maskId = useId()
+  // PC 우측 레일 — 모니터 거리에선 60px 링 속 옅은 수채 새싹이 잘 안 보여 링·그림을 키우고 흰 받침을 깐다
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const hasToken = !!tokenStore.getAccess()
   const { data } = useGrowthSummary(hasToken)
   const { data: recent } = useGrowthRecentDays(STRIP_DAYS, hasToken)
@@ -154,7 +157,8 @@ const GrowthHook = () => {
           </div>
 
           {/* 성장 링 — 자기 최고 연속 기록 대비 현재. 가운데 새싹은 카드의 정체성 */}
-          <div className="shrink-0 relative w-[60px] h-[60px] group-hover:scale-105 transition-transform">
+          <div className={`shrink-0 relative ${isDesktop ? 'w-[80px] h-[80px] -mr-1' : 'w-[60px] h-[60px]'} group-hover:scale-105 transition-transform`}>
+            {isDesktop && <span className="gh-ring-disc" aria-hidden="true" />}
             <svg viewBox="0 0 60 60" className="w-full h-full -rotate-90" aria-hidden="true">
               {/* 아직 안 채운 자리 — 연필로 흐리게 그어 둔 밑그림 */}
               <path className="gh-ink-track" d={INK_RING.track} />
@@ -189,9 +193,9 @@ const GrowthHook = () => {
               aria-hidden="true"
             >
               {hasFootprintArt('meditation') ? (
-                <FootprintArt name="meditation" size={34} />
+                <FootprintArt name="meditation" size={isDesktop ? 50 : 34} />
               ) : (
-                <SproutIcon size={26} />
+                <SproutIcon size={isDesktop ? 36 : 26} />
               )}
             </span>
           </div>

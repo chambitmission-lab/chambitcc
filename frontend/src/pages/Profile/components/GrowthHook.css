@@ -47,6 +47,19 @@
   fill: #7aa6f5;
 }
 
+/* PC 전용 흰 받침 — 카드 모서리의 푸른 빛무리 위에서 옅은 수채 그림이 묻히지 않게 링 안쪽만 받친다 */
+.gh-ring-disc {
+  position: absolute;
+  inset: 13%;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(58, 104, 212, 0.12);
+}
+[data-theme='dark'] .gh-ring-disc {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+
 .gh-ring-fill {
   animation: gh-ring-draw 0.9s ease-out both;
   transition: stroke-dashoffset 0.6s ease;
