@@ -7,6 +7,7 @@ import type { PhotoVerseEvent, WallCard } from '../../../api/photoVerse'
 import { useLanguage } from '../../../contexts/LanguageContext'
 import { useBibleBooks } from '../../../hooks/useBible'
 import { useDailyVerse } from '../../../hooks/useDailyVerse'
+import { useCurrentWeather } from '../../../hooks/useWeather'
 import { isAuthenticated } from '../../../utils/auth'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { KST_OFFSET_MS } from '../../../utils/kstTime'
@@ -41,6 +42,8 @@ import { verseLinkFromRef } from './verseLink'
 import { isResumable, loadDraft, loadInkDraft, saveDraft, saveInkDraft } from './draft'
 import ContestInkImport from './components/ContestInkImport'
 import { findOccasion } from './occasions'
+import { pickMoment } from './momentVerses'
+import type { Moment } from './momentVerses'
 import type { CardOccasion } from './occasions'
 import { useRecentSermonPassage } from './churchVerses'
 import type { SermonPassage } from './churchVerses'
@@ -116,6 +119,12 @@ const PhotoVerse = () => {
   const [occasionId, setOccasionId] = useState<string | null>(null)
   const [occasionVerseIdx, setOccasionVerseIdx] = useState(0)
   const occasion = findOccasion(occasionId)
+  // 지금 어울리는 말씀 — 오늘 날씨·절기·시간대로 고른다(사진은 들여다보지 않는다). 날씨를 못 받으면 절기·시간대만으로
+  const { weather } = useCurrentWeather()
+  const moment = useMemo(() => pickMoment(new Date(), weather?.condition ?? null), [weather?.condition])
+  const momentLabel = (m: Moment) => (lang === 'en' ? m.labelEn : m.labelKo)
+  // 그 말씀이 카드에 올라가 있는 동안 — 어떤 계기였는지와 '다른 말씀' 순번
+  const [momentUsed, setMomentUsed] = useState<{ moment: Moment; idx: number } | null>(null)
   // 우리 교회 말씀 — 최근 주일 설교 본문(설교 화면에서 실어 보냈으면 그 본문)과 올해의 말씀
   const recentSermon = useRecentSermonPassage(lang)
   const sermon = routeSermon ?? recentSermon
@@ -260,6 +269,9 @@ const PhotoVerse = () => {
     const list = splitIntoSlides(verse, slideCount)
     return drawnGreeting ? list.map((sl, i) => (i === 0 ? { ...sl, greeting: drawnGreeting } : sl)) : list
   }, [verse, slideCount, drawnGreeting, cardInk])
+  // 카드의 말씀이 아직 그 계기로 올린 말씀 그대로일 때만 계기 줄을 보인다(직접 고르거나 상황을 고르면 물러난다)
+  const momentOn =
+    !!momentUsed && !occasionId && !!verse && momentUsed.moment.verses[momentUsed.idx]?.refLabel === verse.refLabel
   const slideIdx = Math.min(previewSlide, Math.max(0, slides.length - 1))
   const current = slides[slideIdx]
   const isLock = style.ratio === 'lock'
@@ -380,7 +392,26 @@ const PhotoVerse = () => {
     const color = measureImageLuminance(img) > 0.7 ? '#1f1d1a' : '#ffffff'
     setBaseColor(color)
     setStyle((s) => ({ ...s, focus: DEFAULT_CARD_STYLE.focus, color: s.textBg === 'marker' ? s.color : color }))
-    if (!verse) setPickerOpen(true)
+    // 말씀을 아직 안 골랐으면 지금 어울리는 말씀을 먼저 올려 둔다 — 눈 오는 날 사진엔 눈 말씀이 와 있다
+    if (!verse) {
+      applyMoment()
+      countPhotoVerse('moment:auto')
+      showToast(t.momentApplied(momentLabel(moment)))
+    }
+  }
+
+  const applyMoment = () => {
+    setMomentUsed({ moment, idx: moment.start })
+    chooseVerse(moment.verses[moment.start])
+  }
+
+  // 같은 계기의 다음 말씀으로 — 눈 → 대림절 → 저녁 → 겨울 순으로 이어진다
+  const nextMomentVerse = () => {
+    if (!momentUsed) return
+    const idx = (momentUsed.idx + 1) % momentUsed.moment.verses.length
+    setMomentUsed({ moment: momentUsed.moment, idx })
+    chooseVerse(momentUsed.moment.verses[idx])
+    countPhotoVerse('moment:next')
   }
 
   // 감성 배경으로 시작/교체 — 장면을 이미지로 만들어 사진과 같은 파이프라인을 탄다.
@@ -425,6 +456,18 @@ const PhotoVerse = () => {
     markStart('start:sample')
     if (!verse) chooseVerse(todayVerse)
     void pickBackground(bg, preset, true)
+  }
+
+  // 지금 어울리는 말씀으로 시작 — 오늘의 예배당 사진(계절·낮밤) 위에 그 말씀을 올린다
+  const startMoment = () => {
+    const bg = BACKGROUNDS.find((b) => b.id === CHURCH_PHOTO_BG_ID)
+    if (!bg) return
+    markStart('start:moment')
+    setOccasionId(null)
+    setGreeting('')
+    setResumeOffer(null)
+    applyMoment()
+    void pickBackground(bg, undefined, true, undefined, null)
   }
 
   // 상황별 카드 — 말씀·인사말·스타일을 한 번에. 내 사진이면 사진은 두고 룩만, 아니면 상황의 배경으로
@@ -868,6 +911,12 @@ const PhotoVerse = () => {
             drawPeriod={drawWhen}
             drawn={drawn}
             onOpenDraw={() => setDrawOpen(true)}
+            moment={{
+              label: momentLabel(moment),
+              icon: weather?.icon ?? (moment.hour === 'night' ? 'moon' : 'sun'),
+              verse: moment.verses[moment.start],
+            }}
+            onStartMoment={startMoment}
           />
         )}
 
@@ -1080,6 +1129,23 @@ const PhotoVerse = () => {
             {/* 스타일 컨트롤 */}
             {verse && (
               <div className="pv-controls">
+                {/* 지금 어울리는 말씀이 올라가 있는 동안 — 왜 이 말씀인지 한 줄과, 다른 말씀·직접 고르기 */}
+                {momentOn && momentUsed && (
+                  <div className="pv-section">
+                    <p className="pv-section__title">{t.momentTitle}</p>
+                    <p className="pv-section__note pv-moment-note">{t.momentWhy(momentLabel(momentUsed.moment))}</p>
+                    <div className="pv-greeting">
+                      <button type="button" className="pv-greeting__chip pv-greeting__chip--plain" onClick={nextMomentVerse}>
+                        <span className="material-icons-round text-[16px]">autorenew</span>
+                        {t.otherVerse}
+                      </button>
+                      <button type="button" className="pv-greeting__chip pv-greeting__chip--plain" onClick={() => setPickerOpen(true)}>
+                        <span className="material-icons-round text-[16px]">search</span>
+                        {t.momentPickOwn}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <OccasionSection
                   t={t}
                   language={language}

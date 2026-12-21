@@ -11,6 +11,8 @@ import type { SermonPassage } from '../churchVerses'
 import type { PhotoVerseDraft } from '../draft'
 import type { DrawPeriod, DrawnVerse } from '../verseDraw'
 import type { PhotoVerseTexts } from '../texts'
+import { WeatherGlyph } from '../../../Home/components/WeatherIcons'
+import type { WeatherGlyphName } from '../../../Home/components/WeatherIcons'
 
 interface IntroScreenProps {
   t: PhotoVerseTexts
@@ -44,6 +46,9 @@ interface IntroScreenProps {
   drawPeriod: DrawPeriod
   drawn: DrawnVerse | null
   onOpenDraw: () => void
+  /** 지금 어울리는 말씀 — 오늘 날씨·절기·시간대로 고른 한 절과 그 계기("눈 내리는 대림절 저녁") */
+  moment: { label: string; icon: WeatherGlyphName; verse: PickedVerse }
+  onStartMoment: () => void
 }
 
 /** 사진 선택 전 인트로 — 사진 고르기·이어서 만들기·상황별·우리 교회 말씀·예시 카드·감성 배경 */
@@ -72,6 +77,8 @@ const IntroScreen = ({
   drawPeriod,
   drawn,
   onOpenDraw,
+  moment,
+  onStartMoment,
 }: IntroScreenProps) => (
   <div className="pv-intro">
     {/* 인트로 그림 — 누르는 자리가 아니라서 버튼처럼 보이는 아이콘 타일 대신,
@@ -178,6 +185,21 @@ const IntroScreen = ({
           </span>
         </span>
         <span className="material-icons-round pv-resume__chevron">chevron_right</span>
+      </button>
+    </div>
+
+    {/* 지금 어울리는 말씀 — 사진을 들여다보지 않고 오늘 날씨·절기·시간대로 권한다.
+        사진을 고르면 이 말씀이 먼저 올라가고, 카드를 누르면 오늘의 예배당 사진 위에서 바로 시작한다 */}
+    <div className="pv-intro__church pv-intro__moment">
+      <p className="pv-intro__bg-title">{t.momentTitle}</p>
+      <p className="pv-intro__bg-body">{t.momentBody}</p>
+      <button type="button" className="pv-today pv-today--theme" onClick={onStartMoment}>
+        <span className="pv-today__badge">
+          <WeatherGlyph name={moment.icon} size={14} strokeWidth={2} />
+          {moment.label}
+        </span>
+        <span className="pv-today__text">{moment.verse.text}</span>
+        <span className="pv-today__ref">{moment.verse.refLabel}</span>
       </button>
     </div>
 

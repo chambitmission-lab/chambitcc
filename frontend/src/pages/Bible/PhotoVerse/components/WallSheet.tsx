@@ -1,16 +1,18 @@
 // 교회 카드 벽 — 성도들이 건 말씀 카드를 모아 보고, 한 장을 크게 본다.
 // 크게 본 카드에서 '이 스타일로 나도 만들기'를 누르면 그 룩(사진·말씀 제외)이 내 편집기에 담긴다.
+// 크게 본 카드 아래에서 좋아요와 짧은 댓글을 남긴다 — 좋아요는 수만, 댓글은 쓴 사람 이름이 보인다.
 
 import { useEffect, useState } from 'react'
-import { countPhotoVerse } from '../../../../api/photoVerse'
-import type { WallCard } from '../../../../api/photoVerse'
+import type { FormEvent } from 'react'
+import { WALL_COMMENT_MAX, countPhotoVerse } from '../../../../api/photoVerse'
+import type { WallCard, WallComment } from '../../../../api/photoVerse'
 import { useModalBackButton } from '../../../../hooks/useModalBackButton'
 import { can } from '../../../../utils/access'
 import { confirmDialog } from '../../../../utils/confirmDialog'
 import { decodeRemix } from '../remix'
 import type { RemixStyle } from '../remix'
 import type { PhotoVerseTexts } from '../texts'
-import { useWall, useWallMutations, wallCards } from '../useWall'
+import { useWall, useWallComments, useWallMutations, wallCards } from '../useWall'
 
 interface WallSheetProps {
   t: PhotoVerseTexts
@@ -35,7 +37,10 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
   const [busy, setBusy] = useState(false)
   const wall = useWall(mine, true)
   const cards = wallCards(wall.data)
-  const { remove } = useWallMutations()
+  const { remove, like, comment, uncomment } = useWallMutations()
+  const comments = useWallComments(open?.id ?? null)
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
   const [isAdmin] = useState(() => can('admin:access'))
   useModalBackButton(onClose)
 
@@ -44,6 +49,52 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
   }, [])
 
   const remix = open ? decodeRemix(open.remix) : null
+
+  // 좋아요 — 누르는 즉시 바뀌고, 서버가 거절하면 되돌린다
+  const toggleLike = async (card: WallCard) => {
+    const on = !card.liked
+    setOpen({ ...card, liked: on, like_count: Math.max(0, card.like_count + (on ? 1 : -1)) })
+    try {
+      const res = await like(card.id, on)
+      setOpen((cur) => (cur && cur.id === card.id ? { ...cur, ...res } : cur))
+      if (on) countPhotoVerse('wall:like')
+    } catch (err) {
+      setOpen((cur) => (cur && cur.id === card.id ? { ...cur, liked: card.liked, like_count: card.like_count } : cur))
+      onToast(err instanceof Error ? err.message : t.wallFailed)
+    }
+  }
+
+  const sendComment = async (e: FormEvent, card: WallCard) => {
+    e.preventDefault()
+    const body = draft.trim()
+    if (!body || sending) return
+    setSending(true)
+    try {
+      await comment(card.id, body)
+      setDraft('')
+      setOpen((cur) => (cur && cur.id === card.id ? { ...cur, comment_count: cur.comment_count + 1 } : cur))
+      countPhotoVerse('wall:comment')
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t.wallCommentFailed)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const removeComment = async (card: WallCard, c: WallComment) => {
+    if (!(await confirmDialog({ message: t.wallCommentDeleteAsk, confirmText: t.wallCommentDeleteYes, tone: 'danger' }))) return
+    try {
+      await uncomment(card.id, c.id)
+      setOpen((cur) => (cur && cur.id === card.id ? { ...cur, comment_count: Math.max(0, cur.comment_count - 1) } : cur))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : t.wallFailed)
+    }
+  }
+
+  const openCard = (card: WallCard | null) => {
+    setDraft('')
+    setOpen(card)
+  }
 
   const takeDown = async (card: WallCard) => {
     if (busy) return
@@ -72,7 +123,7 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
         <div className="pv-sheet__handle" aria-hidden="true" />
         <div className="pv-sheet__header">
           {open ? (
-            <button type="button" className="pv-wall-back" onClick={() => setOpen(null)}>
+            <button type="button" className="pv-wall-back" onClick={() => openCard(null)}>
               <span className="material-icons-round text-[18px]">arrow_back</span>
               {t.wallBack}
             </button>
@@ -97,11 +148,63 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
               {open.author_name ?? t.wallAnonymous}
               {dayLabel(open.created_at, lang) && <> · {dayLabel(open.created_at, lang)}</>}
             </p>
+            <button
+              type="button"
+              className={`pv-wall-like${open.liked ? ' pv-wall-like--on' : ''}`}
+              aria-pressed={open.liked}
+              onClick={() => void toggleLike(open)}
+            >
+              <span className="material-icons-round" aria-hidden="true">{open.liked ? 'favorite' : 'favorite_border'}</span>
+              <span>{open.liked ? t.wallLiked : t.wallLike}</span>
+              {open.like_count > 0 && <span className="pv-wall-like__count">{open.like_count}</span>}
+            </button>
             {remix && (
               <button type="button" className="pv-confirm brand-gradient" onClick={() => onUseStyle(remix)}>
                 {t.wallUseStyle}
               </button>
             )}
+            <section className="pv-wall-comments" aria-label={t.wallCommentsTitle(open.comment_count)}>
+              <h3 className="pv-wall-comments__title">{t.wallCommentsTitle(comments.data?.length ?? open.comment_count)}</h3>
+              {comments.data && comments.data.length === 0 && <p className="pv-wall-comments__empty">{t.wallCommentEmpty}</p>}
+              {comments.data && comments.data.length > 0 && (
+                <ul className="pv-wall-comments__list">
+                  {comments.data.map((c) => (
+                    <li key={c.id} className="pv-wall-comment">
+                      <p className="pv-wall-comment__head">
+                        <b>{c.author_name}</b>
+                        {dayLabel(c.created_at, lang) && <span>{dayLabel(c.created_at, lang)}</span>}
+                      </p>
+                      <p className="pv-wall-comment__body">{c.body}</p>
+                      {c.can_delete && (
+                        <button
+                          type="button"
+                          className="pv-wall-comment__del"
+                          aria-label={t.wallCommentDelete}
+                          onClick={() => void removeComment(open, c)}
+                        >
+                          <span className="material-icons-round text-[18px]">close</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form className="pv-wall-comments__form" onSubmit={(e) => void sendComment(e, open)}>
+                <input
+                  type="text"
+                  value={draft}
+                  maxLength={WALL_COMMENT_MAX}
+                  placeholder={t.wallCommentPlaceholder}
+                  aria-label={t.wallCommentPlaceholder}
+                  enterKeyHint="send"
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+                <button type="submit" disabled={!draft.trim() || sending}>
+                  {t.wallCommentSend}
+                </button>
+              </form>
+              <p className="pv-wall-comments__note">{t.wallCommentNote}</p>
+            </section>
             {(open.is_mine || isAdmin) && (
               <button type="button" className="pv-wall-detail__down" disabled={busy} onClick={() => void takeDown(open)}>
                 {t.wallTakeDown}
@@ -138,9 +241,25 @@ const WallSheet = ({ t, lang, initial, onUseStyle, onToast, onClose }: WallSheet
                     type="button"
                     className="pv-wall-cell"
                     aria-label={`${card.ref_label} · ${card.author_name ?? t.wallAnonymous}`}
-                    onClick={() => setOpen(card)}
+                    onClick={() => openCard(card)}
                   >
                     <img src={card.thumb_url ?? card.image_url} alt="" loading="lazy" decoding="async" />
+                    {(card.like_count > 0 || card.comment_count > 0) && (
+                      <span className="pv-wall-cell__react" aria-hidden="true">
+                        {card.like_count > 0 && (
+                          <span>
+                            <span className="material-icons-round">favorite</span>
+                            {card.like_count}
+                          </span>
+                        )}
+                        {card.comment_count > 0 && (
+                          <span>
+                            <span className="material-icons-round">chat_bubble_outline</span>
+                            {card.comment_count}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

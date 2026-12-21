@@ -16,10 +16,12 @@ export type PhotoVerseEvent =
   | 'open'
   | `open:${'direct' | 'sermon' | 'verse' | 'remix'}`
   | 'made'
-  | `start:${'photo' | 'bg' | 'sample' | 'sermon' | 'sermon_ready' | 'theme' | 'draw' | 'remix' | 'resume' | 'wall'}`
+  | `start:${'photo' | 'bg' | 'sample' | 'sermon' | 'sermon_ready' | 'theme' | 'draw' | 'remix' | 'resume' | 'wall' | 'moment'}`
   | `start:occasion:${string}`
   | `export:${'save' | 'share' | 'kakao' | 'motion' | 'style_link'}`
-  | `wall:${'view' | 'post' | 'remix'}`
+  | `wall:${'view' | 'post' | 'remix' | 'like' | 'comment'}`
+  // 지금 어울리는 말씀(날씨·절기·시간대) — 사진을 고르자 저절로 올라감 · 다른 말씀으로 넘김
+  | `moment:${'auto' | 'next'}`
 
 const BUFFER_KEY = 'chambit:photo-verse-events'
 const FLUSH_AFTER_MS = 1000 * 60 * 2
@@ -116,6 +118,9 @@ export interface WallCard {
   author_avatar: string | null
   is_mine: boolean
   created_at: string | null
+  like_count: number
+  liked: boolean
+  comment_count: number
 }
 
 export interface WallPage {
@@ -152,6 +157,50 @@ export const postWallCard = ({ image, refLabel, verseText, remix, showName }: Wa
 
 export const deleteWallCard = async (id: number): Promise<void> => {
   await requestRaw(`${BASE}/wall/${id}`, { method: 'DELETE', auth: 'required', errorMessage: '카드를 내리지 못했어요' })
+}
+
+// ── 카드 벽 좋아요 · 댓글 ────────────────────────────────────────
+export interface WallLike {
+  like_count: number
+  liked: boolean
+}
+
+export const setWallLike = (id: number, on: boolean): Promise<WallLike> =>
+  request<WallLike>(`${BASE}/wall/${id}/like`, {
+    method: on ? 'PUT' : 'DELETE',
+    auth: 'required',
+    errorMessage: '좋아요를 남기지 못했어요',
+  })
+
+export interface WallComment {
+  id: number
+  body: string
+  author_name: string
+  author_avatar: string | null
+  is_mine: boolean
+  /** 쓴 사람 · 카드를 건 사람 · 관리자 */
+  can_delete: boolean
+  created_at: string | null
+}
+
+export const WALL_COMMENT_MAX = 200
+
+export const fetchWallComments = async (id: number): Promise<WallComment[]> =>
+  (await request<{ items: WallComment[] }>(`${BASE}/wall/${id}/comments`, {
+    auth: 'required',
+    errorMessage: '댓글을 불러오지 못했어요',
+  })).items
+
+export const postWallComment = (id: number, body: string): Promise<WallComment> =>
+  request<WallComment>(`${BASE}/wall/${id}/comments`, {
+    method: 'POST',
+    auth: 'required',
+    json: { body },
+    errorMessage: '댓글을 남기지 못했어요',
+  })
+
+export const deleteWallComment = async (commentId: number): Promise<void> => {
+  await requestRaw(`${BASE}/wall/comments/${commentId}`, { method: 'DELETE', auth: 'required', errorMessage: '댓글을 지우지 못했어요' })
 }
 
 // ── 쓰임새 보기 (관리자) ─────────────────────────────────────────

@@ -284,6 +284,7 @@ export const photoVerseKeys = {
   all: ['photoVerse'] as const,
   wall: (mine: boolean) => [...photoVerseKeys.all, 'wall', 'infinite', mine ? 'mine' : 'all'] as const,
   walls: () => [...photoVerseKeys.all, 'wall'] as const,
+  comments: (cardId: number) => [...photoVerseKeys.all, 'comments', cardId] as const,
   stats: (days: number) => [...photoVerseKeys.all, 'stats', days] as const,
 }
 

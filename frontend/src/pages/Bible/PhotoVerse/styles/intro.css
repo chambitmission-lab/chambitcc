@@ -666,3 +666,14 @@
   color: var(--text-muted);
 }
 
+/* 지금 어울리는 말씀 — 한 장뿐이라 PC 에서도 한 줄을 다 쓴다. 편집 화면의 계기 한 줄은 읽히는 크기로 */
+@media (min-width: 1024px) {
+  .pv-intro__moment {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 620px;
+  }
+}
+.pv-moment-note {
+  font-size: 13.5px;
+  color: var(--text-body);
+}
