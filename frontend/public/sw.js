@@ -678,11 +678,22 @@ self.addEventListener('fetch', (event) => {
           // 예전 SW 가 잘못 넣어 둔 HTML 은 버리고 다시 받는다
           if (cached && !isHtmlResponse(cached)) return cached;
           if (cached) cache.delete(event.request).catch(() => {});
-          return fetch(event.request).then((response) => {
+          const keep = (response) => {
             if (response && response.ok) {
               putAssetWithGen(cache, event.request, response.clone()).catch(() => {});
             }
             return response;
+          };
+          return fetch(event.request).then((response) => {
+            if (response && response.ok && !isHtmlResponse(response)) return keep(response);
+            // 청크 자리에 HTML 이나 404 가 왔다(404 는 public/assets/404.html 을 둔 뒤의 모양) — 배포 직후 엣지에 아직 없던 청크를 Pages 가 SPA 폴백(index.html, 200)으로
+            // 돌려준 것인데, _headers 의 /assets/* 규칙(immutable, 1년)이 그 HTML 에도 붙어 브라우저 HTTP 캐시에
+            // 박힌다. 그 뒤로는 서버에 청크가 올라와도 이 기기만 계속 HTML 을 받아 그 화면이 영영 안 열렸다
+            // (2026-12-22 안드로이드 크롬: 일정·좌석 "Failed to fetch dynamically imported module").
+            // HTTP 캐시를 건너뛰고 서버에서 직접 다시 받는다 — 제대로 오면 SW 캐시에 넣어 다음부터는 그걸 쓴다.
+            return fetch(event.request.url, { cache: 'no-store' })
+              .then((fresh) => (fresh && fresh.ok && !isHtmlResponse(fresh) ? keep(fresh) : fresh))
+              .catch(() => response);
           });
         })
       )
