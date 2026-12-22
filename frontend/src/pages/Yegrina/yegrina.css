@@ -91,6 +91,13 @@
 }
 .ygr-page button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
+/* ── 끌어다 놓는 중 ── */
+.ygr-drop {
+  position: fixed; inset: 16px; z-index: 105; display: grid; place-items: center; pointer-events: none;
+  border: 3px dashed #fff; border-radius: 24px; background: rgba(12, 16, 24, 0.66); color: #fff;
+  font: 600 26px/1.5 var(--font-serif-kr);
+}
+
 /* ── 빈 화면·자리 ── */
 .ygr-empty { padding: 72px 24px; text-align: center; color: var(--text-muted); font-size: 15px; line-height: 1.7; }
 .ygr-empty p { font: 600 21px/1.6 var(--font-serif-kr); color: var(--text-strong); }
@@ -112,6 +119,7 @@
   .ygr-list { padding: 0 4px; }
   .ygr-month { padding-top: 72px; font-size: 26px; }
   .ygr-entry { grid-template-columns: 340px minmax(0, 1fr); gap: 56px; padding: 40px 0 56px; }
+  .ygr-entry.is-text { grid-template-columns: minmax(0, 760px); }
   .ygr-date strong { font-size: 60px; }
   .ygr-note h3 { font-size: 25px; }
   .ygr-collage { padding: 12px; gap: 8px; }

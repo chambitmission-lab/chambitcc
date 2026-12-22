@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { deleteYegrinaPost } from '../../api/yegrina'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { yegrinaKeys } from '../../hooks/queryKeys'
+import { useFileDrop } from '../../hooks/useFileDrop'
 import { useYegrinaMeta, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaPost } from '../../types/yegrina'
 import { confirmDialog } from '../../utils/confirmDialog'
@@ -25,7 +26,7 @@ const HERO_PHOTOS = 5
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 interface YegrinaProps {
-  /** /dev/yegrina 표본 미리보기 — 로그인 없이 심어 둔 캐시로 그린다 */
+  /** 표본 미리보기 — 로그인 없이 심어 둔 캐시로 그리고, 서버에는 아무것도 보내지 않는다 */
   preview?: boolean
 }
 
@@ -40,9 +41,15 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const [viewer, setViewer] = useState<{ post: YegrinaPost; index: number } | null>(null)
   /** 'new' = 새 이야기, 글 = 고치기 */
   const [composing, setComposing] = useState<YegrinaPost | 'new' | null>(null)
+  /** 목록 위에 끌어다 놓은 사진 — 새 이야기 창에 담아 연다 */
+  const [dropped, setDropped] = useState<File[]>([])
 
   const { data: meta } = useYegrinaMeta(isLoggedIn)
   const canWrite = meta?.can_write ?? false
+  const fileOver = useFileDrop(canWrite && composing === null && viewer === null, (files) => {
+    setDropped(files)
+    setComposing('new')
+  })
   const { posts, isPending, isError, refetch, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useYegrinaPosts(year, isLoggedIn)
   // 머리 사진은 연도를 골라도 바뀌지 않게 전체 목록에서 고른다
@@ -76,6 +83,10 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
         confirmText: '지우기',
       })
       if (!ok) return
+      if (preview) {
+        showToast('미리보기라 실제로 지워지지는 않았어요', 'info')
+        return
+      }
       try {
         await deleteYegrinaPost(post.id)
         showToast('지웠어요', 'success')
@@ -84,7 +95,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
         showToast(err instanceof Error ? err.message : '삭제하지 못했습니다', 'error')
       }
     },
-    [refresh],
+    [refresh, preview],
   )
 
   const summary =
@@ -122,7 +133,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
                 )}
                 {canWrite && (
                   <button type="button" className="ygr-primary" onClick={() => setComposing('new')}>
-                    {ko ? '사진 올리기' : 'Add photos'}
+                    {ko ? '새 이야기' : 'New story'}
                   </button>
                 )}
               </div>
@@ -188,12 +199,18 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           onClose={() => setViewer(null)}
         />
       )}
+      {fileOver && createPortal(<div className="ygr-drop">여기에 놓으면 새 이야기가 열려요</div>, document.body)}
       {/* 글씨 확대(zoom)가 걸린 본문 밖에 띄운다 */}
       {composing &&
         createPortal(
           <YegrinaComposer
             post={composing === 'new' ? undefined : composing}
-            onClose={() => setComposing(null)}
+            initialFiles={dropped}
+            demo={preview}
+            onClose={() => {
+              setComposing(null)
+              setDropped([])
+            }}
             onChanged={refresh}
           />,
           document.body,

@@ -46,7 +46,7 @@ const YegrinaEntry = ({ post, ko, canWrite, onOpenPhoto, onEdit, onDelete }: Yeg
   const long = (post.body?.length ?? 0) > LONG_BODY
 
   return (
-    <article ref={ref} className={`ygr-entry ${shown ? 'is-shown' : ''}`}>
+    <article ref={ref} className={`ygr-entry ${visible.length === 0 ? 'is-text' : ''} ${shown ? 'is-shown' : ''}`}>
       <div className="ygr-note">
         <p className="ygr-date">
           <strong>{day}</strong>
@@ -75,7 +75,7 @@ const YegrinaEntry = ({ post, ko, canWrite, onOpenPhoto, onEdit, onDelete }: Yeg
         )}
       </div>
 
-      <div className={`ygr-collage is-${visible.length}`}>
+      {visible.length > 0 && <div className={`ygr-collage is-${visible.length}`}>
         {visible.map((photo, i) => (
           <button
             key={photo.id}
@@ -93,7 +93,7 @@ const YegrinaEntry = ({ post, ko, canWrite, onOpenPhoto, onEdit, onDelete }: Yeg
             {hidden > 0 && i === visible.length - 1 && <span className="ygr-rest">+{hidden}</span>}
           </button>
         ))}
-      </div>
+      </div>}
     </article>
   )
 }
