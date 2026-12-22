@@ -11,7 +11,8 @@ import type { EventAlbumPost } from '../../../types/eventAlbum'
 import { useLanguage } from '../../../contexts/LanguageContext'
 
 interface EventAlbumViewerProps {
-  post: EventAlbumPost
+  /** 예그리나(/yegrina)도 같은 뷰어를 쓴다 — 보여 주는 데 필요한 것만 받는다 */
+  post: Pick<EventAlbumPost, 'title' | 'event_date' | 'tag' | 'caption' | 'photos'>
   initialIndex?: number
   onClose: () => void
 }
@@ -145,7 +146,8 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
         <div className="min-w-0">
           <p className="text-white text-[15px] lg:text-[17px] font-bold tracking-[-0.02em] truncate">{post.title}</p>
           <p className="text-white/60 text-[12px] lg:text-[13px] truncate">
-            {formatEventDate(post.event_date, t)} · {post.tag}
+            {formatEventDate(post.event_date, t)}
+            {post.tag && ` · ${post.tag}`}
           </p>
         </div>
         {total > 1 && (

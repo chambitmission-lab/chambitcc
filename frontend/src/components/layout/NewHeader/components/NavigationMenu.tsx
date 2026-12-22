@@ -33,7 +33,7 @@ const MENU_SECTIONS: NavSection[] = [
   {
     titleKey: 'navGroupChurch',
     items: navEntries([
-      '/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history',
+      '/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/yegrina', '/organization', '/history',
       '/worship', '/education', '/events', '/seats', '/culture',
     ]),
   },

@@ -59,6 +59,7 @@ const CATALOG_PALETTE: [string, PaletteExtras][] = [
   ['/vision', { keywords: ['목회비전', '비전', '표어', '올해표어', '영구표어', '핵심가치', '제자', '에덴', 'vision', 'core values', 'motto'] }],
   ['/history', { keywords: ['발자취', '역사', '연혁', 'history', 'timeline'] }],
   ['/people', { keywords: ['섬기는사람들', '섬기는', '교역자', '부목사', '전도사', '선교사', '파송', '장로', '직원', '간사', '연락처', 'people', 'staff', 'pastor', 'missionary', 'elder'] }],
+  ['/yegrina', { keywords: ['예그리나', '원로목사', '김윤하', '사진', '일기', '일상', 'photo', 'diary', 'emeritus'], memberOnly: true }],
   ['/serve', { keywords: ['사역과섬김', '사역', '섬김', '봉사', '봉사부서', '선교회', '참빛선교회', '교구', '구역', '지구장로', '지구권사', '부장', '팀장', '제자리', '제자RE', '캠페인', '회복', 'ministry', 'serve', 'parish'] }],
   ['/organization', { keywords: ['조직도', '부서', '위원회', '국', 'organization', 'committee'] }],
   ['/education', { keywords: ['교육', '훈련', '주일학교', '청년부', '양육', '제자', 'education', 'training', 'class'] }],

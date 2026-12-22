@@ -56,6 +56,7 @@ const ZOOM_ROUTES = [
   '/history',
   '/organization',
   '/people',
+  '/yegrina',
   '/serve', // 사역과 섬김 — 붙는 탭 줄·선교회 히어로 sticky top 만 --az 로 나눴다(serve.css)
   '/online',
   '/tv',

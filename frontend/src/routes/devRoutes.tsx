@@ -27,6 +27,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['intercession', () => import('../pages/Intercession/IntercessionPreview')],
       // 섬기는 사람들 — 배치·다크모드 (표본 데이터)
       ['people', () => import('../pages/People/PeoplePreview')],
+      // 예그리나(원로목사님 사진 일기) — 표본 이야기 6편, 올리기 창까지
+      ['yegrina', () => import('../pages/Yegrina/YegrinaPreview')],
       // 섬기는 사람들 관리 데스크 — 관리자 로그인 없이 명단·상세·미리보기
       ['people-admin', () => import('../pages/dev/PeopleAdminPreview')],
       // 행사 앨범 관리 데스크 — 관리자 로그인 없이 목록·상세·미리보기

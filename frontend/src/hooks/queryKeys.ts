@@ -31,6 +31,13 @@ export const meKeys = {
   identity: () => [...meKeys.all, 'identity'] as const,
 }
 
+/** 예그리나 — 원로목사님 사진 일기 */
+export const yegrinaKeys = {
+  all: ['yegrina'] as const,
+  meta: () => [...yegrinaKeys.all, 'meta'] as const,
+  posts: (year: number | null) => [...yegrinaKeys.all, 'posts', year] as const,
+}
+
 export const bibleKeys = {
   all: ['bible'] as const,
   books: () => [...bibleKeys.all, 'books'] as const,

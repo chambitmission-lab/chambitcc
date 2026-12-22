@@ -31,6 +31,7 @@ export const NAV_CATALOG: NavEntry[] = [
   { path: '/floors', labelKey: 'floors', descKey: 'navDescFloors', icon: 'floors', group: 'church' },
   { path: '/history', labelKey: 'history', descKey: 'navDescHistory', icon: 'history', group: 'church' },
   { path: '/people', labelKey: 'people', descKey: 'navDescPeople', icon: 'people', group: 'church' },
+  { path: '/yegrina', labelKey: 'yegrina', descKey: 'navDescYegrina', icon: 'yegrina', group: 'church' },
   { path: '/organization', labelKey: 'organization', descKey: 'navDescOrganization', icon: 'organization', group: 'church' },
   // 예배·말씀
   { path: '/worship', labelKey: 'worship', descKey: 'navDescWorship', icon: 'worship', group: 'word' },
@@ -79,7 +80,7 @@ export const navEntries = (paths: string[]): NavEntry[] => paths.map(navEntry)
 
 /** PC 4칸 묶음 — PC 메가 메뉴 목록과 ⌘K 팔레트 "전체 메뉴"가 같은 묶음·순서를 쓴다(손이 위치를 외우게) */
 export const DESKTOP_MENU_SECTIONS: { titleKey: keyof Translation; paths: string[] }[] = [
-  { titleKey: 'navTopChurch', paths: ['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/organization', '/history'] },
+  { titleKey: 'navTopChurch', paths: ['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/yegrina', '/organization', '/history'] },
   { titleKey: 'navTopWord', paths: ['/worship', '/bible', '/sermon', '/ministry', '/education'] },
   { titleKey: 'navTopTogether', paths: ['/news', '/events', '/seats', '/culture', '/serve', '/mission', '/survey'] },
   { titleKey: 'navGroupMyFaith', paths: ['/today', '/companion', '/groups', '/classes', '/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession'] },

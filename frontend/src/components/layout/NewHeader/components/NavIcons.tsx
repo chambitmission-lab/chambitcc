@@ -250,6 +250,16 @@ const IconPeopleCard = (p: IconProps) => (
   </Svg>
 )
 
+/* 예그리나 — 인화지에 담긴 풍경 한 장 */
+const IconPhotoDiary = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M4 16.5h16" />
+    <path d="m4.5 14 4-4.2 3.2 3.2 2.1-2 5.7 5" />
+    <circle cx="15" cy="7.4" r="1.3" />
+  </Svg>
+)
+
 /* 오시는 길 — 위치 핀 */
 const IconPin = (p: IconProps) => (
   <Svg {...p}>
@@ -304,6 +314,7 @@ export const NAV_ICONS = {
   organization: IconOrgChart,
   serve: IconServe,
   people: IconPeopleCard,
+  yegrina: IconPhotoDiary,
   history: IconTrail,
   worship: IconWorship,
   events: IconCalendar,
