@@ -23,6 +23,7 @@ import type { ArticleActions } from './YegrinaArticle'
 import YegrinaAlbums from './YegrinaAlbums'
 import YegrinaDays from './YegrinaDays'
 import YegrinaFamily from './YegrinaFamily'
+import YegrinaMenu, { tabOf } from './YegrinaMenu'
 import { Notice, PostList, Reader } from './YegrinaParts'
 import YegrinaText from './YegrinaText'
 import YegrinaWritings from './YegrinaWritings'
@@ -32,13 +33,6 @@ import './yegrina.css'
 
 const YegrinaComposer = lazyModal(() => import('./compose/YegrinaComposer'))
 const PhotoViewer = lazyModal(() => import('../News/components/EventAlbumViewer'))
-
-const TABS = [
-  { key: 'days', ko: '날마다', en: 'Day by day' },
-  { key: 'photos', ko: '사진첩', en: 'Photos' },
-  { key: 'writings', ko: '글모음', en: 'Writings' },
-  { key: 'family', ko: '가족소개', en: 'Family' },
-] as const
 
 const SEARCH_DELAY_MS = 350
 
@@ -91,8 +85,12 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
       ),
     [setParams],
   )
-  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'days'
-  const room = params.get('room')
+  const tab = tabOf(params.get('tab'))
+  const roomParam = params.get('room')
+  const room = isRoom(roomParam) ? roomParam : null
+  const album = params.get('album')
+  // '나의 살던 곳'은 가족소개에서만 연다
+  const writingRoom = room === 'hometown' ? null : room
   const postId = Number(params.get('post')) || null
 
   const [word, setWord] = useState('')
@@ -171,21 +169,23 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           )}
           {isLoggedIn && (
             <>
-              <div className={`ygr-tabs ${ko ? '' : 'is-en'}`} role="group" aria-label={ko ? '보는 방법' : 'View'}>
-                {TABS.map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    aria-pressed={!searching && t.key === tab}
-                    onClick={() => {
-                      setWord('')
-                      go({ tab: t.key === 'days' ? null : t.key, post: null })
-                    }}
-                  >
-                    {t[ko ? 'ko' : 'en']}
-                  </button>
-                ))}
-              </div>
+              <YegrinaMenu
+                ko={ko}
+                meta={meta}
+                at={
+                  searching
+                    ? null
+                    : {
+                        tab,
+                        room: (tab === 'writings' ? writingRoom : tab === 'family' && room === 'hometown' ? room : null) ?? undefined,
+                        album: (tab === 'photos' && album) || undefined,
+                      }
+                }
+                onPick={(place) => {
+                  setWord('')
+                  go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, post: null })
+                }}
+              />
               <input
                 type="search"
                 value={word}
@@ -209,11 +209,11 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
         ) : searching ? (
           <SearchResults q={q} postId={postId} onOpen={openPost} onBack={closePost} {...actions} />
         ) : tab === 'photos' ? (
-          <YegrinaAlbums albums={meta?.albums ?? []} album={params.get('album')} ko={ko} onPick={(album) => go({ album })} onPhoto={openPhoto} />
+          <YegrinaAlbums albums={meta?.albums ?? []} album={album} ko={ko} onPick={(album) => go({ album })} onPhoto={openPhoto} />
         ) : tab === 'writings' ? (
           <YegrinaWritings
             rooms={meta?.rooms ?? []}
-            room={isRoom(room) && room !== 'hometown' ? room : null}
+            room={writingRoom}
             onPick={(next) => go({ room: next, post: null })}
             {...actions}
           />

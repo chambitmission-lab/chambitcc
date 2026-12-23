@@ -8,20 +8,38 @@
 .ygr-primary { height: 48px; padding: 0 22px; border-radius: 12px; background: #3182f6; color: var(--on-brand); font-size: 17px; font-weight: 700; }
 
 /* ── 머리 ── */
-.ygr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 32px; }
+.ygr-head { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 32px; }
 .ygr-name { flex: 1 1 0; min-width: 180px; }
 .ygr-name img { display: block; width: 100%; max-width: 300px; height: auto; }
 .ygr-name p { font-size: 16px; line-height: 1.5; }
 /* 메뉴 — 고른 이름이 로고와 같은 글씨(까만 테두리에 하얀 속)로 바뀐다. 칸 폭과 높이는 그대로라 옆이 밀리지 않는다 */
 .ygr-tabs { display: flex; flex: 1 1 100%; }
 .ygr-page .ygr-tabs button { flex: 1 1 0; min-width: 0; min-height: 58px; font-family: 'Jua', 'Pretendard Variable', sans-serif; font-size: 19px; line-height: 1; white-space: nowrap; color: var(--text-body); }
-/* 휴대폰에서도 네 글자 '가족소개'가 커진 채로 들어가게 */
-.ygr-page .ygr-tabs button:last-child { flex-grow: 1.35; }
 .ygr-tabs button:hover { color: var(--text-strong); }
 .ygr-page .ygr-tabs button[aria-pressed='true'] { font-size: 26px; letter-spacing: 0.03em; color: #fff; -webkit-text-stroke: 5px #14161c; paint-order: stroke fill; stroke-linejoin: round; }
+/* 휴대폰 — 다섯 이름이 한 줄에 들어가게 제 글자만큼만 */
+@media (max-width: 1023px) { .ygr-page .ygr-tabs button { flex: 1 1 auto; } .ygr-page .ygr-tabs button[aria-pressed='true'] { font-size: 22px; -webkit-text-stroke-width: 4px; } }
 /* 영어 이름은 길어서 작게 */
-@media (max-width: 767px) { .ygr-page .ygr-tabs.is-en button { flex: 1 1 auto; font-size: 16px; } .ygr-page .ygr-tabs.is-en button[aria-pressed='true'] { font-size: 19px; -webkit-text-stroke-width: 4px; } }
+@media (max-width: 767px) { .ygr-page .ygr-tabs.is-en button { font-size: 15px; } .ygr-page .ygr-tabs.is-en button[aria-pressed='true'] { font-size: 17px; } }
 .dark .ygr-tabs button[aria-pressed='true'] { -webkit-text-stroke-color: #0b63b8; }
+/* 전체 보기 — 펼친 판은 글을 밀어내지 않고 위에 얹는다 */
+.ygr-page .ygr-tabs .ygr-all { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--text-strong); }
+.ygr-all span { display: none; }
+.ygr-all svg { flex: none; width: 0.62em; height: 0.62em; transition: rotate 0.25s; }
+.ygr-all[aria-expanded='true'] svg { rotate: 180deg; }
+.ygr-head ~ * { transition: opacity 0.2s; }
+.ygr-head:has(.ygr-panel) ~ * { opacity: 0.25; }
+.ygr-panel {
+  position: absolute; top: 100%; left: -20px; right: -20px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 20px; padding: 24px 20px 32px;
+  background: var(--surface-container); border-bottom: 1px solid var(--line); box-shadow: 0 28px 40px -24px rgba(0, 0, 0, 0.35); animation: ygr-unroll 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ygr-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -60px 0); } }
+.ygr-panel section { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.ygr-panel section h2 { margin-bottom: 6px; font-size: 16px; font-weight: 700; color: var(--text-body); }
+.ygr-page .ygr-panel button { min-height: 48px; font-family: 'Jua', 'Pretendard Variable', sans-serif; font-size: 22px; line-height: 1.2; text-align: left; color: var(--text-strong); }
+.ygr-page .ygr-panel button:hover { color: var(--brand); }
+.ygr-page .ygr-panel button[aria-pressed='true'] { letter-spacing: 0.05em; color: #fff; -webkit-text-stroke: 5px #14161c; paint-order: stroke fill; stroke-linejoin: round; }
+.dark .ygr-page .ygr-panel button[aria-pressed='true'] { -webkit-text-stroke-color: #0b63b8; }
 .ygr-head input { flex: 1 1 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-inset); font-size: 17px; color: var(--text-strong); }
 .ygr-head input::placeholder { color: var(--text-body); opacity: 1; }
 
@@ -156,7 +174,18 @@
   .ygr-head .ygr-primary { order: 2; }
   .ygr-tabs { order: 3; margin-top: 10px; }
   .ygr-page .ygr-tabs button { min-height: 76px; font-size: 28px; }
-  .ygr-page .ygr-tabs button:last-child { flex-grow: 1; }
+  .ygr-page .ygr-tabs .ygr-all { gap: 10px; font-size: 24px; }
+  .ygr-all span { display: inline; }
+  .ygr-panel { grid-template-columns: 1fr 1fr 1fr 300px; gap: 40px; left: -56px; right: -56px; padding: 28px 56px 44px; }
+  .ygr-page .ygr-panel button { min-height: 52px; font-size: 26px; }
+  .ygr-page .ygr-panel button[aria-pressed='true'] { -webkit-text-stroke-width: 7px; }
+  /* 가리킨 이름의 가장 최근 글 */
+  .ygr-peek { min-height: 320px; padding-left: 32px; border-left: 1px solid var(--line); }
+  .ygr-peek p { font-size: 16px; font-weight: 700; color: var(--brand); }
+  .ygr-peek h3 { margin: 6px 0 4px; font-size: 21px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+  .ygr-peek span { font-size: 16px; }
+  .ygr-peek img { width: 100%; aspect-ratio: 4 / 3; margin-top: 14px; border-radius: 12px; object-fit: cover; }
+  .ygr-peek blockquote { display: -webkit-box; overflow: hidden; margin-top: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font: 500 18px/1.8 var(--font-serif-kr); color: var(--text-strong); }
   .ygr-page .ygr-tabs button[aria-pressed='true'] { font-size: 46px; letter-spacing: 0.05em; -webkit-text-stroke-width: 10px; }
   .ygr-day { grid-template-columns: 110px minmax(0, 1fr) 220px; gap: 40px; align-items: start; padding: 52px 0 60px; }
   .ygr-day > :not(.ygr-num, .ygr-pieces, .ygr-side) { grid-column: 2; }
@@ -184,4 +213,4 @@
   .ygr-two nav > div { flex-direction: column; margin-bottom: 22px; }
   .ygr-wall { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .ygr-article, .ygr-pieces, .ygr-entry, .ygr-chapter { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ygr-all svg, .ygr-head ~ * { transition: none; } .ygr-panel, .ygr-article, .ygr-pieces, .ygr-entry, .ygr-chapter { animation: none; } }
