@@ -3,6 +3,7 @@ import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import type { YegrinaDocNode, YegrinaPost } from '../../types/yegrina'
 import { ensureFontFamily, type DeferredFontFamily } from '../../utils/deferredFonts'
 import { PHOTO } from './yegrinaDoc'
+import { photoSources } from './yegrinaModel'
 import type { DocBlock } from './yegrinaBody'
 import './yegrinaRich.css'
 
@@ -15,6 +16,13 @@ const fontsIn = (node: YegrinaDocNode): string[] => [
   ...(node.marks ?? []).filter((m) => m.type === 'ygrFont').map((m) => String(m.attrs?.v)),
   ...(node.content ?? []).flatMap(fontsIn),
 ]
+/** 글 속 사진이 놓이는 폭 — yegrinaRich.css 의 figure[data-w] 와 맞춘다 */
+const PHOTO_SIZES: Record<string, string> = {
+  full: '(min-width: 1024px) 760px, 100vw',
+  mid: '(min-width: 1024px) 470px, 100vw',
+  wrap: '(min-width: 1024px) 340px, 100vw',
+  half: '(min-width: 1024px) 380px, 50vw',
+}
 const SAFE_LINK = /^(https?:|mailto:|tel:)/i
 
 const styled = (text: string, marks: Marks): ReactNode =>
@@ -98,10 +106,12 @@ const YegrinaRich = ({ blocks, post, ko, onPhoto }: YegrinaRichProps) => {
       const index = post.photos.findIndex((p) => p.id === Number(node.attrs?.ref))
       if (index < 0 || !onPhoto) return null
       const caption = String(node.attrs?.caption ?? '')
+      const w = String(node.attrs?.w ?? 'full')
       return (
-        <figure key={i} data-w={String(node.attrs?.w ?? 'full')}>
+        <figure key={i} data-w={w}>
           <button type="button" onClick={() => onPhoto(post, index)} aria-label={ko ? (caption || post.title + ' 사진') + ' 크게 보기' : 'Open photo ' + (index + 1)}>
-            <img src={post.photos[index].url} alt="" loading="lazy" decoding="async" />
+            {/* sizes·srcSet 이 src 보다 앞이어야 원본을 먼저 받지 않는다 */}
+            <img sizes={PHOTO_SIZES[w] ?? PHOTO_SIZES.full} {...photoSources(post.photos[index])} src={post.photos[index].url} alt="" loading="lazy" decoding="async" />
           </button>
           {caption && <figcaption>{caption}</figcaption>}
         </figure>

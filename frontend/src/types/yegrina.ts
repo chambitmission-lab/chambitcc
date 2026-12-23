@@ -8,6 +8,9 @@ export interface YegrinaPhoto {
   url: string
   /** 480px WebP 사본. 아주 작은 원본은 null — url 로 대신한다 */
   thumb_url: string | null
+  /** 화면에 보이는 크기(px) — 자리를 미리 잡는다. 옛 사진·옛 서버면 없다 */
+  width?: number | null
+  height?: number | null
   sort_order: number
 }
 

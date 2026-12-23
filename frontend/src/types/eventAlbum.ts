@@ -24,6 +24,9 @@ export interface EventAlbumPhoto {
   url: string
   /** 목록·격자용 작은 사본(480px WebP). 사본이 없는 옛 사진은 null — url 로 대신한다 */
   thumb_url?: string | null
+  /** 화면에 보이는 크기(px). 예그리나 사진에만 있다 — 크게 보기에서 자리를 미리 잡는다 */
+  width?: number | null
+  height?: number | null
   sort_order: number
 }
 

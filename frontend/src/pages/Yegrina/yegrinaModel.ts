@@ -54,6 +54,19 @@ export const monthEnd = (month: string): string => {
   return `${month}-${new Date(year, m, 0).getDate()}`
 }
 
+/** 백엔드 image_upload.THUMB_EDGE 와 같아야 한다 — 작은 사본의 긴 변 */
+const THUMB_EDGE = 480
+
+/** 큰 자리에 놓는 사진 — 화면 폭에 맞는 것을 고르게 하고, 크기를 알면 사진이 오기 전에 자리를 잡는다 */
+export const photoSources = ({ url, thumb_url: thumb, width, height }: YegrinaPhoto) => {
+  const small = width && height ? Math.round((width * THUMB_EDGE) / Math.max(width, height, THUMB_EDGE)) : THUMB_EDGE
+  return {
+    srcSet: thumb ? `${thumb} ${small}w, ${url} ${width || 1600}w` : undefined,
+    width: width ?? undefined,
+    height: height ?? undefined,
+  }
+}
+
 /** 최신순 글을 하루씩 묶는다. 더 받을 글이 있으면 마지막 날은 덜 왔을 수 있어 다음 묶음까지 미룬다 */
 export const groupDays = (posts: YegrinaPost[], hasMore: boolean): { date: string; posts: YegrinaPost[] }[] => {
   const days: { date: string; posts: YegrinaPost[] }[] = []

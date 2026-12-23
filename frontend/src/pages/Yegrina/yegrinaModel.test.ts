@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { YegrinaPost } from '../../types/yegrina'
-import { adoptSaved, buildOrder, dateLabel, dayParts, groupDays, monthCells, monthEnd, moveSlot, pickMemory, type PhotoSlot } from './yegrinaModel'
+import { adoptSaved, buildOrder, dateLabel, dayParts, groupDays, monthCells, monthEnd, moveSlot, photoSources, pickMemory, type PhotoSlot } from './yegrinaModel'
 
 const post = (id: number, taken_on: string): YegrinaPost => ({
   id, taken_on, title: '', body: null, place: null, room: null, album: null, is_published: true, photos: [],
@@ -60,5 +60,17 @@ describe('예그리나 모델', () => {
     expect(slots.map((s) => (s.kind === 'saved' ? s.id : s.url))).toEqual([10, 7, 11, 'c'])
 
     expect(buildOrder(slots, [c]).order).toEqual(['10', '7', '11', 'new:0'])
+  })
+})
+
+describe('사진 고르기', () => {
+  const photo = { id: 1, url: 'full', thumb_url: 'thumb', sort_order: 1 }
+  it('크기를 알면 사본의 실제 폭을 적고 자리를 잡는다', () => {
+    // 세로 사진의 사본은 긴 변(세로)이 480 이라 폭은 더 좁다
+    expect(photoSources({ ...photo, width: 1000, height: 1500 })).toEqual({ srcSet: 'thumb 320w, full 1000w', width: 1000, height: 1500 })
+  })
+  it('크기를 모르는 옛 사진과 사본이 없는 작은 사진', () => {
+    expect(photoSources(photo)).toEqual({ srcSet: 'thumb 480w, full 1600w', width: undefined, height: undefined })
+    expect(photoSources({ ...photo, thumb_url: null, width: 300, height: 200 }).srcSet).toBeUndefined()
   })
 })

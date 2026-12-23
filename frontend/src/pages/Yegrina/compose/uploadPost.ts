@@ -32,6 +32,11 @@ export const startUpload = (post?: YegrinaPost): UploadState => ({
 export const refOf = (slot: PhotoSlot) => (slot.kind === 'saved' ? String(slot.id) : slot.url)
 export const resolveRef = (state: UploadState, ref: string) => state.savedRefs.get(ref) ?? ref
 
+/** 방금 올린 큰 사진을 한 번 받아 둔다 — 올린 분 가까운 엣지 캐시에 들어가 처음 보는 성도도 빨리 받는다(작은 사본은 사진 칸이 받는다) */
+const warm = (url: string) => {
+  if (typeof Image !== 'undefined') new Image().src = url
+}
+
 const savedIds = (slots: PhotoSlot[]) => slots.flatMap((s) => (s.kind === 'saved' ? [s.id] : [])).join(',')
 
 const shrink = async (slot: PhotoSlot): Promise<Blob> => {
@@ -66,6 +71,8 @@ export const uploadPost = async ({ state, input, doc, slots, onSlots, onProgress
       if (slot.kind !== 'new' || now.kind !== 'saved') return
       state.savedRefs.set(slot.url, String(now.id))
       state.fullUrls.set(now.id, slot.url)
+      const full = saved.photos.find((p) => p.id === now.id)?.url
+      if (full) warm(full)
     })
     work = next
     state.serverIds = saved.photos.map((p) => p.id).join(',')

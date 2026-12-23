@@ -7,7 +7,7 @@ import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { formatEventDate } from './eventAlbumDate'
 import { photoThumb } from '../../../types/eventAlbum'
-import type { EventAlbumPost } from '../../../types/eventAlbum'
+import type { EventAlbumPhoto, EventAlbumPost } from '../../../types/eventAlbum'
 import { useLanguage } from '../../../contexts/LanguageContext'
 
 interface EventAlbumViewerProps {
@@ -206,18 +206,12 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
                 key={photo.id}
                 className={`flex-shrink-0 w-full h-full snap-center flex items-center justify-center px-4 py-2 lg:py-4 ${split ? 'lg:px-10' : 'lg:px-24'}`}
               >
-                <img
-                  src={photo.url}
+                <ViewerPhoto
+                  photo={photo}
                   alt={`${post.title} ${i + 1} / ${total}`}
-                  draggable={false}
-                  loading={Math.abs(i - initialIndex) <= 1 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className={[
-                    'max-w-full max-h-full object-contain select-none rounded-[14px] lg:rounded-[20px]',
-                    'shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06)]',
-                    'transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                    active && entered ? 'scale-100 opacity-100' : 'scale-[0.94] opacity-40',
-                  ].join(' ')}
+                  near={Math.abs(i - index) <= 1}
+                  eager={Math.abs(i - initialIndex) <= 1}
+                  shown={active && entered}
                 />
               </div>
             )
@@ -279,6 +273,45 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
         </div>
       )}
     </div>
+  )
+}
+
+// 사진 한 장 — 큰 사진이 오는 동안 격자에서 이미 받아 둔 작은 사본을 그 자리에 먼저 보인다.
+// 큰 사진은 보는 장과 앞뒤 장만 미리 받는다. 사본이 없는 사진은 예전처럼 원본만 쓴다.
+const ViewerPhoto = ({ photo, alt, near, eager, shown }: { photo: EventAlbumPhoto; alt: string; near: boolean; eager: boolean; shown: boolean }) => {
+  const thumb = photo.thumb_url && photo.thumb_url !== photo.url ? photo.thumb_url : null
+  const [ready, setReady] = useState(thumb === null)
+  useEffect(() => {
+    if (ready || !near) return
+    let alive = true
+    const full = new Image()
+    const done = () => alive && setReady(true)
+    full.src = photo.url
+    // 그릴 준비까지 끝난 뒤에 바꿔야 깜빡이지 않는다. 실패해도 원본으로 넘겨 브라우저가 알아서 하게 둔다
+    full.decode().then(done, done)
+    return () => {
+      alive = false
+    }
+  }, [ready, near, photo.url])
+  // 크기를 알면 큰 사진이 놓일 자리와 똑같이, 모르면 칸에 가득 맞춘다
+  const sized = photo.width && photo.height ? { width: photo.width, height: photo.height } : null
+  return (
+    <img
+      src={ready || !thumb ? photo.url : thumb}
+      alt={alt}
+      draggable={false}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      style={!ready && sized ? sized : undefined}
+      className={[
+        'object-contain select-none',
+        ready
+          ? 'max-w-full max-h-full rounded-[14px] lg:rounded-[20px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06)]'
+          : sized ? 'max-w-full max-h-full' : 'w-full h-full',
+        'transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        shown ? 'scale-100 opacity-100' : 'scale-[0.94] opacity-40',
+      ].join(' ')}
+    />
   )
 }
 
