@@ -69,6 +69,10 @@ const makeClient = () => {
     client.setQueryData(yegrinaKeys.post(post.id), post, options)
     seedList({ day: post.taken_on }, POSTS.filter((p) => p.taken_on === post.taken_on))
   }
+  client.setQueryData(yegrinaKeys.family(), [
+    { slug: 'greeting', title: '첫인사', body: '찾아와 주셔서 고맙습니다.\n천천히 둘러보고 가세요.' },
+    { slug: 'couple', title: '우리 두 사람', body: '미리보기에 쓰는 지어낸 글입니다.' },
+  ], options)
   seedList({}, POSTS)
   for (const album of [undefined, ...META.albums.map((a) => a.name)]) {
     seedList({ hasPhotos: true, album }, POSTS.filter((p) => p.photos.length > 0 && (!album || p.album === album)))

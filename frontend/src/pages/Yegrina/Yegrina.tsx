@@ -1,5 +1,5 @@
 // 예그리나 (/yegrina) — 원로목사님의 글과 사진
-// Single Responsibility: 어디를 보고 있는지(주소)와 열람·작성 상태 관리. 표시는 Days·Albums·Writings, 쓰기는 Composer.
+// Single Responsibility: 어디를 보고 있는지(주소)와 열람·작성 상태 관리. 표시는 Days·Albums·Writings·Family, 쓰기는 Composer.
 import { useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { tokenStore } from '../../utils/tokenStore'
 import type { ArticleActions } from './YegrinaArticle'
 import YegrinaAlbums from './YegrinaAlbums'
 import YegrinaDays from './YegrinaDays'
+import YegrinaFamily from './YegrinaFamily'
 import { Notice, PostList, Reader } from './YegrinaParts'
 import YegrinaWritings from './YegrinaWritings'
 import { isRoom } from './yegrinaRooms'
@@ -30,6 +31,7 @@ const TABS = [
   { key: 'days', ko: '날마다', en: 'Day by day' },
   { key: 'photos', ko: '사진첩', en: 'Photos' },
   { key: 'writings', ko: '글모음', en: 'Writings' },
+  { key: 'family', ko: '가족소개', en: 'Family' },
 ] as const
 
 const SEARCH_DELAY_MS = 350
@@ -201,6 +203,8 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             onBack={closePost}
             {...actions}
           />
+        ) : tab === 'family' ? (
+          <YegrinaFamily ko={ko} canManage={actions.canManage} demo={preview} />
         ) : (
           <YegrinaDays month={params.get('month')} day={params.get('day')} postId={postId} years={meta?.years ?? []} onGo={go} {...actions} />
         )}

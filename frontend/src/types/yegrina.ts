@@ -71,3 +71,10 @@ export interface YegrinaPostInput {
   album: string
   is_published: boolean
 }
+
+/** 가족소개 글 한 꼭지 */
+export interface YegrinaFamilySection {
+  slug: string
+  title: string
+  body: string
+}

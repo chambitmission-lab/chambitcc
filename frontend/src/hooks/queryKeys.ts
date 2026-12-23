@@ -40,6 +40,7 @@ export const yegrinaKeys = {
   posts: (filter: YegrinaFilter) => [...yegrinaKeys.all, 'posts', filter] as const,
   calendar: (month: string | null) => [...yegrinaKeys.all, 'calendar', month] as const,
   post: (id: number) => [...yegrinaKeys.all, 'post', id] as const,
+  family: () => [...yegrinaKeys.all, 'family'] as const,
 }
 
 export const bibleKeys = {

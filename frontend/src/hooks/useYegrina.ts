@@ -1,7 +1,7 @@
 // 예그리나 훅 (Single Responsibility: 원로목사님 글·사진 조회)
 import { useMemo } from 'react'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { fetchYegrinaCalendar, fetchYegrinaMeta, fetchYegrinaPost, fetchYegrinaPosts } from '../api/yegrina'
+import { fetchYegrinaCalendar, fetchYegrinaFamily, fetchYegrinaMeta, fetchYegrinaPost, fetchYegrinaPosts } from '../api/yegrina'
 import type { YegrinaFilter, YegrinaPost } from '../types/yegrina'
 import { yegrinaKeys } from './queryKeys'
 
@@ -10,6 +10,9 @@ const FRESH = { staleTime: 1000 * 60 * 2, refetchOnMount: true } as const
 
 export const useYegrinaMeta = (enabled: boolean) =>
   useQuery({ queryKey: yegrinaKeys.meta(), queryFn: fetchYegrinaMeta, enabled, ...FRESH })
+
+export const useYegrinaFamily = () =>
+  useQuery({ queryKey: yegrinaKeys.family(), queryFn: fetchYegrinaFamily, ...FRESH })
 
 export const yegrinaCalendarQuery = (month: string | null) => ({
   queryKey: yegrinaKeys.calendar(month),

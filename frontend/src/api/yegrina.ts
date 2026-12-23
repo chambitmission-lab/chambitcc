@@ -2,6 +2,7 @@
 import { API_V1 } from '../config/api'
 import type {
   YegrinaCalendar,
+  YegrinaFamilySection,
   YegrinaFilter,
   YegrinaMeta,
   YegrinaPage,
@@ -39,6 +40,22 @@ export const fetchYegrinaMeta = async (): Promise<YegrinaMeta> => {
 export const fetchYegrinaCalendar = async (month: string | null): Promise<YegrinaCalendar> => {
   const body = await request<{ data: YegrinaCalendar }>(`${BASE}/calendar${month ? `?month=${month}` : ''}`, {
     errorMessage: '달력을 불러오지 못했습니다',
+  })
+  return body.data
+}
+
+export const fetchYegrinaFamily = async (): Promise<YegrinaFamilySection[]> => {
+  const body = await request<{ data: YegrinaFamilySection[] }>(`${BASE}/family`, {
+    errorMessage: '가족소개를 불러오지 못했습니다',
+  })
+  return body.data
+}
+
+export const updateYegrinaFamily = async ({ slug, title, body: text }: YegrinaFamilySection): Promise<YegrinaFamilySection> => {
+  const body = await request<{ data: YegrinaFamilySection }>(`${BASE}/family/${slug}`, {
+    method: 'PUT',
+    json: { title, body: text },
+    errorMessage: '저장하지 못했습니다',
   })
   return body.data
 }
