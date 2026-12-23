@@ -16,16 +16,19 @@ interface YegrinaWritingsProps extends ArticleActions {
 
 const Entry = ({ post, ...actions }: ArticleActions & { post: YegrinaPost }) => {
   const { ko, onPhoto } = actions
+  // 사진과묵상은 사진 한 장에 붙인 짧은 묵상이라 사진을 먼저 크게 두고 글도 다 보인다
+  const photoFirst = post.room === 'photo'
   return (
-    <li className="ygr-day">
+    <li className={`ygr-day ${photoFirst ? 'is-photo' : ''}`}>
       <p className={dayNumClass(post.taken_on)} aria-label={dateLabel(post.taken_on, ko)}><b>{dayParts(post.taken_on).day}</b>{weekdayLabel(post.taken_on, ko)}</p>
+      {photoFirst && <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced large onPhoto={onPhoto} />}
       <article className={`ygr-entry ${post.room === 'meditation' ? 'is-meditation' : ''}`}>
         <h3>{post.title}</h3>
-        <YegrinaText post={post} ko={ko} brief="list" onPhoto={onPhoto} />
+        <YegrinaText post={post} ko={ko} brief={photoFirst ? 'day' : 'list'} onPhoto={onPhoto} />
         <PostTools post={post} {...actions} />
       </article>
       {/* 묵상방은 며칠씩 같은 사진을 쓰셔서 목록에는 글만 둔다 */}
-      {post.room !== 'meditation' && <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced onPhoto={onPhoto} />}
+      {post.room !== 'meditation' && !photoFirst && <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced onPhoto={onPhoto} />}
     </li>
   )
 }

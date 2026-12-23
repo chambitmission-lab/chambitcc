@@ -5,6 +5,8 @@ import YegrinaPhotoButton from './YegrinaPhotoButton'
 
 /** 첫 장 — PC 는 곁의 좁은 칸, 휴대폰은 화면 폭 */
 const FIRST_SIZES = '(min-width: 1024px) 220px, 100vw'
+/** 사진이 글만큼 큰 자리(사진과묵상) */
+const LARGE_SIZES = '(min-width: 1024px) 520px, 100vw'
 /** 큰 사진 한 장 아래에 놓는 작은 사진 수 */
 const SMALL_PHOTOS = 6
 
@@ -15,10 +17,12 @@ interface YegrinaSidePhotosProps {
   withPlaced?: boolean
   /** 첫 장도 작게 놓는 자리 */
   small?: boolean
+  /** 첫 장을 글만큼 크게 놓는 자리 */
+  large?: boolean
   onPhoto: (post: YegrinaPost, index: number) => void
 }
 
-const YegrinaSidePhotos = ({ posts, ko, withPlaced = false, small = false, onPhoto }: YegrinaSidePhotosProps) => {
+const YegrinaSidePhotos = ({ posts, ko, withPlaced = false, small = false, large = false, onPhoto }: YegrinaSidePhotosProps) => {
   const photos = posts.flatMap((post) => {
     const placed = placedPhotos(post)
     return post.photos.map((photo, index) => ({ post, photo, index, placed: placed.has(photo.id) }))
@@ -35,7 +39,7 @@ const YegrinaSidePhotos = ({ posts, ko, withPlaced = false, small = false, onPho
           index={index}
           ko={ko}
           onPhoto={onPhoto}
-          sizes={i === 0 && !small ? FIRST_SIZES : undefined}
+          sizes={i === 0 && !small ? (large ? LARGE_SIZES : FIRST_SIZES) : undefined}
           className={placed ? 'is-placed' : undefined}
         >
           {hidden > 0 && i === shown.length - 1 && <span>+{hidden}</span>}

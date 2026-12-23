@@ -95,6 +95,8 @@
 .ygr-writings section > h2 { margin-top: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--text-strong); font-size: 17px; font-weight: 800; }
 .ygr-writings .ygr-day { min-height: 0; gap: 8px; padding: 26px 0; }
 .ygr-writings .ygr-side { margin-top: 10px; }
+.ygr-writings .is-photo .ygr-side { margin: 0 0 10px; }
+.ygr-writings .is-photo .ygr-side button:first-child img { max-height: 620px; }
 .ygr-entry { min-width: 0; scroll-margin-top: calc(88px / var(--az, 1)); animation: ygr-in 0.4s ease both; }
 .ygr-entry .ygr-text { margin-top: 8px; }
 .ygr-entry.is-meditation h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--brand); }
@@ -215,6 +217,10 @@
   .ygr-writings section > h2 { margin-top: 26px; }
   .ygr-writings .ygr-day { gap: 40px; padding: 34px 0; }
   .ygr-writings .ygr-side { margin-top: 0; }
+  /* 사진과묵상 — 사진과 글이 나란히. 사진 없는 글은 가운데 칸에 그대로 */
+  .ygr-day.is-photo:has(> .ygr-side) { grid-template-columns: 110px minmax(0, 1.1fr) minmax(0, 1fr); }
+  .ygr-day.is-photo > .ygr-side + .ygr-entry { grid-column: 3; }
+  .ygr-writings .is-photo .ygr-side { margin: 0; }
   .ygr-entry .ygr-text > :is(p, .ygr-rich) { font-size: 21px; }
   .ygr-entry.is-meditation { grid-column: 2 / -1; max-width: 820px; }
   .ygr-entry.is-meditation .ygr-text > :is(p, .ygr-rich) { font-size: 26px; line-height: 1.7; }

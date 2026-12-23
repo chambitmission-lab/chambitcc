@@ -1,7 +1,7 @@
 // 예그리나 — 원로목사님 글과 사진
 
 /** 글모음의 방 — 백엔드 schemas/yegrina.py 의 YegrinaRoom 과 같아야 한다 */
-export type YegrinaRoom = 'today' | 'yegeul' | 'meditation' | 'word' | 'pastoral' | 'mission' | 'prayer' | 'info' | 'hometown'
+export type YegrinaRoom = 'today' | 'yegeul' | 'meditation' | 'photo' | 'word' | 'pastoral' | 'mission' | 'prayer' | 'info' | 'hometown'
 
 export interface YegrinaPhoto {
   id: number
