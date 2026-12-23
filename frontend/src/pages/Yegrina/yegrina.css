@@ -216,18 +216,24 @@
 @media (prefers-reduced-motion: reduce) { .ygr-all svg, .ygr-head ~ * { transition: none; } .ygr-panel, .ygr-article, .ygr-pieces, .ygr-entry, .ygr-chapter { animation: none; } }
 
 /* ── 다녀온 길: 지도에서 고르고 곁에서 본다 ── */
-.ygr-map { --sea: color-mix(in srgb, var(--brand) 20%, var(--surface-container)); --land: color-mix(in srgb, var(--brand) 5%, var(--surface-container)); display: grid; gap: 18px; }
+/* 바탕이 위성 사진이라 지도 위 선은 밝기 모드와 상관없이 흰색 고정 */
+.ygr-map { display: grid; gap: 18px; }
 .ygr-map-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 28px; }
 .ygr-map-top h2 { font-size: 30px; font-weight: 900; letter-spacing: -0.05em; }
 .ygr-map-top > div { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .ygr-map-top button { min-height: 44px; font-size: 19px; font-weight: 700; }
 .ygr-map-top button[aria-pressed='true'] { color: var(--brand); }
 
-.ygr-map-box { position: relative; overflow: hidden; height: 330px; margin: 0 -20px; background: var(--sea); }
-.ygr-map-box svg { display: block; width: 100%; height: 100%; }
-.ygr-map-box path { fill: var(--land); stroke: var(--sea); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-.ygr-map-box path.is-lit { fill: color-mix(in srgb, var(--brand) 48%, var(--land)); }
-.ygr-map-box path.ygr-road { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 8; }
+.ygr-map-box { position: relative; overflow: hidden; height: 330px; margin: 0 -20px; background: #0b1f3f; }
+.ygr-map-box > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 원본이 어두워 한낮처럼 밝힌다. 선까지 밝아지지 않게 사진만 따로 둔다 */
+.ygr-map-box > .ygr-map-photo { filter: brightness(1.25) saturate(1.08); }
+.ygr-map-box image { opacity: 0; transition: opacity 0.5s; }
+.ygr-map-box image.is-in { opacity: 1; }
+.ygr-map-box path { fill: rgba(255, 255, 255, 0.04); stroke: rgba(255, 255, 255, 0.24); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+.ygr-map-box path.is-lit { fill: rgba(255, 255, 255, 0.3); stroke: #fff; stroke-width: 1.6; }
+.ygr-map-credit { position: absolute; left: 14px; bottom: 8px; font-size: 13px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); pointer-events: none; }
+.ygr-map-box path.ygr-road { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0.1 8; }
 .ygr-pins { animation: ygr-in 0.35s ease both; }
 .ygr-pins button { position: absolute; display: flex; width: max-content; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
 .ygr-pins button.is-below { flex-direction: column-reverse; transform: translate(-50%, 0); }

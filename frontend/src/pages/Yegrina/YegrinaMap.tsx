@@ -39,6 +39,38 @@ const viewOf = ([west, south, east, north]: Box, ratio: number): View => {
   return [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h]
 }
 
+// ── 위성 사진: NASA Blue Marble(누구나 쓸 수 있는 공개 사진). 못 받아도 나라 선과 바다색은 남는다 ──
+const PHOTO = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8'
+const PHOTO_MAX = 8
+interface Tile { key: string; href: string; x: number; y: number; size: number }
+/** 보는 창을 덮는 사진 조각들 — 칸이 넓고 화면이 촘촘할수록 자세한 것으로 */
+const tilesOf = ([vx, vy, vw, vh]: View, width: number): Tile[] => {
+  const dots = width * Math.min(window.devicePixelRatio || 1, 2)
+  const z = Math.min(PHOTO_MAX, Math.max(2, Math.round(Math.log2((dots / 256) * (1000 / vw)))))
+  const n = 2 ** z
+  const size = 1000 / n
+  const [left] = point([-180, 0])
+  // 날짜 변경선이 지도 안쪽에 있어 왼쪽 끝은 -180도에서 한 바퀴 돌린 자리다
+  const origin = left > 0 ? left - 1000 : left
+  const tiles: Tile[] = []
+  for (let row = Math.max(0, Math.floor(vy / size)); row < Math.min(n, (vy + vh) / size); row++) {
+    for (let col = Math.floor((vx - origin) / size); col < (vx + vw - origin) / size; col++) {
+      const href = `${PHOTO}/${z}/${row}/${((col % n) + n) % n}.jpeg`
+      tiles.push({ key: `${z}/${row}/${col}`, href, x: origin + col * size, y: row * size, size })
+    }
+  }
+  return tiles
+}
+
+/** 조각 사이에 실금이 보이지 않게 조금씩 겹친다 */
+const Photo = memo(({ tiles }: { tiles: Tile[] }) =>
+  tiles.map((t) => (
+    <image
+      key={t.key} href={t.href} x={t.x} y={t.y} width={t.size * 1.004} height={t.size * 1.004} preserveAspectRatio="none"
+      onLoad={(e) => e.currentTarget.classList.add('is-in')}
+    />
+  )))
+
 /** 집에서 그곳까지 활처럼 굽은 길 — 0~t 만큼만 */
 const roadTo = (to: LngLat, t: number): string => {
   const [ax, ay] = point(HOME)
@@ -132,15 +164,19 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
   const unplaced = shown.filter((p) => !p.spot)
 
   const boxRef = useRef<HTMLDivElement>(null)
-  const [ratio, setRatio] = useState(0)
+  const [size, setSize] = useState({ width: 0, ratio: 0 })
+  const { width, ratio } = size
   useEffect(() => {
     const box = boxRef.current
     if (!box) return
-    const watch = new ResizeObserver(([entry]) => setRatio(entry.contentRect.width / entry.contentRect.height))
+    const watch = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, ratio: entry.contentRect.width / entry.contentRect.height }))
     watch.observe(box)
     return () => watch.disconnect()
   }, [])
   const target = useMemo(() => (ratio ? viewOf(region?.box ?? WORLD, ratio) : null), [region, ratio])
+  // 온 세계 사진은 늘 깔아 두고, 가까이 가면 그 위에 자세한 사진을 얹는다
+  const far = useMemo(() => (ratio ? tilesOf(viewOf(WORLD, ratio), width) : []), [ratio, width])
+  const close = useMemo(() => (region && target ? tilesOf(target, width) : []), [region, target, width])
   const now = useGlide(target, region?.key ?? 'world')
 
   const near = region ? shown.filter((p) => p.spot?.region === region.key) : shown
@@ -174,6 +210,12 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
 
       <div ref={boxRef} className={`ygr-map-box ${region ? 'is-near' : ''}`}>
         {now && (
+          <svg className="ygr-map-photo" viewBox={now.view.join(' ')} aria-hidden="true">
+            <Photo tiles={far} />
+            <Photo tiles={close} />
+          </svg>
+        )}
+        {now && (
           <svg viewBox={now.view.join(' ')} aria-hidden="true">
             <Lands lit={lit} />
             {roads.map((at) => <path key={at.join()} className="ygr-road" d={roadTo(at, now.t)} />)}
@@ -204,6 +246,7 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
                 })}
           </div>
         )}
+        <small className="ygr-map-credit">{ko ? '위성 사진 NASA' : 'Imagery NASA'}</small>
         {(region || place) && (
           <button type="button" className="ygr-map-back" onClick={() => onGo({ map: 'world', album: null, kind })}>{ko ? '세계지도로' : 'World map'}</button>
         )}
