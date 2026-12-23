@@ -235,14 +235,37 @@
 .ygr-map-credit { position: absolute; left: 14px; bottom: 8px; font-size: 13px; color: #fff; text-shadow: 0 0 4px rgba(0, 0, 0, 0.8); pointer-events: none; }
 .ygr-map-box path.ygr-road { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0.1 8; }
 .ygr-pins { animation: ygr-in 0.35s ease both; }
-.ygr-pins button { position: absolute; display: flex; width: max-content; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
-.ygr-pins button.is-below { flex-direction: column-reverse; transform: translate(-50%, 0); }
-.ygr-pins img { width: 60px; height: 60px; border: 3px solid #fff; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 12px rgba(10, 30, 60, 0.28); }
-.ygr-pins b { margin: 3px 0; padding: 2px 9px; border-radius: 9px; background: var(--surface-container); font-size: 16px; font-weight: 800; line-height: 1.5; white-space: nowrap; color: var(--text-strong); }
-.ygr-pins small { margin-left: 5px; font-size: 15px; font-weight: 700; color: var(--brand); }
-.ygr-pins button:is(:hover, [aria-pressed='true']) img { border-color: var(--brand); }
-.ygr-pins button:is(:hover, [aria-pressed='true']) b { background: #3182f6; color: #fff; }
-.ygr-pins button:hover small { color: #fff; }
+/* 핀 — 둥근 사진 방울, 그 아래 끝에 걸친 유리 이름표, 제자리를 짚는 흰 점. 점의 가운데가 그곳이다 */
+.ygr-pins button { position: absolute; display: flex; width: max-content; flex-direction: column; align-items: center; transform: translate(-50%, calc(-100% + 6px)); }
+.ygr-pins button.is-below { flex-direction: column-reverse; transform: translate(-50%, -6px); }
+.ygr-pins button::after { content: ''; width: 12px; height: 12px; margin-top: 7px; border: 3px solid #fff; border-radius: 50%; background: #3182f6; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 2px 6px rgba(5, 15, 35, 0.5); }
+.ygr-pins button.is-below::after { margin: 0 0 7px; }
+.ygr-pins img {
+  width: 66px; height: 66px; border: 3px solid #fff; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(5, 15, 35, 0.12), 0 12px 26px -8px rgba(5, 15, 35, 0.7);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+}
+.ygr-pins b {
+  position: relative; padding: 3px 13px; border: 1px solid rgba(255, 255, 255, 0.26); border-radius: 999px;
+  background: rgba(14, 22, 38, 0.62); -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  font-size: 16px; font-weight: 800; line-height: 1.5; white-space: nowrap; color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(5, 15, 35, 0.6); transition: background 0.2s;
+}
+/* 이름표가 사진 아래 끝에 살짝 걸친다 */
+.ygr-pins img + b { margin-top: -13px; }
+.ygr-pins button.is-below img + b { margin: 0 0 -13px; }
+.ygr-pins small { margin-left: 6px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, 0.72); }
+.ygr-pins button:is(:hover, :focus-visible) img { transform: scale(1.07) translateY(-2px); }
+.ygr-pins button.is-below:is(:hover, :focus-visible) img { transform: scale(1.07) translateY(2px); }
+.ygr-pins button:is(:hover, [aria-pressed='true']) img { border-color: #3182f6; }
+.ygr-pins button:is(:hover, [aria-pressed='true']) b { border-color: transparent; background: #3182f6; }
+.ygr-pins button:is(:hover, [aria-pressed='true']) small { color: #fff; }
+/* 고른 곳은 점이 잔잔히 퍼진다 */
+.ygr-pins button[aria-pressed='true']::after { animation: ygr-ping 1.8s ease-out infinite; }
+@keyframes ygr-ping {
+  from { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55), 0 2px 6px rgba(5, 15, 35, 0.5); }
+  to { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0), 0 2px 6px rgba(5, 15, 35, 0.5); }
+}
 .ygr-map .ygr-map-back { position: absolute; left: 14px; top: 14px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--surface-container); font-size: 17px; font-weight: 700; color: var(--text-strong); }
 
 .ygr-map-side { animation: ygr-in 0.4s ease both; }
@@ -264,17 +287,21 @@
 @media (max-width: 1023px) {
   .ygr-map-box.is-near .ygr-pins button { transform: translate(-50%, -50%); min-height: 40px; justify-content: center; }
   .ygr-map-box.is-near .ygr-pins img { display: none; }
+  .ygr-map-box.is-near .ygr-pins button::after { display: none; }
+  .ygr-map-box.is-near .ygr-pins img + b { margin: 0; }
 }
 @media (min-width: 1024px) {
   .ygr-map { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px 40px; }
   .ygr-map-top { grid-column: 1 / -1; }
   .ygr-map-top h2 { font-size: 42px; }
   .ygr-map-box { height: 620px; margin: 0; border-radius: 24px; }
-  .ygr-pins img { width: 92px; height: 92px; border-radius: 20px; }
+  .ygr-pins img { width: 96px; height: 96px; border-width: 4px; }
+  .ygr-pins img + b { margin-top: -15px; }
+  .ygr-pins button.is-below img + b { margin: 0 0 -15px; }
   .ygr-pins b { font-size: 18px; }
-  .ygr-map-box.is-near .ygr-pins img { width: 64px; height: 64px; border-radius: 16px; }
+  .ygr-map-box.is-near .ygr-pins img { width: 68px; height: 68px; border-width: 3px; }
   .ygr-map-box.is-near .ygr-pins b { font-size: 17px; }
   .ygr-map-side { height: 620px; overflow-y: auto; }
   .ygr-map-names { padding: 0 0 22px; }
 }
-@media (prefers-reduced-motion: reduce) { .ygr-pins, .ygr-map-side { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ygr-pins, .ygr-map-side, .ygr-pins button::after { animation: none; } .ygr-pins img { transition: none; } }

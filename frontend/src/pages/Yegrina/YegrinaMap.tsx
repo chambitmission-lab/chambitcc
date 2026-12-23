@@ -7,7 +7,7 @@ import type { GeometryCollection, Topology } from 'topojson-specification'
 import countriesTopo from 'world-atlas/countries-50m.json'
 import { useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaMeta, YegrinaPost } from '../../types/yegrina'
-import { HOME, REGIONS, visitedPlaces, WORLD, type Box, type LngLat, type PlaceKind, type VisitedPlace } from './placeData'
+import { HOME, PLACES, REGIONS, visitedPlaces, WORLD, type Box, type LngLat, type PlaceKind, type VisitedPlace } from './placeData'
 import { MorePosts, Notice, PostsState } from './YegrinaParts'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
@@ -160,7 +160,12 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
   const shown = visited.filter((p) => !kinds.some((k) => k.key === kind) || p.kind === kind)
   const place = visited.find((p) => p.name === album) ?? null
   const region = REGIONS.find((r) => r.key === (place ? place.spot?.region : map)) ?? null
-  const regions = REGIONS.map((r) => ({ ...r, places: shown.filter((p) => p.spot?.region === r.key) })).filter((r) => r.places.length > 0)
+  const regions = REGIONS.map((r) => {
+    const places = shown.filter((p) => p.spot?.region === r.key)
+    // 한 곳뿐이면 지역 가운데가 아니라 그곳의 제자리에 놓는다 — 성지순례가 유럽 한복판에 서지 않게
+    const only = places.length === 1 ? places[0].spot : undefined
+    return { ...r, places, at: only?.at ?? r.at, below: only ? only.below : r.below }
+  }).filter((r) => r.places.length > 0)
   const unplaced = shown.filter((p) => !p.spot)
 
   const boxRef = useRef<HTMLDivElement>(null)
@@ -173,11 +178,19 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
     watch.observe(box)
     return () => watch.disconnect()
   }, [])
-  const target = useMemo(() => (ratio ? viewOf(region?.box ?? WORLD, ratio) : null), [region, ratio])
+  // 곳을 고르면 지역 전체가 아니라 그곳을 가운데 두고 더 가까이 간다 — 성지순례가 유럽 지도 구석에 걸리지 않게
+  const target = useMemo(() => {
+    if (!ratio) return null
+    const at = PLACES.find((p) => p.name === album)?.spot?.at
+    if (!region || !at) return viewOf(region?.box ?? WORLD, ratio)
+    const [west, south, east, north] = region.box
+    const [w, h] = [(east - west) * 0.3, (north - south) * 0.3]
+    return viewOf([at[0] - w, at[1] - h, at[0] + w, at[1] + h], ratio)
+  }, [region, album, ratio])
   // 온 세계 사진은 늘 깔아 두고, 가까이 가면 그 위에 자세한 사진을 얹는다
   const far = useMemo(() => (ratio ? tilesOf(viewOf(WORLD, ratio), width) : []), [ratio, width])
   const close = useMemo(() => (region && target ? tilesOf(target, width) : []), [region, target, width])
-  const now = useGlide(target, region?.key ?? 'world')
+  const now = useGlide(target, `${region?.key ?? 'world'}/${album ?? ''}`)
 
   const near = region ? shown.filter((p) => p.spot?.region === region.key) : shown
   const lit = [...new Set((place ? [place] : near).flatMap((p) => p.lands ?? []))].join('|')
