@@ -12,9 +12,16 @@
 .ygr-name { flex: 1 1 0; min-width: 180px; }
 .ygr-name img { display: block; width: 100%; max-width: 300px; height: auto; }
 .ygr-name p { font-size: 16px; line-height: 1.5; }
-.ygr-tabs { display: flex; flex: 1 1 100%; gap: 24px; border-bottom: 1px solid var(--line); }
-.ygr-tabs button { margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 18px; font-weight: 600; }
-.ygr-tabs button[aria-pressed='true'] { border-color: var(--brand); color: var(--text-strong); font-weight: 700; }
+/* 메뉴 — 고른 이름이 로고와 같은 글씨(까만 테두리에 하얀 속)로 바뀐다. 칸 폭과 높이는 그대로라 옆이 밀리지 않는다 */
+.ygr-tabs { display: flex; flex: 1 1 100%; }
+.ygr-page .ygr-tabs button { flex: 1 1 0; min-width: 0; min-height: 58px; font-family: 'Jua', 'Pretendard Variable', sans-serif; font-size: 19px; line-height: 1; white-space: nowrap; color: var(--text-body); }
+/* 휴대폰에서도 네 글자 '가족소개'가 커진 채로 들어가게 */
+.ygr-page .ygr-tabs button:last-child { flex-grow: 1.35; }
+.ygr-tabs button:hover { color: var(--text-strong); }
+.ygr-page .ygr-tabs button[aria-pressed='true'] { font-size: 26px; letter-spacing: 0.03em; color: #fff; -webkit-text-stroke: 5px #14161c; paint-order: stroke fill; stroke-linejoin: round; }
+/* 영어 이름은 길어서 작게 */
+@media (max-width: 767px) { .ygr-page .ygr-tabs.is-en button { flex: 1 1 auto; font-size: 16px; } .ygr-page .ygr-tabs.is-en button[aria-pressed='true'] { font-size: 19px; -webkit-text-stroke-width: 4px; } }
+.dark .ygr-tabs button[aria-pressed='true'] { -webkit-text-stroke-color: #0b63b8; }
 .ygr-head input { flex: 1 1 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-inset); font-size: 17px; color: var(--text-strong); }
 .ygr-head input::placeholder { color: var(--text-body); opacity: 1; }
 
@@ -147,7 +154,10 @@
   .ygr-name img { max-width: 360px; }
   .ygr-head input { order: 1; flex: 0 1 220px; }
   .ygr-head .ygr-primary { order: 2; }
-  .ygr-tabs { order: 3; }
+  .ygr-tabs { order: 3; margin-top: 10px; }
+  .ygr-page .ygr-tabs button { min-height: 76px; font-size: 28px; }
+  .ygr-page .ygr-tabs button:last-child { flex-grow: 1; }
+  .ygr-page .ygr-tabs button[aria-pressed='true'] { font-size: 46px; letter-spacing: 0.05em; -webkit-text-stroke-width: 10px; }
   .ygr-day { grid-template-columns: 110px minmax(0, 1fr) 220px; gap: 40px; align-items: start; padding: 52px 0 60px; }
   .ygr-day > :not(.ygr-num, .ygr-pieces, .ygr-side) { grid-column: 2; }
   .ygr-num { position: sticky; top: calc(88px / var(--az, 1)); flex-direction: column; gap: 8px; }

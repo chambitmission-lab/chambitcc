@@ -1,6 +1,6 @@
 // 예그리나 (/yegrina) — 원로목사님의 글과 사진
 // Single Responsibility: 어디를 보고 있는지(주소)와 열람·작성 상태 관리. 표시는 Days·Albums·Writings·Family, 쓰기는 Composer.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,6 +15,7 @@ import { useFileDrop } from '../../hooks/useFileDrop'
 import { useYegrinaMeta, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaPost } from '../../types/yegrina'
 import { confirmDialog } from '../../utils/confirmDialog'
+import { ensureFontFamily } from '../../utils/deferredFonts'
 import { lazyModal } from '../../utils/lazyModal'
 import { showToast } from '../../utils/toast'
 import { tokenStore } from '../../utils/tokenStore'
@@ -146,6 +147,9 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const openPost = (post: YegrinaPost) => go({ post: String(post.id) })
   const closePost = () => go({ post: null })
 
+  // 메뉴 글씨 — 로고의 둥근 손글씨와 닮은 서체
+  useEffect(() => void ensureFontFamily('jua'), [])
+
   return (
     <div className="ygr-page min-h-screen page-stage">
       <div className="lg:mx-auto lg:max-w-[1240px] lg:px-5 lg:pb-12 lg:pt-3">
@@ -167,7 +171,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           )}
           {isLoggedIn && (
             <>
-              <div className="ygr-tabs" role="group" aria-label={ko ? '보는 방법' : 'View'}>
+              <div className={`ygr-tabs ${ko ? '' : 'is-en'}`} role="group" aria-label={ko ? '보는 방법' : 'View'}>
                 {TABS.map((t) => (
                   <button
                     key={t.key}
