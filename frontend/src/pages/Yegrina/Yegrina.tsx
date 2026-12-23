@@ -5,7 +5,10 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { deleteYegrinaPost } from '../../api/yegrina'
+import logoDark from '../../assets/yegrina/logo-dark.webp'
+import logoLight from '../../assets/yegrina/logo-light.webp'
 import { useLanguage } from '../../contexts/LanguageContext'
+import { useTheme } from '../../contexts/ThemeContext'
 import { yegrinaKeys } from '../../hooks/queryKeys'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useFileDrop } from '../../hooks/useFileDrop'
@@ -65,6 +68,7 @@ const SearchResults = ({ q, postId, onOpen, onBack, ...actions }: ArticleActions
 const Yegrina = ({ preview = false }: YegrinaProps) => {
   const { language } = useLanguage()
   const ko = language === 'ko'
+  const { theme } = useTheme()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const isLoggedIn = preview || tokenStore.hasAccess()
@@ -148,8 +152,15 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
       <div className="ygr-card lg:rounded-3xl lg:border lg:border-border-light lg:shadow-2xl dark:lg:border-border-dark">
         <header className="ygr-head">
           <div className="ygr-name">
-            <h1>{ko ? '예그리나' : 'Yegrina'}</h1>
-            <p>{ko ? '예수님을 그리워하는 나, 원로목사 김윤하' : 'One who longs for Jesus, Pastor Emeritus Kim Yunha'}</p>
+            <h1>
+              <img
+                src={theme === 'dark' ? logoDark : logoLight}
+                width={1080}
+                height={324}
+                alt={ko ? '김윤하 목사의 예그리나, 예수님을 그리워하는 나' : 'Yegrina'}
+              />
+            </h1>
+            {!ko && <p>One who longs for Jesus, Pastor Emeritus Kim Yunha</p>}
           </div>
           {canWrite && (
             <button type="button" className="ygr-primary" onClick={() => setComposing('new')}>{ko ? '새 글 쓰기' : 'New post'}</button>

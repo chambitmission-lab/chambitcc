@@ -10,7 +10,7 @@
 /* ── 머리 ── */
 .ygr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 32px; }
 .ygr-name { flex: 1 1 0; min-width: 180px; }
-.ygr-name h1 { font: 600 27px/1.4 var(--font-serif-kr); color: var(--text-strong); }
+.ygr-name img { display: block; width: 100%; max-width: 300px; height: auto; }
 .ygr-name p { font-size: 16px; line-height: 1.5; }
 .ygr-tabs { display: flex; flex: 1 1 100%; gap: 24px; border-bottom: 1px solid var(--line); }
 .ygr-tabs button { margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 18px; font-weight: 600; }
@@ -139,7 +139,7 @@
 @media (min-width: 1024px) {
   .ygr-card { padding: 36px 56px 96px; }
   .ygr-head { margin-bottom: 36px; }
-  .ygr-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+  .ygr-name img { max-width: 360px; }
   .ygr-head input { order: 1; flex: 0 1 220px; }
   .ygr-head .ygr-primary { order: 2; }
   .ygr-tabs { order: 3; }
