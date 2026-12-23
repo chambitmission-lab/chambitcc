@@ -197,10 +197,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           <YegrinaWritings
             rooms={meta?.rooms ?? []}
             room={isRoom(room) && room !== 'hometown' ? room : null}
-            postId={postId}
             onPick={(next) => go({ room: next, post: null })}
-            onOpen={openPost}
-            onBack={closePost}
             {...actions}
           />
         ) : tab === 'family' ? (

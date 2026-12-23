@@ -5,10 +5,8 @@ import { PostTools, type ArticleActions } from './YegrinaArticle'
 import { MorePosts, PostsState } from './YegrinaParts'
 import { dateLabel, dayParts, weekdayLabel } from './yegrinaModel'
 import { ROOM_LABELS, roomRank } from './yegrinaRooms'
+import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
-
-/** 큰 사진 한 장 아래에 놓는 작은 사진 수 */
-const SMALL_PHOTOS = 6
 
 interface YegrinaDayProps extends ArticleActions {
   date: string
@@ -30,9 +28,6 @@ const YegrinaDay = ({ date, eager, ...actions }: YegrinaDayProps) => {
 
   const query = useYegrinaPosts({ day: date }, near)
   const posts = [...query.posts].sort((a, b) => roomRank(a.room) - roomRank(b.room))
-  const photos = posts.flatMap((post) => post.photos.map((photo, index) => ({ post, photo, index })))
-  const shown = photos.slice(0, 1 + SMALL_PHOTOS)
-  const hidden = photos.length - shown.length
 
   return (
     <section ref={ref} className="ygr-day" aria-label={dateLabel(date, ko)}>
@@ -45,29 +40,14 @@ const YegrinaDay = ({ date, eager, ...actions }: YegrinaDayProps) => {
               <article key={post.id}>
                 {note && <p className="ygr-date">{note}</p>}
                 <h3>{post.title}</h3>
-                <YegrinaText post={post} ko={ko} brief />
+                <YegrinaText post={post} ko={ko} brief="day" />
                 <PostTools post={post} {...actions} />
               </article>
             )
           })}
           <MorePosts query={query} ko={ko} />
         </div>
-        {shown.length > 0 && (
-          <div className="ygr-side">
-            {shown.map(({ post, photo, index }, i) => (
-              <button
-                key={photo.id}
-                type="button"
-                onClick={() => onPhoto(post, index)}
-                aria-label={ko ? `${post.title} 사진 ${index + 1} 크게 보기` : `Open photo ${index + 1} of ${post.title}`}
-              >
-                {/* 첫 장은 휴대폰에서 화면 폭을 채우므로 원본 */}
-                <img src={i === 0 ? photo.url : photo.thumb_url || photo.url} alt="" loading="lazy" decoding="async" />
-                {hidden > 0 && i === shown.length - 1 && <span>+{hidden}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        <YegrinaSidePhotos posts={posts} ko={ko} onPhoto={onPhoto} />
       </PostsState>
     </section>
   )

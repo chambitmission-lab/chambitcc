@@ -1,5 +1,5 @@
 /* 예그리나 — 원로목사님 글과 사진. 색은 theme.css 토큰만 쓴다(사진 위 글씨만 흰색 고정)
-   글이 주인공이다 — 본문은 크고 진한 명조, 사진은 곁에 작게. 바깥 틀(1240px 카드)은 다른 화면과 같다 */
+   글이 주인공이다 — 고르는 자리(제목·날짜·방)는 기도방처럼 굵은 고딕, 읽는 본문은 진한 명조, 사진은 곁에 작게. 바깥 틀(1240px 카드)은 다른 화면과 같다 */
 .ygr-page { --line: color-mix(in srgb, var(--text-muted) 26%, transparent); background: var(--app-canvas); color: var(--text-body); word-break: keep-all; }
 .ygr-card { background: var(--surface-container); padding: 24px 20px 120px; }
 .ygr-page h2, .ygr-page h3 { color: var(--text-strong); }
@@ -39,17 +39,29 @@
 .ygr-day { display: grid; gap: 18px; min-height: 320px; align-content: start; padding: 36px 0 44px; }
 .ygr-day + .ygr-day { border-top: 1px solid var(--line); }
 .ygr-num { display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 600; }
-.ygr-num b { font: 700 46px/1 var(--font-serif-kr); color: var(--text-strong); }
+.ygr-num b { font-size: 44px; font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; color: var(--text-strong); }
 .ygr-pieces { min-width: 0; animation: ygr-in 0.4s ease both; }
 .ygr-pieces article + article { margin-top: 36px; }
-.ygr-pieces h3 { font: 700 23px/1.45 var(--font-serif-kr); overflow-wrap: anywhere; }
-.ygr-pieces article:first-child h3 { font-size: 29px; line-height: 1.4; }
+.ygr-day h3 { font-size: 21px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.ygr-pieces article:first-child h3, .ygr-entry h3 { font-size: 25px; }
 .ygr-side { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; }
 .ygr-side button { position: relative; overflow: hidden; aspect-ratio: 1; min-height: 0; border-radius: 8px; background: var(--surface-inset); cursor: zoom-in; }
 .ygr-side button:first-child { grid-column: 1 / -1; aspect-ratio: auto; min-height: 120px; border-radius: 14px; }
 .ygr-side img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ygr-side button:first-child img { height: auto; min-height: 120px; max-height: 480px; }
 .ygr-side span { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 18px; font-weight: 700; }
+
+/* ── 글모음: 큰 글자로 방을 고르고 목록에서 바로 읽는다 ── */
+.ygr-rooms { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.ygr-rooms button { font-size: 28px; font-weight: 900; line-height: 1.4; letter-spacing: -0.05em; color: color-mix(in srgb, var(--text-strong) 58%, transparent); }
+.ygr-rooms button[aria-pressed='true'] { color: var(--text-strong); }
+.ygr-writings section > h2 { margin-top: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--text-strong); font-size: 17px; font-weight: 800; }
+.ygr-writings .ygr-day { min-height: 0; gap: 8px; padding: 26px 0; }
+.ygr-writings .ygr-side { margin-top: 10px; }
+.ygr-entry { min-width: 0; scroll-margin-top: calc(88px / var(--az, 1)); animation: ygr-in 0.4s ease both; }
+.ygr-entry .ygr-text { margin-top: 8px; }
+.ygr-entry.is-meditation h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--brand); }
+.ygr-entry.is-meditation .ygr-text p { font-size: 22px; line-height: 1.75; text-wrap: pretty; }
 
 /* ── 본문 ── */
 .ygr-text { margin-top: 18px; font-family: var(--font-serif-kr); color: var(--text-strong); overflow-wrap: anywhere; }
@@ -58,6 +70,7 @@
 .ygr-text p + p.is-gap { margin-top: 1.2em; }
 .ygr-text.is-long { max-width: 720px; }
 .ygr-text.is-long p { font-size: 20px; line-height: 1.95; text-wrap: pretty; }
+.ygr-text.is-clamped p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: pretty; }
 .ygr-text blockquote { margin-bottom: 26px; padding: 20px 22px; border-radius: 16px; background: var(--surface-inset); font-size: 18px; line-height: 1.9; }
 .ygr-text blockquote b { display: block; margin-bottom: 4px; }
 .ygr-text .ygr-more { margin-top: 8px; font-family: 'Pretendard Variable', sans-serif; }
@@ -66,7 +79,7 @@
 .ygr-article { animation: ygr-in 0.4s ease both; }
 @keyframes ygr-in { from { opacity: 0; } to { opacity: 1; } }
 .ygr-date { font-size: 17px; line-height: 1.5; }
-.ygr-article h2 { margin: 4px 0 18px; font: 700 30px/1.4 var(--font-serif-kr); overflow-wrap: anywhere; }
+.ygr-article h2 { margin: 4px 0 18px; font-size: 28px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .ygr-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 32px; }
 .ygr-photos button { overflow: hidden; aspect-ratio: 1; border-radius: 8px; background: var(--surface-inset); cursor: zoom-in; }
 .ygr-photos button:first-child { grid-column: 1 / -1; aspect-ratio: auto; border-radius: 12px; }
@@ -90,7 +103,7 @@
 .ygr-wall button { overflow: hidden; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--surface-inset); cursor: zoom-in; }
 .ygr-wall img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ygr-row { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; width: 100%; padding: 12px 0; text-align: left; }
-.ygr-row strong { min-width: 0; font: 600 20px/1.5 var(--font-serif-kr); color: var(--text-strong); overflow-wrap: anywhere; }
+.ygr-row strong { min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: -0.02em; color: var(--text-strong); overflow-wrap: anywhere; }
 .ygr-row span { flex: none; font-size: 16px; }
 .ygr-row:hover strong { color: var(--brand); }
 .ygr-more { font-size: 17px; font-weight: 700; color: var(--brand); }
@@ -133,14 +146,23 @@
   .ygr-day { grid-template-columns: 110px minmax(0, 1fr) 220px; gap: 40px; align-items: start; padding: 52px 0 60px; }
   .ygr-day > :not(.ygr-num, .ygr-pieces, .ygr-side) { grid-column: 2; }
   .ygr-num { position: sticky; top: calc(88px / var(--az, 1)); flex-direction: column; gap: 8px; }
-  .ygr-num b { font-size: 60px; }
-  .ygr-pieces h3 { font-size: 24px; }
-  .ygr-pieces article:first-child h3 { font-size: 33px; }
+  .ygr-num b { font-size: 56px; }
+  .ygr-day h3 { font-size: 23px; }
+  .ygr-pieces article:first-child h3 { font-size: 30px; }
+  .ygr-entry h3 { font-size: 27px; }
+  .ygr-rooms { gap: 0 34px; }
+  .ygr-rooms button { font-size: 42px; }
+  .ygr-writings section > h2 { margin-top: 26px; }
+  .ygr-writings .ygr-day { gap: 40px; padding: 34px 0; }
+  .ygr-writings .ygr-side { margin-top: 0; }
+  .ygr-entry .ygr-text p { font-size: 21px; }
+  .ygr-entry.is-meditation { grid-column: 2 / -1; max-width: 820px; }
+  .ygr-entry.is-meditation .ygr-text p { font-size: 26px; line-height: 1.7; }
   .ygr-text { margin-top: 22px; }
   .ygr-text p { font-size: 23px; line-height: 1.9; }
-  .ygr-article h2 { font-size: 36px; }
+  .ygr-article h2 { font-size: 32px; }
   .ygr-two { grid-template-columns: 180px minmax(0, 1fr); gap: 64px; }
   .ygr-two nav > div { flex-direction: column; margin-bottom: 22px; }
   .ygr-wall { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .ygr-article, .ygr-pieces { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ygr-article, .ygr-pieces, .ygr-entry { animation: none; } }
