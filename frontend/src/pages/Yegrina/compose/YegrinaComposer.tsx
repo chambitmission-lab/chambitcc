@@ -1,63 +1,33 @@
-// 새 글 쓰기·글 고치기 (Single Responsibility: 글·사진 상태와 나눠 올리기) — 화면은 PaperEditor
-// 사진은 3장씩 차례로 보낸다 — 중간에 끊겨도 올라간 사진은 남고, 다시 누르면 나머지만 올린다.
+// 새 글 쓰기·글 고치기 (Single Responsibility: 쓰는 동안의 글·사진 상태) — 화면은 PaperEditor, 보내기는 uploadPost
 // 사진은 고르기·끌어다 놓기·붙여넣기(Ctrl+V)·바로 찍기로 넣고, 날짜는 사진에 남은 찍은 날로 맞춘다.
-// 새 이야기는 사진이 다 올라갈 때까지 비공개로 두었다가 마지막에 공개한다.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useEditorState } from '@tiptap/react'
-import { createYegrinaPost, syncYegrinaPhotos, updateYegrinaPost } from '../../../api/yegrina'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { useWakeLock } from '../../../hooks/useWakeLock'
-import type { YegrinaDocNode, YegrinaPost, YegrinaPostInput, YegrinaRoom } from '../../../types/yegrina'
+import type { YegrinaDocNode, YegrinaPost } from '../../../types/yegrina'
 import { confirmDialog } from '../../../utils/confirmDialog'
-import { resizeImageToBlob } from '../../../utils/imageResize'
 import { kstDateKey } from '../../../utils/kstTime'
-import { safeStorage } from '../../../utils/safeStorage'
 import { showToast } from '../../../utils/toast'
 import VerseFinderDialog, { type PickedPassage } from '../../Ministry/VerseFinderDialog'
 import { findCaptureDate } from '../captureDate'
-import { docToText, isPlainDoc, PHOTO, settleDoc, textToDoc } from '../yegrinaDoc'
+import { docToText, PHOTO, settleDoc, textToDoc } from '../yegrinaDoc'
 import { ALBUM_IDEAS } from '../yegrinaRooms'
-import { MAX_BODY, MAX_PHOTOS, adoptSaved, buildOrder, dayParts, type PhotoSlot } from '../yegrinaModel'
+import { MAX_BODY, MAX_PHOTOS, dayParts, type PhotoSlot } from '../yegrinaModel'
+import { clearDraft, EMPTY_DRAFT, readDraft, writeDraft } from './draft'
 import { PhotoTray } from './EditorSides'
 import PaperEditor, { type PostMeta } from './PaperEditor'
+import { refOf, resolveRef, startUpload, uploadPost } from './uploadPost'
 import { insertPhotos, photoRefs, removePhoto, useYegrinaEditor, verseQuote, type PlacedPhoto } from './yegrinaEditor'
 import '../yegrinaRich.css'
 import './compose.css'
 
-const BATCH = 3
-const UPLOAD_EDGE = 1600
-
-/** 쓰다 만 글 — 창을 닫거나 앱이 꺼져도 다음에 이어 쓴다(사진은 남길 수 없다) */
-const DRAFT_KEY = 'yegrina:draft'
 const DRAFT_DELAY_MS = 500
-interface Draft {
-  title: string
-  /** 꾸미기가 생기기 전에 남긴 글 */
-  body?: string
-  doc?: YegrinaDocNode
-  place: string
-  room: YegrinaRoom | null
-}
-const EMPTY_DRAFT: Draft = { title: '', place: '', room: 'today' }
-const readDraft = (): Draft => ({ ...EMPTY_DRAFT, ...(safeStorage.getJson(DRAFT_KEY) as Partial<Draft> | null | undefined) })
 
 /** 아이폰 HEIC 는 윈도우에서 종류가 빈 값으로 온다 */
 const isImage = (file: File) => file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name)
 const toSlots = (files: File[]): PhotoSlot[] =>
   files.map((file) => ({ kind: 'new', file, url: URL.createObjectURL(file) }))
-
-const savedIds = (slots: PhotoSlot[]) => slots.flatMap((s) => (s.kind === 'saved' ? [s.id] : [])).join(',')
-
-const shrink = async (slot: PhotoSlot): Promise<Blob> => {
-  if (slot.kind !== 'new') throw new Error('이미 올라간 사진입니다')
-  try {
-    return await resizeImageToBlob(slot.file, UPLOAD_EDGE, 0.85, true)
-  } catch {
-    throw new Error(`'${slot.file.name}' 사진을 읽지 못했어요. 이 사진을 빼고 다시 올려 주세요.`)
-  }
-}
-
-const refOf = (slot: PhotoSlot) => (slot.kind === 'saved' ? String(slot.id) : slot.url)
 
 /** 저장된 글을 편집기에 — 글 속 사진 번호에 주소를 붙인다 */
 const openDoc = (post: YegrinaPost): YegrinaDocNode => {
@@ -110,14 +80,8 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
   // 올리는 동안 휴대폰 화면이 꺼지면 전송이 끊긴다
   useWakeLock(submitting)
 
-  /** 서버에 만들어진 글 — 새 이야기도 첫 묶음이 올라가면 생긴다 */
-  const postId = useRef<number | null>(post?.id ?? null)
-  const serverIds = useRef(savedIds(slots))
+  const [upload] = useState(() => startUpload(post))
   const objectUrls = useRef<string[]>(slots.flatMap((s) => (s.kind === 'new' ? [s.url] : [])))
-  /** 이 기기의 사진 주소 → 올라간 뒤의 번호 */
-  const savedRefs = useRef(new Map<string, string>())
-  /** 올라간 사진의 큰 그림 주소 — 사진 칸에는 작은 사본만 있다 */
-  const fullUrls = useRef(new Map((post?.photos ?? []).map((p) => [p.id, p.url])))
   /** 날짜를 직접 골랐으면 사진 날짜로 덮어쓰지 않는다 */
   const dateChosen = useRef(!!post)
   const alive = useRef(true)
@@ -126,10 +90,10 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
   const finished = useRef(false)
   const draftTimer = useRef<number | undefined>(undefined)
 
-  const resolve = (ref: string) => savedRefs.current.get(ref) ?? ref
+  const resolve = (ref: string) => resolveRef(upload, ref)
   const placedOf = (slot: PhotoSlot): PlacedPhoto => ({
     ref: refOf(slot),
-    src: (slot.kind === 'saved' && fullUrls.current.get(slot.id)) || slot.url,
+    src: (slot.kind === 'saved' && upload.fullUrls.get(slot.id)) || slot.url,
   })
 
   const adoptPhotoDate = useCallback(
@@ -166,7 +130,7 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
     window.clearTimeout(draftTimer.current)
     if (!keepsDraft || !editor || finished.current) return
     const doc = settleDoc(editor.getJSON() as YegrinaDocNode, () => null)
-    safeStorage.setJson(DRAFT_KEY, { title: meta.title, place: meta.place, room: meta.room, doc })
+    writeDraft({ title: meta.title, place: meta.place, room: meta.room, doc })
   }
   const latestSave = useRef(saveDraft)
   const saveSoon = () => {
@@ -204,21 +168,38 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
     saveSoon()
   }
 
+  /** 새 글은 이 기기에 남지만 고치던 글과 고른 사진은 사라진다 */
+  const loses = () => (post ? touched.current : slots.some((s) => s.kind === 'new'))
+  const asking = useRef(false)
   const close = async () => {
-    if (submitting) return
-    // 새 글은 이 기기에 남지만 고치던 글과 고른 사진은 사라진다
-    const loses = post ? touched.current : slots.some((s) => s.kind === 'new')
-    if (loses) {
+    if (submitting || asking.current) return
+    if (loses()) {
+      asking.current = true
       const ok = await confirmDialog({
         title: post ? '고치기 그만두기' : '글쓰기 닫기',
         message: post ? '고친 내용을 저장하지 않고 닫을까요?' : '쓰신 글은 남지만, 고른 사진은 다시 담아야 해요. 닫을까요?',
         confirmText: '닫기',
       })
+      asking.current = false
       if (!ok) return
     }
     onClose()
   }
-  useModalBackButton(onClose)
+  /** 뒤로 가기를 받을 자리를 쌓아 두었다 */
+  const [backArmed, setBackArmed] = useState(true)
+  useModalBackButton(() => {
+    if (!submitting && !loses()) {
+      onClose()
+      return
+    }
+    // 뒤로 가기는 쌓아 둔 자리를 이미 써 버렸다 — 다시 쌓은 뒤 닫기 단추처럼 묻는다(올리는 중이면 그대로 둔다)
+    setBackArmed(false)
+    setTimeout(() => {
+      if (!alive.current) return
+      flushSync(() => setBackArmed(true))
+      void close()
+    }, 0)
+  }, backArmed)
   useEffect(() => {
     alive.current = true
     const urls = objectUrls.current
@@ -278,56 +259,19 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
     setFindingVerse(false)
   }
 
-  const save = async () => {
+  const save = () => {
     const { month, day } = dayParts(meta.takenOn)
-    const input: YegrinaPostInput = {
+    const doc = currentDoc()
+    const input = {
       title: meta.title.trim() || `${month}월 ${day}일`,
-      body: docToText(currentDoc()),
-      body_doc: null,
+      body: docToText(doc),
       place: meta.place.trim(),
       room: meta.room,
       album: meta.album.trim(),
       taken_on: meta.takenOn,
       is_published: meta.isPublished,
     }
-    let work = slots
-    const waiting = () => work.filter((s) => s.kind === 'new')
-    const total = waiting().length
-    const report = () => setProgress(total > 0 ? `사진 올리는 중 ${total - waiting().length}/${total}` : '저장 중…')
-    const settle = (sent: PhotoSlot[], saved: YegrinaPost) => {
-      const next = adoptSaved(work, sent, saved.photos)
-      // 글 속 사진은 이 기기의 주소로 가리키고 있다 — 받은 번호를 적어 둔다
-      work.forEach((slot, i) => {
-        const now = next[i]
-        if (slot.kind !== 'new' || now.kind !== 'saved') return
-        savedRefs.current.set(slot.url, String(now.id))
-        fullUrls.current.set(now.id, slot.url)
-      })
-      work = next
-      serverIds.current = saved.photos.map((p) => p.id).join(',')
-      setSlots(work)
-      report()
-    }
-
-    report()
-    if (postId.current === null) {
-      const batch = waiting().slice(0, BATCH)
-      const created = await createYegrinaPost({ ...input, is_published: false }, await Promise.all(batch.map(shrink)))
-      postId.current = created.id
-      settle(batch, created)
-    }
-    while (waiting().length > 0 || savedIds(work) !== serverIds.current) {
-      const batch = waiting().slice(0, BATCH)
-      const { order, sent } = buildOrder(work, batch)
-      settle(sent, await syncYegrinaPhotos(postId.current, order, await Promise.all(batch.map(shrink))))
-    }
-    const uploaded = new Set(work.map(refOf))
-    const doc = settleDoc(currentDoc(), (ref) => {
-      const id = resolve(ref)
-      return uploaded.has(id) ? id : null
-    })
-    // 꾸미지 않은 글은 글자만 둔다 — 옛 글과 똑같이 보인다
-    await updateYegrinaPost(postId.current, { ...input, body_doc: isPlainDoc(doc) ? null : doc })
+    return uploadPost({ state: upload, input, doc, slots, onSlots: setSlots, onProgress: setProgress })
   }
 
   const submit = async () => {
@@ -343,13 +287,13 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
       }
       await save()
       finished.current = true
-      if (keepsDraft) safeStorage.remove(DRAFT_KEY)
+      if (keepsDraft) clearDraft()
       showToast(post ? '고쳤어요' : '올렸어요', 'success')
       onChanged(post ? undefined : meta.takenOn)
       onClose()
     } catch (err) {
       setError(`${err instanceof Error ? err.message : '올리지 못했습니다'} 다시 누르면 남은 것부터 이어서 올려요.`)
-      if (postId.current !== null) onChanged()
+      if (upload.postId !== null) onChanged()
     } finally {
       setProgress(null)
     }

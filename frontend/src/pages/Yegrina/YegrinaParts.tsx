@@ -12,6 +12,12 @@ export const Notice = ({ title, children }: { title: string; children?: ReactNod
   </div>
 )
 
+export const LoadFailed = ({ ko, title, onRetry }: { ko: boolean; title?: string; onRetry: () => void }) => (
+  <Notice title={title ?? (ko ? '글을 불러오지 못했어요' : 'Could not load the posts')}>
+    <button type="button" className="ygr-primary" onClick={onRetry}>{ko ? '다시 불러오기' : 'Try again'}</button>
+  </Notice>
+)
+
 export const PostRow = ({ post, note, onOpen }: { post: YegrinaPost; note: string; onOpen: (post: YegrinaPost) => void }) => (
   <button type="button" className="ygr-row" onClick={() => onOpen(post)}>
     <strong>{post.title}</strong>
@@ -43,13 +49,7 @@ export const MorePosts = ({ query, ko }: { query: PostsQuery; ko: boolean }) => 
 /** 불러오는 중·실패·빈 목록을 한 곳에서 가른다 */
 export const PostsState = ({ query, ko, empty, children }: { query: PostsQuery; ko: boolean; empty: string; children: ReactNode }) => {
   if (query.isPending) return <div className="ygr-skeleton" aria-hidden="true" />
-  if (query.isError && query.posts.length === 0) {
-    return (
-      <Notice title={ko ? '글을 불러오지 못했어요' : 'Could not load the posts'}>
-        <button type="button" className="ygr-primary" onClick={() => void query.refetch()}>{ko ? '다시 불러오기' : 'Try again'}</button>
-      </Notice>
-    )
-  }
+  if (query.isError && query.posts.length === 0) return <LoadFailed ko={ko} onRetry={() => void query.refetch()} />
   if (query.posts.length === 0) return <Notice title={empty} />
   return children
 }

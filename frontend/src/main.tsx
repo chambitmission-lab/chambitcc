@@ -124,6 +124,9 @@ createRoot(document.getElementById('root')!).render(
               if (Array.isArray(key) && key[0] === 'bibleBookIntro' && key[1] === 'all') return false
               // 달력에 직접 적은 내 일정도 제외 — 사적인 메모가 함께 쓰는 기기의 localStorage 에 남으면 안 된다
               if (Array.isArray(key) && key[0] === 'personal-events') return false
+              // 예그리나 글도 제외 — 관리자에게만 보이는 비공개 글과 찾은 낱말이 기기에 남고, 읽을수록 쌓인다
+              // (달력·방 목록은 작고 첫 화면을 바로 그려 주므로 남긴다)
+              if (Array.isArray(key) && key[0] === 'yegrina' && (key[1] === 'posts' || key[1] === 'post')) return false
               // 목회자 영역은 persist 제외 — 맡긴 기도·심방 메모·연락처가 localStorage 에 남으면 안 된다
               // (공용 PC 에서 로그아웃 뒤에도 남는다). 목회자는 소수라 콜드 스타트 비용도 작다.
               if (Array.isArray(key) && typeof key[0] === 'string' && key[0].startsWith('pastor-')) return false

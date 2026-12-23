@@ -52,6 +52,8 @@ export interface YegrinaMeta {
 
 export interface YegrinaFilter {
   day?: string
+  /** 이날까지 — 그날부터 거슬러 읽는다 */
+  until?: string
   room?: YegrinaRoom
   album?: string
   hasPhotos?: boolean
@@ -61,7 +63,7 @@ export interface YegrinaFilter {
 export interface YegrinaCalendar {
   /** YYYY-MM. 글이 하나도 없으면 null */
   month: string | null
-  days: { date: string; count: number; thumb_url: string | null }[]
+  days: { date: string; count: number }[]
   /** 글이 있는 가장 가까운 앞뒤 달 */
   prev: string | null
   next: string | null

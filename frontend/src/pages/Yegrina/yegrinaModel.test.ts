@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { YegrinaPost } from '../../types/yegrina'
-import { adoptSaved, buildOrder, dateLabel, dayParts, monthCells, moveSlot, pickMemory, type PhotoSlot } from './yegrinaModel'
+import { adoptSaved, buildOrder, dateLabel, dayParts, groupDays, monthCells, monthEnd, moveSlot, pickMemory, type PhotoSlot } from './yegrinaModel'
 
 const post = (id: number, taken_on: string): YegrinaPost => ({
   id, taken_on, title: '', body: null, place: null, room: null, album: null, is_published: true, photos: [],
@@ -23,6 +23,19 @@ describe('예그리나 모델', () => {
     const cells = monthCells('2028-02')
     expect(cells.indexOf('2028-02-01')).toBe(2)
     expect(cells.at(-1)).toBe('2028-02-29')
+  })
+
+  it('달의 마지막 날을 안다', () => {
+    expect(monthEnd('2028-02')).toBe('2028-02-29')
+    expect(monthEnd('2026-12')).toBe('2026-12-31')
+  })
+
+  it('하루씩 묶고, 덜 온 마지막 날은 미룬다', () => {
+    const posts = [post(3, '2026-12-23'), post(2, '2026-12-23'), post(1, '2026-12-20')]
+    expect(groupDays(posts, false).map((d) => [d.date, d.posts.length])).toEqual([['2026-12-23', 2], ['2026-12-20', 1]])
+    expect(groupDays(posts, true).map((d) => d.date)).toEqual(['2026-12-23'])
+    // 하루에 다 받지 못할 만큼 쓰신 날은 온 만큼 보인다
+    expect(groupDays(posts.slice(0, 2), true)).toHaveLength(1)
   })
 
   it('사진을 끌어 옮긴 자리에 둔다', () => {

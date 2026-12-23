@@ -1,5 +1,5 @@
 // 목사님 글 본문 (Single Responsibility: 성경 본문·문장·이어서 읽기 표시)
-import { useRef, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import type { YegrinaPost } from '../../types/yegrina'
 import { leadCount, splitBody, splitDoc } from './yegrinaBody'
 import YegrinaRich from './YegrinaRich'
@@ -60,4 +60,5 @@ const YegrinaText = ({ post, ko, brief, onPhoto }: YegrinaTextProps) => {
   )
 }
 
-export default YegrinaText
+/** 이어 받을 때마다 이미 그린 글을 다시 나누지 않게 */
+export default memo(YegrinaText)

@@ -7,7 +7,7 @@ import { useYegrinaFamily, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaFamilySection } from '../../types/yegrina'
 import { showToast } from '../../utils/toast'
 import { PostTools, type ArticleActions } from './YegrinaArticle'
-import { MorePosts, Notice, PostsState } from './YegrinaParts'
+import { LoadFailed, MorePosts, Notice, PostsState } from './YegrinaParts'
 import { dateLabel, MAX_BODY } from './yegrinaModel'
 import { ROOM_LABELS } from './yegrinaRooms'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
@@ -70,13 +70,7 @@ const Intro = ({ ko, canManage, demo }: IntroProps) => {
   const [editing, setEditing] = useState<string | null>(null)
 
   if (isPending) return <div className="ygr-skeleton" aria-hidden="true" />
-  if (!data) {
-    return (
-      <Notice title={ko ? '가족소개를 불러오지 못했어요' : 'Could not load this page'}>
-        <button type="button" className="ygr-primary" onClick={() => void refetch()}>{ko ? '다시 불러오기' : 'Try again'}</button>
-      </Notice>
-    )
-  }
+  if (!data) return <LoadFailed ko={ko} title={ko ? '가족소개를 불러오지 못했어요' : 'Could not load this page'} onRetry={() => void refetch()} />
   if (data.length === 0) return <Notice title={ko ? '아직 소개 글이 없어요' : 'Nothing here yet'} />
   return (
     <div className="ygr-family">
@@ -117,7 +111,7 @@ const Hometown = (actions: ArticleActions) => {
             </header>
             <div>
               <YegrinaText post={post} ko={ko} brief="list" onPhoto={onPhoto} />
-              <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced onPhoto={onPhoto} />
+              <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced small onPhoto={onPhoto} />
               <PostTools post={post} {...actions} />
             </div>
           </article>

@@ -2,6 +2,7 @@
 import { useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaMeta, YegrinaPost } from '../../types/yegrina'
 import { MorePosts, PostsState } from './YegrinaParts'
+import YegrinaPhotoButton from './YegrinaPhotoButton'
 
 interface YegrinaAlbumsProps {
   albums: YegrinaMeta['albums']
@@ -35,11 +36,7 @@ const YegrinaAlbums = ({ albums, album, ko, onPick, onPhoto }: YegrinaAlbumsProp
         <PostsState query={query} ko={ko} empty={ko ? '아직 사진이 없어요' : 'No photos yet'}>
           <div className="ygr-wall">
             {query.posts.flatMap((post) =>
-              post.photos.map((photo, i) => (
-                <button key={photo.id} type="button" onClick={() => onPhoto(post, i)} aria-label={ko ? `${post.title} 사진 ${i + 1} 크게 보기` : `Open photo ${i + 1} of ${post.title}`}>
-                  <img src={photo.thumb_url || photo.url} alt="" loading="lazy" decoding="async" />
-                </button>
-              )),
+              post.photos.map((photo, i) => <YegrinaPhotoButton key={photo.id} post={post} index={i} ko={ko} onPhoto={onPhoto} />),
             )}
           </div>
           <MorePosts query={query} ko={ko} />

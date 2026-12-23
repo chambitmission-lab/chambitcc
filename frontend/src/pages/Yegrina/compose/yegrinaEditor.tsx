@@ -1,6 +1,6 @@
 // 예그리나 편집기 (Single Responsibility: 글에 쓸 수 있는 서식과 사진·말씀을 끌어 놓는 동작)
 // 서식 이름은 저장되는 이름이다 — 바꾸면 이미 저장된 글이 안 보인다. 그리는 쪽은 YegrinaRich
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Extension, Mark, Node, mergeAttributes, type JSONContent } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { TableKit } from '@tiptap/extension-table'
@@ -181,7 +181,9 @@ interface EditorOptions {
 
 export const useYegrinaEditor = ({ content, onFiles, onUpdate }: EditorOptions) => {
   const latest = useRef({ onFiles, onUpdate })
-  latest.current = { onFiles, onUpdate }
+  useEffect(() => {
+    latest.current = { onFiles, onUpdate }
+  })
   const [first] = useState(content)
   const extensions = useMemo(() => buildExtensions(), [])
   const editorProps = useMemo(

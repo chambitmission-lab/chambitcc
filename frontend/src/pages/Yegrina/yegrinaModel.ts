@@ -48,6 +48,23 @@ export const monthCells = (month: string): (string | null)[] => {
   return [...blanks, ...days]
 }
 
+/** 그 달의 마지막 날 */
+export const monthEnd = (month: string): string => {
+  const [year, m] = month.split('-').map(Number)
+  return `${month}-${new Date(year, m, 0).getDate()}`
+}
+
+/** 최신순 글을 하루씩 묶는다. 더 받을 글이 있으면 마지막 날은 덜 왔을 수 있어 다음 묶음까지 미룬다 */
+export const groupDays = (posts: YegrinaPost[], hasMore: boolean): { date: string; posts: YegrinaPost[] }[] => {
+  const days: { date: string; posts: YegrinaPost[] }[] = []
+  for (const post of posts) {
+    const last = days.at(-1)
+    if (last?.date === post.taken_on) last.posts.push(post)
+    else days.push({ date: post.taken_on, posts: [post] })
+  }
+  return hasMore && days.length > 1 ? days.slice(0, -1) : days
+}
+
 // ── 작성 창의 사진 칸 ──
 export type PhotoSlot =
   | { kind: 'saved'; id: number; url: string }

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { yegrinaKeys } from '../../hooks/queryKeys'
 import type { YegrinaCalendar, YegrinaDocNode, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
+import { monthEnd } from './yegrinaModel'
 import { ROOMS } from './yegrinaRooms'
 
 const IMG = ['winter', 'autumn', 'summer', 'spring'].flatMap((s) => [
@@ -68,7 +69,7 @@ const calendarOf = (month: string): YegrinaCalendar => ({
   month,
   days: [...new Set(POSTS.map((p) => p.taken_on))].filter((d) => d.startsWith(month)).sort().map((date) => {
     const list = POSTS.filter((p) => p.taken_on === date)
-    return { date, count: list.length, thumb_url: list.find((p) => p.photos.length > 0)?.photos[0].url ?? null }
+    return { date, count: list.length }
   }),
   prev: MONTHS.find((m) => m < month) ?? null,
   next: [...MONTHS].reverse().find((m) => m > month) ?? null,
@@ -94,6 +95,7 @@ const makeClient = () => {
     { slug: 'couple', title: '우리 두 사람', body: '미리보기에 쓰는 지어낸 글입니다.' },
   ], options)
   seedList({}, POSTS)
+  for (const until of [...MONTHS.map(monthEnd), ...POSTS.map((p) => p.taken_on)]) seedList({ until }, POSTS.filter((p) => p.taken_on <= until))
   for (const album of [undefined, ...META.albums.map((a) => a.name)]) {
     seedList({ hasPhotos: true, album }, POSTS.filter((p) => p.photos.length > 0 && (!album || p.album === album)))
   }

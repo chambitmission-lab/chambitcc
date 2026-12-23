@@ -10,7 +10,6 @@ import logoLight from '../../assets/yegrina/logo-light.webp'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { yegrinaKeys } from '../../hooks/queryKeys'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useFileDrop } from '../../hooks/useFileDrop'
 import { useYegrinaMeta, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaPost } from '../../types/yegrina'
@@ -25,6 +24,7 @@ import YegrinaDays from './YegrinaDays'
 import YegrinaFamily from './YegrinaFamily'
 import YegrinaMenu, { tabOf } from './YegrinaMenu'
 import { Notice, PostList, Reader } from './YegrinaParts'
+import YegrinaSearch from './YegrinaSearch'
 import YegrinaText from './YegrinaText'
 import YegrinaWritings from './YegrinaWritings'
 import { dateLabel } from './yegrinaModel'
@@ -33,8 +33,6 @@ import './yegrina.css'
 
 const YegrinaComposer = lazyModal(() => import('./compose/YegrinaComposer'))
 const PhotoViewer = lazyModal(() => import('../News/components/EventAlbumViewer'))
-
-const SEARCH_DELAY_MS = 350
 
 interface YegrinaProps {
   /** 표본 미리보기 — 로그인 없이 심어 둔 캐시로 그리고, 서버에는 아무것도 보내지 않는다 */
@@ -93,9 +91,14 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const writingRoom = room === 'hometown' ? null : room
   const postId = Number(params.get('post')) || null
 
-  const [word, setWord] = useState('')
-  const q = useDebouncedValue(word.trim(), SEARCH_DELAY_MS)
-  const searching = word.trim() !== '' && q !== ''
+  const [q, setQ] = useState('')
+  const searching = q !== ''
+  /** 올리면 찾기 칸이 빈 칸으로 새로 선다 */
+  const [searchTurn, setSearchTurn] = useState(0)
+  const clearSearch = () => {
+    setQ('')
+    setSearchTurn((n) => n + 1)
+  }
 
   const [viewer, setViewer] = useState<{ post: YegrinaPost; index: number } | null>(null)
   /** 'new' = 새 글, 글 = 고치기 */
@@ -111,7 +114,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
     setComposing('new')
   })
 
-  const openPhoto = (post: YegrinaPost, index: number) => setViewer({ post, index })
+  const openPhoto = useCallback((post: YegrinaPost, index: number) => setViewer({ post, index }), [])
   const refresh = () => queryClient.invalidateQueries({ queryKey: yegrinaKeys.all })
   const remove = async (post: YegrinaPost) => {
     const ok = await confirmDialog({
@@ -182,20 +185,17 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
                       }
                 }
                 onPick={(place) => {
-                  setWord('')
+                  clearSearch()
                   go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, post: null })
                 }}
               />
-              <input
-                type="search"
-                value={word}
-                maxLength={50}
-                onChange={(e) => {
-                  setWord(e.target.value)
+              <YegrinaSearch
+                key={searchTurn}
+                ko={ko}
+                onSearch={(next) => {
+                  setQ(next)
                   if (postId !== null) go({ post: null }, true)
                 }}
-                placeholder={ko ? '글 찾기' : 'Find a post'}
-                aria-label={ko ? '글 찾기' : 'Find a post'}
               />
             </>
           )}
@@ -270,7 +270,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             onChanged={(newDay) => {
               void refresh()
               if (!newDay) return
-              setWord('')
+              clearSearch()
               go({ tab: null, month: null, day: newDay, post: null })
             }}
           />,

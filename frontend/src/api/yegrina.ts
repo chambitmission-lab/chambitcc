@@ -20,6 +20,7 @@ const appendFiles = (form: FormData, files: Blob[]) =>
 export const fetchYegrinaPosts = async (page: number, limit: number, filter: YegrinaFilter): Promise<YegrinaPage> => {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) })
   if (filter.day) params.set('day', filter.day)
+  if (filter.until) params.set('until', filter.until)
   if (filter.room) params.set('room', filter.room)
   if (filter.album) params.set('album', filter.album)
   if (filter.hasPhotos) params.set('has_photos', 'true')

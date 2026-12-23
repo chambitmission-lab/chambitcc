@@ -1,57 +1,12 @@
 // 날마다 — 최근 날부터 내려가며 이어 읽는다. 오래된 글은 해·달·달력에서 골라 그날부터 읽는다
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Fragment, useState, type ChangeEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useYegrinaCalendar, yegrinaCalendarQuery } from '../../hooks/useYegrina'
+import { useYegrinaCalendar, useYegrinaPosts, yegrinaCalendarQuery } from '../../hooks/useYegrina'
 import type { ArticleActions } from './YegrinaArticle'
 import YegrinaCalendar from './YegrinaCalendar'
 import YegrinaDay from './YegrinaDay'
-import { Notice } from './YegrinaParts'
-import { monthLabel } from './yegrinaModel'
-
-interface MonthProps extends ArticleActions {
-  month: string
-  /** 이날부터 거슬러 읽는다 — null 이면 그 달의 마지막 글부터 */
-  from: string | null
-  first: boolean
-}
-
-/** 한 달치 글. 끝에 가까워지면 글이 있는 앞 달을 이어 붙인다 */
-const Month = ({ month, from, first, ...actions }: MonthProps) => {
-  const { ko } = actions
-  const endRef = useRef<HTMLButtonElement>(null)
-  const [more, setMore] = useState(false)
-  const { data, isError, refetch } = useYegrinaCalendar(month)
-  const prev = data?.prev ?? null
-  useEffect(() => {
-    const el = endRef.current
-    if (!el || more) return
-    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setMore(true), { rootMargin: '600px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [more, prev])
-
-  if (!data) {
-    return isError ? (
-      <Notice title={ko ? '글을 불러오지 못했어요' : 'Could not load the posts'}>
-        <button type="button" className="ygr-primary" onClick={() => void refetch()}>{ko ? '다시 불러오기' : 'Try again'}</button>
-      </Notice>
-    ) : <div className="ygr-skeleton" aria-hidden="true" />
-  }
-  const days = data.days.filter((d) => !from || d.date <= from).reverse()
-  return (
-    <>
-      {!first && <h2 className="ygr-older">{monthLabel(month, ko)}</h2>}
-      {days.map((d, i) => <YegrinaDay key={d.date} date={d.date} eager={first && i === 0} {...actions} />)}
-      {prev && (more ? (
-        <Month month={prev} from={null} first={false} {...actions} />
-      ) : (
-        <button ref={endRef} type="button" className="ygr-more" onClick={() => setMore(true)}>
-          {ko ? `${monthLabel(prev, true)} 글 이어 읽기` : `Continue to ${monthLabel(prev, false)}`}
-        </button>
-      ))}
-    </>
-  )
-}
+import { LoadFailed, MorePosts, Notice, PostsState } from './YegrinaParts'
+import { groupDays, monthEnd, monthLabel } from './yegrinaModel'
 
 interface YegrinaDaysProps extends ArticleActions {
   month: string | null
@@ -65,19 +20,15 @@ const YegrinaDays = ({ month, day, years, onGo, ...actions }: YegrinaDaysProps) 
   const queryClient = useQueryClient()
   const [picking, setPicking] = useState(false)
   const { data: calendar, isPending, isError, refetch } = useYegrinaCalendar(month ?? day?.slice(0, 7) ?? null)
+  // 글은 하루씩 묻지 않고 고른 날(없으면 그 달 끝)부터 여러 날을 한 번에 받는다
+  const query = useYegrinaPosts({ until: day ?? (month ? monthEnd(month) : undefined) }, true)
   const shown = calendar?.month ?? null
 
   if (isPending) return <div className="ygr-skeleton" aria-hidden="true" />
-  if (isError && !calendar) {
-    return (
-      <Notice title={ko ? '글을 불러오지 못했어요' : 'Could not load the posts'}>
-        <button type="button" className="ygr-primary" onClick={() => void refetch()}>{ko ? '다시 불러오기' : 'Try again'}</button>
-      </Notice>
-    )
-  }
+  if (isError && !calendar) return <LoadFailed ko={ko} onRetry={() => void refetch()} />
   if (!calendar || !shown) return <Notice title={ko ? '첫 글을 기다리고 있어요' : 'Waiting for the first post'} />
 
-  const from = calendar.days.find((d) => d.date === day)?.date ?? null
+  const groups = groupDays(query.posts, query.hasNextPage)
   const year = Number(shown.slice(0, 4))
   const goMonth = (next: string | null) => next && onGo({ month: next, day: null, post: null })
   /** 그 해에 글이 있는 마지막 달로 */
@@ -110,7 +61,7 @@ const YegrinaDays = ({ month, day, years, onGo, ...actions }: YegrinaDaysProps) 
         <YegrinaCalendar
           month={shown}
           days={calendar.days}
-          picked={from}
+          picked={day}
           ko={ko}
           onPick={(date) => {
             setPicking(false)
@@ -118,7 +69,18 @@ const YegrinaDays = ({ month, day, years, onGo, ...actions }: YegrinaDaysProps) 
           }}
         />
       )}
-      <Month key={`${shown}/${from ?? ''}`} month={shown} from={from} first {...actions} />
+      <PostsState query={query} ko={ko} empty={ko ? '아직 글이 없어요' : 'No posts yet'}>
+        {groups.map(({ date, posts }, i) => {
+          const at = date.slice(0, 7)
+          return (
+            <Fragment key={date}>
+              {at !== (groups[i - 1]?.date.slice(0, 7) ?? shown) && <h2 className="ygr-older">{monthLabel(at, ko)}</h2>}
+              <YegrinaDay date={date} posts={posts} {...actions} />
+            </Fragment>
+          )
+        })}
+        <MorePosts query={query} ko={ko} />
+      </PostsState>
     </div>
   )
 }

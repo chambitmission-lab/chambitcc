@@ -2,6 +2,7 @@
 import type { YegrinaPost } from '../../types/yegrina'
 import { dateLabel } from './yegrinaModel'
 import { placedPhotos } from './yegrinaDoc'
+import YegrinaPhotoButton from './YegrinaPhotoButton'
 import { ROOM_LABELS } from './yegrinaRooms'
 import YegrinaText from './YegrinaText'
 
@@ -37,15 +38,7 @@ const YegrinaArticle = ({ post, ko, canManage, onPhoto, onEdit, onDelete }: Arti
       {rest.length > 0 && (
         <div className="ygr-photos">
           {rest.map(({ photo, index }, i) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => onPhoto(post, index)}
-              aria-label={ko ? `${post.title} 사진 ${index + 1} 크게 보기` : `Open photo ${index + 1} of ${post.title}`}
-            >
-              {/* 첫 장은 원본, 나머지는 480px 사본 */}
-              <img src={i === 0 ? photo.url : photo.thumb_url || photo.url} alt="" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
-            </button>
+            <YegrinaPhotoButton key={photo.id} post={post} index={index} ko={ko} onPhoto={onPhoto} sizes={i === 0 ? '(min-width: 1024px) 760px, 100vw' : undefined} eager={i === 0} />
           ))}
         </div>
       )}
