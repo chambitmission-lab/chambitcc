@@ -32,6 +32,8 @@ export const monthLabel = (month: string, ko: boolean, withYear = true): string 
   return ko ? `${year}년 ${m}월` : `${MONTHS_EN[m - 1]} ${year}`
 }
 
+export const weekdayLabel = (value: string, ko: boolean): string => WEEKDAYS[ko ? 'ko' : 'en'][dayParts(value).weekday]
+
 export const dateLabel = (value: string, ko: boolean, withWeekday = true): string => {
   const { year, month, day, weekday } = dayParts(value)
   const date = ko ? `${year}년 ${month}월 ${day}일` : `${MONTHS_EN[month - 1]} ${day}, ${year}`

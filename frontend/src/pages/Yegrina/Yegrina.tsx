@@ -141,13 +141,13 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const closePost = () => go({ post: null })
 
   return (
-    <div className="ygr-page">
-      <div className="ygr-wrap">
+    <div className="ygr-page min-h-screen page-stage">
+      <div className="lg:mx-auto lg:max-w-[1240px] lg:px-5 lg:pb-12 lg:pt-3">
+      <div className="ygr-card lg:rounded-3xl lg:border lg:border-border-light lg:shadow-2xl dark:lg:border-border-dark">
         <header className="ygr-head">
           <div className="ygr-name">
             <h1>{ko ? '예그리나' : 'Yegrina'}</h1>
-            <p>{ko ? '예수님을 그리워하는 나' : 'One who longs for Jesus'}</p>
-            <p>{ko ? '원로목사 김윤하의 글과 사진' : 'Writings and photos by Pastor Emeritus Kim Yunha'}</p>
+            <p>{ko ? '예수님을 그리워하는 나, 원로목사 김윤하' : 'One who longs for Jesus, Pastor Emeritus Kim Yunha'}</p>
           </div>
           {canWrite && (
             <button type="button" className="ygr-primary" onClick={() => setComposing('new')}>{ko ? '새 글 쓰기' : 'New post'}</button>
@@ -215,8 +215,9 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             {...actions}
           />
         ) : (
-          <YegrinaDays month={params.get('month')} day={params.get('day')} postId={postId} years={meta?.years ?? []} onGo={go} {...actions} />
+          <YegrinaDays month={params.get('month')} day={params.get('day')} years={meta?.years ?? []} onGo={go} {...actions} />
         )}
+      </div>
       </div>
 
       {viewer && (
