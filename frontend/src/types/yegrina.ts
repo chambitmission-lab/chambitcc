@@ -43,7 +43,8 @@ export interface YegrinaMeta {
   total_posts: number
   total_photos: number
   rooms: { name: YegrinaRoom; count: number }[]
-  albums: { name: string; count: number }[]
+  /** cover_url 은 가장 최근 글의 첫 사진. 사진이 없으면 null, 옛 서버면 없다 */
+  albums: { name: string; count: number; cover_url?: string | null }[]
   /** 새 글 — 원로목사님만 */
   can_write: boolean
   /** 고치기·지우기 — 원로목사님과 관리자 */

@@ -22,6 +22,7 @@ import type { ArticleActions } from './YegrinaArticle'
 import YegrinaAlbums from './YegrinaAlbums'
 import YegrinaDays from './YegrinaDays'
 import YegrinaFamily from './YegrinaFamily'
+import { visitedPlaces } from './placeData'
 import YegrinaMenu, { tabOf } from './YegrinaMenu'
 import { Notice, PostList, Reader } from './YegrinaParts'
 import YegrinaSearch from './YegrinaSearch'
@@ -32,6 +33,7 @@ import { isRoom } from './yegrinaRooms'
 import './yegrina.css'
 
 const YegrinaComposer = lazyModal(() => import('./compose/YegrinaComposer'))
+const YegrinaMap = lazyModal(() => import('./YegrinaMap'), <div className="ygr-skeleton" aria-hidden="true" />)
 const PhotoViewer = lazyModal(() => import('../News/components/EventAlbumViewer'))
 
 interface YegrinaProps {
@@ -87,6 +89,8 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const roomParam = params.get('room')
   const room = isRoom(roomParam) ? roomParam : null
   const album = params.get('album')
+  /** 다녀온 길에서 보고 있는 지도 — 'world' 또는 지역 */
+  const map = tab === 'photos' ? params.get('map') : null
   // '나의 살던 곳'은 가족소개에서만 연다
   const writingRoom = room === 'hometown' ? null : room
   const postId = Number(params.get('post')) || null
@@ -181,12 +185,13 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
                     : {
                         tab,
                         room: (tab === 'writings' ? writingRoom : tab === 'family' && room === 'hometown' ? room : null) ?? undefined,
-                        album: (tab === 'photos' && album) || undefined,
+                        album: (tab === 'photos' && !map && album) || undefined,
+                        map: map ? 'world' : undefined,
                       }
                 }
                 onPick={(place) => {
                   clearSearch()
-                  go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, post: null })
+                  go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, map: place.map ?? null, kind: null, post: null })
                 }}
               />
               <YegrinaSearch
@@ -208,8 +213,17 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           </Notice>
         ) : searching ? (
           <SearchResults q={q} postId={postId} onOpen={openPost} onBack={closePost} {...actions} />
+        ) : map ? (
+          <YegrinaMap albums={meta?.albums ?? []} map={map} album={album} kind={params.get('kind')} ko={ko} onGo={(next) => go({ ...next })} onPhoto={openPhoto} />
         ) : tab === 'photos' ? (
-          <YegrinaAlbums albums={meta?.albums ?? []} album={album} ko={ko} onPick={(album) => go({ album })} onPhoto={openPhoto} />
+          <YegrinaAlbums
+            albums={meta?.albums ?? []}
+            album={album}
+            ko={ko}
+            onPick={(album) => go({ album })}
+            onMap={meta && (meta.can_manage || visitedPlaces(meta.albums).length > 0) ? () => go({ map: 'world', album: null }) : undefined}
+            onPhoto={openPhoto}
+          />
         ) : tab === 'writings' ? (
           <YegrinaWritings
             rooms={meta?.rooms ?? []}

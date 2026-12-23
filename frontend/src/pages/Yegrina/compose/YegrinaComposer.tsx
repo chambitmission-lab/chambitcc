@@ -12,7 +12,7 @@ import { showToast } from '../../../utils/toast'
 import VerseFinderDialog, { type PickedPassage } from '../../Ministry/VerseFinderDialog'
 import { findCaptureDate } from '../captureDate'
 import { docToText, PHOTO, settleDoc, textToDoc } from '../yegrinaDoc'
-import { ALBUM_IDEAS } from '../yegrinaRooms'
+import { PLACES } from '../placeData'
 import { MAX_BODY, MAX_PHOTOS, dayParts, type PhotoSlot } from '../yegrinaModel'
 import { clearDraft, EMPTY_DRAFT, readDraft, writeDraft } from './draft'
 import { PhotoTray } from './EditorSides'
@@ -313,7 +313,7 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
         meta={meta}
         setMeta={setMeta}
         today={today}
-        albums={slots.length > 0 ? (albums?.length ? albums : ALBUM_IDEAS) : null}
+        albums={slots.length > 0 ? [...new Set([...(albums ?? []), ...PLACES.map((p) => p.name)])] : null}
         dateNote={dateFromPhoto ? '사진을 찍은 날로 맞췄어요' : null}
         onClose={() => void close()}
         onSubmit={() => void submit()}

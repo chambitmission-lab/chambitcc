@@ -28,7 +28,4 @@ const DAY_ORDER: YegrinaRoom[] = ['yegeul', 'today', 'meditation', 'word', 'past
 /** 하루 안에서 읽는 차례 — 방 없는 사진 글이 맨 앞(-1), 짧은 글에서 긴 글로 */
 export const roomRank = (room: YegrinaRoom | null): number => (room ? DAY_ORDER.indexOf(room) : -1)
 
-/** 아직 사진첩이 하나도 없을 때 글쓰기 창에서 권하는 이름 */
-export const ALBUM_IDEAS = ['이탈리아', '스위스', '터키', '그리스', '독일', '동유럽', '발칸', '남미', '아시아', '중국', '스페인', '미얀마']
-
 export const isRoom = (value: string | null): value is YegrinaRoom => value !== null && value in ROOM_LABELS

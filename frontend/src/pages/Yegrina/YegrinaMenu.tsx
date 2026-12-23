@@ -5,6 +5,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useYegrinaFamily, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaFilter, YegrinaMeta } from '../../types/yegrina'
+import { visitedPlaces } from './placeData'
 import { dateLabel } from './yegrinaModel'
 import { ROOM_LABELS, SHELVES } from './yegrinaRooms'
 
@@ -19,7 +20,7 @@ export type YegrinaTab = (typeof TABS)[number]['key']
 export const tabOf = (value: string | null): YegrinaTab => TABS.find((t) => t.key === value)?.key ?? 'days'
 
 /** 메뉴가 가리키는 자리 — 주소에 남기는 값 그대로 */
-export type YegrinaPlace = { tab: YegrinaTab; room?: string; album?: string }
+export type YegrinaPlace = { tab: YegrinaTab; room?: string; album?: string; map?: string }
 
 interface Item {
   name: string
@@ -109,13 +110,18 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
   // 글이 있는 방만 보여 준다
   const filled = new Set(meta?.rooms.map((r) => r.name))
   const rooms = SHELVES.flatMap((s) => s.rooms).filter((r) => filled.has(r))
+  // 지도에 놓을 사진이 아직 없으면 글을 올리는 분께만 보인다
+  const onMap = new Set(visitedPlaces(meta?.albums ?? []).map((p) => p.name))
+  const hasMap = meta !== undefined && (meta.can_manage || onMap.size > 0)
   const groups: { name: string; items: Item[] }[] = [
     { name: ko ? '글' : 'Writings', items: rooms.map((room) => ({ name: ROOM_LABELS[room][lang], place: { tab: 'writings', room }, filter: { room } })) },
     {
       name: ko ? '사진' : 'Photos',
       items: [
+        ...(hasMap ? [{ name: ko ? '다녀온 길' : 'Places I have been', place: { tab: 'photos', map: 'world' }, filter: { hasPhotos: true } } satisfies Item] : []),
         { name: ko ? '모든 사진' : 'All photos', place: { tab: 'photos' }, filter: { hasPhotos: true } },
-        ...(meta?.albums ?? []).map(({ name }): Item => ({ name, place: { tab: 'photos', album: name }, filter: { hasPhotos: true, album: name } })),
+        // 다녀오신 곳은 지도 안에서 고른다
+        ...(meta?.albums ?? []).filter((a) => !onMap.has(a.name)).map(({ name }): Item => ({ name, place: { tab: 'photos', album: name }, filter: { hasPhotos: true, album: name } })),
       ],
     },
     {
@@ -129,7 +135,7 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
   const shelves = groups.filter((g) => g.items.length > 0)
   // 방을 고르지 않은 글모음은 첫 방을 편다
   const room = at?.tab === 'writings' ? (at.room ?? rooms[0]) : at?.room
-  const isHere = ({ place }: Item) => place.tab === at?.tab && place.room === room && place.album === at.album
+  const isHere = ({ place }: Item) => place.tab === at?.tab && place.room === room && place.album === at.album && place.map === at.map
   const first = shelves.flatMap((g) => g.items).find(isHere) ?? shelves[0].items[0]
 
   return (

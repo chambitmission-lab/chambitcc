@@ -32,6 +32,12 @@ const POSTS = [
   story(5, '2026-10-04', 8, '손주들과 보낸 하루', '웃음소리가 아직도 귀에 남아 있습니다.', '바닷가', false, null, '바닷가'),
   story(8, '2025-12-21', 2, '눈 덮인 예배당', '발자국 하나 없는 마당을 보며 처음 이곳에 오던 날을 떠올렸습니다.', '교회 마당'),
   story(6, '2025-05-11', 4, '봄날의 꽃길', '걸음을 늦추니 비로소 보이는 것들이 있습니다.', '공원'),
+  story(15, '2019-06-03', 9, '지어낸 이탈리아 여행', '미리보기에 쓰는 지어낸 글입니다. '.repeat(8), '로마', true, null, '이탈리아'),
+  story(16, '2018-04-10', 3, '지어낸 그리스 여행', '미리보기에 쓰는 지어낸 글입니다.', null, true, null, '그리스'),
+  story(17, '2017-04-10', 3, '지어낸 성지순례', '미리보기에 쓰는 지어낸 글입니다.', null, true, null, '성지순례'),
+  story(18, '2016-02-10', 2, '지어낸 남미 여행', null, null, true, null, '남미'),
+  story(19, '2015-05-10', 2, '지어낸 제주도 여행', null, null, true, null, '제주도'),
+  story(20, '2014-08-10', 2, '지어낸 선교트립', null, null, true, null, '선교트립'),
   story(14, '2012-04-17', 0, '지어낸 어린 시절 이야기 [2]', '미리보기에 쓰는 지어낸 이야기입니다.\n\n두 번째 문단입니다.', null, false, 'hometown'),
   story(13, '2012-04-16', 3, '지어낸 어린 시절 이야기 [1]', Array.from({ length: 5 }, () => '긴 이야기가 접히고 펼쳐지는 모습을 보려고 지어낸 문단입니다. '.repeat(4)).join('\n\n'), null, true, 'hometown'),
   story(12, '2011-07-26', 1, '지어낸 고향', '마을 앞에 작은 내가 흘렀습니다.', null, true, 'hometown'),
@@ -55,11 +61,11 @@ STYLED.body_doc = {
 const tally = <T extends string>(values: (T | null)[]) =>
   [...new Set(values.filter((v): v is T => v !== null))].map((name) => ({ name, count: values.filter((v) => v === name).length }))
 const META: YegrinaMeta = {
-  years: [2026, 2025, 2012, 2011],
+  years: [...new Set(POSTS.map((p) => Number(p.taken_on.slice(0, 4))))],
   total_posts: POSTS.length,
   total_photos: POSTS.reduce((n, p) => n + p.photos.length, 0),
   rooms: tally(POSTS.map((p) => p.room)),
-  albums: tally(POSTS.map((p) => p.album)),
+  albums: tally(POSTS.map((p) => p.album)).map((a) => ({ ...a, cover_url: POSTS.find((p) => p.album === a.name)?.photos[0]?.url ?? null })),
   can_write: true,
   can_manage: true,
 }

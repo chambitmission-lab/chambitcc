@@ -10,16 +10,19 @@ interface YegrinaAlbumsProps {
   album: string | null
   ko: boolean
   onPick: (album: string | null) => void
+  /** 다녀온 길(지도) 열기. 없으면 단추를 두지 않는다 */
+  onMap?: () => void
   onPhoto: (post: YegrinaPost, index: number) => void
 }
 
-const YegrinaAlbums = ({ albums, album, ko, onPick, onPhoto }: YegrinaAlbumsProps) => {
+const YegrinaAlbums = ({ albums, album, ko, onPick, onMap, onPhoto }: YegrinaAlbumsProps) => {
   const query = useYegrinaPosts({ hasPhotos: true, album: album ?? undefined }, true)
   const all = ko ? '모든 사진' : 'All photos'
   return (
     <div className="ygr-two">
       <nav aria-label={ko ? '사진첩 고르기' : 'Choose an album'}>
         <div>
+          {onMap && <button type="button" onClick={onMap}>{ko ? '다녀온 길' : 'Places I have been'}</button>}
           <button type="button" aria-pressed={album === null} onClick={() => onPick(null)}>{all}</button>
         </div>
         {albums.length > 0 && (
