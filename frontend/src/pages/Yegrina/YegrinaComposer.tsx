@@ -9,7 +9,7 @@ import { FieldGroup, QuickChip } from '../../components/common/ComposerFields'
 import { useFileDrop } from '../../hooks/useFileDrop'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
 import { useWakeLock } from '../../hooks/useWakeLock'
-import type { YegrinaPost, YegrinaPostInput } from '../../types/yegrina'
+import type { YegrinaPost, YegrinaPostInput, YegrinaRoom } from '../../types/yegrina'
 import { resizeImageToBlob } from '../../utils/imageResize'
 import { kstDateKey } from '../../utils/kstTime'
 import { safeStorage } from '../../utils/safeStorage'
@@ -17,7 +17,8 @@ import { showToast } from '../../utils/toast'
 import AdminComposerShell from '../Admin/components/AdminComposerShell'
 import { ComposerFooter } from '../Admin/components/AdminFormBits'
 import { findCaptureDate } from './captureDate'
-import { MAX_PHOTOS, adoptSaved, buildOrder, dayParts, moveSlot, type PhotoSlot } from './yegrinaModel'
+import { ALBUM_IDEAS, ROOM_LABELS, SHELVES } from './yegrinaRooms'
+import { MAX_BODY, MAX_PHOTOS, adoptSaved, buildOrder, dayParts, moveSlot, type PhotoSlot } from './yegrinaModel'
 
 const BATCH = 3
 const UPLOAD_EDGE = 1600
@@ -33,9 +34,21 @@ interface Draft {
   title: string
   body: string
   place: string
+  room: YegrinaRoom | null
 }
-const EMPTY_DRAFT: Draft = { title: '', body: '', place: '' }
+const EMPTY_DRAFT: Draft = { title: '', body: '', place: '', room: 'today' }
 const readDraft = (): Draft => ({ ...EMPTY_DRAFT, ...(safeStorage.getJson(DRAFT_KEY) as Partial<Draft> | null | undefined) })
+
+const Choice = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={`min-h-[44px] rounded-xl px-4 text-[16px] font-semibold transition-colors ${active ? 'bg-brand text-white' : 'bg-[var(--surface-inset)] text-ink-strong hover:bg-[var(--brand-soft-strong)]'}`}
+  >
+    {children}
+  </button>
+)
 
 /** 아이폰 HEIC 는 윈도우에서 종류가 빈 값으로 온다 */
 const isImage = (file: File) => file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name)
@@ -58,20 +71,24 @@ interface YegrinaComposerProps {
   post?: YegrinaPost
   /** 밖에서 먼저 고른 사진 — 창이 열리자마자 담겨 있다 */
   initialFiles?: File[]
+  /** 이미 있는 사진첩 이름 */
+  albums?: string[]
   /** 미리보기 — 서버로 보내지 않고 올리는 흉내만 낸다 */
   demo?: boolean
   onClose: () => void
-  /** 서버 내용이 바뀌었을 때 — 목록을 새로 받는다 */
-  onChanged: () => void
+  /** 서버 내용이 바뀌었을 때 — 목록을 새로 받는다. 새 글을 다 올렸으면 그 글의 날짜를 넘긴다 */
+  onChanged: (newDay?: string) => void
 }
 
-const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged }: YegrinaComposerProps) => {
+const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, onChanged }: YegrinaComposerProps) => {
   const today = kstDateKey(new Date())
   const keepsDraft = !post && !demo
   const [draft] = useState(() => (keepsDraft ? readDraft() : EMPTY_DRAFT))
   const [title, setTitle] = useState(post?.title ?? draft.title)
   const [body, setBody] = useState(post?.body ?? draft.body)
   const [place, setPlace] = useState(post?.place ?? draft.place)
+  const [room, setRoom] = useState<YegrinaRoom | null>(post ? post.room : draft.room)
+  const [album, setAlbum] = useState(post?.album ?? '')
   const [takenOn, setTakenOn] = useState(post?.taken_on ?? today)
   const [isPublished, setIsPublished] = useState(post?.is_published ?? true)
   const [slots, setSlots] = useState<PhotoSlot[]>(
@@ -116,8 +133,8 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
     }
   }, [])
   useEffect(() => {
-    if (keepsDraft) safeStorage.setJson(DRAFT_KEY, { title, body, place })
-  }, [keepsDraft, title, body, place])
+    if (keepsDraft) safeStorage.setJson(DRAFT_KEY, { title, body, place, room })
+  }, [keepsDraft, title, body, place, room])
 
   const adoptPhotoDate = useCallback(
     async (files: File[]) => {
@@ -178,6 +195,8 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
       title: title.trim() || `${month}월 ${day}일`,
       body: body.trim(),
       place: place.trim(),
+      room,
+      album: album.trim(),
       taken_on: takenOn,
       is_published: isPublished,
     }
@@ -222,7 +241,7 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
       await save()
       if (keepsDraft) safeStorage.remove(DRAFT_KEY)
       showToast(post ? '고쳤어요' : '올렸어요', 'success')
-      onChanged()
+      onChanged(post ? undefined : takenOn)
       onClose()
     } catch (err) {
       setError(`${err instanceof Error ? err.message : '올리지 못했습니다'} 다시 누르면 남은 것부터 이어서 올려요.`)
@@ -237,7 +256,7 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
   return (
     <AdminComposerShell
       eyebrow="예그리나"
-      title={post ? '이야기 고치기' : '새 이야기'}
+      title={post ? '글 고치기' : '새 글 쓰기'}
       onClose={close}
       closeOnBackdrop={false}
       as="form"
@@ -333,8 +352,32 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
               ))}
             </ul>
           )}
+          {slots.length > 0 && (
+            <FieldGroup label="어느 사진첩에 넣을까요 (안 넣어도 돼요)">
+              <input
+                value={album}
+                onChange={(e) => setAlbum(e.target.value)}
+                maxLength={40}
+                aria-label="사진첩 이름"
+                placeholder="아래에서 고르거나 새 이름을 적어 주세요"
+                className={INPUT}
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(albums?.length ? albums : ALBUM_IDEAS).map((name) => (
+                  <Choice key={name} active={album.trim() === name} onClick={() => setAlbum(album.trim() === name ? '' : name)}>{name}</Choice>
+                ))}
+              </div>
+            </FieldGroup>
+          )}
         </fieldset>,
         <fieldset key="text" disabled={submitting} className="space-y-5">
+          <FieldGroup label="어느 방에 쓸까요">
+            <div className="flex flex-wrap gap-2">
+              {SHELVES.flatMap((s) => s.rooms).map((r) => (
+                <Choice key={r} active={room === r} onClick={() => setRoom(room === r ? null : r)}>{ROOM_LABELS[r].ko}</Choice>
+              ))}
+            </div>
+          </FieldGroup>
           <FieldGroup label="제목">
             <input
               value={title}
@@ -345,15 +388,15 @@ const YegrinaComposer = ({ post, initialFiles, demo = false, onClose, onChanged 
               className={INPUT}
             />
           </FieldGroup>
-          <FieldGroup label="이야기">
+          <FieldGroup label="글">
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              maxLength={5000}
-              rows={6}
-              aria-label="이야기"
+              maxLength={MAX_BODY}
+              rows={10}
+              aria-label="글"
               placeholder="그날의 마음을 편하게 적어 주세요. 사진만 올려도 괜찮아요."
-              className={`${INPUT} resize-none leading-[1.7]`}
+              className={`${INPUT} resize-y leading-[1.8]`}
             />
           </FieldGroup>
           <button

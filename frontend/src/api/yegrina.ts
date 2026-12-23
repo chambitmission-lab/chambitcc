@@ -1,6 +1,13 @@
-// 예그리나(원로목사님 사진 일기) API — 열람도 로그인 필수
+// 예그리나(원로목사님 글과 사진) API — 열람도 로그인 필수
 import { API_V1 } from '../config/api'
-import type { YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaPostInput } from '../types/yegrina'
+import type {
+  YegrinaCalendar,
+  YegrinaFilter,
+  YegrinaMeta,
+  YegrinaPage,
+  YegrinaPost,
+  YegrinaPostInput,
+} from '../types/yegrina'
 import { blobExtension } from '../utils/imageResize'
 import { request, requestRaw } from './utils/request'
 
@@ -9,9 +16,13 @@ const BASE = `${API_V1}/yegrina`
 const appendFiles = (form: FormData, files: Blob[]) =>
   files.forEach((file, i) => form.append('files', file, `yegrina-${i + 1}.${blobExtension(file)}`))
 
-export const fetchYegrinaPosts = async (page: number, limit: number, year: number | null): Promise<YegrinaPage> => {
+export const fetchYegrinaPosts = async (page: number, limit: number, filter: YegrinaFilter): Promise<YegrinaPage> => {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) })
-  if (year !== null) params.set('year', String(year))
+  if (filter.day) params.set('day', filter.day)
+  if (filter.room) params.set('room', filter.room)
+  if (filter.album) params.set('album', filter.album)
+  if (filter.hasPhotos) params.set('has_photos', 'true')
+  if (filter.q) params.set('q', filter.q)
   const body = await request<{ data: YegrinaPage }>(`${BASE}?${params}`, {
     errorMessage: '사진 일기를 불러오지 못했습니다',
   })
@@ -20,8 +31,20 @@ export const fetchYegrinaPosts = async (page: number, limit: number, year: numbe
 
 export const fetchYegrinaMeta = async (): Promise<YegrinaMeta> => {
   const body = await request<{ data: YegrinaMeta }>(`${BASE}/meta`, {
-    errorMessage: '사진 일기를 불러오지 못했습니다',
+    errorMessage: '글을 불러오지 못했습니다',
   })
+  return body.data
+}
+
+export const fetchYegrinaCalendar = async (month: string | null): Promise<YegrinaCalendar> => {
+  const body = await request<{ data: YegrinaCalendar }>(`${BASE}/calendar${month ? `?month=${month}` : ''}`, {
+    errorMessage: '달력을 불러오지 못했습니다',
+  })
+  return body.data
+}
+
+export const fetchYegrinaPost = async (id: number): Promise<YegrinaPost> => {
+  const body = await request<{ data: YegrinaPost }>(`${BASE}/${id}`, { errorMessage: '글을 불러오지 못했습니다' })
   return body.data
 }
 
@@ -31,6 +54,8 @@ export const createYegrinaPost = async (input: YegrinaPostInput, files: Blob[]):
   form.append('body', input.body)
   form.append('taken_on', input.taken_on)
   form.append('place', input.place)
+  if (input.room) form.append('room', input.room)
+  form.append('album', input.album)
   form.append('is_published', String(input.is_published))
   appendFiles(form, files)
   const body = await request<{ data: YegrinaPost }>(BASE, {

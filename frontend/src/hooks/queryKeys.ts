@@ -11,6 +11,7 @@
  * 순환 import 걱정 없이 키를 가져다 쓸 수 있게 유지한다.
  */
 import type { NoteFilters, ScopeMode } from '../api/pastor'
+import type { YegrinaFilter } from '../types/yegrina'
 
 /** 목회자 화면 범위 키 — 'auto' 는 서버가 고른 기본 */
 export type PastorScopeKey = ScopeMode | 'auto'
@@ -34,8 +35,11 @@ export const meKeys = {
 /** 예그리나 — 원로목사님 사진 일기 */
 export const yegrinaKeys = {
   all: ['yegrina'] as const,
-  meta: () => [...yegrinaKeys.all, 'meta'] as const,
-  posts: (year: number | null) => [...yegrinaKeys.all, 'posts', year] as const,
+  // 방·사진첩이 들어온 모양 — 기기에 남은 옛 'meta' 캐시와 섞이지 않게 이름을 갈랐다
+  meta: () => [...yegrinaKeys.all, 'shelves'] as const,
+  posts: (filter: YegrinaFilter) => [...yegrinaKeys.all, 'posts', filter] as const,
+  calendar: (month: string | null) => [...yegrinaKeys.all, 'calendar', month] as const,
+  post: (id: number) => [...yegrinaKeys.all, 'post', id] as const,
 }
 
 export const bibleKeys = {

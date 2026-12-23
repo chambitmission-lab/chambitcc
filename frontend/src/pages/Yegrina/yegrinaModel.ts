@@ -2,8 +2,8 @@ import type { YegrinaPhoto, YegrinaPost } from '../../types/yegrina'
 
 /** 한 이야기에 담을 수 있는 최대 장수 — 백엔드 YEGRINA_MAX_PHOTOS 와 같아야 한다 */
 export const MAX_PHOTOS = 20
-/** 목록 콜라주에 펼치는 최대 장수 — 나머지는 마지막 칸에 +N */
-export const COLLAGE_MAX = 5
+/** 백엔드 YEGRINA_BODY_MAX 와 같아야 한다 */
+export const MAX_BODY = 20000
 
 export interface DayParts {
   year: number
@@ -19,24 +19,31 @@ export const dayParts = (value: string): DayParts => {
   return { year, month, day, weekday: new Date(year, month - 1, day).getDay() }
 }
 
-export interface MonthChapter {
-  key: string
-  year: number
-  month: number
-  posts: YegrinaPost[]
+const WEEKDAYS = {
+  ko: ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+}
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** '2026-12' → '2026년 12월' (해를 빼면 '12월') */
+export const monthLabel = (month: string, ko: boolean, withYear = true): string => {
+  const [year, m] = month.split('-').map(Number)
+  if (!withYear) return ko ? `${m}월` : MONTHS_EN[m - 1]
+  return ko ? `${year}년 ${m}월` : `${MONTHS_EN[m - 1]} ${year}`
 }
 
-/** 날짜순 목록을 달별 장(章)으로 묶는다 — 들어온 순서를 지킨다 */
-export const groupByMonth = (posts: YegrinaPost[]): MonthChapter[] => {
-  const chapters: MonthChapter[] = []
-  for (const post of posts) {
-    const { year, month } = dayParts(post.taken_on)
-    const key = `${year}-${month}`
-    const last = chapters[chapters.length - 1]
-    if (last?.key === key) last.posts.push(post)
-    else chapters.push({ key, year, month, posts: [post] })
-  }
-  return chapters
+export const dateLabel = (value: string, ko: boolean, withWeekday = true): string => {
+  const { year, month, day, weekday } = dayParts(value)
+  const date = ko ? `${year}년 ${month}월 ${day}일` : `${MONTHS_EN[month - 1]} ${day}, ${year}`
+  return withWeekday ? `${date} ${WEEKDAYS[ko ? 'ko' : 'en'][weekday]}` : date
+}
+
+/** 달력 칸 — 1일 앞의 빈칸은 null */
+export const monthCells = (month: string): (string | null)[] => {
+  const [year, m] = month.split('-').map(Number)
+  const blanks = Array<null>(new Date(year, m - 1, 1).getDay()).fill(null)
+  const days = Array.from({ length: new Date(year, m, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
+  return [...blanks, ...days]
 }
 
 // ── 작성 창의 사진 칸 ──

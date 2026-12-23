@@ -36,7 +36,7 @@ export const navigation = {
   navDescVisit: '7호선 상동역 · 주차 안내',
   navDescHistory: '걸어온 길, 주요 순간들',
   navDescPeople: '교역자 · 선교사 · 장로 · 직원',
-  navDescYegrina: '원로목사님의 사진 일기',
+  navDescYegrina: '원로목사님의 글과 사진',
   navDescOrganization: '부서와 위원회 구조',
   navDescServe: '선교회 · 봉사 부서 · 교구 · 제자리 캠페인',
   navDescWorship: '주일 7:30 · 9:20 · 11:20 · 1:30',

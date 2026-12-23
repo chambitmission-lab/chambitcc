@@ -38,7 +38,7 @@ const PastorHome = () => {
   const navigate = useNavigate()
   const [tab, setTab] = useState<'home' | 'yegrina'>('home')
   const [composing, setComposing] = useState<Composing>(null)
-  const { posts } = useYegrinaPosts(null, true)
+  const { posts } = useYegrinaPosts({}, true)
   const today = kstDateKey(new Date())
   const { month, day, weekday } = dayParts(today)
   const recent = posts.filter((p) => p.photos.length > 0).slice(0, RECENT)

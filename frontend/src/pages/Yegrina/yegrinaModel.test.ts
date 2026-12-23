@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { YegrinaPost } from '../../types/yegrina'
-import { adoptSaved, buildOrder, dayParts, groupByMonth, moveSlot, pickMemory, type PhotoSlot } from './yegrinaModel'
+import { adoptSaved, buildOrder, dateLabel, dayParts, monthCells, moveSlot, pickMemory, type PhotoSlot } from './yegrinaModel'
 
 const post = (id: number, taken_on: string): YegrinaPost => ({
-  id, taken_on, title: '', body: null, place: null, is_published: true, photos: [],
+  id, taken_on, title: '', body: null, place: null, room: null, album: null, is_published: true, photos: [],
 })
 const fresh = (name: string): PhotoSlot => ({ kind: 'new', file: { name } as File, url: name })
 const saved = (id: number): PhotoSlot => ({ kind: 'saved', id, url: String(id) })
@@ -14,9 +14,15 @@ describe('예그리나 모델', () => {
     expect(dayParts('2026-12-22')).toEqual({ year: 2026, month: 12, day: 22, weekday: 2 })
   })
 
-  it('달별로 묶되 해가 다르면 나눈다', () => {
-    const got = groupByMonth([post(1, '2026-12-22'), post(2, '2026-12-01'), post(3, '2025-12-31')])
-    expect(got.map((c) => [c.key, c.posts.map((p) => p.id)])).toEqual([['2026-12', [1, 2]], ['2025-12', [3]]])
+  it('날짜를 요일까지 적는다', () => {
+    expect(dateLabel('2026-12-20', true)).toBe('2026년 12월 20일 주일')
+    expect(dateLabel('2026-12-20', false, false)).toBe('December 20, 2026')
+  })
+
+  it('달력은 1일의 요일만큼 비우고 말일까지 채운다', () => {
+    const cells = monthCells('2028-02')
+    expect(cells.indexOf('2028-02-01')).toBe(2)
+    expect(cells.at(-1)).toBe('2028-02-29')
   })
 
   it('사진을 끌어 옮긴 자리에 둔다', () => {

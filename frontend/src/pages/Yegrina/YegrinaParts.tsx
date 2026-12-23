@@ -1,0 +1,85 @@
+// 예그리나 화면들이 함께 쓰는 조각 — 제목 줄, 더 보기, 한 편 읽기, 빈 자리
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useYegrinaPost, type useYegrinaPosts } from '../../hooks/useYegrina'
+import type { YegrinaPost } from '../../types/yegrina'
+import YegrinaArticle, { type ArticleActions } from './YegrinaArticle'
+import { dateLabel } from './yegrinaModel'
+
+export const Notice = ({ title, children }: { title: string; children?: ReactNode }) => (
+  <div className="ygr-empty">
+    <p>{title}</p>
+    {children}
+  </div>
+)
+
+export const PostRow = ({ post, note, onOpen }: { post: YegrinaPost; note: string; onOpen: (post: YegrinaPost) => void }) => (
+  <button type="button" className="ygr-row" onClick={() => onOpen(post)}>
+    <strong>{post.title}</strong>
+    <span>{note}</span>
+  </button>
+)
+
+type PostsQuery = ReturnType<typeof useYegrinaPosts>
+
+/** 목록 끝 — 가까워지면 다음 묶음을 미리 받는다 */
+export const MorePosts = ({ query, ko }: { query: PostsQuery; ko: boolean }) => {
+  const ref = useRef<HTMLButtonElement>(null)
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !hasNextPage || isFetchingNextPage) return
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && void fetchNextPage(), { rootMargin: '600px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  if (!hasNextPage) return null
+  return (
+    <button ref={ref} type="button" className="ygr-more" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+      {isFetchingNextPage ? (ko ? '불러오는 중…' : 'Loading…') : ko ? '더 보기' : 'Show more'}
+    </button>
+  )
+}
+
+/** 불러오는 중·실패·빈 목록을 한 곳에서 가른다 */
+export const PostsState = ({ query, ko, empty, children }: { query: PostsQuery; ko: boolean; empty: string; children: ReactNode }) => {
+  if (query.isPending) return <div className="ygr-skeleton" aria-hidden="true" />
+  if (query.isError && query.posts.length === 0) {
+    return (
+      <Notice title={ko ? '글을 불러오지 못했어요' : 'Could not load the posts'}>
+        <button type="button" className="ygr-primary" onClick={() => void query.refetch()}>{ko ? '다시 불러오기' : 'Try again'}</button>
+      </Notice>
+    )
+  }
+  if (query.posts.length === 0) return <Notice title={empty} />
+  return children
+}
+
+export const PostList = ({ query, ko, empty, onOpen }: { query: PostsQuery; ko: boolean; empty: string; onOpen: (post: YegrinaPost) => void }) => (
+  <PostsState query={query} ko={ko} empty={empty}>
+    {query.posts.map((post) => (
+      <PostRow key={post.id} post={post} note={dateLabel(post.taken_on, ko, false)} onOpen={onOpen} />
+    ))}
+    <MorePosts query={query} ko={ko} />
+  </PostsState>
+)
+
+/** 목록에서 고른 한 편 */
+export const Reader = ({ id, known, onBack, ...actions }: ArticleActions & { id: number; known?: YegrinaPost; onBack: () => void }) => {
+  const { data, isError } = useYegrinaPost(id, known)
+  const { ko } = actions
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
+  return (
+    <div className="ygr-reader">
+      <button type="button" className="ygr-more" onClick={onBack}>{ko ? '목록으로' : 'Back to the list'}</button>
+      {data ? (
+        <YegrinaArticle post={data} {...actions} />
+      ) : isError ? (
+        <Notice title={ko ? '글을 찾지 못했어요' : 'Could not find this post'} />
+      ) : (
+        <div className="ygr-skeleton" aria-hidden="true" />
+      )}
+    </div>
+  )
+}

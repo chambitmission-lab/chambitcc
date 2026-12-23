@@ -36,7 +36,7 @@ export const navigation = {
   navDescVisit: 'Sangdong Stn. (Line 7) · parking',
   navDescHistory: 'Milestones along the way',
   navDescPeople: 'Pastors · missionaries · elders · staff',
-  navDescYegrina: "Our pastor emeritus's photo diary",
+  navDescYegrina: "Our pastor emeritus's writings and photos",
   navDescOrganization: 'Teams and committees',
   navDescServe: 'Mission society, serving teams, parishes, RE: campaign',
   navDescWorship: 'Sun 7:30 · 9:20 · 11:20 AM · 1:30 PM',

@@ -1,0 +1,24 @@
+// 글모음의 방 이름과 묶음 — 이름 값은 백엔드 schemas/yegrina.py 의 YegrinaRoom 과 같아야 한다
+import type { YegrinaRoom } from '../../types/yegrina'
+
+export const ROOM_LABELS: Record<YegrinaRoom, { ko: string; en: string }> = {
+  today: { ko: '오늘방', en: 'Today' },
+  yegeul: { ko: '예글방', en: 'Short writings' },
+  meditation: { ko: '말씀 묵상방', en: 'Meditations' },
+  word: { ko: '말씀방', en: 'The Word' },
+  pastoral: { ko: '목회방', en: 'Pastoral notes' },
+  mission: { ko: 'Mission Ground', en: 'Mission Ground' },
+  prayer: { ko: '특별중보기도', en: 'Intercession' },
+  info: { ko: '정보방', en: 'Notices' },
+}
+
+export const SHELVES: { ko: string; en: string; rooms: YegrinaRoom[] }[] = [
+  { ko: '날마다 쓰는 글', en: 'Day by day', rooms: ['today', 'yegeul', 'meditation'] },
+  { ko: '이어 쓰는 글', en: 'Series', rooms: ['word', 'pastoral'] },
+  { ko: '소식과 기도', en: 'News and prayer', rooms: ['mission', 'prayer', 'info'] },
+]
+
+/** 아직 사진첩이 하나도 없을 때 글쓰기 창에서 권하는 이름 */
+export const ALBUM_IDEAS = ['이탈리아', '스위스', '터키', '그리스', '독일', '동유럽', '발칸', '남미', '아시아', '중국', '스페인', '미얀마']
+
+export const isRoom = (value: string | null): value is YegrinaRoom => value !== null && value in ROOM_LABELS
