@@ -20,7 +20,9 @@ import YegrinaAlbums from './YegrinaAlbums'
 import YegrinaDays from './YegrinaDays'
 import YegrinaFamily from './YegrinaFamily'
 import { Notice, PostList, Reader } from './YegrinaParts'
+import YegrinaText from './YegrinaText'
 import YegrinaWritings from './YegrinaWritings'
+import { dateLabel } from './yegrinaModel'
 import { isRoom } from './yegrinaRooms'
 import './yegrina.css'
 
@@ -227,6 +229,15 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             photos: viewer.post.photos,
           }}
           initialIndex={viewer.index}
+          reading={
+            viewer.post.body ? (
+              <article className="ygr-article">
+                <p className="ygr-date">{[dateLabel(viewer.post.taken_on, ko), viewer.post.place].filter(Boolean).join(', ')}</p>
+                <h2>{viewer.post.title}</h2>
+                <YegrinaText post={viewer.post} ko={ko} />
+              </article>
+            ) : undefined
+          }
           onClose={() => setViewer(null)}
         />
       )}

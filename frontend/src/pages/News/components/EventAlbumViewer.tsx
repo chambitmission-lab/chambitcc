@@ -2,7 +2,7 @@
 // 검은 액자 대신, 지금 사진의 색이 번진 빛(앰비언트) 위에 둥근 사진을 띄운다.
 // 넘길 때 옆 사진은 살짝 작아지고 흐려져, 사진첩을 한 장씩 넘기는 느낌을 준다.
 // 이동: 옆으로 쓸기 · ←/→ 키 · 좌우 버튼 · 사진 왼쪽/오른쪽 절반 클릭.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { formatEventDate } from './eventAlbumDate'
@@ -14,14 +14,20 @@ interface EventAlbumViewerProps {
   /** 예그리나(/yegrina)도 같은 뷰어를 쓴다 — 보여 주는 데 필요한 것만 받는다 */
   post: Pick<EventAlbumPost, 'title' | 'event_date' | 'tag' | 'caption' | 'photos'>
   initialIndex?: number
+  /** 사진 곁에서 읽을 글 — 주면 PC 는 오른쪽, 휴대폰은 아래에 읽는 판을 두고 caption 은 쓰지 않는다 */
+  reading?: ReactNode
   onClose: () => void
 }
+
+const focusPanel = (el: HTMLDivElement | null) => el?.focus({ preventScroll: true })
 
 /** 점 표시로 보여 줄 최대 장수 — 넘으면 숫자만 */
 const MAX_DOTS = 12
 
-const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerProps) => {
-  const { t } = useLanguage()
+const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlbumViewerProps) => {
+  const { t, language } = useLanguage()
+  const [photoOnly, setPhotoOnly] = useState(false)
+  const split = reading !== undefined && !photoOnly
   const scrollRef = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(initialIndex)
   // 키를 연달아 누르면 스크롤이 끝나기 전에 다음 목표가 와야 해서, 목표 장은 ref 로 따로 든다
@@ -52,6 +58,17 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
     const id = requestAnimationFrame(() => setEntered(true))
     return () => cancelAnimationFrame(id)
   }, [initialIndex])
+
+  // 읽는 판을 여닫거나 창 크기가 바뀌면 사진 칸 폭이 달라진다 — 보던 장에 다시 맞춘다
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      el.scrollLeft = targetRef.current * el.clientWidth
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const handleScroll = () => {
     const el = scrollRef.current
@@ -102,7 +119,7 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
 
   return (
     <div
-      className="fixed inset-0 z-[130] bg-[#0b0b0d] flex flex-col overflow-hidden"
+      className={`fixed inset-0 z-[130] bg-[#0b0b0d] flex flex-col overflow-hidden ${split ? 'lg:flex-row' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={post.title}
@@ -127,7 +144,8 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.7)_100%)]" />
       </div>
 
-      {/* 헤더 — 닫기 · 행사 이름 · 날짜 */}
+      <div className={`relative flex min-h-0 min-w-0 flex-col ${split ? 'h-[42%] shrink-0 lg:h-auto lg:flex-1 lg:shrink' : 'flex-1'}`}>
+      {/* 헤더 — 닫기 · 행사 이름 · 날짜 (읽는 판이 있으면 제목은 거기 있다) */}
       <div
         className="relative z-10 shrink-0 flex items-center gap-3 px-4 lg:px-6 pb-3"
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }}
@@ -143,15 +161,24 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
-        <div className="min-w-0">
+        <div className={split ? 'hidden' : 'min-w-0'}>
           <p className="text-white text-[15px] lg:text-[17px] font-bold tracking-[-0.02em] truncate">{post.title}</p>
           <p className="text-white/60 text-[12px] lg:text-[13px] truncate">
             {formatEventDate(post.event_date, t)}
             {post.tag && ` · ${post.tag}`}
           </p>
         </div>
+        {reading !== undefined && (
+          <button
+            type="button"
+            onClick={() => setPhotoOnly(!photoOnly)}
+            className="ml-auto h-11 shrink-0 rounded-full bg-black/45 px-5 text-[16px] font-bold text-white transition-colors hover:bg-black/65"
+          >
+            {photoOnly ? (language === 'ko' ? '글 함께 보기' : 'Show text') : language === 'ko' ? '사진만 크게' : 'Photo only'}
+          </button>
+        )}
         {total > 1 && (
-          <span className="ml-auto shrink-0 px-3 h-8 inline-flex items-center rounded-full bg-white/10 backdrop-blur-md text-white/90 text-[12.5px] font-bold tabular-nums">
+          <span className={`${reading === undefined ? 'ml-auto' : ''} shrink-0 px-3 h-8 inline-flex items-center rounded-full bg-white/10 backdrop-blur-md text-white/90 text-[12.5px] font-bold tabular-nums`}>
             {index + 1} / {total}
           </span>
         )}
@@ -177,7 +204,7 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
             return (
               <div
                 key={photo.id}
-                className="flex-shrink-0 w-full h-full snap-center flex items-center justify-center px-4 py-2 lg:px-24 lg:py-4"
+                className={`flex-shrink-0 w-full h-full snap-center flex items-center justify-center px-4 py-2 lg:py-4 ${split ? 'lg:px-10' : 'lg:px-24'}`}
               >
                 <img
                   src={photo.url}
@@ -231,12 +258,26 @@ const EventAlbumViewer = ({ post, initialIndex = 0, onClose }: EventAlbumViewerP
             ))}
           </div>
         )}
-        {post.caption && (
+        {post.caption && reading === undefined && (
           <p className="mx-auto mt-3 max-w-[680px] text-center text-white/80 text-[13.5px] lg:text-[15px] leading-[1.7] whitespace-pre-wrap max-h-24 overflow-y-auto">
             {post.caption}
           </p>
         )}
       </div>
+      </div>
+
+      {split && (
+        <div
+          // 열자마자 ↑↓ 키로 글을 내릴 수 있게
+          ref={focusPanel}
+          tabIndex={0}
+          role="region"
+          aria-label={post.title}
+          className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-3xl bg-[var(--surface-container)] px-6 pb-16 pt-7 outline-none lg:w-[46%] lg:max-w-[720px] lg:flex-none lg:rounded-none lg:px-14 lg:pb-20 lg:pt-14"
+        >
+          {reading}
+        </div>
+      )}
     </div>
   )
 }
