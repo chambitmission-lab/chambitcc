@@ -196,7 +196,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
         ) : tab === 'writings' ? (
           <YegrinaWritings
             rooms={meta?.rooms ?? []}
-            room={isRoom(room) ? room : null}
+            room={isRoom(room) && room !== 'hometown' ? room : null}
             postId={postId}
             onPick={(next) => go({ room: next, post: null })}
             onOpen={openPost}
@@ -204,7 +204,16 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             {...actions}
           />
         ) : tab === 'family' ? (
-          <YegrinaFamily ko={ko} canManage={actions.canManage} demo={preview} />
+          <YegrinaFamily
+            demo={preview}
+            hasHometown={meta?.rooms.some((r) => r.name === 'hometown') ?? false}
+            showHometown={room === 'hometown'}
+            postId={postId}
+            onPick={(next) => go({ room: next, post: null })}
+            onOpen={openPost}
+            onBack={closePost}
+            {...actions}
+          />
         ) : (
           <YegrinaDays month={params.get('month')} day={params.get('day')} postId={postId} years={meta?.years ?? []} onGo={go} {...actions} />
         )}

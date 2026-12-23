@@ -17,7 +17,7 @@ import { showToast } from '../../utils/toast'
 import AdminComposerShell from '../Admin/components/AdminComposerShell'
 import { ComposerFooter } from '../Admin/components/AdminFormBits'
 import { findCaptureDate } from './captureDate'
-import { ALBUM_IDEAS, ROOM_LABELS, SHELVES } from './yegrinaRooms'
+import { ALBUM_IDEAS, ROOM_LABELS, ROOMS } from './yegrinaRooms'
 import { MAX_BODY, MAX_PHOTOS, adoptSaved, buildOrder, dayParts, moveSlot, type PhotoSlot } from './yegrinaModel'
 
 const BATCH = 3
@@ -373,7 +373,7 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
         <fieldset key="text" disabled={submitting} className="space-y-5">
           <FieldGroup label="어느 방에 쓸까요">
             <div className="flex flex-wrap gap-2">
-              {SHELVES.flatMap((s) => s.rooms).map((r) => (
+              {ROOMS.map((r) => (
                 <Choice key={r} active={room === r} onClick={() => setRoom(room === r ? null : r)}>{ROOM_LABELS[r].ko}</Choice>
               ))}
             </div>

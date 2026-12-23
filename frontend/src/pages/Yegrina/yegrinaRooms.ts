@@ -10,8 +10,13 @@ export const ROOM_LABELS: Record<YegrinaRoom, { ko: string; en: string }> = {
   mission: { ko: 'Mission Ground', en: 'Mission Ground' },
   prayer: { ko: '특별중보기도', en: 'Intercession' },
   info: { ko: '정보방', en: 'Notices' },
+  hometown: { ko: '나의 살던 곳', en: 'Where I grew up' },
 }
 
+/** 글쓰기 창에서 고를 수 있는 방 전부 */
+export const ROOMS = Object.keys(ROOM_LABELS) as YegrinaRoom[]
+
+/** 글모음에 보이는 방 — '나의 살던 곳'은 가족소개에서 보여 준다 */
 export const SHELVES: { ko: string; en: string; rooms: YegrinaRoom[] }[] = [
   { ko: '날마다 쓰는 글', en: 'Day by day', rooms: ['today', 'yegeul', 'meditation'] },
   { ko: '이어 쓰는 글', en: 'Series', rooms: ['word', 'pastoral'] },

@@ -77,6 +77,7 @@
 
 /* ── 가족소개 ── */
 .ygr-family { display: grid; gap: 64px; max-width: 760px; margin: 0 auto; }
+.ygr-two .ygr-family { margin: 0; }
 .ygr-edit { display: grid; gap: 12px; }
 .ygr-edit input, .ygr-edit textarea { width: 100%; padding: 12px 16px; border-radius: 12px; background: var(--surface-inset); font-size: 19px; line-height: 1.8; color: var(--text-strong); }
 .ygr-edit input { font-weight: 700; }
