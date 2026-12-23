@@ -40,7 +40,7 @@ const YegrinaDay = ({ date, eager, ...actions }: YegrinaDayProps) => {
               <article key={post.id}>
                 {note && <p className="ygr-date">{note}</p>}
                 <h3>{post.title}</h3>
-                <YegrinaText post={post} ko={ko} brief="day" />
+                <YegrinaText post={post} ko={ko} brief="day" onPhoto={onPhoto} />
                 <PostTools post={post} {...actions} />
               </article>
             )

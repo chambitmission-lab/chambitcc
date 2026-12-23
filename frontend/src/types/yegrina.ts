@@ -11,10 +11,22 @@ export interface YegrinaPhoto {
   sort_order: number
 }
 
+/** 꾸민 글의 한 마디 — 편집기(Tiptap)가 저장한 모양 그대로 */
+export interface YegrinaDocNode {
+  type: string
+  text?: string
+  attrs?: Record<string, unknown>
+  marks?: { type: string; attrs?: Record<string, unknown> }[]
+  content?: YegrinaDocNode[]
+}
+
 export interface YegrinaPost {
   id: number
   title: string
+  /** 글자만 — 찾기와 목록에 쓴다 */
   body: string | null
+  /** 꾸민 모습. 꾸미지 않은 글과 옮겨 온 글은 null */
+  body_doc?: YegrinaDocNode | null
   /** 사진 속 그날 (YYYY-MM-DD) */
   taken_on: string
   place: string | null
@@ -65,6 +77,7 @@ export interface YegrinaPage {
 export interface YegrinaPostInput {
   title: string
   body: string
+  body_doc: YegrinaDocNode | null
   taken_on: string
   place: string
   room: YegrinaRoom | null

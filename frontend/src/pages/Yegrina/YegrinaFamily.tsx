@@ -116,8 +116,8 @@ const Hometown = (actions: ArticleActions) => {
               <p>{dateLabel(post.taken_on, ko, false)}</p>
             </header>
             <div>
-              <YegrinaText post={post} ko={ko} brief="list" />
-              <YegrinaSidePhotos posts={[post]} ko={ko} onPhoto={onPhoto} />
+              <YegrinaText post={post} ko={ko} brief="list" onPhoto={onPhoto} />
+              <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced onPhoto={onPhoto} />
               <PostTools post={post} {...actions} />
             </div>
           </article>

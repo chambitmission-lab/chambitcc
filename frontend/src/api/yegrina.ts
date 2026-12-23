@@ -89,6 +89,8 @@ export const updateYegrinaPost = async (id: number, input: YegrinaPostInput): Pr
     json: input,
     errorMessage: '저장하지 못했습니다',
   })
+  // 서버가 아직 꾸민 글을 모르면 말없이 버린다 — 저장된 줄 알고 닫지 않게 알린다
+  if (input.body_doc && !body.data.body_doc) throw new Error('꾸민 모습을 저장하지 못했어요. 잠시 뒤에 해 주세요.')
   return body.data
 }
 

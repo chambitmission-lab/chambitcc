@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { yegrinaKeys } from '../../hooks/queryKeys'
-import type { YegrinaCalendar, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
+import type { YegrinaCalendar, YegrinaDocNode, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
 import { ROOMS } from './yegrinaRooms'
 
 const IMG = ['winter', 'autumn', 'summer', 'spring'].flatMap((s) => [
@@ -35,6 +35,22 @@ const POSTS = [
   story(13, '2012-04-16', 3, '지어낸 어린 시절 이야기 [1]', Array.from({ length: 5 }, () => '긴 이야기가 접히고 펼쳐지는 모습을 보려고 지어낸 문단입니다. '.repeat(4)).join('\n\n'), null, true, 'hometown'),
   story(12, '2011-07-26', 1, '지어낸 고향', '마을 앞에 작은 내가 흘렀습니다.', null, true, 'hometown'),
 ]
+// 꾸민 글 표본 — 서식이 읽는 화면에 어떻게 앉는지
+const mark = (text: string, type: string, v?: string) => ({ type: 'text', text, marks: [v ? { type, attrs: { v } } : { type }] })
+const line = (...content: YegrinaDocNode[]): YegrinaDocNode => ({ type: 'paragraph', content })
+const plain = (text: string): YegrinaDocNode => ({ type: 'text', text })
+const STYLED = POSTS[4]
+STYLED.body_doc = {
+  type: 'doc',
+  content: [
+    line(plain('세월이 흘러도 '), mark('웃는 얼굴은', 'ygrMarker', 'yellow'), plain(' '), mark('그대로였습니다.', 'bold')),
+    { type: 'ygrPhoto', attrs: { ref: String(STYLED.photos[1].id), caption: '다시 만난 자리', w: 'full' } },
+    { type: 'heading', attrs: { level: 2 }, content: [plain('함께 걸은 길')] },
+    line(mark('파란 글씨', 'ygrColor', 'blue'), plain('와 '), mark('손글씨', 'ygrFont', 'pen'), plain(', '), mark('큰 글씨', 'ygrSize', '30'), plain('를 섞어 보았습니다.')),
+    { type: 'blockquote', content: [line(plain('오래된 벗은 오래된 길과 같습니다.'))] },
+    { type: 'bulletList', content: ['차 한 잔', '긴 이야기'].map((t) => ({ type: 'listItem', content: [line(plain(t))] })) },
+  ],
+}
 const tally = <T extends string>(values: (T | null)[]) =>
   [...new Set(values.filter((v): v is T => v !== null))].map((name) => ({ name, count: values.filter((v) => v === name).length }))
 const META: YegrinaMeta = {

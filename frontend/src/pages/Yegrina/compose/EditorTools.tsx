@@ -1,4 +1,4 @@
-// 새 글 쓰기 시안 공용 도구 (DEV 전용) — 단추·펼침 판·색 고르기
+// 편집기 도구 조각 — 단추·펼침 판·색 고르기와 이름으로 부르는 서식 동작
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
 
@@ -31,6 +31,7 @@ const ICONS: Record<string, ReactNode> = {
   verse: <path d="M10 5.6C8.4 4.4 6.4 3.9 3.5 4v11c2.9-.1 4.9.4 6.5 1.6 1.6-1.2 3.6-1.7 6.5-1.6V4c-2.9-.1-4.9.4-6.5 1.6zM10 5.6v11" />,
   link: <path d="M8.5 11.5a3 3 0 004.2 0l2.6-2.6a3 3 0 00-4.2-4.2l-.9.9M11.5 8.5a3 3 0 00-4.2 0l-2.6 2.6a3 3 0 004.2 4.2l.9-.9" />,
   clear: <path d="M5 4.5h10M10 4.5L8.6 11M4 16.5h5M12.5 12.5l4 4M16.5 12.5l-4 4" />,
+  table: <path d="M4.5 4h11A1.5 1.5 0 0117 5.5v9a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 013 14.5v-9A1.5 1.5 0 014.5 4zM3 8h14M3 12h14M10 4v12" />,
   gap: <path d="M9 5h8M9 10h8M9 15h8M4.5 4v12M2.8 5.7L4.5 4l1.7 1.7M2.8 14.3L4.5 16l1.7-1.7" />,
 }
 export const Glyph = ({ name }: { name: string }) => (
@@ -89,7 +90,7 @@ export const useFormat = (editor: Editor) =>
       font: (e.getAttributes('ygrFont').v ?? 'serif') as string,
       size: (e.getAttributes('ygrSize').v ?? BASE_SIZE) as string,
       gap: (e.getAttributes('paragraph').gap ?? null) as string | null,
-      photo: e.isActive('ygrPhoto') ? (e.getAttributes('ygrPhoto').w as string) : null,
+      table: e.isActive('table'),
       undo: e.can().undo(),
       redo: e.can().redo(),
       length: e.state.doc.textContent.length,
@@ -103,7 +104,7 @@ export const setBlock = (editor: Editor, block: string) => {
   if (editor.isActive('blockquote') || editor.isActive('callout')) chain.lift(editor.isActive('callout') ? 'callout' : 'blockquote')
   if (block === 'h2' || block === 'h3') chain.setHeading({ level: block === 'h2' ? 2 : 3 }).run()
   else if (block === 'quote') chain.setParagraph().setBlockquote().run()
-  else if (block === 'callout') chain.setParagraph().toggleCallout().run()
+  else if (block === 'callout') chain.setParagraph().toggleWrap('callout').run()
   else chain.setParagraph().run()
 }
 /** 값이 없거나 기본값이면 서식을 걷는다 */
@@ -128,6 +129,12 @@ export const run = (editor: Editor, name: string) => {
     taskList: () => c.toggleTaskList().run(),
     divider: () => c.setHorizontalRule().run(),
     clear: () => c.unsetAllMarks().run(),
+    table: () => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    addRow: () => c.addRowAfter().run(),
+    addColumn: () => c.addColumnAfter().run(),
+    deleteRow: () => c.deleteRow().run(),
+    deleteColumn: () => c.deleteColumn().run(),
+    deleteTable: () => c.deleteTable().run(),
   }
   table[name]?.()
 }
@@ -152,7 +159,7 @@ export const LinkForm = ({ editor, close }: { editor: Editor; close: () => void 
     const chain = editor.chain().focus().extendMarkRange('link')
     if (!href) chain.unsetLink().run()
     else {
-      const full = /^https?:\/\//i.test(href) ? href : 'https://' + href
+      const full = /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : 'https://' + href
       if (editor.state.selection.empty && !editor.isActive('link')) chain.insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href: full } }] }).run()
       else chain.setLink({ href: full }).run()
     }

@@ -61,18 +61,18 @@
 .ygr-entry { min-width: 0; scroll-margin-top: calc(88px / var(--az, 1)); animation: ygr-in 0.4s ease both; }
 .ygr-entry .ygr-text { margin-top: 8px; }
 .ygr-entry.is-meditation h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: var(--brand); }
-.ygr-entry.is-meditation .ygr-text p { font-size: 22px; line-height: 1.75; text-wrap: pretty; }
+.ygr-entry.is-meditation .ygr-text > :is(p, .ygr-rich) { font-size: 22px; line-height: 1.75; text-wrap: pretty; }
 
 /* ── 본문 ── */
 .ygr-text { margin-top: 18px; font-family: var(--font-serif-kr); color: var(--text-strong); overflow-wrap: anywhere; }
-.ygr-text p { font-size: 21px; font-weight: 500; line-height: 1.85; letter-spacing: -0.01em; text-wrap: balance; }
-.ygr-text p + p { margin-top: 0.6em; }
-.ygr-text p + p.is-gap { margin-top: 1.2em; }
+.ygr-text > :is(p, .ygr-rich) { font-size: 21px; font-weight: 500; line-height: 1.85; letter-spacing: -0.01em; text-wrap: balance; }
+.ygr-text > p + p { margin-top: 0.6em; }
+.ygr-text > p + p.is-gap { margin-top: 1.2em; }
 .ygr-text.is-long { max-width: 720px; }
-.ygr-text.is-long p { font-size: 20px; line-height: 1.95; text-wrap: pretty; }
-.ygr-text.is-clamped p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: pretty; }
-.ygr-text blockquote { margin-bottom: 26px; padding: 20px 22px; border-radius: 16px; background: var(--surface-inset); font-size: 18px; line-height: 1.9; }
-.ygr-text blockquote b { display: block; margin-bottom: 4px; }
+.ygr-text.is-long > :is(p, .ygr-rich) { font-size: 20px; line-height: 1.95; text-wrap: pretty; }
+.ygr-text.is-clamped > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: pretty; }
+.ygr-text > blockquote { margin-bottom: 26px; padding: 20px 22px; border-radius: 16px; background: var(--surface-inset); font-size: 18px; line-height: 1.9; }
+.ygr-text > blockquote b { display: block; margin-bottom: 4px; }
 .ygr-text .ygr-more { margin-top: 8px; font-family: 'Pretendard Variable', sans-serif; }
 
 /* ── 글 한 편 ── */
@@ -160,15 +160,15 @@
   .ygr-writings section > h2 { margin-top: 26px; }
   .ygr-writings .ygr-day { gap: 40px; padding: 34px 0; }
   .ygr-writings .ygr-side { margin-top: 0; }
-  .ygr-entry .ygr-text p { font-size: 21px; }
+  .ygr-entry .ygr-text > :is(p, .ygr-rich) { font-size: 21px; }
   .ygr-entry.is-meditation { grid-column: 2 / -1; max-width: 820px; }
-  .ygr-entry.is-meditation .ygr-text p { font-size: 26px; line-height: 1.7; }
+  .ygr-entry.is-meditation .ygr-text > :is(p, .ygr-rich) { font-size: 26px; line-height: 1.7; }
   .ygr-text { margin-top: 22px; }
   .ygr-chapter { grid-template-columns: 236px minmax(0, 1fr); gap: 44px; padding: 44px 0 48px; }
   .ygr-chapter header { position: sticky; top: calc(88px / var(--az, 1)); align-self: start; }
   .ygr-chapter > div { scroll-margin-top: calc(88px / var(--az, 1)); }
-  .ygr-chapter .ygr-body, .ygr-chapter .ygr-text p { font-size: 22px; }
-  .ygr-text p { font-size: 23px; line-height: 1.9; }
+  .ygr-chapter .ygr-body, .ygr-chapter .ygr-text > :is(p, .ygr-rich) { font-size: 22px; }
+  .ygr-text > :is(p, .ygr-rich) { font-size: 23px; line-height: 1.9; }
   .ygr-article h2 { font-size: 32px; }
   .ygr-two { grid-template-columns: 180px minmax(0, 1fr); gap: 64px; }
   .ygr-two nav > div { flex-direction: column; margin-bottom: 22px; }

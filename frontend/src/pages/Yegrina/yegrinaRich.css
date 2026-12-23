@@ -1,0 +1,80 @@
+/* 꾸민 글 — 쓰는 종이(.yw-body)와 읽는 화면이 함께 쓴다. 크기는 바탕 글씨의 배수라 화면마다 알맞게 커지고 작아진다
+   색은 이름으로만 저장되어 있어 여기서 라이트·다크 색을 정한다 */
+.ygr-rich, .yw { --c-red: #c92a2a; --c-orange: #c2570c; --c-green: #237a3b; --c-blue: #1b64da; --c-navy: #2b3a67; --c-purple: #7340bf; --c-brown: #85532b; --c-gray: #6b7280;
+  --m-yellow: #ffec99; --m-green: #c9f2c7; --m-blue: #cbe5ff; --m-pink: #ffd6e4; --m-orange: #ffdfbf; --m-purple: #e6dbff; --rule: color-mix(in srgb, var(--text-muted) 40%, transparent); }
+.dark :is(.ygr-rich, .yw) { --c-red: #ff8f8f; --c-orange: #ffab70; --c-green: #7fd896; --c-blue: #84b6ff; --c-navy: #aab9ea; --c-purple: #c5a5ff; --c-brown: #dcae86; --c-gray: #a3a9b5;
+  --m-yellow: #6b5a10; --m-green: #22563a; --m-blue: #1f4c78; --m-pink: #74304c; --m-orange: #74451a; --m-purple: #4b3a7c; }
+.ygr-rich::after { content: ''; display: block; clear: both; }
+.ygr-rich > * + * { margin-top: 0.6em; }
+.ygr-rich p { text-wrap: pretty; }
+.ygr-rich > p.is-gap { margin-top: 1.2em; }
+.ygr-rich :is(h2, h3, .is-h2, .is-h3) { font-family: 'Pretendard Variable', sans-serif; line-height: 1.45; letter-spacing: -0.03em; }
+.ygr-rich :is(h2, .is-h2) { margin-top: 1.2em; font-size: 1.27em; font-weight: 800; }
+.ygr-rich :is(h3, .is-h3) { margin-top: 1.2em; font-size: 1.05em; font-weight: 700; }
+.ygr-rich > :first-child { margin-top: 0; }
+.ygr-rich blockquote { margin-block: 1.3em; padding: 4px 1.2em; font-size: 1.1em; text-align: center; }
+.ygr-rich blockquote::before { content: '“'; display: block; height: 0.62em; font-size: 2.4em; line-height: 1; color: var(--brand); }
+.ygr-rich [data-callout] { margin-block: 1.2em; padding: 0.9em 1.2em; border-radius: 16px; background: var(--brand-soft); }
+.ygr-rich hr { width: 88px; margin: 2em auto; border: 0; border-top: 2px solid var(--text-muted); }
+.ygr-rich ul { padding-left: 1.2em; list-style: disc; }
+.ygr-rich ol { padding-left: 1.4em; list-style: decimal; }
+.ygr-rich ul[data-type='taskList'] { padding: 0; list-style: none; }
+.ygr-rich ul[data-type='taskList'] li { display: flex; gap: 12px; }
+.ygr-rich ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
+.ygr-rich ul[data-type='taskList'] input { width: 22px; height: 22px; margin-top: 0.45em; opacity: 1; accent-color: #3182f6; }
+.ygr-rich a { color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+.ygr-rich u { text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ygr-rich strong { font-weight: 700; }
+.ygr-rich [data-gap='tight'] { line-height: 1.5; }
+.ygr-rich [data-gap='wide'] { line-height: 2.4; }
+.ygr-rich .tableWrapper { margin-block: 1em; overflow-x: auto; }
+.ygr-rich table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.86em; line-height: 1.6; }
+.ygr-rich :is(th, td) { position: relative; min-width: 72px; padding: 0.5em 0.7em; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
+/* 빈 칸도 한 줄 높이는 지킨다 */
+.ygr-rich :is(th, td) p:empty::before { content: '\200b'; }
+.ygr-rich th { background: var(--surface-inset); font-weight: 700; }
+
+:is(.yw, .ygr-rich) [data-c='red'] { color: var(--c-red); }
+:is(.yw, .ygr-rich) [data-c='orange'] { color: var(--c-orange); }
+:is(.yw, .ygr-rich) [data-c='green'] { color: var(--c-green); }
+:is(.yw, .ygr-rich) [data-c='blue'] { color: var(--c-blue); }
+:is(.yw, .ygr-rich) [data-c='navy'] { color: var(--c-navy); }
+:is(.yw, .ygr-rich) [data-c='purple'] { color: var(--c-purple); }
+:is(.yw, .ygr-rich) [data-c='brown'] { color: var(--c-brown); }
+:is(.yw, .ygr-rich) [data-c='gray'] { color: var(--c-gray); }
+:is(.yw, .ygr-rich) [data-m='yellow'] { background: var(--m-yellow); }
+:is(.yw, .ygr-rich) [data-m='green'] { background: var(--m-green); }
+:is(.yw, .ygr-rich) [data-m='blue'] { background: var(--m-blue); }
+:is(.yw, .ygr-rich) [data-m='pink'] { background: var(--m-pink); }
+:is(.yw, .ygr-rich) [data-m='orange'] { background: var(--m-orange); }
+:is(.yw, .ygr-rich) [data-m='purple'] { background: var(--m-purple); }
+.ygr-rich [data-m] { padding: 0.1em 0.12em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.yw, .ygr-rich) [data-f='serif'] { font-family: var(--font-serif-kr); }
+:is(.yw, .ygr-rich) [data-f='sans'] { font-family: 'Pretendard Variable', sans-serif; }
+:is(.yw, .ygr-rich) [data-f='batang'] { font-family: 'Gowun Batang', serif; }
+:is(.yw, .ygr-rich) [data-f='dodum'] { font-family: 'Gowun Dodum', sans-serif; }
+:is(.yw, .ygr-rich) [data-f='pen'] { font-family: 'Nanum Pen Script', cursive; font-size: 1.25em; }
+/* 크기 이름은 편집기 바탕 글씨(22)에 견준 값 */
+.ygr-rich [data-s='16'] { font-size: 0.73em; }
+.ygr-rich [data-s='18'] { font-size: 0.82em; }
+.ygr-rich [data-s='20'] { font-size: 0.91em; }
+.ygr-rich [data-s='26'] { font-size: 1.18em; }
+.ygr-rich [data-s='30'] { font-size: 1.36em; line-height: 1.6; }
+.ygr-rich [data-s='36'] { font-size: 1.64em; line-height: 1.5; }
+.ygr-rich [data-s='44'] { font-size: 2em; line-height: 1.4; }
+
+/* 글 사이 사진 — 편집기는 사진 그림(figure)을 .node-ygrPhoto 가 한 겹 감싼다 */
+.ygr-rich > :is(figure, .node-ygrPhoto) { margin-block: 1.2em; }
+.ygr-rich figure img { width: 100%; max-height: 640px; border-radius: 14px; object-fit: cover; }
+.ygr-rich figure[data-w='half'] img { aspect-ratio: 4 / 3; }
+.ygr-rich figure > button { display: block; width: 100%; cursor: zoom-in; }
+.ygr-rich figcaption { padding: 8px 4px 0; font: 500 16px/1.5 'Pretendard Variable', sans-serif; letter-spacing: 0; text-align: center; color: var(--text-body); }
+.ygr-rich > :is(figure[data-w='half'], .node-ygrPhoto:has([data-w='half'])) { display: inline-block; width: calc(50% - 6px); margin: 6px 3px; vertical-align: top; }
+.ygr-rich > :is(figure[data-w='mid'], .node-ygrPhoto:has([data-w='mid'])) { width: 62%; margin-inline: auto; }
+.ygr-rich > :is(figure[data-w='wrap'], .node-ygrPhoto:has([data-w='wrap'])) { float: right; width: 44%; margin: 0.4em 0 0.6em 28px; }
+@media (max-width: 767px) {
+  .ygr-rich > :is(figure[data-w='mid'], .node-ygrPhoto:has([data-w='mid'])) { width: 100%; }
+  .ygr-rich > :is(figure[data-w='wrap'], .node-ygrPhoto:has([data-w='wrap'])) { float: none; width: 100%; margin: 1.2em 0; }
+}
+/* 접힌 목록에서만 곁에 보이고, 글을 펼치면 글 속에서 보인다 */
+:is(.ygr-day, .ygr-chapter):has(.ygr-rich) .ygr-side .is-placed { display: none; }

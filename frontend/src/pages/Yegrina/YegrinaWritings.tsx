@@ -21,11 +21,11 @@ const Entry = ({ post, ...actions }: ArticleActions & { post: YegrinaPost }) => 
       <p className="ygr-num" aria-label={dateLabel(post.taken_on, ko)}><b>{dayParts(post.taken_on).day}</b>{weekdayLabel(post.taken_on, ko)}</p>
       <article className={`ygr-entry ${post.room === 'meditation' ? 'is-meditation' : ''}`}>
         <h3>{post.title}</h3>
-        <YegrinaText post={post} ko={ko} brief="list" />
+        <YegrinaText post={post} ko={ko} brief="list" onPhoto={onPhoto} />
         <PostTools post={post} {...actions} />
       </article>
       {/* 묵상방은 며칠씩 같은 사진을 쓰셔서 목록에는 글만 둔다 */}
-      {post.room !== 'meditation' && <YegrinaSidePhotos posts={[post]} ko={ko} onPhoto={onPhoto} />}
+      {post.room !== 'meditation' && <YegrinaSidePhotos posts={[post]} ko={ko} withPlaced onPhoto={onPhoto} />}
     </li>
   )
 }

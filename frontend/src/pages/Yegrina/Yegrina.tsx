@@ -29,7 +29,7 @@ import { dateLabel } from './yegrinaModel'
 import { isRoom } from './yegrinaRooms'
 import './yegrina.css'
 
-const YegrinaComposer = lazyModal(() => import('./YegrinaComposer'))
+const YegrinaComposer = lazyModal(() => import('./compose/YegrinaComposer'))
 const PhotoViewer = lazyModal(() => import('../News/components/EventAlbumViewer'))
 
 const TABS = [
@@ -242,6 +242,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
               <article className="ygr-article">
                 <p className="ygr-date">{[dateLabel(viewer.post.taken_on, ko), viewer.post.place].filter(Boolean).join(', ')}</p>
                 <h2>{viewer.post.title}</h2>
+                {/* 사진은 곁에 크게 있으니 글만 */}
                 <YegrinaText post={viewer.post} ko={ko} />
               </article>
             ) : undefined
