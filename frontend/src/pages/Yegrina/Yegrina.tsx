@@ -218,10 +218,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             demo={preview}
             hasHometown={meta?.rooms.some((r) => r.name === 'hometown') ?? false}
             showHometown={room === 'hometown'}
-            postId={postId}
             onPick={(next) => go({ room: next, post: null })}
-            onOpen={openPost}
-            onBack={closePost}
             {...actions}
           />
         ) : (

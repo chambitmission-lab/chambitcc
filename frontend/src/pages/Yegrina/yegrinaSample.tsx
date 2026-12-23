@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { yegrinaKeys } from '../../hooks/queryKeys'
 import type { YegrinaCalendar, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
-import { SHELVES } from './yegrinaRooms'
+import { ROOMS } from './yegrinaRooms'
 
 const IMG = ['winter', 'autumn', 'summer', 'spring'].flatMap((s) => [
   `/images/visit/scene-${s}-day.webp`,
@@ -31,11 +31,14 @@ const POSTS = [
   story(5, '2026-10-04', 8, '손주들과 보낸 하루', '웃음소리가 아직도 귀에 남아 있습니다.', '바닷가', false, null, '바닷가'),
   story(8, '2025-12-21', 2, '눈 덮인 예배당', '발자국 하나 없는 마당을 보며 처음 이곳에 오던 날을 떠올렸습니다.', '교회 마당'),
   story(6, '2025-05-11', 4, '봄날의 꽃길', '걸음을 늦추니 비로소 보이는 것들이 있습니다.', '공원'),
+  story(14, '2012-04-17', 0, '지어낸 어린 시절 이야기 [2]', '미리보기에 쓰는 지어낸 이야기입니다.\n\n두 번째 문단입니다.', null, false, 'hometown'),
+  story(13, '2012-04-16', 3, '지어낸 어린 시절 이야기 [1]', Array.from({ length: 5 }, () => '긴 이야기가 접히고 펼쳐지는 모습을 보려고 지어낸 문단입니다. '.repeat(4)).join('\n\n'), null, true, 'hometown'),
+  story(12, '2011-07-26', 1, '지어낸 고향', '마을 앞에 작은 내가 흘렀습니다.', null, true, 'hometown'),
 ]
 const tally = <T extends string>(values: (T | null)[]) =>
   [...new Set(values.filter((v): v is T => v !== null))].map((name) => ({ name, count: values.filter((v) => v === name).length }))
 const META: YegrinaMeta = {
-  years: [2026, 2025],
+  years: [2026, 2025, 2012, 2011],
   total_posts: POSTS.length,
   total_photos: POSTS.reduce((n, p) => n + p.photos.length, 0),
   rooms: tally(POSTS.map((p) => p.room)),
@@ -78,7 +81,7 @@ const makeClient = () => {
   for (const album of [undefined, ...META.albums.map((a) => a.name)]) {
     seedList({ hasPhotos: true, album }, POSTS.filter((p) => p.photos.length > 0 && (!album || p.album === album)))
   }
-  for (const room of SHELVES.flatMap((s) => s.rooms)) seedList({ room }, POSTS.filter((p) => p.room === room))
+  for (const room of ROOMS) seedList({ room }, POSTS.filter((p) => p.room === room))
   return client
 }
 

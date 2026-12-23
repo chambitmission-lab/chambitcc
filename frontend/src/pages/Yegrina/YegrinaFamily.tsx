@@ -1,15 +1,17 @@
-// 가족소개 — 목사님이 쓰신 소개 글과 '나의 살던 곳' 방의 글. 소개 본문은 서버에만 둔다(이 저장소는 공개)
+// 가족소개 — 큰 글자로 고르고, 왼쪽 제목 곁에서 바로 읽는다. 소개 본문은 서버에만 둔다(이 저장소는 공개)
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { updateYegrinaFamily } from '../../api/yegrina'
 import { yegrinaKeys } from '../../hooks/queryKeys'
 import { useYegrinaFamily, useYegrinaPosts } from '../../hooks/useYegrina'
-import type { YegrinaFamilySection, YegrinaPost } from '../../types/yegrina'
+import type { YegrinaFamilySection } from '../../types/yegrina'
 import { showToast } from '../../utils/toast'
-import type { ArticleActions } from './YegrinaArticle'
-import { Notice, PostList, Reader } from './YegrinaParts'
-import { MAX_BODY } from './yegrinaModel'
+import { PostTools, type ArticleActions } from './YegrinaArticle'
+import { MorePosts, Notice, PostsState } from './YegrinaParts'
+import { dateLabel, MAX_BODY } from './yegrinaModel'
 import { ROOM_LABELS } from './yegrinaRooms'
+import YegrinaSidePhotos from './YegrinaSidePhotos'
+import YegrinaText from './YegrinaText'
 
 interface IntroProps {
   ko: boolean
@@ -23,10 +25,7 @@ interface YegrinaFamilyProps extends ArticleActions {
   /** '나의 살던 곳'에 글이 있는지 — 없으면 고르는 자리도 두지 않는다 */
   hasHometown: boolean
   showHometown: boolean
-  postId: number | null
   onPick: (room: 'hometown' | null) => void
-  onOpen: (post: YegrinaPost) => void
-  onBack: () => void
 }
 
 const SectionForm = ({ section, ko, demo, onClose }: { section: YegrinaFamilySection; ko: boolean; demo: boolean; onClose: () => void }) => {
@@ -85,14 +84,16 @@ const Intro = ({ ko, canManage, demo }: IntroProps) => {
         editing === section.slug ? (
           <SectionForm key={section.slug} section={section} ko={ko} demo={demo} onClose={() => setEditing(null)} />
         ) : (
-          <article key={section.slug} className="ygr-article">
-            <h2>{section.title}</h2>
-            <p className="ygr-body">{section.body}</p>
-            {canManage && editing === null && (
-              <div className="ygr-tools">
-                <button type="button" onClick={() => setEditing(section.slug)}>{ko ? '고치기' : 'Edit'}</button>
-              </div>
-            )}
+          <article key={section.slug} className="ygr-chapter">
+            <header><h2>{section.title}</h2></header>
+            <div>
+              <p className="ygr-body">{section.body}</p>
+              {canManage && editing === null && (
+                <div className="ygr-tools">
+                  <button type="button" onClick={() => setEditing(section.slug)}>{ko ? '고치기' : 'Edit'}</button>
+                </div>
+              )}
+            </div>
           </article>
         ),
       )}
@@ -100,32 +101,45 @@ const Intro = ({ ko, canManage, demo }: IntroProps) => {
   )
 }
 
-const Hometown = ({ postId, onOpen, onBack, ...actions }: ArticleActions & Pick<YegrinaFamilyProps, 'postId' | 'onOpen' | 'onBack'>) => {
-  const { ko } = actions
+const Hometown = (actions: ArticleActions) => {
+  const { ko, onPhoto } = actions
   const query = useYegrinaPosts({ room: 'hometown' }, true)
-  if (postId !== null) return <Reader id={postId} known={query.posts.find((p) => p.id === postId)} onBack={onBack} {...actions} />
+  // 살아오신 이야기라 먼저 쓰신 글부터 읽는다. 한 번에 다 받지 못할 만큼 많아지면 받은 차례대로 둔다
+  const posts = query.hasNextPage ? query.posts : [...query.posts].reverse()
   return (
-    <section>
-      <h2>{ROOM_LABELS.hometown[ko ? 'ko' : 'en']}</h2>
-      <PostList query={query} ko={ko} empty={ko ? '아직 글이 없어요' : 'No posts yet'} onOpen={onOpen} />
-    </section>
+    <PostsState query={query} ko={ko} empty={ko ? '아직 글이 없어요' : 'No posts yet'}>
+      <div className="ygr-family">
+        {posts.map((post) => (
+          <article key={post.id} className="ygr-chapter">
+            <header>
+              <h2>{post.title}</h2>
+              <p>{dateLabel(post.taken_on, ko, false)}</p>
+            </header>
+            <div>
+              <YegrinaText post={post} ko={ko} brief="list" />
+              <YegrinaSidePhotos posts={[post]} ko={ko} onPhoto={onPhoto} />
+              <PostTools post={post} {...actions} />
+            </div>
+          </article>
+        ))}
+      </div>
+      <MorePosts query={query} ko={ko} />
+    </PostsState>
   )
 }
 
-const YegrinaFamily = ({ demo, hasHometown, showHometown, postId, onPick, onOpen, onBack, ...actions }: YegrinaFamilyProps) => {
+const YegrinaFamily = ({ demo, hasHometown, showHometown, onPick, ...actions }: YegrinaFamilyProps) => {
   const { ko, canManage } = actions
-  const intro = <Intro ko={ko} canManage={canManage} demo={demo} />
-  if (!hasHometown && !showHometown) return intro
   return (
-    <div className={`ygr-two ${showHometown && postId !== null ? 'is-reading' : ''}`}>
-      <nav aria-label={ko ? '가족소개 고르기' : 'Choose a page'}>
-        <div>
+    <>
+      {(hasHometown || showHometown) && (
+        <div className="ygr-rooms" role="group" aria-label={ko ? '가족소개 고르기' : 'Choose a page'}>
           <button type="button" aria-pressed={!showHometown} onClick={() => onPick(null)}>{ko ? '나와 아내' : 'My wife and I'}</button>
           <button type="button" aria-pressed={showHometown} onClick={() => onPick('hometown')}>{ROOM_LABELS.hometown[ko ? 'ko' : 'en']}</button>
         </div>
-      </nav>
-      {showHometown ? <Hometown postId={postId} onOpen={onOpen} onBack={onBack} {...actions} /> : intro}
-    </div>
+      )}
+      {showHometown ? <Hometown {...actions} /> : <Intro ko={ko} canManage={canManage} demo={demo} />}
+    </>
   )
 }
 
