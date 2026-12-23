@@ -29,6 +29,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['people', () => import('../pages/People/PeoplePreview')],
       // 예그리나(원로목사님 사진 일기) — 표본 이야기 6편, 올리기 창까지
       ['yegrina', () => import('../pages/Yegrina/YegrinaPreview')],
+      // 예그리나 새 글 쓰기 창 시안 — ?v=a 넓은 종이|b 글만|c 사진과 나란히 (실제로 써지는 편집기, 서버로 보내지 않음)
+      ['yegrina-write', () => import('../pages/Yegrina/writeSian/YegrinaWriteSian')],
       // 원로목사님 로그인 첫 화면 시안 — 메뉴 4개, 끌어다 놓기·앨범·카메라로 바로 올리기(서버로 보내지 않음)
       ['pastor-home', () => import('../pages/Yegrina/PastorHomePreview')],
       // 섬기는 사람들 관리 데스크 — 관리자 로그인 없이 명단·상세·미리보기
