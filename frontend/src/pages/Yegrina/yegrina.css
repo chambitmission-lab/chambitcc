@@ -1,6 +1,7 @@
-/* 예그리나 — 원로목사님 글과 사진. 색은 theme.css 토큰만 쓴다(사진 위 글씨만 흰색 고정)
+/* 예그리나 — 원로목사님 글과 사진. 색은 theme.css 토큰만 쓴다(사진 위 글씨는 흰색 고정, 주일은 아래 --sunday)
    글이 주인공이다 — 고르는 자리(제목·날짜·방)는 기도방처럼 굵은 고딕, 읽는 본문은 진한 명조, 사진은 곁에 작게. 바깥 틀(1240px 카드)은 다른 화면과 같다 */
-.ygr-page { --line: color-mix(in srgb, var(--text-muted) 26%, transparent); background: var(--app-canvas); color: var(--text-body); word-break: keep-all; }
+.ygr-page { --sunday: #c0392b; --line: color-mix(in srgb, var(--text-muted) 26%, transparent); background: var(--app-canvas); color: var(--text-body); word-break: keep-all; }
+.dark .ygr-page { --sunday: #f08a80; }
 .ygr-card { background: var(--surface-container); padding: 24px 20px 120px; }
 .ygr-page h2, .ygr-page h3 { color: var(--text-strong); }
 .ygr-page button { min-height: 44px; }
@@ -65,6 +66,8 @@
 .ygr-day + .ygr-day { border-top: 1px solid var(--line); }
 .ygr-num { display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 600; }
 .ygr-num b { font-size: 44px; font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; color: var(--text-strong); }
+/* 주일 — 숫자는 먹색 그대로, 요일 글자만 붉게 */
+.ygr-num.is-sunday { font-weight: 700; color: var(--sunday); }
 .ygr-pieces { min-width: 0; animation: ygr-in 0.4s ease both; }
 .ygr-pieces article + article { margin-top: 36px; }
 .ygr-day h3 { font-size: 21px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 // 하루 — 왼쪽에 날짜, 가운데 그날 쓰신 글 전부, 오른쪽에 작은 사진
 import type { YegrinaPost } from '../../types/yegrina'
 import { PostTools, type ArticleActions } from './YegrinaArticle'
-import { dateLabel, dayParts, weekdayLabel } from './yegrinaModel'
+import { dateLabel, dayNumClass, dayParts, weekdayLabel } from './yegrinaModel'
 import { ROOM_LABELS, roomRank } from './yegrinaRooms'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
@@ -16,7 +16,7 @@ const YegrinaDay = ({ date, posts, ...actions }: YegrinaDayProps) => {
   const sorted = [...posts].sort((a, b) => roomRank(a.room) - roomRank(b.room))
   return (
     <section className="ygr-day" aria-label={dateLabel(date, ko)}>
-      <p className="ygr-num" aria-hidden="true"><b>{dayParts(date).day}</b>{weekdayLabel(date, ko)}</p>
+      <p className={dayNumClass(date)} aria-hidden="true"><b>{dayParts(date).day}</b>{weekdayLabel(date, ko)}</p>
       <div className="ygr-pieces">
         {sorted.map((post) => {
           const note = [post.room && post.room !== 'yegeul' && ROOM_LABELS[post.room]?.[ko ? 'ko' : 'en'], post.place].filter(Boolean).join(', ')

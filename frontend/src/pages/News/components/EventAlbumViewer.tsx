@@ -2,6 +2,7 @@
 // 검은 액자 대신, 지금 사진의 색이 번진 빛(앰비언트) 위에 둥근 사진을 띄운다.
 // 넘길 때 옆 사진은 살짝 작아지고 흐려져, 사진첩을 한 장씩 넘기는 느낌을 준다.
 // 이동: 옆으로 쓸기 · ←/→ 키 · 좌우 버튼 · 사진 왼쪽/오른쪽 절반 클릭.
+// 누르는 이동은 미끄러지지 않고 바로 바뀐다 — 연달아 누르면 미끄러짐이 밀려 느려진다.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
@@ -30,20 +31,8 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
   const split = reading !== undefined && !photoOnly
   const scrollRef = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(initialIndex)
-  // 키를 연달아 누르면 스크롤이 끝나기 전에 다음 목표가 와야 해서, 목표 장은 ref 로 따로 든다
+  // 연달아 누르면 다시 그리기 전에 다음 목표가 와야 해서, 목표 장은 ref 로 따로 든다
   const targetRef = useRef(initialIndex)
-  // 버튼·키·점으로 부드럽게 넘기는 동안엔 스크롤 중간값으로 장 번호를 되돌리지 않는다
-  // (안 그러면 4 → 3 → 4 로 숫자·점·빛이 깜빡인다)
-  const glidingRef = useRef(false)
-  const glideTimerRef = useRef<number | null>(null)
-  const endGlide = useCallback(() => {
-    glidingRef.current = false
-    if (glideTimerRef.current !== null) {
-      window.clearTimeout(glideTimerRef.current)
-      glideTimerRef.current = null
-    }
-  }, [])
-  useEffect(() => endGlide, [endGlide])
   // 첫 그림이 뜨면 살며시 떠오르게
   const [entered, setEntered] = useState(false)
   const total = post.photos.length
@@ -73,14 +62,9 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
   const handleScroll = () => {
     const el = scrollRef.current
     if (!el || el.clientWidth === 0) return
-    if (glidingRef.current) {
-      // 목표 장에 닿으면 끝 — 그 전의 중간값은 흘려보낸다
-      if (Math.abs(el.scrollLeft - targetRef.current * el.clientWidth) < 2) endGlide()
-      return
-    }
     const next = Math.round(el.scrollLeft / el.clientWidth)
     if (next !== index) setIndex(next)
-    // 손으로 넘겨 멈춘 자리를 목표로 삼는다 (부드러운 이동 중 중간값은 무시)
+    // 손으로 넘겨 멈춘 자리를 목표로 삼는다 (쓸어 넘기는 중간값은 무시)
     if (Math.abs(el.scrollLeft - next * el.clientWidth) < 2) targetRef.current = next
   }
 
@@ -92,13 +76,9 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
       if (clamped === targetRef.current) return
       targetRef.current = clamped
       setIndex(clamped)
-      endGlide()
-      glidingRef.current = true
-      // 도착 신호를 못 받는 경우(창 크기 변경 등)에도 풀리도록
-      glideTimerRef.current = window.setTimeout(endGlide, 1200)
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' })
+      el.scrollTo({ left: clamped * el.clientWidth, behavior: 'instant' })
     },
-    [total, endGlide],
+    [total],
   )
   const go = useCallback((dir: 1 | -1) => goTo(targetRef.current + dir), [goTo])
 
@@ -189,9 +169,6 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          // 넘어가는 도중 손·휠로 직접 밀면 다시 스크롤 위치를 따른다
-          onTouchStart={endGlide}
-          onWheel={endGlide}
           onClick={(e) => {
             if (total < 2) return
             const rect = e.currentTarget.getBoundingClientRect()
@@ -210,7 +187,8 @@ const EventAlbumViewer = ({ post, initialIndex = 0, reading, onClose }: EventAlb
                   photo={photo}
                   alt={`${post.title} ${i + 1} / ${total}`}
                   near={Math.abs(i - index) <= 1}
-                  eager={Math.abs(i - initialIndex) <= 1}
+                  // 작은 사본은 넉넉히 앞서 받아, 빨리 눌러도 빈 칸이 보이지 않게
+                  eager={Math.abs(i - index) <= (photo.thumb_url ? 3 : 1)}
                   shown={active && entered}
                 />
               </div>
@@ -308,7 +286,7 @@ const ViewerPhoto = ({ photo, alt, near, eager, shown }: { photo: EventAlbumPhot
         ready
           ? 'max-w-full max-h-full rounded-[14px] lg:rounded-[20px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06)]'
           : sized ? 'max-w-full max-h-full' : 'w-full h-full',
-        'transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
         shown ? 'scale-100 opacity-100' : 'scale-[0.94] opacity-40',
       ].join(' ')}
     />

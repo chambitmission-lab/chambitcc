@@ -34,6 +34,9 @@ export const monthLabel = (month: string, ko: boolean, withYear = true): string 
 
 export const weekdayLabel = (value: string, ko: boolean): string => WEEKDAYS[ko ? 'ko' : 'en'][dayParts(value).weekday]
 
+/** 날짜 칸 클래스 — 주일이면 요일 글자가 붉어진다 */
+export const dayNumClass = (value: string): string => (dayParts(value).weekday === 0 ? 'ygr-num is-sunday' : 'ygr-num')
+
 export const dateLabel = (value: string, ko: boolean, withWeekday = true): string => {
   const { year, month, day, weekday } = dayParts(value)
   const date = ko ? `${year}년 ${month}월 ${day}일` : `${MONTHS_EN[month - 1]} ${day}, ${year}`

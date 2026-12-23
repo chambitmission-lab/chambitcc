@@ -3,7 +3,7 @@ import { useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaMeta, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
 import { PostTools, type ArticleActions } from './YegrinaArticle'
 import { MorePosts, Notice, PostsState } from './YegrinaParts'
-import { dateLabel, dayParts, monthLabel, weekdayLabel } from './yegrinaModel'
+import { dateLabel, dayNumClass, dayParts, monthLabel, weekdayLabel } from './yegrinaModel'
 import { ROOM_LABELS, SHELVES } from './yegrinaRooms'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
@@ -18,7 +18,7 @@ const Entry = ({ post, ...actions }: ArticleActions & { post: YegrinaPost }) => 
   const { ko, onPhoto } = actions
   return (
     <li className="ygr-day">
-      <p className="ygr-num" aria-label={dateLabel(post.taken_on, ko)}><b>{dayParts(post.taken_on).day}</b>{weekdayLabel(post.taken_on, ko)}</p>
+      <p className={dayNumClass(post.taken_on)} aria-label={dateLabel(post.taken_on, ko)}><b>{dayParts(post.taken_on).day}</b>{weekdayLabel(post.taken_on, ko)}</p>
       <article className={`ygr-entry ${post.room === 'meditation' ? 'is-meditation' : ''}`}>
         <h3>{post.title}</h3>
         <YegrinaText post={post} ko={ko} brief="list" onPhoto={onPhoto} />
