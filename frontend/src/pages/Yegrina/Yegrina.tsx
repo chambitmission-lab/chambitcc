@@ -24,7 +24,7 @@ import YegrinaDays from './YegrinaDays'
 import YegrinaFamily from './YegrinaFamily'
 import { visitedPlaces } from './placeData'
 import YegrinaMenu, { tabOf } from './YegrinaMenu'
-import { Notice, PostList, Reader } from './YegrinaParts'
+import { Notice, PostList, Reader, ToTop } from './YegrinaParts'
 import YegrinaSearch from './YegrinaSearch'
 import YegrinaText from './YegrinaText'
 import YegrinaWritings from './YegrinaWritings'
@@ -242,6 +242,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
         ) : (
           <YegrinaDays month={params.get('month')} day={params.get('day')} years={meta?.years ?? []} onGo={go} {...actions} />
         )}
+        {isLoggedIn && <ToTop ko={ko} />}
       </div>
       </div>
 

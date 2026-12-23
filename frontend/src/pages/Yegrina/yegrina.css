@@ -79,6 +79,15 @@
 .ygr-side button:first-child img { height: auto; min-height: 120px; max-height: 480px; }
 .ygr-side span { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); color: #fff; font-size: 18px; font-weight: 700; }
 
+/* 맨 위로 — 휴대폰은 아래 가운데, PC는 글을 가리지 않게 왼쪽 날짜·제목 칸 아래 */
+.ygr-top {
+  position: sticky; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 1; display: flex; align-items: center; gap: 6px;
+  width: max-content; height: 48px; margin: 0 auto; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-container); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.4); font-size: 17px; font-weight: 700; color: var(--text-strong);
+  opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+}
+.ygr-top.is-on { opacity: 1; visibility: visible; }
+
 /* ── 글모음·가족소개: 큰 글자로 고르고 그 자리에서 바로 읽는다 ── */
 .ygr-rooms { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .ygr-rooms button { font-size: 28px; font-weight: 900; line-height: 1.4; letter-spacing: -0.05em; color: color-mix(in srgb, var(--text-strong) 58%, transparent); }
@@ -194,6 +203,10 @@
   .ygr-day > :not(.ygr-num, .ygr-pieces, .ygr-side) { grid-column: 2; }
   .ygr-num { position: sticky; top: calc(88px / var(--az, 1)); flex-direction: column; gap: 8px; }
   .ygr-num b { font-size: 56px; }
+  .ygr-top { bottom: calc(28px / var(--az, 1)); margin: 0; }
+  /* 찾은 글은 왼쪽 칸이 없어 비어 있는 오른쪽에, 지도는 곁의 글이 제자리에서 굴러가 두지 않는다 */
+  .ygr-found ~ .ygr-top { margin-left: auto; }
+  .ygr-map ~ .ygr-top { display: none; }
   .ygr-day h3 { font-size: 23px; }
   .ygr-pieces article:first-child h3 { font-size: 30px; }
   .ygr-entry h3 { font-size: 27px; }

@@ -1,5 +1,5 @@
 // 예그리나 화면들이 함께 쓰는 조각 — 제목 줄, 더 보기, 한 편 읽기, 빈 자리
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useYegrinaPost, type useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaPost } from '../../types/yegrina'
 import YegrinaArticle, { type ArticleActions } from './YegrinaArticle'
@@ -42,6 +42,32 @@ export const MorePosts = ({ query, ko }: { query: PostsQuery; ko: boolean }) => 
   return (
     <button ref={ref} type="button" className="ygr-more" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
       {isFetchingNextPage ? (ko ? '불러오는 중…' : 'Loading…') : ko ? '더 보기' : 'Show more'}
+    </button>
+  )
+}
+
+/** 맨 위로 — 머리(로고·메뉴)가 화면에서 사라지면 나타난다. 머리와 같은 틀의 마지막 자식으로 한 번만 둔다 */
+export const ToTop = ({ ko }: { ko: boolean }) => {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    const head = ref.current?.parentElement?.firstElementChild
+    if (!head) return
+    const io = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting))
+    io.observe(head)
+    return () => io.disconnect()
+  }, [])
+  const toTop = () => {
+    // 오래 내려온 길을 되감지 않고 바로 간다. 실제 스크롤러가 body 인 환경도 함께 (ScrollRestoration 과 같은 방식)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.body.scrollTop = 0
+  }
+  return (
+    <button ref={ref} type="button" className={away ? 'ygr-top is-on' : 'ygr-top'} onClick={toTop}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 19V6M6 11.5L12 5.5l6 6" />
+      </svg>
+      {ko ? '맨 위로' : 'To top'}
     </button>
   )
 }
