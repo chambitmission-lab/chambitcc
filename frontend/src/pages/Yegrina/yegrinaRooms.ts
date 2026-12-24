@@ -1,32 +1,53 @@
-// 글모음의 방 이름과 묶음 — 이름 값은 백엔드 schemas/yegrina.py 의 YegrinaRoom 과 같아야 한다
-import type { YegrinaRoom } from '../../types/yegrina'
+// 글모음의 방 — 이름과 차례는 서버(yegrina_rooms)에 있고, 여기서는 찾고 추린다
+import type { YegrinaRoom, YegrinaRoomAction } from '../../types/yegrina'
 
-export const ROOM_LABELS: Record<YegrinaRoom, { ko: string; en: string }> = {
-  today: { ko: '오늘방', en: 'Today' },
-  yegeul: { ko: '예글방', en: 'Short writings' },
-  meditation: { ko: '말씀 묵상방', en: 'Meditations' },
-  photo: { ko: '사진과묵상', en: 'Photo meditations' },
-  word: { ko: '말씀방', en: 'The Word' },
-  pastoral: { ko: '목회방', en: 'Pastoral notes' },
-  mission: { ko: 'Mission Ground', en: 'Mission Ground' },
-  prayer: { ko: '특별중보기도', en: 'Intercession' },
-  info: { ko: '정보방', en: 'Notices' },
-  hometown: { ko: '나의 살던 곳', en: 'Where I grew up' },
+/** '나의 살던 곳' — 글모음이 아니라 가족소개에서 보여 준다 */
+export const HOMETOWN = 'hometown'
+/** 새 글이 처음 놓이는 방 */
+export const FIRST_ROOM = 'today'
+/** 백엔드 schemas/yegrina.py 의 YEGRINA_ROOM_NAME_MAX */
+export const ROOM_NAME_MAX = 20
+
+export const findRoom = (rooms: YegrinaRoom[], slug: string | null | undefined): YegrinaRoom | undefined =>
+  slug ? rooms.find((r) => r.slug === slug) : undefined
+
+export const roomName = (room: YegrinaRoom, ko: boolean): string => (ko ? room.name : (room.name_en ?? room.name))
+
+/** 글모음에 보이는 방 — 글이 있고 숨기지 않은 방 */
+export const shownRooms = (rooms: YegrinaRoom[]): YegrinaRoom[] =>
+  rooms.filter((r) => r.slug !== HOMETOWN && !r.is_hidden && r.count > 0)
+
+/** 하루 안에서 읽는 차례 — 사진이 먼저인 글이 앞, 나머지는 방이 놓인 차례대로 */
+export const roomRank = (rooms: YegrinaRoom[], slug: string | null): number => {
+  const at = rooms.findIndex((r) => r.slug === slug)
+  return at < 0 || rooms[at].layout === 'photo' ? -1 : at
 }
 
-/** 글쓰기 창에서 고를 수 있는 방 전부 */
-export const ROOMS = Object.keys(ROOM_LABELS) as YegrinaRoom[]
+/** 이웃한 방과 자리를 바꾼 차례. listed 는 화면에 놓인 방들이다 */
+export const movedOrder = (listed: YegrinaRoom[], slug: string, step: -1 | 1): string[] => {
+  const slugs = listed.map((r) => r.slug)
+  const from = slugs.indexOf(slug)
+  const to = from + step
+  if (from < 0 || to < 0 || to >= slugs.length) return slugs
+  ;[slugs[from], slugs[to]] = [slugs[to], slugs[from]]
+  return slugs
+}
 
-/** 글모음에 보이는 방 — '나의 살던 곳'은 가족소개에서 보여 준다 */
-export const SHELVES: { ko: string; en: string; rooms: YegrinaRoom[] }[] = [
-  { ko: '날마다 쓰는 글', en: 'Day by day', rooms: ['today', 'yegeul', 'meditation', 'photo'] },
-  { ko: '이어 쓰는 글', en: 'Series', rooms: ['word', 'pastoral'] },
-  { ko: '소식과 기도', en: 'News and prayer', rooms: ['mission', 'prayer', 'info'] },
-]
-
-const DAY_ORDER: YegrinaRoom[] = ['photo', 'yegeul', 'today', 'meditation', 'word', 'pastoral', 'mission', 'prayer', 'info', 'hometown']
-
-/** 하루 안에서 읽는 차례 — 방 없는 사진 글이 맨 앞(-1), 짧은 글에서 긴 글로 */
-export const roomRank = (room: YegrinaRoom | null): number => (room ? DAY_ORDER.indexOf(room) : -1)
-
-export const isRoom = (value: string | null): value is YegrinaRoom => value !== null && value in ROOM_LABELS
+/** 방 고치기를 화면의 목록에 옮긴다 — 차례는 서버를 기다리지 않고, 미리보기는 서버 없이 */
+export const applyRoomAction = (rooms: YegrinaRoom[], action: YegrinaRoomAction): YegrinaRoom[] => {
+  switch (action.type) {
+    case 'create':
+      return [...rooms, { slug: `r-${rooms.length}`, name: action.name, name_en: null, layout: action.layout, is_hidden: false, count: 0, can_delete: true }]
+    case 'update':
+      return rooms.map((r) => (r.slug === action.slug ? { ...r, ...action.patch } : r))
+    case 'delete':
+      return rooms.filter((r) => r.slug !== action.slug)
+    case 'order': {
+      const place = (r: YegrinaRoom) => {
+        const at = action.slugs.indexOf(r.slug)
+        return at < 0 ? action.slugs.length : at
+      }
+      return [...rooms].sort((a, b) => place(a) - place(b))
+    }
+  }
+}

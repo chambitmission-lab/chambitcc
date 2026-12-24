@@ -29,7 +29,7 @@ import YegrinaSearch from './YegrinaSearch'
 import YegrinaText from './YegrinaText'
 import YegrinaWritings from './YegrinaWritings'
 import { dateLabel } from './yegrinaModel'
-import { isRoom } from './yegrinaRooms'
+import { HOMETOWN } from './yegrinaRooms'
 import './yegrina.css'
 
 const YegrinaComposer = lazyModal(() => import('./compose/YegrinaComposer'))
@@ -86,13 +86,12 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
     [setParams],
   )
   const tab = tabOf(params.get('tab'))
-  const roomParam = params.get('room')
-  const room = isRoom(roomParam) ? roomParam : null
+  const room = params.get('room')
   const album = params.get('album')
   /** 다녀온 길에서 보고 있는 지도 — 'world' 또는 지역 */
   const map = tab === 'photos' ? params.get('map') : null
   // '나의 살던 곳'은 가족소개에서만 연다
-  const writingRoom = room === 'hometown' ? null : room
+  const writingRoom = room === HOMETOWN ? null : room
   const postId = Number(params.get('post')) || null
 
   const [q, setQ] = useState('')
@@ -110,7 +109,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   /** 화면 위에 끌어다 놓은 사진 — 새 글 창에 담아 연다 */
   const [dropped, setDropped] = useState<File[]>([])
 
-  const { data: meta } = useYegrinaMeta(isLoggedIn)
+  const { data: meta, isPending: metaPending } = useYegrinaMeta(isLoggedIn)
   // 로그아웃한 뒤에도 앞 계정의 meta 가 기기에 남아 있을 수 있다
   const canWrite = isLoggedIn && (meta?.can_write ?? false)
   const fileOver = useFileDrop(canWrite && composing === null && viewer === null, (files) => {
@@ -145,6 +144,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   const actions: ArticleActions = {
     ko,
     canManage: meta?.can_manage ?? false,
+    rooms: meta?.shelf ?? [],
     onPhoto: openPhoto,
     onEdit: setComposing,
     onDelete: (post) => void remove(post),
@@ -184,7 +184,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
                     ? null
                     : {
                         tab,
-                        room: (tab === 'writings' ? writingRoom : tab === 'family' && room === 'hometown' ? room : null) ?? undefined,
+                        room: (tab === 'writings' ? writingRoom : tab === 'family' && room === HOMETOWN ? room : null) ?? undefined,
                         album: (tab === 'photos' && !map && album) || undefined,
                         map: map ? 'world' : undefined,
                       }
@@ -224,18 +224,19 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             onMap={meta && (meta.can_manage || visitedPlaces(meta.albums).length > 0) ? () => go({ map: 'world', album: null }) : undefined}
             onPhoto={openPhoto}
           />
+        ) : tab === 'writings' && metaPending ? (
+          <div className="ygr-skeleton" aria-hidden="true" />
         ) : tab === 'writings' ? (
           <YegrinaWritings
-            rooms={meta?.rooms ?? []}
             room={writingRoom}
+            demo={preview}
             onPick={(next) => go({ room: next, post: null })}
             {...actions}
           />
         ) : tab === 'family' ? (
           <YegrinaFamily
             demo={preview}
-            hasHometown={meta?.rooms.some((r) => r.name === 'hometown') ?? false}
-            showHometown={room === 'hometown'}
+            showHometown={room === HOMETOWN}
             onPick={(next) => go({ room: next, post: null })}
             {...actions}
           />
@@ -277,6 +278,7 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
             post={composing === 'new' ? undefined : composing}
             initialFiles={dropped}
             albums={meta?.albums.map((a) => a.name)}
+            rooms={actions.rooms}
             demo={preview}
             onClose={() => {
               setComposing(null)

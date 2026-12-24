@@ -1,7 +1,27 @@
 // 예그리나 — 원로목사님 글과 사진
 
-/** 글모음의 방 — 백엔드 schemas/yegrina.py 의 YegrinaRoom 과 같아야 한다 */
-export type YegrinaRoom = 'today' | 'yegeul' | 'meditation' | 'photo' | 'word' | 'pastoral' | 'mission' | 'prayer' | 'info' | 'hometown'
+/** 글이 먼저 | 사진이 먼저 | 짧은 묵상(말씀 묵상방만) */
+export type YegrinaRoomLayout = 'text' | 'photo' | 'short'
+
+/** 글모음의 방 — 목사님이 화면에서 만들고 고친다 */
+export interface YegrinaRoom {
+  /** 글에 적히는 값. 이름을 바꿔도 그대로다 */
+  slug: string
+  name: string
+  name_en: string | null
+  layout: YegrinaRoomLayout
+  /** 숨긴 방은 그 방의 글까지 성도에게 보이지 않는다 */
+  is_hidden: boolean
+  count: number
+  can_delete: boolean
+}
+
+/** 방을 고치는 일 하나 */
+export type YegrinaRoomAction =
+  | { type: 'create'; name: string; layout: YegrinaRoomLayout }
+  | { type: 'update'; slug: string; patch: { name?: string; layout?: YegrinaRoomLayout; is_hidden?: boolean } }
+  | { type: 'order'; slugs: string[] }
+  | { type: 'delete'; slug: string }
 
 export interface YegrinaPhoto {
   id: number
@@ -33,7 +53,8 @@ export interface YegrinaPost {
   /** 사진 속 그날 (YYYY-MM-DD) */
   taken_on: string
   place: string | null
-  room: YegrinaRoom | null
+  /** 방의 slug */
+  room: string | null
   /** 사진첩 이름(이탈리아 …) */
   album: string | null
   /** false 면 원로목사님·관리자에게만 보인다 */
@@ -45,7 +66,8 @@ export interface YegrinaMeta {
   years: number[]
   total_posts: number
   total_photos: number
-  rooms: { name: YegrinaRoom; count: number }[]
+  /** 방 — 놓인 차례대로. 성도에게는 볼 글이 있는 방만 온다. 옛 서버면 없다 */
+  shelf?: YegrinaRoom[]
   /** cover_url 은 가장 최근 글의 첫 사진. 사진이 없으면 null, 옛 서버면 없다 */
   albums: { name: string; count: number; cover_url?: string | null }[]
   /** 새 글 — 원로목사님만 */
@@ -58,7 +80,7 @@ export interface YegrinaFilter {
   day?: string
   /** 이날까지 — 그날부터 거슬러 읽는다 */
   until?: string
-  room?: YegrinaRoom
+  room?: string
   album?: string
   hasPhotos?: boolean
   q?: string
@@ -86,7 +108,7 @@ export interface YegrinaPostInput {
   body_doc: YegrinaDocNode | null
   taken_on: string
   place: string
-  room: YegrinaRoom | null
+  room: string | null
   album: string
   is_published: boolean
 }

@@ -9,7 +9,7 @@ import { showToast } from '../../utils/toast'
 import { PostTools, type ArticleActions } from './YegrinaArticle'
 import { LoadFailed, MorePosts, Notice, PostsState } from './YegrinaParts'
 import { dateLabel, MAX_BODY } from './yegrinaModel'
-import { ROOM_LABELS } from './yegrinaRooms'
+import { findRoom, HOMETOWN, roomName } from './yegrinaRooms'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
 
@@ -22,10 +22,8 @@ interface IntroProps {
 
 interface YegrinaFamilyProps extends ArticleActions {
   demo: boolean
-  /** '나의 살던 곳'에 글이 있는지 — 없으면 고르는 자리도 두지 않는다 */
-  hasHometown: boolean
   showHometown: boolean
-  onPick: (room: 'hometown' | null) => void
+  onPick: (room: typeof HOMETOWN | null) => void
 }
 
 const SectionForm = ({ section, ko, demo, onClose }: { section: YegrinaFamilySection; ko: boolean; demo: boolean; onClose: () => void }) => {
@@ -97,7 +95,7 @@ const Intro = ({ ko, canManage, demo }: IntroProps) => {
 
 const Hometown = (actions: ArticleActions) => {
   const { ko, onPhoto } = actions
-  const query = useYegrinaPosts({ room: 'hometown' }, true)
+  const query = useYegrinaPosts({ room: HOMETOWN }, true)
   // 살아오신 이야기라 먼저 쓰신 글부터 읽는다. 한 번에 다 받지 못할 만큼 많아지면 받은 차례대로 둔다
   const posts = query.hasNextPage ? query.posts : [...query.posts].reverse()
   return (
@@ -122,14 +120,15 @@ const Hometown = (actions: ArticleActions) => {
   )
 }
 
-const YegrinaFamily = ({ demo, hasHometown, showHometown, onPick, ...actions }: YegrinaFamilyProps) => {
-  const { ko, canManage } = actions
+const YegrinaFamily = ({ demo, showHometown, onPick, ...actions }: YegrinaFamilyProps) => {
+  const { ko, canManage, rooms } = actions
+  const hometown = findRoom(rooms, HOMETOWN)
   return (
     <>
-      {(hasHometown || showHometown) && (
+      {(!!hometown?.count || showHometown) && (
         <div className="ygr-rooms" role="group" aria-label={ko ? '가족소개 고르기' : 'Choose a page'}>
           <button type="button" aria-pressed={!showHometown} onClick={() => onPick(null)}>{ko ? '나와 아내' : 'My wife and I'}</button>
-          <button type="button" aria-pressed={showHometown} onClick={() => onPick('hometown')}>{ROOM_LABELS.hometown[ko ? 'ko' : 'en']}</button>
+          <button type="button" aria-pressed={showHometown} onClick={() => onPick(HOMETOWN)}>{hometown ? roomName(hometown, ko) : ko ? '나의 살던 곳' : 'Where I grew up'}</button>
         </div>
       )}
       {showHometown ? <Hometown {...actions} /> : <Intro ko={ko} canManage={canManage} demo={demo} />}

@@ -7,7 +7,7 @@ import YegrinaRich from './YegrinaRich'
 interface YegrinaTextProps {
   post: YegrinaPost
   ko: boolean
-  /** day = 긴 글만 첫머리로 줄인다, list = 묵상 말고는 첫 줄만. 없으면 전부 보인다 */
+  /** day = 긴 글만 첫머리로 줄인다, list = 첫 줄만. 없으면 전부 보인다 */
   brief?: 'day' | 'list'
   /** 글 사이 사진을 누를 때. 없으면 글만 그린다 */
   onPhoto?: (post: YegrinaPost, index: number) => void
@@ -23,9 +23,8 @@ const YegrinaText = ({ post, ko, brief, onPhoto }: YegrinaTextProps) => {
   const rich = post.body_doc ? splitDoc(post.title, post.body_doc) : null
   const { scripture, lines } = rich ?? splitBody(post.title, post.body ?? '')
   const lead = leadCount(lines)
-  // 묵상은 한두 문장이라 목록에서도 다 읽힌다
   const firstLine = lines.find((line) => line.text)
-  const firstOnly = brief === 'list' && post.room !== 'meditation' && firstLine !== undefined
+  const firstOnly = brief === 'list' && firstLine !== undefined
   const count = firstOnly ? 1 : lead
   const clipped = firstOnly && firstLine.text.length > CLIP_LENGTH
   const foldable = brief !== undefined && (count < lines.length || scripture !== null || clipped)

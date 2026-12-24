@@ -2,9 +2,10 @@
 import { useState, type ReactNode } from 'react'
 import { EditorContent, type Editor } from '@tiptap/react'
 import DatePicker from '../../../components/common/DatePicker'
-import type { YegrinaRoom } from '../../../types/yegrina'
+import type { YegrinaRoom, YegrinaRoomLayout } from '../../../types/yegrina'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
-import { ROOM_LABELS, ROOMS } from '../yegrinaRooms'
+import RoomForm from '../RoomForm'
+import { findRoom } from '../yegrinaRooms'
 import { MemoryBox, PhotoPick, VerseBox } from './EditorSides'
 import { BLOCKS, FONTS, GAPS, Glyph, keep, LinkForm, Pop, run, setBlock, setValue, SIZES, Swatches, useFormat, type Format } from './EditorTools'
 import { verseQuote } from './yegrinaEditor'
@@ -21,7 +22,7 @@ const TABLE_TOOLS = [['addRow', '가로줄 더하기'], ['addColumn', '세로줄
 export interface PostMeta {
   title: string
   takenOn: string
-  room: YegrinaRoom | null
+  room: string | null
   isPublished: boolean
   place: string
   album: string
@@ -31,6 +32,10 @@ interface MetaProps {
   meta: PostMeta
   setMeta: (patch: Partial<PostMeta>) => void
   today: string
+  rooms: YegrinaRoom[]
+  roomBusy: boolean
+  /** 새 방을 만들어 이 글을 넣는다. 만들었으면 true */
+  onCreateRoom: (room: { name: string; layout: YegrinaRoomLayout }) => Promise<boolean>
   /** 고를 수 있는 사진첩 이름. 사진이 없으면 null */
   albums: string[] | null
   dateNote: string | null
@@ -46,14 +51,36 @@ const Item = ({ on, onClick, children, ...rest }: { on: boolean; onClick: () => 
 )
 const nameOf = (list: readonly (readonly [string, string])[], v: string) => list.find(([k]) => k === v)?.[1] ?? ''
 
-const MetaFields = ({ meta, setMeta, today, albums, dateNote }: MetaProps) => (
+const RoomPick = ({ meta, setMeta, rooms, roomBusy, onCreateRoom, close }: Pick<MetaProps, 'meta' | 'setMeta' | 'rooms' | 'roomBusy' | 'onCreateRoom'> & { close: () => void }) => {
+  const [making, setMaking] = useState(false)
+  if (making) {
+    return (
+      <RoomForm
+        submitLabel="방 만들기"
+        busy={roomBusy}
+        onCancel={() => setMaking(false)}
+        onSubmit={async (room) => {
+          if (await onCreateRoom(room)) close()
+        }}
+      />
+    )
+  }
+  return (
+    <>
+      {rooms.filter((r) => !r.is_hidden || r.slug === meta.room).map((r) => (
+        <Item key={r.slug} on={meta.room === r.slug} onClick={() => { setMeta({ room: meta.room === r.slug ? null : r.slug }); close() }}>{r.name}{r.is_hidden && ' (숨긴 방)'}</Item>
+      ))}
+      <Item className="is-new" on={false} onClick={() => setMaking(true)}>+ 새 방 만들기</Item>
+    </>
+  )
+}
+
+const MetaFields = ({ meta, setMeta, today, albums, dateNote, rooms, roomBusy, onCreateRoom }: MetaProps) => (
   <>
     <DatePicker value={meta.takenOn} onChange={(takenOn) => setMeta({ takenOn })} maxDate={today} large className="yw-meta" />
     {dateNote && <small className="yw-note">{dateNote}</small>}
-    <Pop title="어느 방에 쓸까요" className="yw-meta" width={210} label={meta.room ? ROOM_LABELS[meta.room].ko : '방 고르기'}>
-      {(close) => ROOMS.map((r) => (
-        <Item key={r} on={meta.room === r} onClick={() => { setMeta({ room: meta.room === r ? null : r }); close() }}>{ROOM_LABELS[r].ko}</Item>
-      ))}
+    <Pop title="어느 방에 쓸까요" className="yw-meta" width={300} label={findRoom(rooms, meta.room)?.name ?? '방 고르기'}>
+      {(close) => <RoomPick {...{ meta, setMeta, rooms, roomBusy, onCreateRoom, close }} />}
     </Pop>
     <Pop title="누구에게 보일까요" className="yw-meta" width={210} label={meta.isPublished ? '성도님 모두' : '비공개'}>
       {(close) => ([[true, '성도님 모두'], [false, '비공개']] as const).map(([v, name]) => (

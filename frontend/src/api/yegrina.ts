@@ -8,6 +8,8 @@ import type {
   YegrinaPage,
   YegrinaPost,
   YegrinaPostInput,
+  YegrinaRoom,
+  YegrinaRoomAction,
 } from '../types/yegrina'
 import { blobExtension } from '../utils/imageResize'
 import { request, requestRaw } from './utils/request'
@@ -59,6 +61,25 @@ export const updateYegrinaFamily = async ({ slug, title, body: text }: YegrinaFa
     errorMessage: '저장하지 못했습니다',
   })
   return body.data
+}
+
+/** 방 고치기 — 무엇을 하든 새 방 목록 전체를 돌려받는다 */
+export const sendYegrinaRoomAction = async (action: YegrinaRoomAction): Promise<YegrinaRoom[]> => {
+  const url = `${BASE}/rooms`
+  const errorMessage = '방을 고치지 못했습니다'
+  const send = () => {
+    switch (action.type) {
+      case 'create':
+        return request<{ data: YegrinaRoom[] }>(url, { method: 'POST', json: { name: action.name, layout: action.layout }, errorMessage })
+      case 'update':
+        return request<{ data: YegrinaRoom[] }>(`${url}/${action.slug}`, { method: 'PUT', json: action.patch, errorMessage })
+      case 'order':
+        return request<{ data: YegrinaRoom[] }>(`${url}/order`, { method: 'PUT', json: { slugs: action.slugs }, errorMessage })
+      case 'delete':
+        return request<{ data: YegrinaRoom[] }>(`${url}/${action.slug}`, { method: 'DELETE', errorMessage })
+    }
+  }
+  return (await send()).data
 }
 
 export const fetchYegrinaPost = async (id: number): Promise<YegrinaPost> => {

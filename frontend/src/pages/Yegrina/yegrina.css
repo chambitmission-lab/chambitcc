@@ -92,6 +92,18 @@
 .ygr-rooms { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .ygr-rooms button { font-size: 28px; font-weight: 900; line-height: 1.4; letter-spacing: -0.05em; color: color-mix(in srgb, var(--text-strong) 58%, transparent); }
 .ygr-rooms button[aria-pressed='true'] { color: var(--text-strong); }
+.ygr-page .ygr-rooms .ygr-sort { margin-left: auto; font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--brand); }
+/* 방 정리 */
+.ygr-desk { max-width: 860px; }
+.ygr-desk header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--text-strong); }
+.ygr-desk h2 { font-size: 28px; font-weight: 900; letter-spacing: -0.05em; }
+.ygr-desk li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 16px 0; }
+.ygr-desk li + li { border-top: 1px solid var(--line); }
+.ygr-desk h3 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.ygr-desk li p { font-size: 16px; }
+.ygr-desk .is-hidden h3 { color: var(--text-muted); }
+.ygr-desk .ygr-tools { flex-wrap: wrap; margin: 0 0 0 -12px; }
+.ygr-desk .ygr-tools button:disabled { opacity: 0.35; }
 .ygr-writings section > h2 { margin-top: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--text-strong); font-size: 17px; font-weight: 800; }
 .ygr-writings .ygr-day { min-height: 0; gap: 8px; padding: 26px 0; }
 .ygr-writings .ygr-side { margin-top: 10px; }

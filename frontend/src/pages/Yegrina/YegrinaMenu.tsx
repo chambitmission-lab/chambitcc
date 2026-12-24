@@ -7,7 +7,7 @@ import { useYegrinaFamily, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaFilter, YegrinaMeta } from '../../types/yegrina'
 import { visitedPlaces } from './placeData'
 import { dateLabel } from './yegrinaModel'
-import { ROOM_LABELS, SHELVES } from './yegrinaRooms'
+import { findRoom, HOMETOWN, roomName, shownRooms } from './yegrinaRooms'
 
 const TABS = [
   { key: 'days', ko: '날마다', en: 'Day by day' },
@@ -108,13 +108,13 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
   }
 
   // 글이 있는 방만 보여 준다
-  const filled = new Set(meta?.rooms.map((r) => r.name))
-  const rooms = SHELVES.flatMap((s) => s.rooms).filter((r) => filled.has(r))
+  const rooms = shownRooms(meta?.shelf ?? [])
+  const hometown = findRoom(meta?.shelf ?? [], HOMETOWN)
   // 지도에 놓을 사진이 아직 없으면 글을 올리는 분께만 보인다
   const onMap = new Set(visitedPlaces(meta?.albums ?? []).map((p) => p.name))
   const hasMap = meta !== undefined && (meta.can_manage || onMap.size > 0)
   const groups: { name: string; items: Item[] }[] = [
-    { name: ko ? '글' : 'Writings', items: rooms.map((room) => ({ name: ROOM_LABELS[room][lang], place: { tab: 'writings', room }, filter: { room } })) },
+    { name: ko ? '글' : 'Writings', items: rooms.map((room) => ({ name: roomName(room, ko), place: { tab: 'writings', room: room.slug }, filter: { room: room.slug } })) },
     {
       name: ko ? '사진' : 'Photos',
       items: [
@@ -128,13 +128,13 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
       name: ko ? '가족' : 'Family',
       items: [
         { name: ko ? '나와 아내' : 'My wife and I', place: { tab: 'family' } },
-        ...(filled.has('hometown') ? [{ name: ROOM_LABELS.hometown[lang], place: { tab: 'family', room: 'hometown' }, filter: { room: 'hometown' } } satisfies Item] : []),
+        ...(hometown?.count ? [{ name: roomName(hometown, ko), place: { tab: 'family', room: HOMETOWN }, filter: { room: HOMETOWN } } satisfies Item] : []),
       ],
     },
   ]
   const shelves = groups.filter((g) => g.items.length > 0)
   // 방을 고르지 않은 글모음은 첫 방을 편다
-  const room = at?.tab === 'writings' ? (at.room ?? rooms[0]) : at?.room
+  const room = at?.tab === 'writings' ? (findRoom(rooms, at.room) ?? rooms[0])?.slug : at?.room
   const isHere = ({ place }: Item) => place.tab === at?.tab && place.room === room && place.album === at.album && place.map === at.map
   const first = shelves.flatMap((g) => g.items).find(isHere) ?? shelves[0].items[0]
 
@@ -155,7 +155,7 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
             <section key={g.name}>
               <h2>{g.name}</h2>
               {g.items.map((item) => (
-                <button key={item.name} type="button" aria-pressed={isHere(item)} onPointerEnter={() => setPointed(item)} onFocus={() => setPointed(item)} onClick={() => pick(item.place)}>
+                <button key={item.place.room ?? item.name} type="button" aria-pressed={isHere(item)} onPointerEnter={() => setPointed(item)} onFocus={() => setPointed(item)} onClick={() => pick(item.place)}>
                   {item.name}
                 </button>
               ))}

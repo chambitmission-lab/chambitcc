@@ -1,0 +1,14 @@
+/* 방 이름과 보이는 모습 — 글쓰기 창(.yw)과 방 정리(.ygr-page) 두 자리에서 쓰여 따로 둔다 */
+.ygr-room-form { display: grid; gap: 10px; width: 100%; max-width: 460px; }
+.ygr-room-form input { width: 100%; height: 50px; padding: 0 14px; border-radius: 12px; background: var(--surface-inset); font-size: 18px; font-weight: 600; color: var(--text-strong); }
+.ygr-room-form input::placeholder { font-weight: 500; color: var(--text-muted); opacity: 1; }
+.ygr-room-form > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ygr-room-form > div button { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 14px 12px; border-radius: 12px; background: var(--surface-inset); text-align: left; color: var(--text-body); }
+.ygr-room-form > div button[aria-pressed='true'] { background: var(--brand-soft-strong); color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
+.ygr-room-form svg { width: 56px; height: 28px; margin-bottom: 6px; }
+.ygr-room-form b { font-size: 17px; font-weight: 700; color: var(--text-strong); }
+.ygr-room-form small { font-size: 14px; line-height: 1.4; color: var(--text-body); }
+.ygr-room-form > p { display: flex; gap: 6px; margin: 0; }
+.ygr-room-form > p button { min-height: 46px; padding: 0 18px; border-radius: 12px; font-size: 17px; font-weight: 700; }
+.ygr-room-form > p button[type='submit'] { background: #3182f6; color: var(--on-brand); }
+.ygr-room-form > p button:disabled { opacity: 0.45; }

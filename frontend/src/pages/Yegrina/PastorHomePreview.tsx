@@ -4,7 +4,7 @@ import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useFileDrop } from '../../hooks/useFileDrop'
-import { useYegrinaPosts } from '../../hooks/useYegrina'
+import { useYegrinaMeta, useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaPost } from '../../types/yegrina'
 import { kstDateKey } from '../../utils/kstTime'
 import { showToast } from '../../utils/toast'
@@ -39,6 +39,7 @@ const PastorHome = () => {
   const [tab, setTab] = useState<'home' | 'yegrina'>('home')
   const [composing, setComposing] = useState<Composing>(null)
   const { posts } = useYegrinaPosts({}, true)
+  const { data: meta } = useYegrinaMeta(true)
   const today = kstDateKey(new Date())
   const { month, day, weekday } = dayParts(today)
   const recent = posts.filter((p) => p.photos.length > 0).slice(0, RECENT)
@@ -135,6 +136,7 @@ const PastorHome = () => {
           <YegrinaComposer
             post={composing.post}
             initialFiles={composing.files}
+            rooms={meta?.shelf ?? []}
             demo
             onClose={() => setComposing(null)}
             onChanged={() => {}}

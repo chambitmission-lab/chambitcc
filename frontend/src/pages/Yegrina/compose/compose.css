@@ -29,6 +29,8 @@
 .yw-item svg { width: 22px; height: 22px; }
 .yw-item:hover { background: var(--surface-inset); }
 .yw-item[aria-pressed='true'] { background: var(--brand-soft-strong); color: var(--brand); font-weight: 700; }
+/* 방이 많아 목록을 굴려도 늘 보이게 바닥에 붙인다 */
+.yw-item.is-new { position: sticky; bottom: -8px; margin-top: 4px; min-height: 52px; border-radius: 0; border-top: 1px solid var(--line); background: var(--surface-container); font-weight: 700; color: var(--brand); }
 .yw-item.is-h2 { font-size: 25px; font-weight: 800; }
 .yw-item.is-h3 { font-size: 20px; font-weight: 700; }
 .yw-item.is-quote { font-family: var(--font-serif-kr); }

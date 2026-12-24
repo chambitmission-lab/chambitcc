@@ -2,7 +2,7 @@
 import type { YegrinaPost } from '../../types/yegrina'
 import { PostTools, type ArticleActions } from './YegrinaArticle'
 import { dateLabel, dayNumClass, dayParts, weekdayLabel } from './yegrinaModel'
-import { ROOM_LABELS, roomRank } from './yegrinaRooms'
+import { findRoom, roomName, roomRank } from './yegrinaRooms'
 import YegrinaSidePhotos from './YegrinaSidePhotos'
 import YegrinaText from './YegrinaText'
 
@@ -12,14 +12,15 @@ interface YegrinaDayProps extends ArticleActions {
 }
 
 const YegrinaDay = ({ date, posts, ...actions }: YegrinaDayProps) => {
-  const { ko, onPhoto } = actions
-  const sorted = [...posts].sort((a, b) => roomRank(a.room) - roomRank(b.room))
+  const { ko, rooms, onPhoto } = actions
+  const sorted = [...posts].sort((a, b) => roomRank(rooms, a.room) - roomRank(rooms, b.room))
   return (
     <section className="ygr-day" aria-label={dateLabel(date, ko)}>
       <p className={dayNumClass(date)} aria-hidden="true"><b>{dayParts(date).day}</b>{weekdayLabel(date, ko)}</p>
       <div className="ygr-pieces">
         {sorted.map((post) => {
-          const note = [post.room && post.room !== 'yegeul' && ROOM_LABELS[post.room]?.[ko ? 'ko' : 'en'], post.place].filter(Boolean).join(', ')
+          const room = findRoom(rooms, post.room)
+          const note = [room && room.slug !== 'yegeul' && roomName(room, ko), post.place].filter(Boolean).join(', ')
           return (
             <article key={post.id}>
               {note && <p className="ygr-date">{note}</p>}

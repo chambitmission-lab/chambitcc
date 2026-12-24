@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom'
 import { useEditorState } from '@tiptap/react'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { useWakeLock } from '../../../hooks/useWakeLock'
-import type { YegrinaDocNode, YegrinaPost } from '../../../types/yegrina'
+import { useYegrinaRoomSender } from '../../../hooks/useYegrinaRooms'
+import type { YegrinaDocNode, YegrinaPost, YegrinaRoom } from '../../../types/yegrina'
 import { confirmDialog } from '../../../utils/confirmDialog'
 import { kstDateKey } from '../../../utils/kstTime'
 import { showToast } from '../../../utils/toast'
@@ -13,6 +14,7 @@ import VerseFinderDialog, { type PickedPassage } from '../../Ministry/VerseFinde
 import { findCaptureDate } from '../captureDate'
 import { docToText, PHOTO, settleDoc, textToDoc } from '../yegrinaDoc'
 import { PLACES } from '../placeData'
+import { findRoom } from '../yegrinaRooms'
 import { MAX_BODY, MAX_PHOTOS, dayParts, type PhotoSlot } from '../yegrinaModel'
 import { clearDraft, EMPTY_DRAFT, readDraft, writeDraft } from './draft'
 import { PhotoTray } from './EditorSides'
@@ -47,6 +49,8 @@ interface YegrinaComposerProps {
   initialFiles?: File[]
   /** 이미 있는 사진첩 이름 */
   albums?: string[]
+  /** 고를 수 있는 방 */
+  rooms: YegrinaRoom[]
   /** 미리보기 — 서버로 보내지 않고 올리는 흉내만 낸다 */
   demo?: boolean
   onClose: () => void
@@ -54,14 +58,15 @@ interface YegrinaComposerProps {
   onChanged: (newDay?: string) => void
 }
 
-const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, onChanged }: YegrinaComposerProps) => {
+const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onClose, onChanged }: YegrinaComposerProps) => {
   const today = kstDateKey(new Date())
   const keepsDraft = !post && !demo
   const [draft] = useState(() => (keepsDraft ? readDraft() : EMPTY_DRAFT))
   const [meta, setMetaState] = useState<PostMeta>({
     title: post?.title ?? draft.title,
     place: post?.place ?? draft.place,
-    room: post ? post.room : draft.room,
+    // 쓰다 만 사이에 숨기거나 지운 방이면 다시 고르게 한다
+    room: post ? post.room : findRoom(rooms, draft.room)?.is_hidden === false ? draft.room : null,
     album: post?.album ?? '',
     takenOn: post?.taken_on ?? today,
     isPublished: post?.is_published ?? true,
@@ -79,6 +84,8 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
   const submitting = progress !== null
   // 올리는 동안 휴대폰 화면이 꺼지면 전송이 끊긴다
   useWakeLock(submitting)
+
+  const { send: sendRoom, busy: roomBusy } = useYegrinaRoomSender(demo)
 
   const [upload] = useState(() => startUpload(post))
   const objectUrls = useRef<string[]>(slots.flatMap((s) => (s.kind === 'new' ? [s.url] : [])))
@@ -312,6 +319,14 @@ const YegrinaComposer = ({ post, initialFiles, albums, demo = false, onClose, on
         maxLength={MAX_BODY}
         meta={meta}
         setMeta={setMeta}
+        rooms={rooms}
+        roomBusy={roomBusy}
+        onCreateRoom={async (room) => {
+          const known = new Set(rooms.map((r) => r.slug))
+          const made = (await sendRoom({ type: 'create', ...room }))?.find((r) => !known.has(r.slug))
+          if (made) setMeta({ room: made.slug })
+          return made !== undefined
+        }}
         today={today}
         albums={slots.length > 0 ? [...new Set([...(albums ?? []), ...PLACES.map((p) => p.name)])] : null}
         dateNote={dateFromPhoto ? '사진을 찍은 날로 맞췄어요' : null}

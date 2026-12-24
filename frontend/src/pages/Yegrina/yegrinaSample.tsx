@@ -3,9 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { yegrinaKeys } from '../../hooks/queryKeys'
-import type { YegrinaCalendar, YegrinaDocNode, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom } from '../../types/yegrina'
+import type { YegrinaCalendar, YegrinaDocNode, YegrinaFilter, YegrinaMeta, YegrinaPage, YegrinaPost, YegrinaRoom, YegrinaRoomLayout } from '../../types/yegrina'
 import { monthEnd } from './yegrinaModel'
-import { ROOMS } from './yegrinaRooms'
 
 const IMG = ['winter', 'autumn', 'summer', 'spring'].flatMap((s) => [
   `/images/visit/scene-${s}-day.webp`,
@@ -13,7 +12,7 @@ const IMG = ['winter', 'autumn', 'summer', 'spring'].flatMap((s) => [
 ])
 
 let photoId = -1
-const story = (n: number, taken_on: string, count: number, title: string, body: string | null, place: string | null, is_published = true, room: YegrinaRoom | null = null, album: string | null = null): YegrinaPost => ({
+const story = (n: number, taken_on: string, count: number, title: string, body: string | null, place: string | null, is_published = true, room: string | null = null, album: string | null = null): YegrinaPost => ({
   id: -n, taken_on, title, body, place, room, album, is_published,
   photos: Array.from({ length: count }, (_, i) => ({
     id: photoId--, url: IMG[(n - 1 + i) % IMG.length], thumb_url: null, sort_order: i + 1,
@@ -60,11 +59,18 @@ STYLED.body_doc = {
 }
 const tally = <T extends string>(values: (T | null)[]) =>
   [...new Set(values.filter((v): v is T => v !== null))].map((name) => ({ name, count: values.filter((v) => v === name).length }))
+const ROOM_NAMES: [string, string, YegrinaRoomLayout][] = [
+  ['today', '오늘방', 'text'], ['yegeul', '예글방', 'text'], ['meditation', '말씀 묵상방', 'short'], ['photo', '사진과묵상', 'photo'],
+  ['word', '말씀방', 'text'], ['pastoral', '목회방', 'text'], ['hometown', '나의 살던 곳', 'text'],
+]
+const ROOMS: YegrinaRoom[] = ROOM_NAMES.map(([slug, name, layout]) => ({
+  slug, name, name_en: null, layout, is_hidden: false, count: POSTS.filter((p) => p.room === slug).length, can_delete: false,
+}))
 const META: YegrinaMeta = {
   years: [...new Set(POSTS.map((p) => Number(p.taken_on.slice(0, 4))))],
   total_posts: POSTS.length,
   total_photos: POSTS.reduce((n, p) => n + p.photos.length, 0),
-  rooms: tally(POSTS.map((p) => p.room)),
+  shelf: ROOMS,
   albums: tally(POSTS.map((p) => p.album)).map((a) => ({ ...a, cover_url: POSTS.find((p) => p.album === a.name)?.photos[0]?.url ?? null })),
   can_write: true,
   can_manage: true,
@@ -105,7 +111,7 @@ const makeClient = () => {
   for (const album of [undefined, ...META.albums.map((a) => a.name)]) {
     seedList({ hasPhotos: true, album }, POSTS.filter((p) => p.photos.length > 0 && (!album || p.album === album)))
   }
-  for (const room of ROOMS) seedList({ room }, POSTS.filter((p) => p.room === room))
+  for (const { slug: room } of ROOMS) seedList({ room }, POSTS.filter((p) => p.room === room))
   return client
 }
 
