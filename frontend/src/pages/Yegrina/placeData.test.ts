@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import countries from 'world-atlas/countries-50m.json'
 import { PLACES, REGIONS, visitedPlaces } from './placeData'
 
 describe('다녀온 길의 자리', () => {
@@ -10,6 +11,11 @@ describe('다녀온 길의 자리', () => {
       { name: '우리 동네', count: 3, cover_url: 'b.webp' },
     ])
     expect(places.map((p) => [p.name, p.cover])).toEqual([['이탈리아', 'a.webp'], ['남미', null]])
+  })
+
+  it('사진을 채울 나라는 모두 지도 데이터에 있는 이름이다', () => {
+    const names = new Set(countries.objects.countries.geometries.map((g) => g.properties.name))
+    for (const land of PLACES.flatMap((p) => p.lands ?? [])) expect(names.has(land), land).toBe(true)
   })
 
   it('이름이 겹치지 않고, 모든 자리가 제 상자 안에 있다', () => {
