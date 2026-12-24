@@ -10,7 +10,8 @@ import { countBibleRadio, fetchRadioLeads, flushBibleRadioEvents, radioLeadStrea
 import { fetchTtsResolve, fetchTtsTimings, getTtsStreamUrl, prewarmTts, type VerseTiming } from '../../../api/bibleTts'
 import { safeStorage } from '../../../utils/safeStorage'
 import { getAudioSettings } from '../data/audioSettings'
-import { CHANNEL_NAMES, isAdventSeason, type ChannelId, type RadioTrack } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, isAdventSeason, type ChannelId, type RadioTrack } from './catalog'
+import { posterOf } from './posters'
 import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
 
 // v2 — 편성이 장에서 장면 토막으로 바뀌어 묶음 안 자리(pos)가 달라졌다. 갈래 취향(like)만 v1 에서 물려받는다
@@ -62,6 +63,10 @@ export const useRadio = () => {
 
   const [channel, setChannel] = useState<ChannelId>('today')
   const [pick, setPick] = useState<Pick>(() => firstPick('today', tasteRef.current, ctx))
+  /** 지금 넘기면 나올 것 — 화면 아래에 예고로 미리 보인다 */
+  const [upNext, setUpNext] = useState<Pick | null>(null)
+  /** 켜기 전에 넘겨 본 자리 — 취향엔 적지 않고, 같은 예고가 되풀이되지 않게만 쓴다 */
+  const browsedRef = useRef<Record<string, number>>({})
   const [on, setOn] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [waiting, setWaiting] = useState(false)
@@ -135,6 +140,19 @@ export const useRadio = () => {
   /** 쓰임새 사건에 쓰는 열쇠 — 소개 묶음을 받았다는 건 서버가 토막 열쇠를 아는 판이라는 뜻이다. 아니면 예전처럼 장 단위로 */
   const evKey = (track: RadioTrack) => (leadsRef.current ? track.key : track.eventKey)
 
+  /** 이 토막 뒤에 틀 두 장을 정하고 소리를 미리 받아 둔다 */
+  const planAfter = useCallback(
+    (track: RadioTrack, c: ChannelId) => {
+      const taste = tasteRef.current
+      const plan = planNext(c, track, { ...taste, pos: { ...taste.pos, ...browsedRef.current } }, ctx)
+      planRef.current = plan
+      setUpNext(plan.onSkip)
+      prepare(plan.onDone.track)
+      prepare(plan.onSkip.track)
+    },
+    [ctx, prepare],
+  )
+
   /** 토막의 본문 소리를 튼다 — 소개가 없으면 손짓 안에서, 있으면 소개가 끝난 사건에서 불린다 */
   const startBody = useCallback(
     (track: RadioTrack) => {
@@ -195,10 +213,7 @@ export const useRadio = () => {
       }
       countBibleRadio(`play:${evKey(track)}`)
 
-      const plan = planNext(c, track, tasteRef.current, ctx)
-      planRef.current = plan
-      prepare(plan.onDone.track)
-      prepare(plan.onSkip.track)
+      planAfter(track, c)
 
       void entry.verses.then((v) => {
         if (pickRef.current.track.key === track.key) setVerses(v)
@@ -214,7 +229,7 @@ export const useRadio = () => {
         }
       })
     },
-    [ctx, prepare, startBody],
+    [planAfter, prepare, startBody],
   )
 
   /** 지금 나오던 장을 떠난다 — 횟수를 세고 취향을 고친다 */
@@ -236,6 +251,8 @@ export const useRadio = () => {
       if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${evKey(track)}`)
     }
     saveTaste(learn(tasteRef.current, track, how, heard, duration))
+    // 진짜로 들은 묶음은 저장된 자리를 따른다
+    delete browsedRef.current[track.seriesId]
   }, [])
 
   const next = useCallback(() => {
@@ -244,6 +261,31 @@ export const useRadio = () => {
     leave('skip')
     tune(plan.onSkip, channelRef.current)
   }, [leave, tune])
+
+  /** 켜기 전에 예고를 넘겨 본다 — 소리도 횟수도 취향도 건드리지 않는다 */
+  const browse = useCallback(
+    (to: Pick, forward: boolean) => {
+      if (forward) {
+        const now = pickRef.current.track
+        const tracks = RADIO_SERIES.find((s) => s.id === now.seriesId)?.tracks ?? []
+        browsedRef.current[now.seriesId] = (tracks.findIndex((t) => t.key === now.key) + 1) % Math.max(1, tracks.length)
+      }
+      pickRef.current = to
+      setPick(to)
+      prepare(to.track)
+      planAfter(to.track, channelRef.current)
+    },
+    [planAfter, prepare],
+  )
+
+  /** 지나온 토막으로 되돌아가 다시 튼다 */
+  const replay = useCallback(
+    (to: Pick) => {
+      leave('switch')
+      tune(to, channelRef.current)
+    },
+    [leave, tune],
+  )
 
   const turnOn = useCallback(() => {
     setOn(true)
@@ -269,21 +311,21 @@ export const useRadio = () => {
       const first = firstPick(c, tasteRef.current, ctx)
       if (wasOn) tune(first, c)
       else {
-        setPick(first)
-        prepare(first.track)
+        browse(first, false)
       }
     },
-    [ctx, leave, prepare, tune],
+    [browse, ctx, leave, tune],
   )
 
   // 처음 틀 장을 미리 받아 둔다 — '켜기'가 바로 소리로 이어지게
   useEffect(() => {
     prepare(pickRef.current.track)
+    planAfter(pickRef.current.track, channelRef.current)
     // 소개 소리 주소 묶음 — '켜기'를 누르기 전에 와 있으면 첫 토막부터 소개가 붙는다(늦으면 다음 토막부터)
     void fetchRadioLeads().then((leads) => {
       leadsRef.current = leads
     })
-  }, [prepare])
+  }, [planAfter, prepare])
 
   const latest = useRef({ next, tune, leave, startBody })
   latest.current = { next, tune, leave, startBody }
@@ -415,7 +457,7 @@ export const useRadio = () => {
         title: pick.track.title,
         artist: pick.track.ref,
         album: '참빛 성경 라디오 · ' + CHANNEL_NAMES[channel],
-        artwork: [{ src: new URL('/images/visit/church-night.webp', location.origin).href, type: 'image/webp' }],
+        artwork: [{ src: new URL(posterOf(pick.track).img, location.origin).href, type: 'image/webp' }],
       })
       ms.setActionHandler('play', () => void audioRef.current?.play())
       ms.setActionHandler('pause', () => audioRef.current?.pause())
@@ -442,5 +484,5 @@ export const useRadio = () => {
     return verses.find((v) => v.verse === now) ?? null
   }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, advent: ctx.advent, turnOn, toggle, next, pickChannel }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, advent: ctx.advent, upNext, turnOn, toggle, next, browse, replay, pickChannel }
 }

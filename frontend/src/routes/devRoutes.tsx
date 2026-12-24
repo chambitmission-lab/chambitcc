@@ -119,6 +119,8 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['prayer-rest-together', () => import('../pages/dev/PrayerRestTogetherPreview')],
       // 성경 라디오 1차 시안 — ?v=a 갈색 다이얼|b 그림 라디오|c 예배당 방송 (운영 R2 낭독 표본 6장을 실제로 튼다)
       ['bible-radio', () => import('../pages/dev/BibleRadioPreview')],
+      // 성경 라디오 전면 개편 시안(2026-12-24) — 네 가지 나란히, ?v=a 한 줄 예고편|b 따라온 양|c 맞혀 보며 듣기|d 불 켜지는 창
+      ['bible-radio-show', () => import('../pages/dev/BibleRadioShowPreview')],
     ]
   : []
 

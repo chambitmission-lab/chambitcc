@@ -1,96 +1,89 @@
-/* 성경 라디오(/bible/radio) — 시안 C '예배당 방송'. 밤 방송실 느낌의 어두운 몰입 화면(라이트·다크 공통).
-   단추는 운전 중에도 누를 수 있게 크게, 본문은 지금 한 절만. */
+/* 성경 라디오(/bible/radio) — '한 줄 예고편'. 토막마다 제 색 한 판(라이트·다크 공통).
+   단추는 운전 중에도 누를 수 있게 크게, 본문은 지금 한 절만. 색은 posters.ts 의 --bg/--ink. */
 .bradio {
   position: fixed; inset: 0; z-index: 120; height: var(--vvh, 100dvh);
   display: flex; justify-content: center; overflow: hidden;
-  background: #060a18; color: #fff;
+  background: var(--bg); color: #14171f;
   font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
-  -webkit-tap-highlight-color: transparent;
+  word-break: keep-all; -webkit-tap-highlight-color: transparent;
+  transition: background-color .5s;
 }
-.bradio button { font-family: inherit; }
-.bradio-col { position: relative; width: 100%; max-width: 520px; height: 100%; display: flex; flex-direction: column; background: #0a1024; }
+.bradio button { font-family: inherit; border: 0; cursor: pointer; }
+.bradio button:focus-visible { outline: 3px solid #14171f; outline-offset: -5px; box-shadow: inset 0 0 0 5px #fff; }
+.bradio h1, .bradio p { margin: 0; }
+.bradio svg { width: 26px; height: 26px; fill: currentColor; flex: none; }
+.bradio svg.is-line { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.bradio-col { position: relative; width: 100%; max-width: 520px; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; background: var(--bg); }
 @media (min-width: 720px) {
-  .bradio { align-items: center; }
-  .bradio-col { height: min(100%, 920px); border-radius: 28px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+  .bradio { align-items: center; background: color-mix(in srgb, var(--bg) 30%, #fff); }
+  .bradio-col { height: min(100%, 920px); border-radius: 30px; box-shadow: 0 24px 60px rgba(20, 23, 31, .22); }
 }
 
-/* ── 사진(방송국) ── */
-.bradio-photo { position: relative; flex: none; height: 32%; min-height: 170px; overflow: hidden; }
-.bradio-photo img {
-  width: 100%; height: 100%; object-fit: cover; object-position: 82% 50%;
-  filter: brightness(.5) saturate(.7); transform: scale(1.04);
-  transition: filter 1.6s ease, transform 7s ease;
+/* ── 위 단추 ── */
+.bradio-top { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0; pointer-events: none; }
+.bradio-top button { pointer-events: auto; min-height: 44px; padding: 0 15px; border-radius: 22px; background: rgba(255, 255, 255, .94); color: #14171f; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.bradio-top .is-round { width: 44px; padding: 0; }
+.bradio-top .bradio-channel { margin-right: auto; gap: 4px; padding-right: 11px; }
+.bradio-top .bradio-channel svg { width: 18px; height: 18px; }
+
+/* ── 예고편 ── */
+.bradio-feed { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.bradio-feed::-webkit-scrollbar { display: none; }
+.bradio-feed section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overflow: hidden; }
+.bradio-art { flex: none; height: 47%; background: rgba(0, 0, 0, .18); }
+.bradio-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bradio-text { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 0; }
+.bradio-text h1 { font: 400 50px/1.1 'Black Han Sans', Pretendard, sans-serif; font-size: clamp(36px, 12.6cqw, 62px); letter-spacing: -.01em; }
+.bradio-text h1 span { display: block; white-space: nowrap; }
+.bradio-ref { font-size: 17px; font-weight: 800; }
+.bradio-text h1 + .bradio-ref { margin-top: 14px; }
+.bradio-ref span { margin-left: 8px; font-size: 15px; font-weight: 600; }
+.bradio-why { margin-top: 4px !important; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+
+.is-live .bradio-text h1 { font-size: 24px; line-height: 1.2; }
+.is-live .bradio-text h1 span { display: inline; white-space: normal; }
+.is-live .bradio-text h1 + .bradio-ref { margin-top: 6px; }
+.bradio-verse { margin-top: 12px; animation: bradio-in .35s ease both; }
+.bradio-verse p { font-weight: 700; line-height: 1.5; letter-spacing: -.01em; }
+.bradio-verse .is-xl { font-size: 26px; }
+.bradio-verse .is-lg { font-size: 22px; }
+.bradio-verse .is-md { font-size: 19.5px; }
+.bradio-verse .is-sm { font-size: 18px; line-height: 1.45; }
+.bradio-verse sup { margin-right: 5px; font-size: .62em; opacity: .8; }
+
+.bradio-play { position: relative; flex: none; overflow: hidden; margin: 12px 18px 16px; min-height: 70px; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bradio-play i { position: absolute; left: 0; bottom: 0; width: 100%; height: 7px; background: var(--bg); opacity: .75; transform-origin: 0 50%; transition: transform .3s linear; }
+
+/* ── 다음 이야기 예고(누르면 다음) ── */
+.bradio-next { flex: none; min-height: 68px; padding: 0 18px 0 22px; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 12px; text-align: left; transition: background-color .4s, color .4s; }
+.bradio-next span { flex: none; font-size: 16px; font-weight: 800; }
+.bradio-next b { flex: 1; min-width: 0; font: 400 20px/1.25 'Black Han Sans', Pretendard, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 채널 고르기 ── */
+.bradio-sheet-back { position: absolute; z-index: 5; inset: 0; background: rgba(10, 12, 20, .5); display: flex; align-items: flex-end; }
+.bradio-sheet { width: 100%; max-height: 92%; overflow-y: auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: #fff; color: #14171f; outline: none; animation: bradio-in .28s ease both; }
+.bradio-sheet button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 16px; background: none; color: inherit; text-align: left; font-size: 15px; line-height: 1.4; }
+.bradio-sheet button.is-now { background: #e6edfd; }
+.bradio-sheet img { width: 100px; height: 64px; flex: none; object-fit: cover; border-radius: 12px; }
+.bradio-sheet b { display: block; font-size: 19px; font-weight: 800; }
+.bradio-sheet .bradio-sheet-x { justify-content: center; min-height: 54px; margin-top: 4px; font-size: 17px; font-weight: 800; }
+
+@keyframes bradio-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 낮은 화면(작은 폰·가로로 든 폰) — 그림을 줄여 글과 단추 자리를 지킨다 */
+@media (max-height: 700px) {
+  .bradio-art { height: 37%; }
+  .bradio-text { padding-top: 14px; }
+  .bradio-text h1 { font-size: clamp(32px, 11cqw, 48px); }
+  .bradio-play { min-height: 60px; margin: 8px 18px 12px; }
+  .bradio-next { min-height: 58px; }
+  .is-live .bradio-text h1 { font-size: 21px; }
 }
-.bradio.is-on .bradio-photo img { filter: none; transform: scale(1.12); }
-.bradio-photo::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10, 16, 36, .5) 0%, rgba(10, 16, 36, 0) 30%, rgba(10, 16, 36, 0) 58%, #0a1024 100%); }
-.bradio-top { position: absolute; z-index: 1; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0; }
-.bradio-back, .bradio-feedback, .bradio-air { background: rgba(0, 0, 0, .5); color: #fff; border: 0; border-radius: 999px; }
-.bradio-back { width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; flex: none; }
-.bradio-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.bradio-air { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bradio-air i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #7b8194; }
-.bradio.is-playing .bradio-air i { background: #ff4b3e; animation: bradio-blink 1.6s infinite; }
-.bradio-feedback { margin-left: auto; flex: none; min-height: 36px; padding: 0 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
-@keyframes bradio-blink { 50% { opacity: .35; } }
-
-/* ── 본체 ── */
-.bradio-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
-.bradio-dial { display: flex; align-items: center; gap: 10px; flex: none; }
-.bradio-dial > div { flex: 1; min-width: 0; text-align: center; animation: bradio-rise .45s both; }
-.bradio-dial em { display: block; font-style: normal; font-size: 13px; font-weight: 700; color: #9fb4e6; }
-.bradio-dial b { font-family: 'Gmarket Sans', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.3; }
-.bradio-dial button { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: transparent; color: #fff; cursor: pointer; display: grid; place-items: center; }
-.bradio-dial button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.bradio-dial button:active, .bradio-key:active, .bradio-switch:active, .bradio-back:active { transform: scale(.96); }
-
-.bradio-ref { flex: none; text-align: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; animation: bradio-rise .5s both; }
-.bradio-ref b { font-size: 17px; font-weight: 800; color: #ffd98a; }
-.bradio-ref span { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .86); }
-.bradio-ref p { flex-basis: 100%; margin: 4px 0 0; font-size: 15.5px; font-weight: 500; line-height: 1.45; color: rgba(255, 255, 255, .78); word-break: keep-all; }
-
-.bradio-verse { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: bradio-rise .55s both; }
-.bradio-verse p { margin: 0; max-height: 100%; font-family: 'Gowun Batang', serif; font-weight: 700; line-height: 1.55; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
-.bradio-verse p.is-xl { font-size: clamp(24px, 6.6vw, 29px); }
-.bradio-verse p.is-lg { font-size: clamp(22px, 5.9vw, 25px); }
-.bradio-verse p.is-md { font-size: clamp(20px, 5.3vw, 22px); line-height: 1.5; }
-.bradio-verse p.is-sm { font-size: clamp(18px, 4.8vw, 20px); line-height: 1.48; }
-.bradio-verse p.is-title { font-family: 'Gmarket Sans', sans-serif; color: rgba(255, 255, 255, .92); }
-.bradio-verse p.is-plain { font-family: inherit; font-weight: 600; }
-.bradio-verse sup { font-family: 'Pretendard Variable', sans-serif; font-size: 13px; font-weight: 800; margin-right: 6px; color: #ffd98a; vertical-align: .6em; }
-
-.bradio-why { flex: none; margin: 0; min-height: 21px; text-align: center; font-size: 14.5px; font-weight: 600; color: rgba(255, 255, 255, .8); }
-.bradio-progress { flex: none; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #ffd98a; }
-.bradio-progress i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; }
-.bradio-progress b { display: block; height: 100%; background: currentColor; transform-origin: left; transition: transform .25s linear; }
-
-.bradio-keys { flex: none; display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; }
-.bradio-key { height: 92px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 24px; font-weight: 800; }
-.bradio-key svg { width: 34px; height: 34px; fill: currentColor; }
-.bradio-key-next { background: #ffd98a; color: #1b1405; border-color: transparent; }
-
-/* ── 꺼진 화면 ── */
-.bradio-off { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
-.bradio-off p { margin: 0; font-family: 'Gmarket Sans', sans-serif; font-size: 22px; font-weight: 500; line-height: 1.5; }
-.bradio-off small { font-size: 14.5px; font-weight: 600; color: rgba(255, 255, 255, .78); }
-.bradio-switch {
-  width: 190px; height: 190px; border-radius: 50%; border: 0; cursor: pointer; background: #ffd98a; color: #1b1405;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  box-shadow: 0 0 0 12px rgba(255, 217, 138, .14), 0 0 0 28px rgba(255, 217, 138, .06);
-  animation: bradio-breathe 2.8s ease-in-out infinite;
-}
-.bradio-switch b { font-family: 'Gmarket Sans', sans-serif; font-size: 52px; font-weight: 700; line-height: 1; }
-.bradio-switch span { font-size: 14px; font-weight: 700; }
-@keyframes bradio-breathe { 50% { box-shadow: 0 0 0 18px rgba(255, 217, 138, .18), 0 0 0 40px rgba(255, 217, 138, .05); } }
-@keyframes bradio-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-
-/* 낮은 화면(가로로 든 폰·작은 폰) — 사진을 줄이고 단추 높이를 조금 내린다 */
-@media (max-height: 620px) {
-  .bradio-photo { height: 24%; min-height: 120px; }
-  .bradio-key { height: 76px; }
-  .bradio-switch { width: 150px; height: 150px; }
-  .bradio-switch b { font-size: 42px; }
+@media (max-height: 480px) {
+  .bradio-art { display: none; }
+  .bradio-text { padding-top: 66px; }
+  .bradio-text h1 span { display: inline; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bradio-switch, .bradio-air i { animation: none !important; }
-  .bradio-photo img { transition: filter .3s; transform: none !important; }
+  .bradio, .bradio * { animation: none !important; transition: none !important; }
 }

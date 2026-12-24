@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RADIO_SERIES, visibleChannels } from './catalog'
+import { colorAfter, hasPoster, posterOf } from './posters'
 import { emptyTaste, firstPick, learn, planNext, reviveTaste, segmentOf, type TunerCtx } from './tuner'
 
 const ctx = (advent = false, r = 0.9): TunerCtx => ({ advent, rand: () => r })
@@ -16,6 +17,17 @@ describe('편성표', () => {
       if (t.range) expect(t.range[0]).toBeLessThan(t.range[1])
       if (t.kind !== 'psalm') expect(t.lead.length).toBeGreaterThan(5)
     }
+  })
+  it('토막마다 예고(그림·한 줄)가 있다', () => {
+    for (const t of RADIO_SERIES.flatMap((s) => s.tracks)) {
+      expect(hasPoster(t.key), t.key).toBe(true)
+      const p = posterOf(t)
+      expect(p.img, t.key).toBeTruthy()
+      expect(p.hook.length, t.key).toBeLessThanOrEqual(3)
+    }
+  })
+  it('이웃한 장은 색이 겹치지 않는다', () => {
+    for (let c = 0; c < 6; c++) expect(colorAfter(c, c)).not.toBe(c)
   })
   it('성탄 이야기 채널은 철에만 보인다', () => {
     expect(visibleChannels(true)).toContain('advent')
