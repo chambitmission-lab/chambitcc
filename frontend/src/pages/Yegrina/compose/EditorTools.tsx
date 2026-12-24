@@ -32,6 +32,8 @@ const ICONS: Record<string, ReactNode> = {
   link: <path d="M8.5 11.5a3 3 0 004.2 0l2.6-2.6a3 3 0 00-4.2-4.2l-.9.9M11.5 8.5a3 3 0 00-4.2 0l-2.6 2.6a3 3 0 004.2 4.2l.9-.9" />,
   clear: <path d="M5 4.5h10M10 4.5L8.6 11M4 16.5h5M12.5 12.5l4 4M16.5 12.5l-4 4" />,
   table: <path d="M4.5 4h11A1.5 1.5 0 0117 5.5v9a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 013 14.5v-9A1.5 1.5 0 014.5 4zM3 8h14M3 12h14M10 4v12" />,
+  mic: <path d="M10 3a2.5 2.5 0 012.5 2.5v4a2.5 2.5 0 01-5 0v-4A2.5 2.5 0 0110 3zM5 9.5a5 5 0 0010 0M10 14.5V17M7.5 17h5" />,
+  more: <path d="M4.5 10h.01M10 10h.01M15.5 10h.01" strokeWidth={3} />,
   gap: <path d="M9 5h8M9 10h8M9 15h8M4.5 4v12M2.8 5.7L4.5 4l1.7 1.7M2.8 14.3L4.5 16l1.7-1.7" />,
 }
 export const Glyph = ({ name }: { name: string }) => (

@@ -12,35 +12,22 @@ import { kstDateKey } from '../../../utils/kstTime'
 import { showToast } from '../../../utils/toast'
 import VerseFinderDialog, { type PickedPassage } from '../../Ministry/VerseFinderDialog'
 import { findCaptureDate } from '../captureDate'
-import { docToText, PHOTO, settleDoc, textToDoc } from '../yegrinaDoc'
+import { docToText, settleDoc } from '../yegrinaDoc'
 import { PLACES } from '../placeData'
-import { findRoom } from '../yegrinaRooms'
 import { MAX_BODY, MAX_PHOTOS, dayParts, type PhotoSlot } from '../yegrinaModel'
-import { clearDraft, EMPTY_DRAFT, readDraft, writeDraft } from './draft'
+import { clearDraft, draftKey, isEmptyDraft, postBase, readDraft, sweepDrafts, writeDraft, type Draft } from './draft'
+import DraftGate from './DraftGate'
+import { keepPhoto, newFileKey } from './draftPhotos'
 import { PhotoTray } from './EditorSides'
 import PaperEditor, { type PostMeta } from './PaperEditor'
+import { freshStart, isImage, resumeStart, toSlots, type Start } from './start'
 import { refOf, resolveRef, startUpload, uploadPost } from './uploadPost'
+import { useDictation } from './useDictation'
 import { insertPhotos, photoRefs, removePhoto, useYegrinaEditor, verseQuote, type PlacedPhoto } from './yegrinaEditor'
 import '../yegrinaRich.css'
 import './compose.css'
 
 const DRAFT_DELAY_MS = 500
-
-/** 아이폰 HEIC 는 윈도우에서 종류가 빈 값으로 온다 */
-const isImage = (file: File) => file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name)
-const toSlots = (files: File[]): PhotoSlot[] =>
-  files.map((file) => ({ kind: 'new', file, url: URL.createObjectURL(file) }))
-
-/** 저장된 글을 편집기에 — 글 속 사진 번호에 주소를 붙인다 */
-const openDoc = (post: YegrinaPost): YegrinaDocNode => {
-  if (!post.body_doc) return textToDoc(post.body ?? '')
-  const content = (post.body_doc.content ?? []).flatMap((node) => {
-    if (node.type !== PHOTO) return [node]
-    const photo = post.photos.find((p) => String(p.id) === String(node.attrs?.ref))
-    return photo ? [{ ...node, attrs: { ...node.attrs, src: photo.url } }] : []
-  })
-  return { type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] }
-}
 
 interface YegrinaComposerProps {
   /** 넘기면 고치기, 없으면 새 이야기 */
@@ -58,50 +45,54 @@ interface YegrinaComposerProps {
   onChanged: (newDay?: string) => void
 }
 
-const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onClose, onChanged }: YegrinaComposerProps) => {
+const Composer = ({ post, initialFiles, albums, rooms, demo = false, start, onClose, onChanged }: YegrinaComposerProps & { start: Start }) => {
   const today = kstDateKey(new Date())
-  const keepsDraft = !post && !demo
-  const [draft] = useState(() => (keepsDraft ? readDraft() : EMPTY_DRAFT))
-  const [meta, setMetaState] = useState<PostMeta>({
-    title: post?.title ?? draft.title,
-    place: post?.place ?? draft.place,
-    // 쓰다 만 사이에 숨기거나 지운 방이면 다시 고르게 한다
-    room: post ? post.room : findRoom(rooms, draft.room)?.is_hidden === false ? draft.room : null,
-    album: post?.album ?? '',
-    takenOn: post?.taken_on ?? today,
-    isPublished: post?.is_published ?? true,
-  })
-  const [slots, setSlots] = useState<PhotoSlot[]>(
-    () =>
-      post?.photos.map((p) => ({ kind: 'saved' as const, id: p.id, url: p.thumb_url || p.url })) ??
-      toSlots((initialFiles ?? []).filter(isImage).slice(0, MAX_PHOTOS)),
-  )
+  const key = draftKey(post, demo)
+  const [meta, setMetaState] = useState(start.meta)
+  const [slots, setSlots] = useState(start.slots)
   /** 날짜를 사진에서 읽어 맞췄다 */
   const [dateFromPhoto, setDateFromPhoto] = useState(false)
   const [findingVerse, setFindingVerse] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const submitting = progress !== null
-  // 올리는 동안 휴대폰 화면이 꺼지면 전송이 끊긴다
-  useWakeLock(submitting)
-
   const { send: sendRoom, busy: roomBusy } = useYegrinaRoomSender(demo)
 
   const [upload] = useState(() => startUpload(post))
+  const [base] = useState(() => post && postBase(post))
   const objectUrls = useRef<string[]>(slots.flatMap((s) => (s.kind === 'new' ? [s.url] : [])))
   /** 날짜를 직접 골랐으면 사진 날짜로 덮어쓰지 않는다 */
-  const dateChosen = useRef(!!post)
+  const dateChosen = useRef(start.dateChosen)
   const alive = useRef(true)
   /** 고친 데가 있다 */
-  const touched = useRef(false)
+  const touched = useRef(start.resumed || !!initialFiles?.length)
   const finished = useRef(false)
   const draftTimer = useRef<number | undefined>(undefined)
+  /** 이 기기에 남긴 때. 못 남겼으면 'failed' */
+  const [kept, setKept] = useState<number | 'failed' | null>(null)
+  const fileKeys = useRef(start.fileKeys)
+  /** 아직 보관하는 중인 사진과 보관하지 못한 사진의 주소 */
+  const unkept = useRef(new Set<string>())
 
   const resolve = (ref: string) => resolveRef(upload, ref)
   const placedOf = (slot: PhotoSlot): PlacedPhoto => ({
     ref: refOf(slot),
     src: (slot.kind === 'saved' && upload.fullUrls.get(slot.id)) || slot.url,
   })
+
+  /** 사진 파일을 이 기기에 보관한다 — 창을 닫았다 열어도 다시 고르지 않는다 */
+  const keepFiles = useCallback((added: PhotoSlot[]) => {
+    for (const slot of added) {
+      if (slot.kind !== 'new' || fileKeys.current.has(slot.url)) continue
+      const name = newFileKey()
+      fileKeys.current.set(slot.url, name)
+      unkept.current.add(slot.url)
+      void keepPhoto(name, slot.file).then((ok) => {
+        if (ok) unkept.current.delete(slot.url)
+        if (alive.current) latestSave.current()
+      })
+    }
+  }, [])
 
   const adoptPhotoDate = useCallback(
     async (files: File[]) => {
@@ -129,15 +120,41 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
     objectUrls.current.push(...added.map((s) => s.url))
     touched.current = true
     setSlots((prev) => [...prev, ...added])
+    keepFiles(added)
     void adoptPhotoDate(images)
     return added.map(placedOf)
   }
 
-  const saveDraft = () => {
+  /** 보관한 이름 — 올리다 끊긴 사진도 처음 고른 파일로 되살린다 */
+  const keptName = (slot: PhotoSlot) => {
+    if (slot.kind === 'new') return fileKeys.current.get(slot.url) ?? null
+    const first = [...upload.savedRefs].find(([, id]) => id === String(slot.id))?.[0]
+    return (first && fileKeys.current.get(first)) || String(slot.id)
+  }
+  /** 지금 닫아도 잃을 것이 없으면 true */
+  const saveDraft = (): boolean => {
     window.clearTimeout(draftTimer.current)
-    if (!keepsDraft || !editor || finished.current) return
-    const doc = settleDoc(editor.getJSON() as YegrinaDocNode, () => null)
-    writeDraft({ title: meta.title, place: meta.place, room: meta.room, doc })
+    if (!editor || finished.current || !touched.current) return true
+    const names = new Map(slots.map((slot) => [refOf(slot), keptName(slot)]))
+    const draft: Draft = {
+      title: meta.title,
+      place: meta.place,
+      room: meta.room,
+      album: meta.album,
+      takenOn: dateChosen.current ? meta.takenOn : undefined,
+      isPublished: meta.isPublished,
+      photos: [...names.values()].filter((name) => name !== null),
+      doc: settleDoc(editor.getJSON() as YegrinaDocNode, (ref) => names.get(resolve(ref)) ?? null),
+      base,
+    }
+    if (!post && isEmptyDraft(draft)) {
+      clearDraft(key)
+      setKept(null)
+      return true
+    }
+    const ok = writeDraft(key, draft) && !slots.some((slot) => unkept.current.has(slot.url))
+    setKept(ok ? Date.now() : 'failed')
+    return ok
   }
   const latestSave = useRef(saveDraft)
   const saveSoon = () => {
@@ -146,13 +163,16 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
   }
 
   const editor = useYegrinaEditor({
-    content: post ? openDoc(post) : draft.doc?.content?.length ? draft.doc : textToDoc(draft.body ?? ''),
+    content: start.content,
     onFiles: addFiles,
     onUpdate: () => {
       touched.current = true
       saveSoon()
     },
   })
+  const voice = useDictation(editor)
+  // 올리거나 말로 쓰는 동안 화면이 꺼지면 끊긴다
+  useWakeLock(submitting || voice.on)
   const written = useEditorState({
     editor,
     selector: ({ editor: e }) => ({ hasText: !!e?.state.doc.textContent.trim(), refs: e ? photoRefs(e).join('\n') : '' }),
@@ -175,28 +195,39 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
     saveSoon()
   }
 
-  /** 새 글은 이 기기에 남지만 고치던 글과 고른 사진은 사라진다 */
-  const loses = () => (post ? touched.current : slots.some((s) => s.kind === 'new'))
+  // 사진을 담거나 빼거나 차례를 바꿔도 남긴다
+  useEffect(() => {
+    if (touched.current) saveSoon()
+  }, [slots])
+
+  const leave = () => {
+    if (touched.current && readDraft(key)) showToast(post ? '고치시던 내용을 이 기기에 남겨 두었어요' : '쓰시던 글을 이 기기에 남겨 두었어요', 'info')
+    onClose()
+  }
   const asking = useRef(false)
   const close = async () => {
     if (submitting || asking.current) return
-    if (loses()) {
+    voice.finish()
+    if (!saveDraft()) {
       asking.current = true
       const ok = await confirmDialog({
         title: post ? '고치기 그만두기' : '글쓰기 닫기',
-        message: post ? '고친 내용을 저장하지 않고 닫을까요?' : '쓰신 글은 남지만, 고른 사진은 다시 담아야 해요. 닫을까요?',
+        message: '아직 이 기기에 다 저장하지 못했어요. 그래도 닫을까요?',
         confirmText: '닫기',
       })
       asking.current = false
       if (!ok) return
+      onClose()
+      return
     }
-    onClose()
+    leave()
   }
   /** 뒤로 가기를 받을 자리를 쌓아 두었다 */
   const [backArmed, setBackArmed] = useState(true)
   useModalBackButton(() => {
-    if (!submitting && !loses()) {
-      onClose()
+    if (!submitting) voice.finish()
+    if (!submitting && saveDraft()) {
+      leave()
       return
     }
     // 뒤로 가기는 쌓아 둔 자리를 이미 써 버렸다 — 다시 쌓은 뒤 닫기 단추처럼 묻는다(올리는 중이면 그대로 둔다)
@@ -210,7 +241,13 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
   useEffect(() => {
     alive.current = true
     const urls = objectUrls.current
+    // 휴대폰·태블릿은 다른 앱으로 넘어간 채 꺼지기도 한다
+    const saveNow = () => {
+      if (document.visibilityState === 'hidden') latestSave.current()
+    }
+    document.addEventListener('visibilitychange', saveNow)
     return () => {
+      document.removeEventListener('visibilitychange', saveNow)
       alive.current = false
       latestSave.current()
       // 개발 모드의 두 번 마운트에서 쓰는 중인 주소를 지우지 않게 한 틱 뒤에 확인한다
@@ -220,10 +257,11 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
     }
   }, [])
   useEffect(() => {
+    keepFiles(start.slots)
     if (!initialFiles?.length) return
     if (initialFiles.length > MAX_PHOTOS) showToast(`사진은 한 번에 ${MAX_PHOTOS}장까지 담을 수 있어요`, 'info')
     void adoptPhotoDate(initialFiles)
-  }, [initialFiles, adoptPhotoDate])
+  }, [initialFiles, adoptPhotoDate, keepFiles, start])
 
   // 종이를 빗나가 놓거나 붙여도 받는다 — 글 속에 놓은 것은 편집기가 먼저 받아 갔다(defaultPrevented)
   useEffect(() => {
@@ -283,18 +321,21 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
 
   const submit = async () => {
     if (!canSubmit) return
+    voice.finish()
     setError(null)
     try {
       if (demo) {
         setProgress('사진 올리는 중 (미리보기)')
         await new Promise((resolve) => setTimeout(resolve, 1200))
+        finished.current = true
+        clearDraft(key)
         showToast('미리보기라 실제로 올라가지는 않았어요', 'info')
         onClose()
         return
       }
       await save()
       finished.current = true
-      if (keepsDraft) clearDraft()
+      clearDraft(key)
       showToast(post ? '고쳤어요' : '올렸어요', 'success')
       onChanged(post ? undefined : meta.takenOn)
       onClose()
@@ -317,6 +358,8 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
         canSubmit={canSubmit}
         error={error}
         maxLength={MAX_BODY}
+        kept={kept}
+        voice={voice}
         meta={meta}
         setMeta={setMeta}
         rooms={rooms}
@@ -352,6 +395,35 @@ const YegrinaComposer = ({ post, initialFiles, albums, rooms, demo = false, onCl
       />
       {findingVerse && <VerseFinderDialog language="ko" onInsert={insertVerse} onClose={() => setFindingVerse(false)} />}
     </>
+  )
+}
+
+/** 쓰다 만 글이 있으면 먼저 묻고, 없으면 바로 종이를 편다 */
+const YegrinaComposer = (props: YegrinaComposerProps) => {
+  const { post, initialFiles, rooms, demo } = props
+  const today = kstDateKey(new Date())
+  const key = draftKey(post, demo)
+  const [draft] = useState(() => readDraft(key))
+  const [start, setStart] = useState(() => (draft ? null : freshStart(post, rooms, today, initialFiles)))
+  useEffect(sweepDrafts, [])
+  if (start) return <Composer {...props} start={start} />
+  if (!draft) return null
+  return (
+    <DraftGate
+      draft={draft}
+      editing={!!post}
+      changed={!!post && draft.base !== postBase(post)}
+      onResume={async () => {
+        const { start: resumed, missing } = await resumeStart(draft, post, rooms, today, initialFiles)
+        if (missing > 0) showToast(`사진 ${missing}장은 이 기기에 남아 있지 않아 다시 담아 주세요`, 'info')
+        setStart(resumed)
+      }}
+      onFresh={() => {
+        clearDraft(key)
+        setStart(freshStart(post, rooms, today, initialFiles))
+      }}
+      onClose={props.onClose}
+    />
   )
 }
 
