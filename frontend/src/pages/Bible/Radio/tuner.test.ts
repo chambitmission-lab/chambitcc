@@ -77,6 +77,20 @@ describe('다음에 틀 것', () => {
     const plan = planNext('story', track('joseph', 0), emptyTaste(), ctx())
     expect(plan.onSkip.track.seriesId).toBe('moses')
   })
+  it('‘성경에 이런 일이’는 한 채널에서 한 편씩 이어지고, 이름은 따옴표로 묶어 말한다', () => {
+    const first = firstPick('wonder', emptyTaste(), ctx())
+    expect(first.track.key).toBe(track('wonder', 0).key)
+    expect(first.why).toBe('‘성경에 이런 일이’를 처음부터 들려드려요')
+    expect(planNext('wonder', first.track, emptyTaste(), ctx()).onSkip.track.key).toBe(track('wonder', 1).key)
+  })
+  it('에스더 채널은 순서대로 이어지고, 옛이야기 채널엔 섞이지 않는다', () => {
+    const first = firstPick('esther', emptyTaste(), ctx()).track
+    expect(first.key).toBe(track('esther', 0).key)
+    const plan = planNext('esther', first, emptyTaste(), ctx())
+    expect(plan.onDone.track.key).toBe(track('esther', 1).key)
+    expect(plan.onSkip.track.key).toBe(track('esther', 1).key)
+    expect(planNext('story', track('ruth', 0), emptyTaste(), ctx()).onSkip.track.seriesId).toBe('joseph')
+  })
   it('성탄 이야기는 철이 아니면 오늘의 추천에 섞이지 않는다', () => {
     for (const r of [0, 0.2, 0.5, 0.99]) {
       const plan = planNext('today', track('psalms', 0), emptyTaste(), ctx(false, r))

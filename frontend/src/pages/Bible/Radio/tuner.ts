@@ -33,7 +33,7 @@ export const EXPLORE_RATE = 0.25
 const LIKE_MIN = -3
 const LIKE_MAX = 3
 
-export const emptyTaste = (): Taste => ({ like: { story: 0, psalm: 0, gospel: 0, paul: 0 }, pos: {}, last: null })
+export const emptyTaste = (): Taste => ({ like: { story: 0, wonder: 0, psalm: 0, gospel: 0, paul: 0 }, pos: {}, last: null })
 
 /** 저장해 둔 값을 믿지 않고 꼴을 맞춘다 */
 export const reviveTaste = (raw: unknown): Taste => {
@@ -59,6 +59,8 @@ const eul = (word: string): string => {
   const code = word.charCodeAt(word.length - 1) - 0xac00
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '을' : '를'
 }
+/** 묶음 이름 + 조사 — '성경에 이런 일이'는 이름이 문장 꼴이라 따옴표로 묶어 읽히게 한다 */
+const nameEul = (s: RadioSeries): string => (s.kind === 'wonder' ? '‘' + s.name + '’' : s.name) + eul(s.name)
 
 /** 오늘의 추천이 고를 수 있는 묶음 — 성탄 이야기는 철에만 */
 const mixPool = (ctx: TunerCtx): RadioSeries[] => RADIO_SERIES.filter((s) => s.channel !== 'advent' || ctx.advent)
@@ -82,10 +84,10 @@ export const firstPick = (channel: ChannelId, taste: Taste, ctx: TunerCtx): Pick
   if (channel !== 'today') {
     const s = last ?? pool[0]
     const resumed = (taste.pos[s.id] ?? 0) > 0
-    return { track: cursor(taste, s), why: resumed ? s.name + eul(s.name) + ' 이어서 들려드려요' : s.name + eul(s.name) + ' 처음부터 들려드려요' }
+    return { track: cursor(taste, s), why: resumed ? nameEul(s) + ' 이어서 들려드려요' : nameEul(s) + ' 처음부터 들려드려요' }
   }
   if (last && (taste.pos[last.id] ?? 0) > 0) {
-    return { track: cursor(taste, last), why: '지난번에 듣던 ' + last.name + eul(last.name) + ' 이어서 들려드려요' }
+    return { track: cursor(taste, last), why: '지난번에 듣던 ' + nameEul(last) + ' 이어서 들려드려요' }
   }
   if (ctx.advent && taste.like.gospel >= 0) {
     const s = seriesOf('advent')
@@ -112,10 +114,10 @@ export const planNext = (channel: ChannelId, track: RadioTrack, taste: Taste, ct
   const moved: Taste = { ...taste, pos: { ...taste.pos, [current.id]: following ? index + 1 : 0 } }
 
   const another = (): Pick => {
-    if (others.length === 0) return { track: current.tracks[0], why: current.name + eul(current.name) + ' 처음부터 다시 들려드려요' }
+    if (others.length === 0) return { track: current.tracks[0], why: nameEul(current) + ' 처음부터 다시 들려드려요' }
     if (channel !== 'today') {
       const s = pool[(pool.indexOf(current) + 1) % pool.length]
-      return { track: cursor(moved, s), why: '이어서 ' + s.name + eul(s.name) + ' 들려드려요' }
+      return { track: cursor(moved, s), why: '이어서 ' + nameEul(s) + ' 들려드려요' }
     }
     const different = others.filter((s) => s.kind !== current.kind)
     if (different.length > 0 && ctx.rand() < EXPLORE_RATE) {
@@ -123,10 +125,10 @@ export const planNext = (channel: ChannelId, track: RadioTrack, taste: Taste, ct
       return { track: cursor(moved, s), why: '가끔은 다른 갈래도 들려드려요' }
     }
     const s = weighted(others, { ...moved, like: { ...moved.like, [current.kind]: Math.min(LIKE_MAX, moved.like[current.kind] + 1) } }, ctx.rand)
-    return { track: cursor(moved, s), why: s.kind === current.kind ? KIND_LABEL[s.kind] + eul(KIND_LABEL[s.kind]) + ' 끝까지 들으셔서 하나 더 골랐어요' : '이번엔 ' + s.name + eul(s.name) + ' 들려드려요' }
+    return { track: cursor(moved, s), why: s.kind === current.kind ? KIND_LABEL[s.kind] + eul(KIND_LABEL[s.kind]) + ' 끝까지 들으셔서 하나 더 골랐어요' : '이번엔 ' + nameEul(s) + ' 들려드려요' }
   }
 
-  const onDone: Pick = following ? { track: following, why: current.name + eul(current.name) + ' 이어서 들려드려요' } : another()
+  const onDone: Pick = following ? { track: following, why: nameEul(current) + ' 이어서 들려드려요' } : another()
 
   let onSkip: Pick
   if (channel === 'today') {
@@ -139,11 +141,11 @@ export const planNext = (channel: ChannelId, track: RadioTrack, taste: Taste, ct
     }
   } else if (others.length > 0) {
     const s = pool[(pool.indexOf(current) + 1) % pool.length]
-    onSkip = { track: cursor(moved, s), why: '넘기셔서 ' + s.name + eul(s.name) + ' 틀었어요' }
+    onSkip = { track: cursor(moved, s), why: '넘기셔서 ' + nameEul(s) + ' 틀었어요' }
   } else {
     // 묶음이 하나뿐인 채널(시편·예수님의 생애 …) — 다음 장으로
     const t = following ?? current.tracks[0]
-    onSkip = { track: t, why: following ? '다음 말씀으로 넘겼어요' : current.name + eul(current.name) + ' 처음부터 다시 들려드려요' }
+    onSkip = { track: t, why: following ? '다음 말씀으로 넘겼어요' : nameEul(current) + ' 처음부터 다시 들려드려요' }
   }
   return { onDone, onSkip }
 }

@@ -39,10 +39,13 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   advent: '천사의 소식부터 박사들까지',
   jesus: '열두 살 성전에서 승천까지',
   story: '요셉, 모세, 삼손, 다윗, 요나, 룻',
+  wonder: '나귀가 말하고 쇠도끼가 떠오르고',
+  esther: '왕후가 된 에스더, 열한 장면으로',
   psalm: '노래와 기도 열여섯 편',
   paul: '다메섹에서 로마까지',
 }
-const channelArt = (c: ChannelId) => posterOf((RADIO_SERIES.find((s) => s.channel === c) ?? RADIO_SERIES[0]).tracks[0]).img
+/** 채널 그림은 첫 토막 것 — 에스더는 첫 토막이 와스디 이야기라, 에스더가 나오는 둘째 토막 그림을 쓴다 */
+const channelArt = (c: ChannelId) => posterOf((RADIO_SERIES.find((s) => s.channel === c) ?? RADIO_SERIES[0]).tracks[c === 'esther' ? 1 : 0]).img
 
 function ChannelSheet({ channels, now, onPick, onClose }: { channels: ChannelId[]; now: ChannelId; onPick: (c: ChannelId) => void; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
