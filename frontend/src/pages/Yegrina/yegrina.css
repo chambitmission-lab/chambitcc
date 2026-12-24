@@ -142,14 +142,41 @@
 .ygr-tools button:hover { background: var(--surface-inset); color: var(--text-strong); }
 .ygr-tools span { padding: 4px 10px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); font-size: 15px; font-weight: 700; }
 
-/* ── 사진첩: 왼쪽에서 고르고 오른쪽에서 본다 ── */
-.ygr-two { display: grid; gap: 28px; }
-.ygr-two > * { min-width: 0; }
-.ygr-two nav > div { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: 8px; }
-.ygr-two nav h3 { flex-basis: 100%; font-size: 17px; font-weight: 700; }
-.ygr-two nav button { font-size: 19px; text-align: left; }
-.ygr-two nav button[aria-pressed='true'] { color: var(--brand); font-weight: 700; }
-.ygr-two section > h2 { margin-bottom: 14px; font-size: 27px; font-weight: 700; }
+/* ── 사진첩: 표지로 고르고, 들어가면 이야기별로 본다 ── */
+.ygr-albums-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; margin-bottom: 18px; }
+.ygr-regions { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.ygr-regions button { font-size: 20px; font-weight: 800; letter-spacing: -0.04em; color: color-mix(in srgb, var(--text-strong) 62%, transparent); }
+.ygr-regions button[aria-pressed='true'] { color: var(--text-strong); box-shadow: inset 0 -3px 0 var(--text-strong); }
+.ygr-regions small { font-size: 15px; font-weight: 700; letter-spacing: 0; }
+.ygr-album-links { display: flex; gap: 18px; }
+.ygr-album-links button { font-size: 17px; font-weight: 700; color: var(--brand); }
+.ygr-covers { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 14px; }
+.ygr-covers button { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; text-align: left; }
+.ygr-covers :is(img, i) { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; object-fit: cover; background: var(--surface-inset); }
+.ygr-covers strong { margin-top: 10px; font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -0.03em; color: var(--text-strong); }
+.ygr-covers span { display: -webkit-box; overflow: hidden; margin-top: 2px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; line-height: 1.5; }
+.ygr-covers button:hover strong { color: var(--brand); }
+.ygr-spot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--text-strong); }
+.ygr-spot-head h2 { font-size: 30px; font-weight: 900; letter-spacing: -0.05em; }
+.ygr-spot-head p { font-size: 17px; }
+.ygr-spot-head + .ygr-wall { margin-top: 20px; }
+.ygr-story { display: grid; gap: 14px; padding: 26px 0; }
+.ygr-story + .ygr-story { border-top: 1px solid var(--line); }
+.ygr-story > * { min-width: 0; }
+.ygr-story h3 { font-size: 22px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.ygr-story header p { margin-top: 2px; font-size: 16px; }
+.ygr-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ygr-shots button { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 8px; background: var(--surface-inset); cursor: zoom-in; }
+.ygr-shots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ygr-shots span { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); font-size: 20px; font-weight: 800; color: #fff; }
+.ygr-shots button:has(span) { cursor: pointer; }
+.ygr-near { display: flex; justify-content: space-between; gap: 12px; padding-top: 26px; border-top: 1px solid var(--line); }
+.ygr-near button { display: flex; align-items: center; gap: 12px; color: var(--text-strong); }
+.ygr-near .is-next { margin-left: auto; }
+.ygr-near img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; }
+.ygr-near b { font-size: 19px; }
+/* 휴대폰 — 다섯 장이 두 줄에 꼭 차게 첫 장만 넓게 */
+@media (max-width: 1023px) { .ygr-shots.is-folded button:first-child { grid-column: span 2; aspect-ratio: auto; } }
 .ygr-wall { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ygr-wall button { overflow: hidden; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--surface-inset); cursor: zoom-in; }
 .ygr-wall img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -243,8 +270,13 @@
   .ygr-chapter .ygr-body, .ygr-chapter .ygr-text > :is(p, .ygr-rich) { font-size: 22px; }
   .ygr-text > :is(p, .ygr-rich) { font-size: 23px; line-height: 1.9; }
   .ygr-article h2 { font-size: 32px; }
-  .ygr-two { grid-template-columns: 180px minmax(0, 1fr); gap: 64px; }
-  .ygr-two nav > div { flex-direction: column; margin-bottom: 22px; }
+  .ygr-regions { gap: 0 26px; }
+  .ygr-regions button { font-size: 23px; }
+  .ygr-covers { grid-template-columns: repeat(4, 1fr); gap: 34px 20px; }
+  .ygr-covers strong { font-size: 23px; }
+  .ygr-spot-head h2 { font-size: 42px; }
+  .ygr-story { grid-template-columns: 220px minmax(0, 1fr); gap: 32px; padding: 32px 0; }
+  .ygr-shots { grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .ygr-wall { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .ygr-all svg, .ygr-head ~ * { transition: none; } .ygr-panel, .ygr-article, .ygr-pieces, .ygr-entry, .ygr-chapter { animation: none; } }

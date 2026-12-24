@@ -187,11 +187,12 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
                         room: (tab === 'writings' ? writingRoom : tab === 'family' && room === HOMETOWN ? room : null) ?? undefined,
                         album: (tab === 'photos' && !map && album) || undefined,
                         map: map ? 'world' : undefined,
+                        all: (tab === 'photos' && !map && !album && params.has('all')) || undefined,
                       }
                 }
                 onPick={(place) => {
                   clearSearch()
-                  go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, map: place.map ?? null, kind: null, post: null })
+                  go({ tab: place.tab === 'days' ? null : place.tab, room: place.room ?? null, album: place.album ?? null, map: place.map ?? null, all: place.all ? '1' : null, region: null, kind: null, post: null })
                 }}
               />
               <YegrinaSearch
@@ -217,11 +218,13 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
           <YegrinaMap albums={meta?.albums ?? []} map={map} album={album} kind={params.get('kind')} ko={ko} onGo={(next) => go({ ...next })} onPhoto={openPhoto} />
         ) : tab === 'photos' ? (
           <YegrinaAlbums
-            albums={meta?.albums ?? []}
+            albums={metaPending ? undefined : (meta?.albums ?? [])}
             album={album}
+            region={params.get('region')}
+            all={params.has('all')}
             ko={ko}
-            onPick={(album) => go({ album })}
-            onMap={meta && (meta.can_manage || visitedPlaces(meta.albums).length > 0) ? () => go({ map: 'world', album: null }) : undefined}
+            onGo={(next) => go({ ...next })}
+            onMap={meta && (meta.can_manage || visitedPlaces(meta.albums).length > 0) ? () => go({ map: 'world', album: null, region: null }) : undefined}
             onPhoto={openPhoto}
           />
         ) : tab === 'writings' && metaPending ? (

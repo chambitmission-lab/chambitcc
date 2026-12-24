@@ -20,7 +20,7 @@ export type YegrinaTab = (typeof TABS)[number]['key']
 export const tabOf = (value: string | null): YegrinaTab => TABS.find((t) => t.key === value)?.key ?? 'days'
 
 /** 메뉴가 가리키는 자리 — 주소에 남기는 값 그대로 */
-export type YegrinaPlace = { tab: YegrinaTab; room?: string; album?: string; map?: string }
+export type YegrinaPlace = { tab: YegrinaTab; room?: string; album?: string; map?: string; all?: boolean }
 
 interface Item {
   name: string
@@ -119,7 +119,7 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
       name: ko ? '사진' : 'Photos',
       items: [
         ...(hasMap ? [{ name: ko ? '다녀온 길' : 'Places I have been', place: { tab: 'photos', map: 'world' }, filter: { hasPhotos: true } } satisfies Item] : []),
-        { name: ko ? '모든 사진' : 'All photos', place: { tab: 'photos' }, filter: { hasPhotos: true } },
+        { name: ko ? '모든 사진' : 'All photos', place: { tab: 'photos', all: true }, filter: { hasPhotos: true } },
         // 다녀오신 곳은 지도 안에서 고른다
         ...(meta?.albums ?? []).filter((a) => !onMap.has(a.name)).map(({ name }): Item => ({ name, place: { tab: 'photos', album: name }, filter: { hasPhotos: true, album: name } })),
       ],
@@ -135,7 +135,7 @@ const YegrinaMenu = ({ ko, meta, at, onPick }: YegrinaMenuProps) => {
   const shelves = groups.filter((g) => g.items.length > 0)
   // 방을 고르지 않은 글모음은 첫 방을 편다
   const room = at?.tab === 'writings' ? (findRoom(rooms, at.room) ?? rooms[0])?.slug : at?.room
-  const isHere = ({ place }: Item) => place.tab === at?.tab && place.room === room && place.album === at.album && place.map === at.map
+  const isHere = ({ place }: Item) => place.tab === at?.tab && place.room === room && place.album === at.album && place.map === at.map && place.all === at.all
   const first = shelves.flatMap((g) => g.items).find(isHere) ?? shelves[0].items[0]
 
   return (

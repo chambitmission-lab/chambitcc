@@ -71,7 +71,7 @@ const META: YegrinaMeta = {
   total_posts: POSTS.length,
   total_photos: POSTS.reduce((n, p) => n + p.photos.length, 0),
   shelf: ROOMS,
-  albums: tally(POSTS.map((p) => p.album)).map((a) => ({ ...a, cover_url: POSTS.find((p) => p.album === a.name)?.photos[0]?.url ?? null })),
+  albums: tally(POSTS.map((p) => p.album)).map((a) => ({ ...a, cover_url: POSTS.find((p) => p.album === a.name)?.photos[0]?.url ?? null, photo_count: POSTS.filter((p) => p.album === a.name).reduce((n, p) => n + p.photos.length, 0), titles: POSTS.filter((p) => p.album === a.name).map((p) => p.title) })),
   can_write: true,
   can_manage: true,
 }

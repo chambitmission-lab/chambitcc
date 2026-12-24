@@ -12,10 +12,12 @@ interface YegrinaPhotoButtonProps {
   sizes?: string
   eager?: boolean
   className?: string
+  /** 크게 보기가 아닌 일을 하는 칸의 이름 */
+  label?: string
   children?: ReactNode
 }
 
-const YegrinaPhotoButton = ({ post, index, ko, onPhoto, sizes, eager = false, className, children }: YegrinaPhotoButtonProps) => {
+const YegrinaPhotoButton = ({ post, index, ko, onPhoto, sizes, eager = false, className, label, children }: YegrinaPhotoButtonProps) => {
   const { url, thumb_url: thumb } = post.photos[index]
   const { srcSet, width, height } = photoSources(post.photos[index])
   return (
@@ -23,7 +25,7 @@ const YegrinaPhotoButton = ({ post, index, ko, onPhoto, sizes, eager = false, cl
       type="button"
       className={className}
       onClick={() => onPhoto(post, index)}
-      aria-label={ko ? `${post.title} 사진 ${index + 1} 크게 보기` : `Open photo ${index + 1} of ${post.title}`}
+      aria-label={label ?? (ko ? `${post.title} 사진 ${index + 1} 크게 보기` : `Open photo ${index + 1} of ${post.title}`)}
     >
       <img
         // sizes·srcSet 이 src 보다 앞이어야 원본을 먼저 받지 않는다

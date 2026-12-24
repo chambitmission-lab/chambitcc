@@ -68,8 +68,8 @@ export interface YegrinaMeta {
   total_photos: number
   /** 방 — 놓인 차례대로. 성도에게는 볼 글이 있는 방만 온다. 옛 서버면 없다 */
   shelf?: YegrinaRoom[]
-  /** cover_url 은 가장 최근 글의 첫 사진. 사진이 없으면 null, 옛 서버면 없다 */
-  albums: { name: string; count: number; cover_url?: string | null }[]
+  /** cover_url 은 가장 최근 글의 첫 사진. 사진이 없으면 null. titles 는 최근 글 제목 몇 개. 옛 서버면 없다 */
+  albums: { name: string; count: number; cover_url?: string | null; photo_count?: number; titles?: string[] }[]
   /** 새 글 — 원로목사님만 */
   can_write: boolean
   /** 고치기·지우기 — 원로목사님과 관리자 */
