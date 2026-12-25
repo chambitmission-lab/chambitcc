@@ -107,11 +107,23 @@ describe('다음에 틀 것', () => {
     const taste = learn(emptyTaste(), tour[4], 'done', 60, 60)
     expect(firstPick('tour', taste, ctx()).track.key).toBe(tour[5].key)
   })
-  it('성경 한 바퀴는 오늘의 추천에 섞이지 않는다', () => {
-    const taste = learn(emptyTaste(), track('tour', 4), 'done', 60, 60)
-    for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
-      expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe('tour')
-      expect(planNext('today', track('psalms', 0), taste, ctx(false, r)).onSkip.track.seriesId).not.toBe('tour')
+  it('약속의 실은 구약 다음에 늘 그 짝인 신약이 온다 — 넘겨도 마찬가지', () => {
+    const tracks = RADIO_SERIES.find((s) => s.id === 'promise')!.tracks
+    expect(tracks.length % 2).toBe(0)
+    for (let i = 0; i < tracks.length; i += 2) {
+      const [ot, nt] = [tracks[i], tracks[i + 1]]
+      expect([ot.book < 40, nt.book >= 40, ot.stage?.at === nt.stage?.at], ot.key).toEqual([true, true, true])
+      const plan = planNext('promise', ot, emptyTaste(), ctx())
+      expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([nt.key, nt.key])
+    }
+  })
+  it('성경 한 바퀴와 약속의 실은 오늘의 추천에 섞이지 않는다', () => {
+    for (const id of ['tour', 'promise']) {
+      const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
+      for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
+        expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)
+        expect(planNext('today', track('psalms', 0), taste, ctx(false, r)).onSkip.track.seriesId).not.toBe(id)
+      }
     }
   })
   it('성탄 이야기는 철이 아니면 오늘의 추천에 섞이지 않는다', () => {

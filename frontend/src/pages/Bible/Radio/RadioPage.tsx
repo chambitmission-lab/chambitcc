@@ -44,6 +44,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   psalm: '노래와 기도 열여섯 편',
   paul: '다메섹에서 로마까지',
   tour: '창세기부터 요한계시록까지, 처음이라면 여기부터',
+  promise: '구약의 약속을 듣고, 바로 이루어진 자리로',
 }
 /** 채널 그림은 첫 토막 것 — 에스더는 첫 토막이 와스디 이야기라, 에스더가 나오는 둘째 토막 그림을 쓴다 */
 const channelArt = (c: ChannelId) => posterOf((RADIO_SERIES.find((s) => s.channel === c) ?? RADIO_SERIES[0]).tracks[c === 'esther' ? 1 : 0]).img
@@ -188,7 +189,7 @@ export default function RadioPage() {
                 <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}</div>
                 <div className="bradio-text">
                   {track.stage && (
-                    <p className="bradio-stage"><b>{track.stage.act}막 {track.stage.name}</b><span aria-label={`${track.stage.of}장면 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}</span></p>
+                    <p className="bradio-stage"><b>{track.stage.label}</b><span aria-label={`${track.stage.of}${track.stage.unit} 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}{track.stage.unit === '쌍' && '쌍'}</span></p>
                   )}
                   <h1>{poster.hook.map((line, n) => <span key={n}>{line} </span>)}</h1>
                   {live ? (

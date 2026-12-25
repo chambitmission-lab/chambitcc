@@ -6,10 +6,10 @@ import { computeAdventStart } from '../../../utils/churchCalendar'
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'만 앞에 "tour_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,8 +24,8 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** '성경 한 바퀴'에서 지금 어디쯤인지 — 다른 묶음은 없다 */
-  stage?: { act: number; name: string; at: number; of: number }
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'에만 있다 */
+  stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
 }
@@ -38,7 +38,7 @@ export interface RadioSeries {
   tracks: RadioTrack[]
 }
 
-const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 27: '다니엘', 32: '요나', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 66: '요한계시록'}
+const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 27: '다니엘', 29: '요엘', 32: '요나', 33: '미가', 38: '스가랴', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 66: '요한계시록'}
 
 type Row = [book: number, chapter: number, range: [number, number] | null, title: string, lead: string]
 
@@ -126,8 +126,75 @@ const TOUR_ACTS: [name: string, rows: Row[]][] = [
 
 const tourSeries = (): RadioSeries => {
   const base = series('tour', '성경 한 바퀴', 'story', 'tour', TOUR_ACTS.flatMap(([, rows]) => rows))
-  const acts = TOUR_ACTS.flatMap(([name, rows], i) => rows.map(() => ({ act: i + 1, name })))
-  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, key: 'tour_' + t.key, stage: { ...acts[i], at: i + 1, of: base.tracks.length } })) }
+  const acts = TOUR_ACTS.flatMap(([name, rows], i) => rows.map(() => `${i + 1}막 ${name}`))
+  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, key: 'tour_' + t.key, stage: { label: acts[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
+}
+
+// 약속의 실(2026-12-25) — 구약의 약속을 듣고 곧바로 신약의 성취를 듣는다. 늘 두 토막이 한 쌍이고, 예수님 이야기 순이다.
+// '약속과 성취' 58쌍(data/messiah/promises.ts)에서 귀로 들어 바로 이어지는 12쌍을 골랐다.
+// 종류는 그쪽 kind 를 따른다 — type(모형)은 '약속'이라 하지 않고 '미리 보여 준 그림'이라 한다. 아직 오지 않은 새 하늘은 '이루어질 날'.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 promise_ 줄도 함께 고친다.
+const PROMISE_PAIRS: { name: string; labels: [ot: string, nt: string]; rows: [ot: Row, nt: Row] }[] = [
+  { name: '임마누엘', labels: ['약속', '이루어짐'], rows: [
+    [23, 7, [10, 14], '임마누엘의 징조', '예수님이 나시기 칠백 년쯤 전입니다. 전쟁을 두려워하던 유다 왕 아하스에게 이사야가 징조를 전합니다.'],
+    [40, 1, [18, 25], '요셉의 꿈', '이사야가 전한 이름은 임마누엘이었습니다. 이제 요셉이 꿈에서 주의 사자의 말을 듣습니다.'],
+  ] },
+  { name: '베들레헴', labels: ['약속', '이루어짐'], rows: [
+    [33, 5, [2, 4], '작은 마을 베들레헴', '선지자 미가가 유다의 작은 마을 하나를 짚습니다. 이스라엘을 다스릴 이가 거기서 나온다고 합니다.'],
+    [40, 2, [1, 12], '별을 따라온 박사들', '박사들이 새로 나신 왕을 찾습니다. 헤롯이 그곳을 묻자, 서기관들이 미가의 이 말씀을 꺼냅니다.'],
+  ] },
+  { name: '기름 부음 받은 이', labels: ['약속', '이루어짐'], rows: [
+    [23, 61, [1, 3], '나를 보내사', '이사야의 책에서 한 사람이 말합니다. 하나님이 기름을 부어 자기를 보내셨다고 합니다.'],
+    [42, 4, [16, 21], '나사렛 회당에서', '예수님이 자라신 고향의 회당입니다. 방금 들으신 이사야의 글을 예수님이 펴서 읽으십니다.'],
+  ] },
+  { name: '놋뱀', labels: ['미리 보여 준 그림', '이루어짐'], rows: [
+    [4, 21, [4, 9], '장대 위의 놋뱀', '애굽을 나온 백성이 광야에서 원망하다 불뱀에 물립니다. 하나님이 살 길을 일러 주십니다.'],
+    [43, 3, [14, 17], '인자도 들려야 하리니', '밤에 찾아온 니고데모에게 예수님이 놋뱀 이야기를 꺼내십니다. 자신도 그렇게 들려야 한다고 하십니다.'],
+  ] },
+  { name: '나귀 타신 왕', labels: ['약속', '이루어짐'], rows: [
+    [38, 9, [9, 10], '네 왕이 오신다', '포로에서 돌아온 백성에게 선지자 스가랴가 전합니다. 그들의 왕이 오신다고 합니다.'],
+    [40, 21, [1, 11], '나귀를 타고 예루살렘으로', '십자가를 앞둔 예수님이 나귀를 끌어 오라 하십니다. 마태는 스가랴의 말씀이 이루어졌다고 적었습니다.'],
+  ] },
+  { name: '새 언약', labels: ['약속', '이루어짐'], rows: [
+    [24, 31, [31, 34], '마음에 새길 언약', '백성이 하나님과 맺은 언약을 깨뜨렸습니다. 예레미야가 새로 맺으실 언약을 전합니다.'],
+    [42, 22, [14, 20], '내 피로 세우는 새 언약', '예수님이 잡히시던 밤의 식탁입니다. 잔을 들고 새 언약을 말씀하십니다.'],
+  ] },
+  { name: '제비 뽑은 옷', labels: ['약속', '이루어짐'], rows: [
+    [19, 22, [1, 18], '어찌 나를 버리셨나이까', '고난 가운데 하나님을 부르는 다윗의 시입니다. 마지막에 나오는 옷 이야기를 기억해 두세요.'],
+    [43, 19, [17, 24], '십자가 아래의 군인들', '예수님이 십자가를 지고 골고다로 가십니다. 시편의 그 옷 이야기가 십자가 아래에서 일어납니다.'],
+  ] },
+  { name: '유월절 어린 양', labels: ['미리 보여 준 그림', '이루어짐'], rows: [
+    [2, 12, [3, 14], '문에 바른 피', '애굽을 떠날 밤을 앞두고 하나님이 어린 양을 준비하게 하십니다. 그 양은 뼈도 꺾지 말라 하셨습니다.'],
+    [43, 19, [31, 37], '꺾이지 않은 뼈', '유월절 무렵, 예수님이 십자가에서 숨을 거두셨습니다. 군인들이 다리를 꺾으러 옵니다.'],
+  ] },
+  { name: '요나의 사흘', labels: ['미리 보여 준 그림', '이루어짐'], rows: [
+    [32, 1, [11, 17], '바다에 던져진 요나', '하나님의 말씀을 피해 배를 탄 요나가 큰 폭풍을 만났습니다.'],
+    [40, 28, [1, 10], '부활의 아침', '예수님은 요나처럼 자신도 사흘 동안 땅속에 있으리라 하셨습니다. 안식 후 첫날 새벽입니다.'],
+  ] },
+  { name: '부어 주실 영', labels: ['약속', '이루어짐'], rows: [
+    [29, 2, [28, 32], '만민에게 부어 주리니', '선지자 요엘이 하나님의 영이 모든 사람에게 부어질 날을 전합니다.'],
+    [44, 2, [1, 21], '오순절의 성령', '예수님이 하늘로 오르신 뒤, 제자들이 한곳에 모여 있습니다. 베드로가 요엘의 이 말씀을 꺼냅니다.'],
+  ] },
+  { name: '고난받는 종', labels: ['약속', '이루어짐'], rows: [
+    [23, 53, [1, 12], '말없이 고난받는 사람', '이사야가 말없이 고난받는 한 사람을 전합니다. 누구를 두고 한 말일까요?'],
+    [44, 8, [26, 35], '이 사람이 누구입니까', '오랜 세월 뒤, 에디오피아 관리가 수레에서 바로 이 이사야의 글을 읽다가 같은 것을 묻습니다.'],
+  ] },
+  { name: '새 하늘과 새 땅', labels: ['약속', '이루어질 날'], rows: [
+    [23, 65, [17, 19], '새로 지으시리라', '이사야서의 끝자락입니다. 하나님이 새 하늘과 새 땅을 창조하겠다고 하십니다.'],
+    [66, 21, [1, 7], '눈물을 닦아 주시는 날', '성경의 마지막 책에서 요한이 그날을 환상으로 봅니다. 아직 오지 않은, 우리가 기다리는 약속입니다.'],
+  ] },
+]
+
+const promiseSeries = (): RadioSeries => {
+  const base = series('promise', '약속의 실', 'story', 'promise', PROMISE_PAIRS.flatMap((p) => p.rows))
+  return {
+    ...base,
+    tracks: base.tracks.map((t, i) => {
+      const at = Math.floor(i / 2)
+      const pair = PROMISE_PAIRS[at]
+      return { ...t, key: 'promise_' + t.key, stage: { label: pair.labels[i % 2] + ' · ' + pair.name, at: at + 1, of: PROMISE_PAIRS.length, unit: '쌍' } }
+    }),
+  }
 }
 
 // 2차(2026-12-21): 장 통째가 아니라 장면 한 토막씩(1~4분). 토막의 절 구간은 운영 낭독의 절 타이밍으로 잘라 튼다.
@@ -285,6 +352,7 @@ export const RADIO_SERIES: RadioSeries[] = [
     [50, 4, [4, 13], '항상 기뻐하라', '옥중에서 빌립보 교회에 쓴 편지입니다.'],
   ]),
   tourSeries(),
+  promiseSeries(),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -300,6 +368,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   psalm: '시편',
   paul: '바울의 길',
   tour: '성경 한 바퀴',
+  promise: '약속의 실',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -317,4 +386,4 @@ export const isAdventSeason = (now: Date = new Date()): boolean => {
 }
 
 export const visibleChannels = (advent: boolean): ChannelId[] =>
-  advent ? ['today', 'advent', 'tour', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul'] : ['today', 'tour', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul']
+  advent ? ['today', 'advent', 'tour', 'promise', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul'] : ['today', 'tour', 'promise', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul']
