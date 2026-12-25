@@ -138,7 +138,7 @@ export const useRadio = () => {
   }
 
   /** 쓰임새 사건에 쓰는 열쇠 — 소개 묶음을 받았다는 건 서버가 토막 열쇠를 아는 판이라는 뜻이다. 아니면 예전처럼 장 단위로 */
-  const evKey = (track: RadioTrack) => (leadsRef.current ? track.key : track.eventKey)
+  const evKey = (track: RadioTrack) => (leadsRef.current ? track.sceneKey : track.eventKey)
 
   /** 이 토막 뒤에 틀 두 장을 정하고 소리를 미리 받아 둔다 */
   const planAfter = useCallback(

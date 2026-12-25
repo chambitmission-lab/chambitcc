@@ -35,6 +35,10 @@
 .bradio-text { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 0; }
 .bradio-text h1 { font: 400 50px/1.1 'Black Han Sans', Pretendard, sans-serif; font-size: clamp(36px, 12.6cqw, 62px); letter-spacing: -.01em; }
 .bradio-text h1 span { display: block; white-space: nowrap; }
+/* 성경 한 바퀴 — 지금 몇 막, 몇 번째 장면인지 */
+.bradio-stage { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px !important; font-size: 16px; line-height: 1.35; }
+.bradio-stage b { font-weight: 800; }
+.bradio-stage span { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bradio-ref { font-size: 17px; font-weight: 800; }
 .bradio-text h1 + .bradio-ref { margin-top: 14px; }
 .bradio-ref span { margin-left: 8px; font-size: 15px; font-weight: 600; }

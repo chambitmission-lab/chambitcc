@@ -43,6 +43,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   esther: '왕후가 된 에스더, 열한 장면으로',
   psalm: '노래와 기도 열여섯 편',
   paul: '다메섹에서 로마까지',
+  tour: '창세기부터 요한계시록까지, 처음이라면 여기부터',
 }
 /** 채널 그림은 첫 토막 것 — 에스더는 첫 토막이 와스디 이야기라, 에스더가 나오는 둘째 토막 그림을 쓴다 */
 const channelArt = (c: ChannelId) => posterOf((RADIO_SERIES.find((s) => s.channel === c) ?? RADIO_SERIES[0]).tracks[c === 'esther' ? 1 : 0]).img
@@ -186,6 +187,9 @@ export default function RadioPage() {
               <section key={i} className={live ? 'is-live' : ''} style={tone(page.color)} inert={i !== cur}>
                 <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}</div>
                 <div className="bradio-text">
+                  {track.stage && (
+                    <p className="bradio-stage"><b>{track.stage.act}막 {track.stage.name}</b><span aria-label={`${track.stage.of}장면 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}</span></p>
+                  )}
                   <h1>{poster.hook.map((line, n) => <span key={n}>{line} </span>)}</h1>
                   {live ? (
                     <>
@@ -196,14 +200,14 @@ export default function RadioPage() {
                         ) : r.verse ? (
                           <p className={verseSize(r.verse.text)}><sup>{r.verse.label}</sup>{r.verse.text}</p>
                         ) : (
-                          <p className="is-lg">{track.lead || why}</p>
+                          <p className={track.lead.length > 50 ? 'is-md' : 'is-lg'}>{track.lead || why}</p>
                         )}
                       </div>
                     </>
                   ) : (
                     <>
                       <p className="bradio-ref">{track.ref}</p>
-                      <p className="bradio-why">{why}</p>
+                      <p className="bradio-why">{track.stage ? track.lead : why}</p>
                     </>
                   )}
                 </div>

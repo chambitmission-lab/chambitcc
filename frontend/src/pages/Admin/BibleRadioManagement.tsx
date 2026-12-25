@@ -50,7 +50,8 @@ const BibleRadioManagement = () => {
   /** 열쇠 → 화면에 적을 이름. 장면 토막은 편성표에서, 장 단위로 세던 때의 열쇠는 장 이름으로 */
   const names = useMemo(() => {
     const map = new Map<string, { title: string; ref: string }>()
-    for (const s of RADIO_SERIES) for (const t of s.tracks) map.set(t.key, { title: t.title, ref: t.ref })
+    // 여러 채널이 같은 장면을 틀면 한 줄로 모인다 — 이름은 먼저 편성된 묶음의 것
+    for (const s of RADIO_SERIES) for (const t of s.tracks) if (!map.has(t.sceneKey)) map.set(t.sceneKey, { title: t.title, ref: t.ref })
     return map
   }, [])
   const nameOf = (key: string) => {

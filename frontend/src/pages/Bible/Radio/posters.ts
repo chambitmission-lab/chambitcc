@@ -28,7 +28,7 @@ export const POSTER_COLORS = [
   { bg: '#5A2A8C', ink: '#FFFFFF' },
 ] as const
 
-/** 토막 열쇠 → [그림, object-position x%, 바탕색, 한 줄(행마다 /)] */
+/** 장면 열쇠(sceneKey) → [그림, object-position x%, 바탕색, 한 줄(행마다 /)] */
 const ROWS: Record<string, [img: string, x: number, color: number, hook: string]> = {
   '42_1_5': ['s/silence', 100, 1, '말씀을 못 믿은/제사장이/말을 잃습니다'],
   '42_1_26': ['s/promise-immanuel', 94, 5, '나사렛 처녀에게/천사가/찾아왔습니다'],
@@ -128,6 +128,26 @@ const ROWS: Record<string, [img: string, x: number, color: number, hook: string]
   '17_7': ['s/saul', 50, 5, '왕후가/드디어/입을 엽니다'],
   '17_8': ['s/letters', 77, 1, '못 거두는 조서/그래서 하나를/더 씁니다'],
   '17_9_20': ['p/great-banquet', 50, 0, '슬픔이 변하여/기쁨이 된/날입니다'],
+  '1_1_1': ['s/creation', 23, 3, '맨 처음/빛이 있으라/하셨습니다'],
+  '1_3_1': ['s/fall', 57, 4, '먹지 말라던/열매를 먹고/숨었습니다'],
+  '1_9_8': ['s/flood', 80, 1, '홍수가 그친 뒤/구름 속에/무지개가 뜹니다'],
+  '1_12_1': ['s/abraham', 50, 0, '일흔다섯 살에/고향을/떠납니다'],
+  '1_15_1': ['s/promise-abraham', 100, 3, '자식이 없는데/자손이 별처럼/많아진답니다'],
+  '1_22_1': ['s/isaac', 90, 4, '아들이 묻습니다/어린 양은/어디 있나요'],
+  '1_28_10': ['h/distant-light', 0, 1, '돌을 베고 자다/하늘에 닿은/사닥다리를 봅니다'],
+  '2_20_1': ['s/sinai', 57, 5, '종이었던/백성에게/계명을 주십니다'],
+  '4_13_25': ['s/wilderness', 60, 0, '거인들 앞에/우리는/메뚜기 같았습니다'],
+  '6_6_1': ['s/jericho', 50, 4, '엿새를 말없이/돌기만 하다가/소리칩니다'],
+  '10_7_8': ['s/promise-david', 32, 5, '집을 지으려던/다윗에게/집을 약속하십니다'],
+  '11_8_22': ['s/solomon', 83, 1, '하늘도 좁은데/이 성전에/계시겠습니까'],
+  '11_18_30': ['s/elijah', 30, 3, '물을 세 번/부은 제단에/불이 내립니다'],
+  '23_53_1': ['s/promise-servant', 68, 5, '그가 찔림은/우리의/허물 때문입니다'],
+  '24_31_31': ['s/promise-amen', 66, 1, '이번에는/백성의 마음에/기록하십니다'],
+  '12_25_1': ['s/exile', 95, 4, '성전이 불타고/백성은/끌려갑니다'],
+  '15_3_8': ['s/return', 70, 0, '누구는 울고/누구는 기뻐/외칩니다'],
+  '16_8_1': ['s/prophets', 68, 3, '새벽부터/정오까지/귀를 기울입니다'],
+  '44_2_1': ['s/pentecost', 50, 4, '바람 소리가/온 집에/가득합니다'],
+  '66_21_1': ['s/newheaven', 36, 0, '눈물을/모두 닦아/주십니다'],
   '19_1': ['m/rest-light', 100, 1, '시냇가에/심은 나무'],
   '19_8': ['s/abraham', 0, 5, '달과 별을/보다가 든 생각'],
   '19_19': ['s/creation', 23, 3, '하늘이/말없이/말합니다'],
@@ -166,7 +186,7 @@ export const hasPoster = (key: string): boolean => key in ROWS
 
 /** 한 줄이 아직 없는 토막은 제목으로 대신한다 */
 export const posterOf = (track: RadioTrack): Poster => {
-  const [img, x, color, hook] = ROWS[track.key] ?? ['s/letters', 77, 1, track.title]
+  const [img, x, color, hook] = ROWS[track.sceneKey] ?? ['s/letters', 77, 1, track.title]
   return { img: artUrl(img), x, color, hook: hook.split('/') }
 }
 

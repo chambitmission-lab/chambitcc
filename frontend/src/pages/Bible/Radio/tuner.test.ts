@@ -20,10 +20,16 @@ describe('편성표', () => {
   })
   it('토막마다 예고(그림·한 줄)가 있다', () => {
     for (const t of RADIO_SERIES.flatMap((s) => s.tracks)) {
-      expect(hasPoster(t.key), t.key).toBe(true)
+      expect(hasPoster(t.sceneKey), t.key).toBe(true)
       const p = posterOf(t)
       expect(p.img, t.key).toBeTruthy()
       expect(p.hook.length, t.key).toBeLessThanOrEqual(3)
+    }
+  })
+  it('쓰임새에 보내는 장면 열쇠는 서버가 받는 꼴이고, 같은 묶음 안에서 겹치지 않는다', () => {
+    for (const s of RADIO_SERIES) {
+      for (const t of s.tracks) expect(t.sceneKey).toMatch(/^\d{1,2}_\d{1,3}(_\d{1,3})?$/)
+      expect(new Set(s.tracks.map((t) => t.sceneKey)).size).toBe(s.tracks.length)
     }
   })
   it('이웃한 장은 색이 겹치지 않는다', () => {
@@ -90,6 +96,23 @@ describe('다음에 틀 것', () => {
     expect(plan.onDone.track.key).toBe(track('esther', 1).key)
     expect(plan.onSkip.track.key).toBe(track('esther', 1).key)
     expect(planNext('story', track('ruth', 0), emptyTaste(), ctx()).onSkip.track.seriesId).toBe('joseph')
+  })
+  it('성경 한 바퀴는 창세기에서 요한계시록까지 순서대로 잇고, 끝나면 처음으로', () => {
+    const tour = RADIO_SERIES.find((s) => s.id === 'tour')!.tracks
+    expect(tour.map((t) => t.stage?.at)).toEqual(tour.map((_, i) => i + 1))
+    expect(tour.map((t) => t.ref).filter((_, i) => i === 0 || i === tour.length - 1)).toEqual(['창세기 1:1-31', '요한계시록 21:1-7'])
+    const plan = planNext('tour', tour[0], emptyTaste(), ctx())
+    expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([tour[1].key, tour[1].key])
+    expect(planNext('tour', tour[tour.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(tour[0].key)
+    const taste = learn(emptyTaste(), tour[4], 'done', 60, 60)
+    expect(firstPick('tour', taste, ctx()).track.key).toBe(tour[5].key)
+  })
+  it('성경 한 바퀴는 오늘의 추천에 섞이지 않는다', () => {
+    const taste = learn(emptyTaste(), track('tour', 4), 'done', 60, 60)
+    for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
+      expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe('tour')
+      expect(planNext('today', track('psalms', 0), taste, ctx(false, r)).onSkip.track.seriesId).not.toBe('tour')
+    }
   })
   it('성탄 이야기는 철이 아니면 오늘의 추천에 섞이지 않는다', () => {
     for (const r of [0, 0.2, 0.5, 0.99]) {
