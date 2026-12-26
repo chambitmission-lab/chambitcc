@@ -14,17 +14,8 @@ import { getAudioSettings } from '../data/audioSettings'
 import { useAudioSleepTimer } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, RADIO_SERIES, radioSeasonOf, type ChannelId, type RadioTrack } from './catalog'
 import { posterOf } from './posters'
-import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
-
-// v2 — 편성이 장에서 장면 토막으로 바뀌어 묶음 안 자리(pos)가 달라졌다. 갈래 취향(like)만 v1 에서 물려받는다
-const TASTE_KEY = 'chambit:bible-radio-taste-v2'
-const TASTE_KEY_V1 = 'chambit:bible-radio-taste-v1'
-const loadTaste = (): Taste => {
-  const saved = safeStorage.getJson(TASTE_KEY)
-  if (saved) return reviveTaste(saved)
-  const old = safeStorage.getJson(TASTE_KEY_V1) as { like?: unknown } | undefined
-  return reviveTaste(old && typeof old === 'object' ? { like: old.like } : null)
-}
+import { TASTE_KEY, loadTaste } from './tasteStore'
+import { EARLY_SKIP_SEC, firstPick, learn, planNext, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
 
 const VOICE = 'male' as const
 /** 소리를 못 받은 장이 이만큼 이어지면 멈춘다(끝없이 넘기지 않게) */
@@ -47,8 +38,18 @@ interface Prepared {
   ready: { url: string | null; timings: VerseTiming[] | null } | null
 }
 
+/** 홈 배너에 보였던 토막 — 배너에서 본 이야기가 그대로 먼저 나오게 한다 */
+export interface RadioStart {
+  key: string
+  why: string
+}
+const startPick = (start: RadioStart | null | undefined): Pick | null => {
+  const track = start && RADIO_SERIES.flatMap((s) => s.tracks).find((t) => t.key === start.key)
+  return track ? { track, why: start.why } : null
+}
+
 /** now 는 어느 철인지 볼 날짜 — 들어온 때의 것으로 굳힌다 */
-export const useRadio = (now?: Date) => {
+export const useRadio = (now?: Date, start?: RadioStart | null) => {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [season] = useState(() => radioSeasonOf(now))
   const ctx = useMemo<TunerCtx>(() => ({ advent: season.advent, weekDay: season.weekDay, rand: Math.random }), [season])
@@ -68,7 +69,7 @@ export const useRadio = (now?: Date) => {
   const minsRef = useRef({ last: 0, carry: 0 })
 
   const [channel, setChannel] = useState<ChannelId>('today')
-  const [pick, setPick] = useState<Pick>(() => firstPick('today', tasteRef.current, ctx))
+  const [pick, setPick] = useState<Pick>(() => startPick(start) ?? firstPick('today', tasteRef.current, ctx))
   /** 지금 넘기면 나올 것 — 화면 아래에 예고로 미리 보인다 */
   const [upNext, setUpNext] = useState<Pick | null>(null)
   /** 켜기 전에 넘겨 본 자리 — 취향엔 적지 않고, 같은 예고가 되풀이되지 않게만 쓴다 */

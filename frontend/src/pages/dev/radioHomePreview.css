@@ -1,0 +1,67 @@
+/* 홈 성경 라디오 카드 시안(/#/dev/radio-home) */
+.rhp { min-height: 100vh; padding: 24px 20px 60px; background: var(--app-canvas); color: var(--text-strong); word-break: keep-all; }
+.rhp button { font-family: inherit; border: 0; cursor: pointer; }
+.rhp button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.rhp h1, .rhp h2, .rhp p { margin: 0 !important; }
+.rhp svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.rhp-scenes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; font-size: 14px; }
+.rhp-scenes span { margin-right: 4px; color: var(--text-body); }
+.rhp-scenes button { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--surface-container); color: var(--text-strong); font-size: 14px; font-weight: 600; }
+.rhp-scenes button[aria-pressed='true'] { background: #3182f6; color: #fff; }
+.rhp-cols { display: flex; flex-wrap: wrap; gap: 36px 28px; align-items: flex-start; }
+.rhp-col { width: 390px; max-width: 100%; }
+.rhp-col h1 { font-size: 18px; font-weight: 800; }
+.rhp-note { min-height: 22px; font-size: 14px; color: var(--text-body); }
+.rhp-home { margin-top: 12px; padding: 12px 0; display: flex; flex-direction: column; gap: 12px; }
+.rhp-ghost { margin: 0 16px; padding: 18px; border-radius: 16px; background: var(--surface-container); border: 1px solid var(--card-border); box-shadow: var(--card-shadow); display: grid; gap: 10px; }
+.rhp-ghost i { height: 10px; border-radius: 5px; background: var(--text-muted); opacity: .16; }
+.rhp-ghost i:first-child { width: 34%; }
+.rhp-ghost i:last-child { width: 72%; }
+
+/* A */
+.rhp-a { position: relative; margin: 0 16px; border-radius: 20px; overflow: hidden; background: var(--bg); color: var(--ink); }
+.rhp-a-art { aspect-ratio: 2 / 1; }
+.rhp-a-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rhp-a-body { padding: 18px 18px 18px; }
+.rhp-a h2 { font: 400 33px/1.14 'Black Han Sans', Pretendard, sans-serif; letter-spacing: -.01em; color: inherit; }
+.rhp-a h2 span { display: block; }
+.rhp-a-body p { padding-top: 10px; font-size: 15px; font-weight: 700; color: inherit; }
+.rhp-a-body p span { margin-left: 8px; font-weight: 500; }
+.rhp-a-play { width: 100%; min-height: 56px; margin-top: 16px; border-radius: 16px; background: var(--ink); color: var(--bg); font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rhp-a-play:active { transform: scale(.985); }
+.rhp-x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border-radius: 22px; background: rgba(10, 14, 28, .55); color: #fff; display: flex; align-items: center; justify-content: center; }
+.rhp-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* B */
+.rhp-b-head { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px; }
+.rhp-b-head h2 { font-size: 19px; font-weight: 800; color: var(--text-strong); }
+.rhp-b-head button { min-height: 44px; padding: 0 4px; background: none; color: var(--brand); font-size: 15px; font-weight: 700; }
+.rhp-b-row { display: flex; gap: 10px; padding: 4px 16px 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 16px; scrollbar-width: none; }
+.rhp-b-row::-webkit-scrollbar { display: none; }
+.rhp-b-card { flex: none; width: 164px; padding: 0 0 14px; border-radius: 18px; overflow: hidden; scroll-snap-align: start; background: var(--bg); color: var(--ink); text-align: left; display: flex; flex-direction: column; }
+.rhp-b-art { position: relative; display: block; width: 100%; height: 128px; }
+.rhp-b-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rhp-b-art i { position: absolute; right: 10px; bottom: -20px; width: 42px; height: 42px; border-radius: 21px; background: var(--ink); color: var(--bg); display: flex; align-items: center; justify-content: center; }
+.rhp-b-card b { flex: 1; padding: 26px 13px 10px; font: 400 20px/1.2 'Black Han Sans', Pretendard, sans-serif; }
+.rhp-b-card b span { display: block; }
+.rhp-b-card em { padding: 0 13px; font-size: 14px; font-style: normal; font-weight: 700; }
+
+/* C */
+.rhp-c { margin: 0 16px; border-radius: 20px; overflow: hidden; background: var(--surface-container); color: var(--text-strong); border: 1px solid var(--card-border); box-shadow: var(--card-shadow); transition: background-color .35s, color .35s; }
+.rhp-c.is-on { background: var(--bg); color: var(--ink); border-color: transparent; }
+.rhp-c-main { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.rhp-c-main img { flex: none; width: 88px; height: 104px; border-radius: 14px; object-fit: cover; }
+.rhp-c-text { flex: 1; min-width: 0; }
+.rhp-c-text p { padding-bottom: 4px; font-size: 14px; font-weight: 700; color: inherit; }
+.rhp-c-text h2 { font-size: 18.5px; font-weight: 800; line-height: 1.32; letter-spacing: -.02em; color: inherit; }
+.rhp-c-text h2 span { display: block; }
+.rhp-c-play { flex: none; width: 64px; height: 64px; border-radius: 32px; background: #3182f6; color: #fff; display: flex; align-items: center; justify-content: center; }
+.rhp-c-play svg { width: 32px; height: 32px; }
+.is-on .rhp-c-play { background: var(--ink); color: var(--bg); }
+.rhp-c-now { padding: 4px 18px 10px; }
+.rhp-c-now > p { min-height: 62px; font-size: 21px; font-weight: 700; line-height: 1.45; color: inherit; }
+.rhp-c-now > i { display: block; height: 5px; margin-top: 12px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+.rhp-c-now > i b { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform .25s linear; }
+.rhp-c-now > div { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
+.rhp-c-now button { min-height: 44px; padding: 0 2px; background: none; color: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .rhp-c, .rhp-c-now > i b { transition: none; } .rhp-a-play:active { transform: none; } }

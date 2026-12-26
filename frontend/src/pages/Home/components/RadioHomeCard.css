@@ -1,0 +1,53 @@
+/* 홈 성경 라디오 카드 — 글씨 크기는 카드 폭을 따라간다(cqw). 사진과 글씨가 어느 폭에서도 같은 자리에 놓인다 */
+.radio-home { --ink: #10264d; --tick: rgba(90, 45, 5, .55); --needle: #c22a0c; --carve: #4a2508; --carve-edge: rgba(255, 236, 205, .6);
+  position: relative; container-type: inline-size; aspect-ratio: 1200 / 514; border-radius: 18px; overflow: hidden; background: #b4d0e5; box-shadow: var(--card-shadow); word-break: keep-all; }
+.radio-home.is-dark { --ink: #f2f5ff; --carve: #ffdca6; --carve-edge: rgba(0, 0, 0, .6); --tick: rgba(110, 60, 5, .5); background: #07142e; }
+.radio-home p { margin: 0 !important; }
+.radio-home-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* 글은 라디오 왼쪽 빈 벽(폭 48%, 선반 위 79%)의 한가운데 */
+.radio-home-words { position: absolute; left: 0; top: 0; width: 48%; height: 79%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--ink); pointer-events: none; }
+.radio-home-brand { font-size: clamp(12.5px, 3.6cqw, 18px); font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.radio-home-hook { padding-top: 1.8cqw !important; font-size: min(5.2cqw, 30px); font-weight: 800; line-height: 1.34; letter-spacing: -.03em; }
+.radio-home-hook span { display: block; white-space: nowrap; }
+/* 채널 이름 — 나무 선반에 새긴 글씨 */
+.radio-home-channel { position: absolute; left: 0; bottom: 0; width: 48%; height: 20%; display: flex; align-items: center; justify-content: center; font-size: clamp(12.5px, 3.7cqw, 18px); font-weight: 700; white-space: nowrap; color: var(--carve); text-shadow: 0 1px 0 var(--carve-edge); pointer-events: none; }
+
+/* 스피커 한가운데의 황동 재생 버튼 — 사진의 손잡이와 같은 재질 */
+.radio-home-play { position: absolute; left: 59.3%; top: 57%; width: 12cqw; height: 12cqw; margin: -6cqw 0 0 -6cqw; pointer-events: none; }
+.radio-home-play b { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #2b1606;
+  background: radial-gradient(circle at 36% 28%, #fbeab8, #d9b566 48%, #a87b32 100%);
+  box-shadow: 0 0 0 .5cqw #6e4a1c, 0 1.1cqw 1.8cqw rgba(30, 14, 2, .55), inset 0 .3cqw .3cqw rgba(255, 255, 255, .55); transition: transform .14s ease-out, box-shadow .14s ease-out; }
+.radio-home-play svg { width: 58%; height: 58%; fill: currentColor; }
+.radio-home-open:active ~ .radio-home-play b, .is-on .radio-home-play b { transform: scale(.9); box-shadow: 0 0 0 .5cqw #6e4a1c, 0 .2cqw .5cqw rgba(30, 14, 2, .6), inset 0 .5cqw .9cqw rgba(60, 30, 0, .45); }
+/* 소리 물결 — 평소엔 가끔 한 번, 누르면 크게 퍼진다 */
+.radio-home-play i { position: absolute; inset: 0; border-radius: 50%; border: max(1.5px, .5cqw) solid #ffe3a0; opacity: 0; animation: radio-home-ring 4s ease-out infinite; }
+.radio-home-play i + i { animation-delay: .45s; }
+.is-on .radio-home-play i { animation: radio-home-ring-on .42s ease-out both; }
+.is-on .radio-home-play i + i { animation-delay: .1s; }
+
+/* 주파수 창 — 사진에서 잰 자리 */
+.radio-home-dial { position: absolute; left: 70.5%; top: 43.3%; width: 20.8%; height: 11.8%; overflow: hidden; pointer-events: none; }
+.is-dark .radio-home-dial { left: 71%; width: 21.6%; }
+.radio-home-dial i { position: absolute; inset: 48% 4% 14%; background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 7.14%); }
+.radio-home-dial b { position: absolute; inset: 0; animation: radio-home-tune 2.8s cubic-bezier(.3, .9, .3, 1) .5s both; }
+.radio-home-dial b::after { content: ''; position: absolute; left: 62%; top: 6%; bottom: 6%; width: max(2px, .55cqw); border-radius: 1px; background: var(--needle); }
+/* 누르면 주파수 창이 환해지고 바늘이 움직인다 */
+.radio-home-dial::before { content: ''; position: absolute; inset: 0; background: #fff3c4; opacity: 0; transition: opacity .25s; }
+.is-on .radio-home-dial::before { opacity: .65; }
+.is-on .radio-home-dial b { animation: radio-home-seek .42s ease-in-out both; }
+/* 불빛이 은은하게 숨 쉰다 */
+.radio-home::before { content: ''; position: absolute; left: 58%; top: 18%; width: 46%; height: 62%; background: radial-gradient(closest-side, rgba(255, 205, 110, .5), transparent); mix-blend-mode: soft-light; pointer-events: none; animation: radio-home-glow 3.6s ease-in-out infinite alternate; }
+
+.radio-home button { border: 0; padding: 0; background: none; cursor: pointer; }
+.radio-home-open { position: absolute; inset: 0; border-radius: inherit; }
+.radio-home-close { position: absolute; right: 0; top: 0; width: 44px; height: 44px; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.radio-home-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.radio-home button:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; border-radius: 16px; }
+
+@keyframes radio-home-tune { 0% { transform: translateX(-52%); } 45% { transform: translateX(22%); } 70% { transform: translateX(-6%); } 100% { transform: none; } }
+@keyframes radio-home-seek { 0%, 100% { transform: none; } 55% { transform: translateX(-26%); } }
+@keyframes radio-home-ring { 0% { transform: scale(1); opacity: .75; } 38%, 100% { transform: scale(1.65); opacity: 0; } }
+@keyframes radio-home-ring-on { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+@keyframes radio-home-glow { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .radio-home::before, .radio-home .radio-home-dial b, .radio-home .radio-home-play i { animation: none; } }

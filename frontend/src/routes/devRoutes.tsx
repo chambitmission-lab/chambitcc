@@ -121,6 +121,10 @@ const previews: [path: string, load: Loader][] = import.meta.env.DEV
       ['bible-radio', () => import('../pages/dev/BibleRadioPreview')],
       // 성경 라디오 전면 개편 시안(2026-12-24) — 네 가지 나란히, ?v=a 한 줄 예고편|b 따라온 양|c 맞혀 보며 듣기|d 불 켜지는 창
       ['bible-radio-show', () => import('../pages/dev/BibleRadioShowPreview')],
+      // 홈 기도 목록의 라디오 카드 개편 시안(2026-12-26) — 지금 배너와 나란히, ?v=a 오늘의 예고편|b 이야기 고르기|c 홈에서 바로 듣기
+      ['radio-home', () => import('../pages/dev/RadioHomePreview')],
+      // 같은 배너를 지금 크기로 두고 사진만 바꾼 시안 — 소리 막대·주파수 눈금·라디오, 라이트·다크 나란히
+      ['radio-home-compact', () => import('../pages/dev/RadioHomeCompactPreview')],
     ]
   : []
 

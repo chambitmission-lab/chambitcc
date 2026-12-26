@@ -1,0 +1,50 @@
+/* 홈 라디오 배너 작은 판 시안(/#/dev/radio-home-compact) — 고르면 색은 theme.css 토큰으로 옮긴다 */
+.rhc { min-height: 100vh; padding: 28px 20px 60px; background: var(--app-canvas); color: var(--text-strong); word-break: keep-all; }
+.rhc h1, .rhc h2, .rhc p { margin: 0 !important; }
+.rhc h1 { font-size: 18px; font-weight: 800; }
+.rhc-note { font-size: 14px; color: var(--text-body); }
+.rhc-row { margin-bottom: 36px; }
+.rhc-pair { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.rhc-stage { width: 390px; max-width: 100%; padding: 24px 16px; border-radius: 16px; }
+.rhc-stage.is-light { background: #efeeec; --card: #dce9ff; --title: #10264d; --sub: #3b5178; --accent: #1b5fcc; --tile: #2470e8; --on-tile: #fff; --tick: #7f9cca; --needle: #e2491d; --hole: #dce9ff; }
+.rhc-stage.is-dark { background: #131313; --card: #18263f; --title: #edf3ff; --sub: #b3c2dd; --accent: #8fbcff; --tile: #2f6fd6; --on-tile: #fff; --tick: #5f79a6; --needle: #ff8a5c; --hole: #18263f; }
+
+.rhc-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 46px 16px 16px; border-radius: 18px; background: var(--card); }
+.rhc-words { min-width: 0; flex: 1; }
+.rhc-brand { font-size: 13px; font-weight: 700; color: var(--accent); }
+.rhc-card h2 { padding: 2px 0 3px; font-size: 18px; font-weight: 800; line-height: 1.3; letter-spacing: -.03em; color: var(--title); }
+.rhc-line { font-size: 14px; line-height: 1.4; color: var(--sub); }
+.rhc-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.rhc-x svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.rhc-x:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; border-radius: 14px; }
+
+/* 1 */
+.rhc-bars { flex: none; width: 68px; height: 68px; border-radius: 18px; background: var(--tile); display: flex; align-items: center; justify-content: center; gap: 5px; }
+.rhc-bars i { width: 5px; height: 34px; border-radius: 3px; background: var(--on-tile); transform: scaleY(.4); animation: rhc-bar 1.1s ease-in-out calc(var(--i) * -.37s) infinite alternate; }
+@keyframes rhc-bar { 0% { transform: scaleY(.25); } 45% { transform: scaleY(.8); } 70% { transform: scaleY(.45); } 100% { transform: scaleY(1); } }
+
+/* 2 */
+.rhc-card.is-dial { display: block; padding: 16px 0 0; overflow: hidden; }
+.is-dial .rhc-words { padding: 0 46px 0 18px; }
+.rhc-dial { position: relative; height: 62px; margin-top: 10px; }
+.rhc-dial > span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--sub); }
+.rhc-dial > span.is-now { font-weight: 800; color: var(--title); }
+.rhc-ticks { position: absolute; inset: auto 0 0; height: 28px; display: flex; align-items: flex-end; justify-content: space-between; }
+.rhc-ticks i { width: 2px; height: 11px; background: var(--tick); }
+.rhc-ticks i.is-major { height: 19px; }
+.rhc-needle { position: absolute; inset: 0; animation: rhc-tune 2.6s cubic-bezier(.3, .9, .3, 1) .3s both; }
+.rhc-needle b { position: absolute; left: 50%; bottom: 0; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px 2px 0 0; background: var(--needle); }
+@keyframes rhc-tune { 0% { transform: translateX(-35%); } 45% { transform: translateX(16%); } 70% { transform: translateX(-4%); } 100% { transform: none; } }
+
+/* 3 */
+.rhc-radio { flex: none; width: 80px; height: 72px; overflow: visible; }
+.rhc-body { fill: var(--tile); }
+.rhc-hole { fill: var(--hole); }
+.rhc-ant, .rhc-waves path, .rhc-hand { fill: none; stroke: var(--tile); stroke-width: 3; stroke-linecap: round; }
+.rhc-waves path { stroke: var(--needle); animation: rhc-wave 1.8s ease-in-out infinite; }
+.rhc-waves path + path { animation-delay: .3s; }
+.rhc-hand { stroke: var(--needle); stroke-width: 2.5; }
+.rhc-cone { fill: var(--tile); transform-box: fill-box; transform-origin: center; animation: rhc-cone .9s ease-in-out infinite alternate; }
+@keyframes rhc-wave { 0%, 100% { opacity: .15; } 45% { opacity: 1; } }
+@keyframes rhc-cone { to { transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) { .rhc * { animation: none !important; } .rhc-bars i:nth-child(even) { transform: scaleY(.85); } }

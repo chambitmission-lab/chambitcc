@@ -4,7 +4,7 @@
 // 들은 뒤 이어지는 것·선곡·소개 한마디는 useRadio/tuner 그대로 — 여긴 그리기만 한다.
 // 어느 길로 들어왔는지(from:*)와 그 길로 들어와 켰는지(start:*)를 센다. 화면 위 '의견 보내기'를 늘 둔다.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { countBibleRadio, radioSourceOf } from '../../../api/bibleRadio'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
@@ -13,7 +13,7 @@ import { formatRemain } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
 import type { Pick } from './tuner'
-import { useRadio } from './useRadio'
+import { useRadio, type RadioStart } from './useRadio'
 import './Radio.css'
 
 /** 마지막으로 센 방문(location.key) — 개발 모드의 이중 마운트가 같은 방문을 두 번 세지 않게 */
@@ -140,7 +140,9 @@ const pageOf = (pick: Pick, prev: Page | null): Page => ({ pick, color: colorAft
 export default function RadioPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const r = useRadio(previewDate(location.search))
+  // 새로고침·뒤로 오기(POP)면 듣던 자리에서 잇는다 — 배너의 토막으로 되돌리지 않는다
+  const pushed = useNavigationType() !== 'POP'
+  const r = useRadio(previewDate(location.search), pushed ? (location.state as { start?: RadioStart } | null)?.start : null)
   // 들어온 길 — 들어온 때의 것으로 굳힌다
   const [source] = useState(() => radioSourceOf(location.state, location.search))
   useEffect(() => {
