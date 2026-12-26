@@ -35,7 +35,7 @@
 .bradio-text { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 0; }
 .bradio-text h1 { font: 400 50px/1.1 'Black Han Sans', Pretendard, sans-serif; font-size: clamp(36px, 12.6cqw, 62px); letter-spacing: -.01em; }
 .bradio-text h1 span { display: block; white-space: nowrap; }
-/* 성경 한 바퀴·약속의 실·다윗의 노래·베드로 이야기·마지막 일주일·비유와 그 자리 — 지금 몇 막(어느 약속), 몇 번째인지 */
+/* 성경 한 바퀴·약속의 실·다윗의 노래·베드로 이야기·마지막 일주일·비유와 그 자리·밤에 듣는 성경 — 지금 몇 막(어느 약속), 몇 번째인지 */
 .bradio-stage { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px !important; font-size: 16px; line-height: 1.35; }
 .bradio-stage b { font-weight: 800; }
 .bradio-stage span { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -55,7 +55,10 @@
 .bradio-verse .is-sm { font-size: 18px; line-height: 1.45; }
 .bradio-verse sup { margin-right: 5px; font-size: .62em; opacity: .8; }
 
-.bradio-play { position: relative; flex: none; overflow: hidden; margin: 12px 18px 16px; min-height: 70px; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bradio-controls { flex: none; display: flex; gap: 8px; margin: 12px 18px 16px; }
+/* 저절로 꺼짐 — 남은 시간이 그대로 단추 글씨 */
+.bradio-moon { flex: none; width: 74px; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.bradio-play { position: relative; flex: 1; min-width: 0; overflow: hidden; min-height: 70px; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .bradio-play i { position: absolute; left: 0; bottom: 0; width: 100%; height: 7px; background: var(--bg); opacity: .75; transform-origin: 0 50%; transition: transform .3s linear; }
 
 /* ── 다음 이야기 예고(누르면 다음) ── */
@@ -79,7 +82,7 @@
 .bradio-group h3 span { font: 600 15px/1.4 'Pretendard Variable', Pretendard, system-ui, sans-serif; }
 .bradio-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bradio-tile { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border-radius: 16px; background: #fff; color: #14171f; text-align: left; scroll-margin: 76px 0 12px; }
-.bradio-tile.is-wide, .bradio-group.is-now .bradio-tile, .bradio-group.is-pair .bradio-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.bradio-tile.is-wide, .bradio-group.is-now .bradio-tile, .bradio-group.is-pair .bradio-tile:last-child:nth-child(odd), .bradio-group.is-piece .bradio-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .bradio-tile-art { position: relative; display: flex; gap: 3px; width: 100%; height: 84px; }
 .bradio-tile-art img { flex: 1 1 0; min-width: 0; width: 0; height: 100%; object-fit: cover; }
 /* 짝 — 맞붙은 두 장 가운데를 매듭으로 잇는다 */
@@ -92,6 +95,12 @@
 .bradio-group.is-now .bradio-tile-art { flex: none; width: 112px; height: auto; min-height: 72px; }
 .bradio-group.is-now .bradio-tile-text { flex: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 
+/* ── 저절로 꺼짐 고르기 ── */
+.bradio-sleep { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 4px 8px; }
+.bradio-sleep button { min-height: 64px; border-radius: 16px; background: #eceff4; color: #14171f; font-size: 19px; font-weight: 800; }
+.bradio-sleep .is-off { grid-column: 1 / -1; }
+.bradio-sleep button[aria-pressed='true'] { background: #14171f; color: #fff; }
+
 @keyframes bradio-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* 낮은 화면(작은 폰·가로로 든 폰) — 그림을 줄여 글과 단추 자리를 지킨다 */
@@ -99,7 +108,8 @@
   .bradio-art { height: 37%; }
   .bradio-text { padding-top: 14px; }
   .bradio-text h1 { font-size: clamp(32px, 11cqw, 48px); }
-  .bradio-play { min-height: 60px; margin: 8px 18px 12px; }
+  .bradio-controls { margin: 8px 18px 12px; }
+  .bradio-play { min-height: 60px; }
   .bradio-next { min-height: 58px; }
   .is-live .bradio-text h1 { font-size: 21px; }
 }

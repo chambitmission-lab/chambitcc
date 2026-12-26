@@ -9,7 +9,9 @@ import { getBibleChapter } from '../../../api/bible'
 import { countBibleRadio, fetchRadioLeads, flushBibleRadioEvents, radioLeadStreamUrl, type RadioLeads } from '../../../api/bibleRadio'
 import { fetchTtsResolve, fetchTtsTimings, getTtsStreamUrl, prewarmTts, type VerseTiming } from '../../../api/bibleTts'
 import { safeStorage } from '../../../utils/safeStorage'
+import { showToast } from '../../../utils/toast'
 import { getAudioSettings } from '../data/audioSettings'
+import { useAudioSleepTimer } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, RADIO_SERIES, radioSeasonOf, type ChannelId, type RadioTrack } from './catalog'
 import { posterOf } from './posters'
 import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
@@ -27,6 +29,8 @@ const loadTaste = (): Taste => {
 const VOICE = 'male' as const
 /** 소리를 못 받은 장이 이만큼 이어지면 멈춘다(끝없이 넘기지 않게) */
 const MAX_ERRORS_IN_A_ROW = 3
+/** '밤에 듣는 성경'은 따로 고르지 않아도 이만큼 뒤에 꺼진다 */
+const NIGHT_SLEEP_MIN = 30
 const TIMINGS_RETRY_MS = 6000
 const TIMINGS_RETRY_MAX = 10
 
@@ -90,6 +94,37 @@ export const useRadio = (now?: Date) => {
     // 개발 서버에서만 — 토막 끝 넘김을 손으로 확인할 때 소리 시각을 옮겨 볼 수 있게
     if (import.meta.env.DEV) (window as unknown as { __radioAudio?: HTMLAudioElement }).__radioAudio = audioRef.current
   }
+
+  // 저절로 꺼짐 — 읽기 화면 오디오북과 같은 수면 타이머(소리를 줄이며 멈춘다)
+  /** 누가 켠 타이머인지 — auto 는 '밤에 듣는 성경'이 스스로 켠 것이라 채널을 떠나면 함께 끈다 */
+  const armedRef = useRef<'auto' | 'user' | null>(null)
+  /** 손으로 껐으면 이 화면에 있는 동안 스스로 켜지 않는다 */
+  const sleepOffRef = useRef(false)
+  const sleep = useAudioSleepTimer({
+    audioRef,
+    onExpire: () => {
+      armedRef.current = null
+    },
+    notify: (message) => showToast(message, 'info'),
+  })
+  const sleepRef = useRef(sleep)
+  sleepRef.current = sleep
+  const setSleep = useCallback((minutes: number | null) => {
+    armedRef.current = minutes === null ? null : 'user'
+    sleepOffRef.current = minutes === null
+    sleepRef.current.setSleepMinutes(minutes)
+  }, [])
+  /** 손으로 틀거나 채널을 옮길 때만 부른다 — 소리가 저절로 넘어갈 때 부르면 꺼지던 타이머가 되살아난다 */
+  const armNight = useCallback((c: ChannelId) => {
+    if (c === 'night') {
+      if (armedRef.current || sleepOffRef.current) return
+      armedRef.current = 'auto'
+      sleepRef.current.setSleepMinutes(NIGHT_SLEEP_MIN)
+    } else if (armedRef.current === 'auto') {
+      armedRef.current = null
+      sleepRef.current.setSleepMinutes(null)
+    }
+  }, [])
 
   /** 한 장의 소리 주소·타이밍·본문을 미리 받아 둔다(한 번만) */
   const prepare = useCallback((track: RadioTrack): Prepared => {
@@ -261,8 +296,9 @@ export const useRadio = (now?: Date) => {
     const plan = planRef.current
     if (!plan) return
     leave('skip')
+    armNight(channelRef.current)
     tune(plan.onSkip, channelRef.current)
-  }, [leave, tune])
+  }, [armNight, leave, tune])
 
   /** 켜기 전에 예고를 넘겨 본다 — 소리도 횟수도 취향도 건드리지 않는다 */
   const browse = useCallback(
@@ -284,23 +320,27 @@ export const useRadio = (now?: Date) => {
   const replay = useCallback(
     (to: Pick) => {
       leave('switch')
+      armNight(channelRef.current)
       tune(to, channelRef.current)
     },
-    [leave, tune],
+    [armNight, leave, tune],
   )
 
   const turnOn = useCallback(() => {
     setOn(true)
     countBibleRadio('on')
+    armNight(channelRef.current)
     tune(pickRef.current, channelRef.current)
-  }, [tune])
+  }, [armNight, tune])
 
   const toggle = useCallback(() => {
     const a = audioRef.current
     if (!a) return
-    if (a.paused) void a.play().catch(() => setPlaying(false))
-    else a.pause()
-  }, [])
+    if (a.paused) {
+      armNight(channelRef.current)
+      void a.play().catch(() => setPlaying(false))
+    } else a.pause()
+  }, [armNight])
 
   const pickChannel = useCallback(
     (c: ChannelId) => {
@@ -311,12 +351,15 @@ export const useRadio = (now?: Date) => {
       channelRef.current = c
       countBibleRadio(`tune:${c}`)
       const first = firstPick(c, tasteRef.current, ctx)
-      if (wasOn) tune(first, c)
+      if (wasOn) {
+        armNight(c)
+        tune(first, c)
+      }
       else {
         browse(first, false)
       }
     },
-    [browse, ctx, leave, tune],
+    [armNight, browse, ctx, leave, tune],
   )
 
   // 처음 틀 장을 미리 받아 둔다 — '켜기'가 바로 소리로 이어지게
@@ -342,6 +385,7 @@ export const useRadio = (now?: Date) => {
       latest.current.tune(plan.onDone, channelRef.current)
     }
     const onTime = () => {
+      sleepRef.current.checkSleepTimer()
       if (phaseRef.current === 'lead') return countMinutes(a.currentTime)
       const seg = segRef.current
       // 토막 끝 — 장의 나머지를 읽지 않고 다음 토막으로
@@ -486,5 +530,5 @@ export const useRadio = (now?: Date) => {
     return verses.find((v) => v.verse === now) ?? null
   }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel, sleepLeft: sleep.sleepRemainingMs, sleepMinutes: sleep.sleepMinutes, setSleep }
 }

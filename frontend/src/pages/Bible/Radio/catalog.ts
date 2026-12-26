@@ -6,10 +6,10 @@ import { computeAdventStart, computeEaster } from '../../../utils/churchCalendar
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_"이 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'·'밤에 듣는 성경'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -38,7 +38,7 @@ export interface RadioSeries {
   tracks: RadioTrack[]
 }
 
-const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 27: '다니엘', 29: '요엘', 32: '요나', 33: '미가', 38: '스가랴', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 60: '베드로전서', 66: '요한계시록'}
+const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 25: '예레미야애가', 27: '다니엘', 29: '요엘', 32: '요나', 33: '미가', 38: '스가랴', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 60: '베드로전서', 66: '요한계시록'}
 
 type Row = [book: number, chapter: number, range: [number, number] | null, title: string, lead: string]
 
@@ -203,11 +203,37 @@ const WEEK_DAYS: Act[] = [
 /** 날마다 첫 장면의 자리 — 0 종려주일 ~ 7 부활절 */
 export const WEEK_STARTS: readonly number[] = WEEK_DAYS.map((_, day) => WEEK_DAYS.slice(0, day).reduce((n, [, rows]) => n + rows.length, 0))
 
+// 밤에 듣는 성경(2026-12-26) — 밤·잠·쉼이 본문에 나오는 장면만, 해 질 무렵에서 깊은 밤을 지나 쉼으로. 놀라거나 다투는 대목은 넣지 않는다.
+// 켜면 30분 뒤 저절로 꺼진다(useRadio.ts 의 NIGHT_SLEEP_MIN). 예고는 어두운 그림으로 — 겹치는 장면은 posters.ts 에 night_ 열쇠로 따로 둔다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 night_ 줄도 함께 고친다.
+const NIGHT_ACTS: Act[] = [
+  ['해 질 무렵', [
+    [1, 15, [1, 6], '뭇별을 세는 밤', '자식이 없던 아브람에게 하나님의 말씀이 환상 중에 임합니다.'],
+    [41, 4, [35, 41], '잔잔해진 바다', '날이 저물었습니다. 예수님과 제자들이 배를 타고 건너편으로 갑니다.'],
+    [19, 8, null, '달과 별을 보며', '주께서 지으신 하늘과 달과 별을 바라보는 다윗의 시입니다.'],
+  ]],
+  ['깊은 밤', [
+    [1, 28, [10, 17], '돌베개를 베고', '야곱이 집을 떠나 하란으로 가는 길입니다. 해가 져서 돌 하나를 베고 눕습니다.'],
+    [2, 13, [20, 22], '밤을 비추는 불 기둥', '애굽을 나온 이스라엘 백성이 광야 끝에 장막을 칩니다.'],
+    [9, 3, [1, 10], '사무엘을 부르신 밤', '아이 사무엘이 여호와의 전 안에 누워 있습니다. 누군가 그의 이름을 부릅니다.'],
+    [11, 19, [5, 8], '로뎀 나무 아래', '쫓기던 엘리야가 광야에서 지쳐 나무 아래에 누웠습니다.'],
+    [42, 2, [8, 20], '밤을 지키던 목자들', '예수님이 나신 밤입니다. 그 지역 목자들이 밖에서 양 떼를 지키고 있습니다.'],
+    [19, 121, null, '졸지 않으시는 분', '성전에 올라가는 노래라고 머리글에 적힌 시입니다.'],
+  ]],
+  ['쉼', [
+    [40, 11, [28, 30], '내게로 오라', '예수님이 수고하고 무거운 짐 진 사람들을 부르십니다.'],
+    [43, 14, [25, 27], '평안을 끼치노니', '예수님이 잡히시기 전, 제자들에게 남기신 말씀입니다.'],
+    [25, 3, [22, 26], '아침마다 새로우니', '예루살렘이 무너진 뒤에 부른 슬픈 노래 가운데, 소망을 말하는 대목입니다.'],
+    [19, 131, null, '고요하고 평온하게', '성전에 올라가는 노래라고 머리글에 적힌, 다윗의 짧은 시입니다.'],
+    [19, 4, null, '평안히 눕고 자기도 하리니', '자리에 누워 잠잠히 하나님을 찾는 다윗의 시입니다.'],
+  ]],
+]
+
 /** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 */
-const actSeries = (id: 'tour' | 'peter' | 'week', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
+const actSeries = (id: 'tour' | 'peter' | 'week' | 'night', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
   const base = series(id, name, kind, id, acts.flatMap(([, rows]) => rows))
   const labels = acts.flatMap(([act, rows], i) => rows.map(() => labelOf(act, i)))
-  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
+  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, kind: id === 'night' && t.book === 19 ? 'psalm' : t.kind, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
 }
 
 // 약속의 실(2026-12-25) — 구약의 약속을 듣고 곧바로 신약의 성취를 듣는다. 늘 두 토막이 한 쌍이고, 예수님 이야기 순이다.
@@ -519,6 +545,7 @@ export const RADIO_SERIES: RadioSeries[] = [
   pairSeries('parable', '비유와 그 자리', PARABLE_PAIRS, 'gospel'),
   actSeries('peter', '베드로 이야기', 'gospel', PETER_ACTS),
   actSeries('week', '마지막 일주일', 'gospel', WEEK_DAYS, (day) => day),
+  actSeries('night', '밤에 듣는 성경', 'story', NIGHT_ACTS, (part) => part),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -539,6 +566,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   peter: '베드로 이야기',
   week: '마지막 일주일',
   parable: '비유와 그 자리',
+  night: '밤에 듣는 성경',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -568,12 +596,14 @@ export interface RadioSeason {
   /** 마지막 일주일 채널이 보이는 때 — 종려주일부터 부활절 다음 토요일까지(못 들은 장면을 마저 듣게 한 주 더 둔다) */
   week: boolean
   weekDay: number | null
+  /** 밤 9시 ~ 새벽 4시 — '밤에 듣는 성경'을 맨 위로 올린다 */
+  night: boolean
 }
 
 export const radioSeasonOf = (now: Date = new Date()): RadioSeason => {
   const easter = computeEaster(now.getFullYear())
   const at = (days: number) => new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + days)
-  return { advent: isAdventSeason(now), week: now >= at(-7) && now < at(7), weekDay: holyWeekDay(now) }
+  return { advent: isAdventSeason(now), week: now >= at(-7) && now < at(7), weekDay: holyWeekDay(now), night: now.getHours() >= 21 || now.getHours() < 4 }
 }
 
 export interface ChannelGroup {
@@ -590,9 +620,12 @@ export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
   { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song', 'parable'] },
   { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'esther', 'paul', 'story'] },
-  { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm'] },
+  { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm', 'night'] },
 ]
 
-/** 지금 고를 수 있는 묶음 — 성탄 이야기와 마지막 일주일은 철에만 */
-export const visibleGroups = (season: Pick<RadioSeason, 'advent' | 'week'>): ChannelGroup[] =>
-  CHANNEL_GROUPS.map((g) => ({ ...g, channels: g.channels.filter((c) => (c !== 'advent' || season.advent) && (c !== 'week' || season.week)) }))
+/** 지금 고를 수 있는 묶음 — 성탄 이야기와 마지막 일주일은 철에만. '밤에 듣는 성경'은 늘 있고, 밤에는 맨 위로 옮긴다 */
+export const visibleGroups = (season: Pick<RadioSeason, 'advent' | 'week'> & { night?: boolean }): ChannelGroup[] =>
+  CHANNEL_GROUPS.map((g) => {
+    const channels = g.channels.filter((c) => (c !== 'advent' || season.advent) && (c !== 'week' || season.week) && (c !== 'night' || !season.night))
+    return { ...g, channels: g.id === 'now' && season.night ? [...channels, 'night'] : channels }
+  })

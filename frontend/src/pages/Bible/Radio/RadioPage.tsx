@@ -3,12 +3,13 @@
 // 켜기 전에 넘기는 건 구경(소리·횟수·취향 그대로), 켠 뒤에 넘기는 건 '다음'이다. 아래로 되돌리면 지나온 토막을 다시 튼다.
 // 들은 뒤 이어지는 것·선곡·소개 한마디는 useRadio/tuner 그대로 — 여긴 그리기만 한다.
 // 어느 길로 들어왔는지(from:*)와 그 길로 들어와 켰는지(start:*)를 센다. 화면 위 '의견 보내기'를 늘 둔다.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { countBibleRadio, radioSourceOf } from '../../../api/bibleRadio'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { feedbackHref } from '../../../utils/feedbackContext'
+import { formatRemain } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
 import type { Pick } from './tuner'
@@ -41,6 +42,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   jesus: '열두 살 성전에서 승천까지',
   story: '요셉, 모세, 삼손, 다윗, 다니엘, 요나, 룻',
   wonder: '나귀가 말하고 쇠도끼가 떠오르고',
+  night: '켜 두고 주무세요. 30분 뒤에 저절로 꺼져요',
   parable: '누구에게, 왜 하신 이야기일까요',
   peter: '넘어졌다 다시 일어선 사람, 열아홉 장면',
   esther: '왕후가 된 에스더, 열한 장면',
@@ -66,7 +68,8 @@ function ChannelTile({ channel, isNow, onPick }: { channel: ChannelId; isNow: bo
   )
 }
 
-function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]; now: ChannelId; onPick: (c: ChannelId) => void; onClose: () => void }) {
+/** 아래에서 올라오는 판 — 채널 고르기와 저절로 꺼짐이 함께 쓴다 */
+function Sheet({ title, label, onClose, children }: { title: string; label: string; onClose: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useModalBackButton(onClose)
   // 듣는 동안 부모가 자주 다시 그려진다 — 초점은 열릴 때 한 번만 옮기고, 지금 채널이 아래에 있으면 보이게 내린다
@@ -81,21 +84,41 @@ function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]
   }, [onClose])
   return (
     <div className="bradio-sheet-back" onClick={onClose}>
-      <div className="bradio-sheet" role="dialog" aria-modal="true" aria-label="채널 고르기" tabIndex={-1} ref={box} onClick={(e) => e.stopPropagation()}>
+      <div className="bradio-sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box} onClick={(e) => e.stopPropagation()}>
         <div className="bradio-sheet-head">
-          <h2>어떻게 들을까요?</h2>
+          <h2>{title}</h2>
           <button type="button" className="bradio-sheet-x" onClick={onClose}>닫기</button>
         </div>
-        {groups.map((g) => (
-          <section key={g.id} className={'bradio-group is-' + g.id} style={tone(GROUP_COLORS[g.id])} aria-label={g.title || '오늘은'}>
-            {g.title && <h3>{g.title}<span>{g.hint}</span></h3>}
-            <div className="bradio-tiles">
-              {g.channels.map((c) => <ChannelTile key={c} channel={c} isNow={c === now} onPick={onPick} />)}
-            </div>
-          </section>
-        ))}
+        {children}
       </div>
     </div>
+  )
+}
+
+function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]; now: ChannelId; onPick: (c: ChannelId) => void; onClose: () => void }) {
+  return (
+    <Sheet title="어떻게 들을까요?" label="채널 고르기" onClose={onClose}>
+      {groups.map((g) => (
+        <section key={g.id} className={'bradio-group is-' + g.id} style={tone(GROUP_COLORS[g.id])} aria-label={g.title || '오늘은'}>
+          {g.title && <h3>{g.title}<span>{g.hint}</span></h3>}
+          <div className="bradio-tiles">
+            {g.channels.map((c) => <ChannelTile key={c} channel={c} isNow={c === now} onPick={onPick} />)}
+          </div>
+        </section>
+      ))}
+    </Sheet>
+  )
+}
+
+const SLEEP_CHOICES = [10, 20, 30, 60]
+function SleepSheet({ minutes, onPick, onClose }: { minutes: number | null; onPick: (m: number | null) => void; onClose: () => void }) {
+  return (
+    <Sheet title="언제 끌까요?" label="저절로 꺼짐" onClose={onClose}>
+      <div className="bradio-sleep">
+        {SLEEP_CHOICES.map((m) => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => onPick(m)}>{m}분 뒤</button>)}
+        <button type="button" className="is-off" aria-pressed={minutes === null} onClick={() => onPick(null)}>끄지 않고 계속 듣기</button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -133,6 +156,7 @@ export default function RadioPage() {
 
   const groups = useMemo(() => visibleGroups(r.season), [r.season])
   const [choosing, setChoosing] = useState(false)
+  const [sleeping, setSleeping] = useState(false)
 
   // 지나온 장들 — 끝이 늘 지금 장이다. 되돌아가면 그 뒤는 버리고 다음 예고를 새로 붙인다
   const [trail, setTrail] = useState<Page[]>(() => [pageOf(r.pick, null)])
@@ -244,11 +268,19 @@ export default function RadioPage() {
                     </>
                   )}
                 </div>
-                <button type="button" className="bradio-play" onClick={live ? r.toggle : turnOn}>
-                  <Icon name={live && r.playing ? 'pause' : 'play'} />
-                  {!live ? (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : r.playing ? (r.waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
-                  {live && <i aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />}
-                </button>
+                <div className="bradio-controls">
+                  <button type="button" className="bradio-play" onClick={live ? r.toggle : turnOn}>
+                    <Icon name={live && r.playing ? 'pause' : 'play'} />
+                    {!live ? (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : r.playing ? (r.waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
+                    {live && <i aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />}
+                  </button>
+                  {live && (
+                    <button type="button" className="bradio-moon" aria-haspopup="dialog" aria-label={r.sleepLeft === null ? '저절로 꺼짐 정하기' : formatRemain(r.sleepLeft) + ' 뒤에 저절로 꺼짐, 바꾸기'} onClick={() => setSleeping(true)}>
+                      <Line d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+                      {r.sleepLeft === null ? '꺼짐 예약' : formatRemain(r.sleepLeft)}
+                    </button>
+                  )}
+                </div>
               </section>
             )
           })}
@@ -260,6 +292,17 @@ export default function RadioPage() {
             <b>{posterOf(coming.pick.track).hook.join(' ')}</b>
             <Line d="M6 15l6-6 6 6" />
           </button>
+        )}
+
+        {sleeping && (
+          <SleepSheet
+            minutes={r.sleepLeft === null ? null : r.sleepMinutes}
+            onClose={() => setSleeping(false)}
+            onPick={(m) => {
+              setSleeping(false)
+              r.setSleep(m)
+            }}
+          />
         )}
 
         {choosing && (

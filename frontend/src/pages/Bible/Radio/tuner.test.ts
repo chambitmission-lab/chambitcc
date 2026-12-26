@@ -149,6 +149,16 @@ describe('다음에 틀 것', () => {
     const jesus = RADIO_SERIES.find((s) => s.id === 'jesus')!.tracks.find((t) => t.sceneKey === '42_10_25')!
     expect(posterOf(tracks[0]).hook).not.toEqual(posterOf(jesus).hook)
   })
+  it('밤에 듣는 성경은 시편 4편으로 끝나고, 밤에는 맨 위에 한 번만 보인다', () => {
+    const night = RADIO_SERIES.find((s) => s.id === 'night')!.tracks
+    expect([night.length, night[0].ref, night[night.length - 1].ref]).toEqual([14, '창세기 15:1-6', '시편 4편'])
+    // 어두운 방에서 보는 화면 — 밝은 바탕색(노랑·분홍)을 쓰지 않는다
+    for (const t of night) expect([1, 3, 5], t.key).toContain(posterOf(t).color)
+    const at = (h: number) => visibleGroups(radioSeasonOf(new Date(2027, 5, 1, h))).filter((g) => g.channels.includes('night')).map((g) => g.id)
+    expect([at(3), at(4), at(20), at(21)]).toEqual([['now'], ['piece'], ['piece'], ['now']])
+    // 켜 둔 채 잠들어도 취향은 그대로다
+    expect(learn(emptyTaste(), night[0], 'done', 60, 60).like).toEqual(emptyTaste().like)
+  })
   it('베드로 이야기는 부르심에서 편지까지 순서대로 잇고, 끝나면 처음으로', () => {
     const peter = RADIO_SERIES.find((s) => s.id === 'peter')!.tracks
     expect(peter.map((t) => t.stage?.at)).toEqual(peter.map((_, i) => i + 1))
@@ -180,7 +190,7 @@ describe('다음에 틀 것', () => {
     expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
   })
   it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable']) {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)
