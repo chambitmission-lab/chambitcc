@@ -43,6 +43,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   story: '요셉, 모세, 삼손, 다윗, 다니엘, 요나, 룻',
   wonder: '나귀가 말하고 쇠도끼가 떠오르고',
   night: '켜 두고 주무세요. 30분 뒤에 저절로 꺼져요',
+  meet: '우물가에서, 나무 위에서, 스물한 번의 만남',
   parable: '누구에게, 왜 하신 이야기일까요',
   peter: '넘어졌다 다시 일어선 사람, 열아홉 장면',
   esther: '왕후가 된 에스더, 열한 장면',

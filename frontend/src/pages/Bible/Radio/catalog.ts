@@ -6,10 +6,10 @@ import { computeAdventStart, computeEaster } from '../../../utils/churchCalendar
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night' | 'meet'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_", '예수님을 만난 사람들'은 "meet_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'·'밤에 듣는 성경'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'·'밤에 듣는 성경'·'예수님을 만난 사람들'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -229,8 +229,36 @@ const NIGHT_ACTS: Act[] = [
   ]],
 ]
 
-/** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 */
-const actSeries = (id: 'tour' | 'peter' | 'week' | 'night', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
+// 예수님을 만난 사람들(2026-12-26) — 한 사람에 한 토막. 앞을 몰라도 들리게 소개 한마디가 어떤 자리인지 먼저 알려 준다.
+// 막 이름 자리에 그 사람을 적는다(화면 위쪽 이름표). 이름이 성경에 없으면 만난 자리로 부른다.
+// 요한복음 5장은 3-4절 본문에 묶음표([ ])가 있어 5절부터 튼다. 야이로 이야기는 사이에 낀 여인과 나눠 두 토막으로 잇는다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 meet_ 줄도 함께 고친다.
+const MEET_PEOPLE: Act[] = [
+  ['나다나엘', [[43, 1, [43, 51], '와서 보라', '예수님의 부르심을 받은 빌립이 나다나엘을 찾아갑니다. 나사렛 사람 예수를 만났다고 하자 나다나엘이 되묻습니다.']]],
+  ['니고데모', [[43, 3, [1, 15], '밤에 찾아온 사람', '유대인의 지도자 니고데모가 밤에 예수님을 찾아옵니다.']]],
+  ['우물가의 여인', [[43, 4, [5, 30], '물동이를 버려 두고', '유대인이 사마리아인과 상종하지 않던 때입니다. 우물가에 앉으신 예수님이 물 길으러 온 여인에게 말을 거십니다.']]],
+  ['레위', [[41, 2, [13, 17], '세관에 앉은 사람', '사람들이 세리를 죄인과 나란히 부르던 때입니다. 예수님이 지나가시다가 세관에 앉은 레위를 보십니다.']]],
+  ['베데스다의 병자', [[43, 5, [5, 9], '서른여덟 해 된 병자', '예루살렘의 베데스다 못가에 병자들이 누워 있습니다. 물이 움직일 때 먼저 들어가면 낫는다고 했습니다.']]],
+  ['백부장', [[40, 8, [5, 13], '말씀으로만 하옵소서', '가버나움에서 로마 군대의 백부장이 예수님께 나아옵니다. 집에 앓아누운 하인이 있습니다.']]],
+  ['나인 성의 어머니', [[42, 7, [11, 17], '울지 말라', '예수님이 나인 성문 가까이 이르셨을 때, 장례 행렬이 성에서 나옵니다.']]],
+  ['거라사 사람', [[41, 5, [1, 20], '무덤 사이에 살던 사람', '예수님이 배를 타고 바다 건너편에 이르십니다. 쇠사슬로도 붙들어 둘 수 없던 한 사람이 거기 있습니다.']]],
+  ['무리 속의 여인', [[41, 5, [25, 34], '옷에 손을 댄 여인', '예수님이 회당장 야이로의 집으로 가시는 길입니다. 큰 무리가 예수님을 에워싸고 따라갑니다.']]],
+  ['야이로', [[41, 5, [35, 43], '소녀야 일어나라', '회당장 야이로가 어린 딸을 살려 달라고 예수님을 모셔 가던 길입니다. 집에서 사람들이 옵니다.']]],
+  ['가나안 여인', [[40, 15, [21, 28], '부스러기라도', '예수님이 이방 땅인 두로와 시돈 지방으로 가셨습니다. 딸을 둔 한 어머니가 소리치며 따라옵니다.']]],
+  ['끌려온 여인', [[43, 8, [1, 11], '먼저 돌로 치라', '아침, 성전입니다. 예수님을 시험하려는 사람들이 한 여자를 끌고 와 가운데 세웁니다.']]],
+  ['날 때부터 맹인', [[43, 9, [1, 12], '실로암에 가서 씻으라', '예수님이 길에서 날 때부터 보지 못한 사람을 보십니다. 제자들은 누구의 죄 때문이냐고 묻습니다.']]],
+  ['마르다와 마리아', [[42, 10, [38, 42], '한 가지만이라도', '마르다가 예수님을 집으로 모셨습니다. 마르다에게는 마리아라는 동생이 있습니다.']]],
+  ['허리 굽은 여인', [[42, 13, [10, 17], '열여덟 해의 매임', '안식일에 예수님이 회당에서 가르치십니다. 거기 허리를 펴지 못하는 한 여자가 있습니다.']]],
+  ['나병환자 열 사람', [[42, 17, [11, 19], '돌아온 한 사람', '예루살렘으로 가시는 길입니다. 한 마을에서 나병환자 열 명이 멀리 서서 예수님을 부릅니다.']]],
+  ['재물 많은 사람', [[41, 10, [17, 22], '한 가지 부족한 것', '길을 나서시는 예수님께 한 사람이 달려와 꿇어앉습니다. 영생을 얻는 길을 묻습니다.']]],
+  ['바디매오', [[41, 10, [46, 52], '보기를 원하나이다', '예수님이 무리와 함께 여리고를 나가십니다. 앞을 보지 못하는 바디매오가 길가에 앉아 있습니다.']]],
+  ['삭개오', [[42, 19, [1, 10], '나무에서 내려오라', '여리고의 세리장 삭개오가 예수님을 보고 싶어 합니다. 그런데 키가 작고 사람이 많습니다.']]],
+  ['십자가의 행악자', [[42, 23, [32, 43], '나를 기억하소서', '예수님이 십자가에 못 박히십니다. 그 양편에 사형을 받은 두 사람도 함께 달렸습니다.']]],
+  ['도마', [[43, 20, [24, 29], '나의 주님 나의 하나님', '부활하신 예수님이 제자들에게 오셨을 때, 도마는 그 자리에 없었습니다.']]],
+]
+
+/** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 — '예수님을 만난 사람들'은 막 하나가 한 사람이다 */
+const actSeries = (id: 'tour' | 'peter' | 'week' | 'night' | 'meet', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
   const base = series(id, name, kind, id, acts.flatMap(([, rows]) => rows))
   const labels = acts.flatMap(([act, rows], i) => rows.map(() => labelOf(act, i)))
   return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, kind: id === 'night' && t.book === 19 ? 'psalm' : t.kind, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
@@ -546,6 +574,7 @@ export const RADIO_SERIES: RadioSeries[] = [
   actSeries('peter', '베드로 이야기', 'gospel', PETER_ACTS),
   actSeries('week', '마지막 일주일', 'gospel', WEEK_DAYS, (day) => day),
   actSeries('night', '밤에 듣는 성경', 'story', NIGHT_ACTS, (part) => part),
+  actSeries('meet', '예수님을 만난 사람들', 'gospel', MEET_PEOPLE, (person) => person),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -567,6 +596,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   week: '마지막 일주일',
   parable: '비유와 그 자리',
   night: '밤에 듣는 성경',
+  meet: '예수님을 만난 사람들',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -620,7 +650,7 @@ export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
   { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song', 'parable'] },
   { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'esther', 'paul', 'story'] },
-  { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm', 'night'] },
+  { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['meet', 'wonder', 'psalm', 'night'] },
 ]
 
 /** 지금 고를 수 있는 묶음 — 성탄 이야기와 마지막 일주일은 철에만. '밤에 듣는 성경'은 늘 있고, 밤에는 맨 위로 옮긴다 */
