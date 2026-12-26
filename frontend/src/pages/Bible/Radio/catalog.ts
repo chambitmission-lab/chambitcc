@@ -6,10 +6,10 @@ import { computeAdventStart } from '../../../utils/churchCalendar'
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_"이 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -134,7 +134,8 @@ const tourSeries = (): RadioSeries => {
 // '약속과 성취' 58쌍(data/messiah/promises.ts)에서 귀로 들어 바로 이어지는 12쌍을 골랐다.
 // 종류는 그쪽 kind 를 따른다 — type(모형)은 '약속'이라 하지 않고 '미리 보여 준 그림'이라 한다. 아직 오지 않은 새 하늘은 '이루어질 날'.
 // 문장을 고치면 서버 lib/bible_radio_leads.py 의 promise_ 줄도 함께 고친다.
-const PROMISE_PAIRS: { name: string; labels: [ot: string, nt: string]; rows: [ot: Row, nt: Row] }[] = [
+interface Pair { name: string; labels: [first: string, second: string]; rows: [first: Row, second: Row] }
+const PROMISE_PAIRS: Pair[] = [
   { name: '임마누엘', labels: ['약속', '이루어짐'], rows: [
     [23, 7, [10, 14], '임마누엘의 징조', '예수님이 나시기 칠백 년쯤 전입니다. 전쟁을 두려워하던 유다 왕 아하스에게 이사야가 징조를 전합니다.'],
     [40, 1, [18, 25], '요셉의 꿈', '이사야가 전한 이름은 임마누엘이었습니다. 이제 요셉이 꿈에서 주의 사자의 말을 듣습니다.'],
@@ -185,14 +186,56 @@ const PROMISE_PAIRS: { name: string; labels: [ot: string, nt: string]; rows: [ot
   ] },
 ]
 
-const promiseSeries = (): RadioSeries => {
-  const base = series('promise', '약속의 실', 'story', 'promise', PROMISE_PAIRS.flatMap((p) => p.rows))
+// 다윗의 노래(2026-12-26) — 다윗에게 있었던 일을 듣고 곧바로 그때의 시편을 듣는다. 늘 사건·시편 두 토막이 한 쌍이고, 다윗의 삶 순이다.
+// 짝은 성경 시편 머리글(표제)을 따른다. 머리글은 앱 본문·낭독에 없어서 시편 쪽 한마디가 대신 알려 준다.
+// 머리글이 날을 콕 집지 않는 시(63·57·18편)는 "그날 지었다"고 말하지 않는다 — 적힌 만큼만 옮긴다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 song_ 줄도 함께 고친다.
+const SONG_LABELS: [string, string] = ['있었던 일', '그때의 시편']
+const SONG_PAIRS: Pair[] = [
+  { name: '달아난 밤', labels: SONG_LABELS, rows: [
+    [9, 19, [11, 18], '창문으로 달아난 밤', '골리앗을 이긴 다윗을 사울 왕이 미워합니다. 사람들을 보내 다윗의 집을 지키게 합니다.'],
+    [19, 59, null, '아침에 부를 노래', '머리글에 사울이 사람을 보내 다윗을 죽이려고 그 집을 지킨 때라고 적힌 시입니다.'],
+  ] },
+  { name: '미친 체한 날', labels: SONG_LABELS, rows: [
+    [9, 21, [10, 15], '미친 체한 다윗', '사울을 피해 다윗이 블레셋 땅 가드로 갔습니다. 그런데 그곳 사람들이 다윗을 알아봅니다.'],
+    [19, 34, null, '여호와의 선하심을 맛보아', '머리글에 다윗이 미친 체하다가 쫓겨나서 지었다고 적힌 시입니다.'],
+  ] },
+  { name: '광야의 친구', labels: SONG_LABELS, rows: [
+    [9, 23, [14, 18], '숲으로 찾아온 요나단', '사울이 날마다 다윗을 찾습니다. 광야에 숨은 다윗에게 사울의 아들 요나단이 찾아옵니다.'],
+    [19, 63, null, '물 없는 땅에서', '머리글에 다윗이 유다 광야에 있을 때라고 적힌 시입니다.'],
+  ] },
+  { name: '들킨 곳', labels: SONG_LABELS, rows: [
+    [9, 23, [24, 29], '산 이쪽과 저쪽', '십 광야 사람들이 다윗이 숨은 곳을 사울에게 알렸습니다. 사울이 사람들과 함께 찾으러 옵니다.'],
+    [19, 54, null, '주의 이름으로 구원하소서', '머리글에 십 사람이 사울에게 다윗이 숨은 곳을 말하던 때라고 적힌 시입니다.'],
+  ] },
+  { name: '굴 속에서', labels: SONG_LABELS, rows: [
+    [9, 24, [1, 15], '굴에 들어온 사울', '다윗이 엔게디 광야의 굴 깊은 곳에 숨어 있습니다. 그 굴로 사울이 들어옵니다.'],
+    [19, 57, null, '새벽을 깨우리로다', '머리글에 다윗이 사울을 피하여 굴에 있던 때라고 적힌 시입니다.'],
+  ] },
+  { name: '왕이 된 날', labels: SONG_LABELS, rows: [
+    [10, 5, [1, 12], '온 이스라엘의 왕', '사울이 싸움터에서 죽고 여러 해가 지났습니다. 이스라엘 모든 지파가 다윗을 찾아옵니다.'],
+    [19, 18, [1, 19], '나의 힘이신 여호와여', '머리글에 여호와께서 다윗을 모든 원수와 사울의 손에서 건져 주신 날의 노래라고 적힌 시입니다.'],
+  ] },
+  { name: '무너진 왕', labels: SONG_LABELS, rows: [
+    [10, 12, [1, 14], '당신이 그 사람이라', '다윗 왕이 부하 우리아의 아내를 빼앗고, 우리아를 싸움터에서 죽게 했습니다. 선지자 나단이 찾아옵니다.'],
+    [19, 51, null, '정한 마음을', '머리글에 다윗이 밧세바와 동침한 후 선지자 나단이 그에게 왔을 때라고 적힌 시입니다.'],
+  ] },
+  { name: '아들을 피하여', labels: SONG_LABELS, rows: [
+    [10, 15, [13, 30], '맨발로 오른 산길', '다윗의 아들 압살롬이 스스로 왕이 되려고 일어났습니다. 백성의 마음이 그에게로 돌아섭니다.'],
+    [19, 3, null, '누워 자고 깨었으니', '머리글에 다윗이 그의 아들 압살롬을 피할 때에 지었다고 적힌 시입니다.'],
+  ] },
+]
+
+/** 두 토막씩 짝지어 듣는 채널 — 다윗의 노래의 시편 토막은 시편 취향으로 배운다 */
+const pairSeries = (id: 'promise' | 'song', name: string, pairs: Pair[]): RadioSeries => {
+  const base = series(id, name, 'story', id, pairs.flatMap((p) => p.rows))
   return {
     ...base,
     tracks: base.tracks.map((t, i) => {
       const at = Math.floor(i / 2)
-      const pair = PROMISE_PAIRS[at]
-      return { ...t, key: 'promise_' + t.key, stage: { label: pair.labels[i % 2] + ' · ' + pair.name, at: at + 1, of: PROMISE_PAIRS.length, unit: '쌍' } }
+      const pair = pairs[at]
+      const kind: RadioKind = id === 'song' && t.book === 19 ? 'psalm' : t.kind
+      return { ...t, kind, key: id + '_' + t.key, stage: { label: pair.labels[i % 2] + ' · ' + pair.name, at: at + 1, of: pairs.length, unit: '쌍' } }
     }),
   }
 }
@@ -352,7 +395,8 @@ export const RADIO_SERIES: RadioSeries[] = [
     [50, 4, [4, 13], '항상 기뻐하라', '옥중에서 빌립보 교회에 쓴 편지입니다.'],
   ]),
   tourSeries(),
-  promiseSeries(),
+  pairSeries('promise', '약속의 실', PROMISE_PAIRS),
+  pairSeries('song', '다윗의 노래', SONG_PAIRS),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -369,6 +413,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   paul: '바울의 길',
   tour: '성경 한 바퀴',
   promise: '약속의 실',
+  song: '다윗의 노래',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -385,5 +430,23 @@ export const isAdventSeason = (now: Date = new Date()): boolean => {
   return now >= computeAdventStart(year) && now < new Date(year + 1, 0, 1)
 }
 
-export const visibleChannels = (advent: boolean): ChannelId[] =>
-  advent ? ['today', 'advent', 'tour', 'promise', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul'] : ['today', 'tour', 'promise', 'jesus', 'story', 'wonder', 'esther', 'psalm', 'paul']
+export interface ChannelGroup {
+  id: 'now' | 'line' | 'pair' | 'person' | 'piece'
+  /** 묶음 제목 — '오늘은' 묶음은 제목 없이 맨 위에 둔다 */
+  title: string
+  hint: string
+  channels: ChannelId[]
+}
+
+/** 채널 묶음(2026-12-26) — 갈래가 아니라 '어떻게 듣는 채널인지'로 나눈다. 채널을 더하면 꼭 한 묶음에 넣는다(tuner.test.ts) */
+export const CHANNEL_GROUPS: ChannelGroup[] = [
+  { id: 'now', title: '', hint: '', channels: ['today', 'advent'] },
+  { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
+  { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song'] },
+  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['esther', 'paul', 'story'] },
+  { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm'] },
+]
+
+/** 지금 고를 수 있는 묶음 — 성탄 이야기는 철에만 */
+export const visibleGroups = (advent: boolean): ChannelGroup[] =>
+  CHANNEL_GROUPS.map((g) => ({ ...g, channels: g.channels.filter((c) => c !== 'advent' || advent) }))

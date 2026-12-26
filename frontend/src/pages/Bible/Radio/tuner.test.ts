@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { RADIO_SERIES, visibleChannels } from './catalog'
-import { colorAfter, hasPoster, posterOf } from './posters'
+import { CHANNEL_NAMES, RADIO_SERIES, visibleGroups } from './catalog'
+import { CHANNEL_SCENES, channelArt, colorAfter, hasPoster, posterOf } from './posters'
 import { emptyTaste, firstPick, learn, planNext, reviveTaste, segmentOf, type TunerCtx } from './tuner'
 
 const ctx = (advent = false, r = 0.9): TunerCtx => ({ advent, rand: () => r })
@@ -36,8 +36,16 @@ describe('편성표', () => {
     for (let c = 0; c < 6; c++) expect(colorAfter(c, c)).not.toBe(c)
   })
   it('성탄 이야기 채널은 철에만 보인다', () => {
-    expect(visibleChannels(true)).toContain('advent')
-    expect(visibleChannels(false)).not.toContain('advent')
+    expect(visibleGroups(true).flatMap((g) => g.channels)).toContain('advent')
+    expect(visibleGroups(false).flatMap((g) => g.channels)).not.toContain('advent')
+  })
+  it('채널마다 꼭 한 묶음에 들고, 고르기 그림이 있다', () => {
+    const grouped = visibleGroups(true).flatMap((g) => g.channels)
+    expect([...grouped].sort()).toEqual(Object.keys(CHANNEL_NAMES).sort())
+    for (const c of grouped) {
+      for (const key of CHANNEL_SCENES[c]) expect(hasPoster(key), key).toBe(true)
+      for (const a of channelArt(c)) expect(a.img, c).toBeTruthy()
+    }
   })
 })
 
@@ -117,8 +125,18 @@ describe('다음에 틀 것', () => {
       expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([nt.key, nt.key])
     }
   })
-  it('성경 한 바퀴와 약속의 실은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise']) {
+  it('다윗의 노래는 사건 다음에 늘 그 짝인 시편이 온다 — 넘겨도 마찬가지', () => {
+    const tracks = RADIO_SERIES.find((s) => s.id === 'song')!.tracks
+    expect(tracks.length).toBe(16)
+    for (let i = 0; i < tracks.length; i += 2) {
+      const [event, psalm] = [tracks[i], tracks[i + 1]]
+      expect([event.kind, psalm.kind, psalm.book, event.stage?.at === psalm.stage?.at], event.key).toEqual(['story', 'psalm', 19, true])
+      const plan = planNext('song', event, emptyTaste(), ctx())
+      expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([psalm.key, psalm.key])
+    }
+  })
+  it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
+    for (const id of ['tour', 'promise', 'song']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)

@@ -62,8 +62,9 @@ const eul = (word: string): string => {
 /** 묶음 이름 + 조사 — '성경에 이런 일이'는 이름이 문장 꼴이라 따옴표로 묶어 읽히게 한다 */
 const nameEul = (s: RadioSeries): string => (s.kind === 'wonder' ? '‘' + s.name + '’' : s.name) + eul(s.name)
 
-/** 오늘의 추천이 고를 수 있는 묶음 — 성탄 이야기는 철에만. '성경 한 바퀴'·'약속의 실'은 앞뒤가 이어져야 하고 다른 묶음과 장면이 겹쳐 섞지 않는다 */
-const mixPool = (ctx: TunerCtx): RadioSeries[] => RADIO_SERIES.filter((s) => s.channel !== 'tour' && s.channel !== 'promise' && (s.channel !== 'advent' || ctx.advent))
+/** 오늘의 추천이 고를 수 있는 묶음 — 성탄 이야기는 철에만. '성경 한 바퀴'·'약속의 실'·'다윗의 노래'는 앞뒤가 이어져야 하고 다른 묶음과 장면이 겹쳐 섞지 않는다 */
+const UNMIXED: ReadonlySet<ChannelId> = new Set<ChannelId>(['tour', 'promise', 'song'])
+const mixPool = (ctx: TunerCtx): RadioSeries[] => RADIO_SERIES.filter((s) => !UNMIXED.has(s.channel) && (s.channel !== 'advent' || ctx.advent))
 const channelPool = (channel: ChannelId, ctx: TunerCtx): RadioSeries[] =>
   channel === 'today' ? mixPool(ctx) : RADIO_SERIES.filter((s) => s.channel === channel)
 

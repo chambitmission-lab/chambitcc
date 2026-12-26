@@ -1,7 +1,7 @@
 // 성경 라디오 예고편(시안 A, 2026-12-24) — 토막마다 그림 한 장 · 바탕색 · 궁금해지는 한 줄.
 // 한 줄은 그 토막 본문에 적힌 사실만 쓴다(풀이·추측 금지). 한 행은 여덟 글자 안팎, 세 행까지.
 // 편성표(catalog.ts)에 토막을 더하면 여기도 한 줄 더한다 — 빠지면 tuner.test.ts 가 알려 준다.
-import type { RadioTrack } from './catalog'
+import type { ChannelId, RadioTrack } from './catalog'
 
 const urls = import.meta.glob(
   ['../Story/img/*.webp', '../../../assets/parables/*-light.webp', '../../../assets/situation-moods/*.webp', '../../../assets/search-moods/*.webp'],
@@ -16,6 +16,23 @@ const artUrl = (id: string): string => {
   if (id[0] === 'm') return urls['../../../assets/situation-moods/' + name + '.webp']
   if (id[0] === 'h') return urls['../../../assets/search-moods/' + name + '.webp']
   return urls['../Story/img/' + name + '.webp']
+}
+
+const thumbs = import.meta.glob(
+  ['../Story/img/thumb/*.webp', '../../../assets/parables/*-light-sm.webp', '../../../assets/situation-moods/*-sm.webp'],
+  { eager: true, import: 'default' },
+) as Record<string, string>
+
+/** 채널 고르기의 작은 그림 — 한꺼번에 수십 장이라 작은 판을 쓴다. 작은 판이 없으면 큰 그림 */
+const thumbUrl = (id: string): string => {
+  const name = id.slice(2)
+  if (id[0] === 'z') return '/images/puzzle/puzzle-' + name + '-thumb-v1.webp'
+  const small =
+    id[0] === 's' ? thumbs['../Story/img/thumb/' + name + '.webp']
+    : id[0] === 'p' ? thumbs['../../../assets/parables/' + name + '-light-sm.webp']
+    : id[0] === 'm' ? thumbs['../../../assets/situation-moods/' + name + '-sm.webp']
+    : undefined
+  return small ?? artUrl(id)
 }
 
 /** 바탕색과 그 위 글자색. 5(보라)는 고난·밤 장면에 쓴다 */
@@ -165,6 +182,20 @@ const ROWS: Record<string, [img: string, x: number, color: number, hook: string]
   '29_2_28': ['s/promise-prophet', 100, 1, '늙은이는 꿈꾸고/젊은이는/이상을 봅니다'],
   '44_8_26': ['h/distant-light', 0, 4, '수레에서 읽다가/묻습니다/누구 이야기입니까'],
   '23_65_17': ['s/epilogue', 64, 2, '우는 소리가/다시는/들리지 않습니다'],
+  '9_19_11': ['s/silence', 100, 3, '아내가 남편을/창문으로/달아 내립니다'],
+  '19_59': ['h/distant-dark', 100, 1, '죽을 뻔한 이가/아침의 노래를/말합니다'],
+  '9_21_10': ['s/saul', 50, 4, '살려고/왕 앞에서/미친 체합니다'],
+  '9_23_14': ['h/fear-dark', 88, 1, '쫓기는 숲으로/친구가/찾아왔습니다'],
+  '19_63': ['m/forgive-light', 91, 0, '물 없는 땅에서/주를/갈망합니다'],
+  '9_23_24': ['h/burden-dark', 10, 5, '산 이쪽은 사울/산 저쪽은/다윗입니다'],
+  '19_54': ['m/anxious-dark', 100, 3, '숨은 곳이/알려지던 때/부른 이름'],
+  '9_24_1': ['s/judges', 64, 4, '쫓던 왕이/제 발로 굴에/들어옵니다'],
+  '19_57': ['m/thankful-dark', 100, 1, '굴에 있던 이가/새벽을/깨우겠답니다'],
+  '10_5_1': ['s/promise-david', 32, 0, '쫓기던 사람이/온 나라의/왕이 됩니다'],
+  '19_18_1': ['m/overwhelmed-dark', 88, 3, '나의 반석/나의 요새/나의 하나님'],
+  '10_12_1': ['m/lonely-dark', 85, 4, '가난한 이의/하나뿐인 양을/빼앗았습니다'],
+  '10_15_13': ['m/weary-dark', 100, 5, '왕이 맨발로/울며 산길을/올라갑니다'],
+  '19_3': ['m/sick-dark', 100, 1, '아들에게 쫓겨도/누워 자고/깨었습니다'],
   '19_1': ['m/rest-light', 100, 1, '시냇가에/심은 나무'],
   '19_8': ['s/abraham', 0, 5, '달과 별을/보다가 든 생각'],
   '19_19': ['s/creation', 23, 3, '하늘이/말없이/말합니다'],
@@ -206,6 +237,27 @@ export const posterOf = (track: RadioTrack): Poster => {
   const [img, x, color, hook] = ROWS[track.sceneKey] ?? ['s/letters', 77, 1, track.title]
   return { img: artUrl(img), x, color, hook: hook.split('/') }
 }
+
+/** 채널 고르기 그림 — 장면 열쇠. 한 장이면 한 편씩, 두 장이면 짝, 여러 장이면 이어지는 필름으로 그린다 */
+export const CHANNEL_SCENES: Record<ChannelId, string[]> = {
+  today: ['19_23'],
+  advent: ['42_2_8'],
+  tour: ['1_1_1', '1_9_8', '2_14_10', '6_6_1', '42_2_1', '66_21_1'],
+  jesus: ['40_3_13', '40_5_1', '40_14_13', '40_26_17', '40_28_1'],
+  promise: ['38_9_9', '40_21_1'],
+  song: ['10_5_1', '19_18_1'],
+  esther: ['17_2_5'],
+  paul: ['44_9_1'],
+  story: ['1_37_1', '2_3_1', '9_17_32', '27_6_10', '8_2'],
+  wonder: ['4_22_21'],
+  psalm: ['19_1'],
+}
+
+export const channelArt = (channel: ChannelId): { img: string; x: number }[] =>
+  CHANNEL_SCENES[channel].map((key) => {
+    const [img, x] = ROWS[key]
+    return { img: thumbUrl(img), x }
+  })
 
 /** 앞 장과 색이 겹치면 다른 색으로 — 넘긴 게 한눈에 보이게 */
 export const colorAfter = (color: number, prev: number | null): number => (color !== prev ? color : color === 5 ? 1 : 5)
