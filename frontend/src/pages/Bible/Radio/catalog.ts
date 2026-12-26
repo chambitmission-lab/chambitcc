@@ -6,10 +6,10 @@ import { computeAdventStart, computeEaster } from '../../../utils/churchCalendar
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night' | 'meet'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night' | 'meet' | 'rebuild'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_", '예수님을 만난 사람들'은 "meet_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_", '예수님을 만난 사람들'은 "meet_", '다시 짓는 사람들'은 "rebuild_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'·'밤에 듣는 성경'·'예수님을 만난 사람들'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'·'밤에 듣는 성경'·'예수님을 만난 사람들'·'다시 짓는 사람들'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -257,8 +257,38 @@ const MEET_PEOPLE: Act[] = [
   ['도마', [[43, 20, [24, 29], '나의 주님 나의 하나님', '부활하신 예수님이 제자들에게 오셨을 때, 도마는 그 자리에 없었습니다.']]],
 ]
 
+// 다시 짓는 사람들(2026-12-26) — 포로에서 돌아와 성전을, 느헤미야와 함께 성벽을 다시 세운다. 앞뒤가 이어지니 순서를 바꾸지 않는다.
+// '칠십 년쯤'은 성전 완공(다리오 6년)에서 아닥사스다 20년까지, '넉 달쯤'은 기슬르월에서 니산월까지다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 rebuild_ 줄도 함께 고친다.
+const REBUILD_ACTS: Act[] = [
+  ['돌아온 사람들', [
+    [15, 1, [1, 6], '돌아가 지으라', '바벨론에 끌려간 유다 사람들이 오랜 세월을 보냈습니다. 바벨론을 이긴 바사 왕 고레스가 온 나라에 조서를 내립니다.'],
+    [15, 3, [8, 13], '울음과 함성', '돌아온 사람들이 예루살렘에 이른 지 이 년째입니다. 무너졌던 성전의 기초를 다시 놓습니다.'],
+    [15, 5, [1, 5], '다시 시작한 공사', '대적들의 방해로 성전 공사가 여러 해 멈추었습니다. 그때 선지자 학개와 스가랴가 나섭니다.'],
+    [15, 6, [14, 18], '성전을 마치던 날', '총독이 공사를 문제 삼았지만, 바사 왕 다리오는 성전을 짓게 하라고 답했습니다.'],
+  ]],
+  ['무너진 성벽', [
+    [16, 1, [1, 11], '예루살렘에서 온 소식', '성전이 선 지 칠십 년쯤 지났습니다. 바사의 수산 궁에 있던 느헤미야에게 유다에서 온 사람들이 소식을 전합니다.'],
+    [16, 2, [1, 8], '왕 앞의 술 관원', '느헤미야는 바사 왕 아닥사스다에게 술을 올리는 관원입니다. 소식을 들은 지 넉 달쯤 지난 어느 날입니다.'],
+    [16, 2, [11, 18], '한밤의 성벽', '왕의 허락을 받은 느헤미야가 예루살렘에 왔습니다. 사흘 뒤 밤, 몇 사람만 데리고 나갑니다.'],
+  ]],
+  ['쌓는 손', [
+    [16, 4, [1, 6], '여우가 올라가도', '예루살렘 사람들이 저마다 맡은 자리에서 성벽을 쌓기 시작했습니다. 산발랏과 도비야가 그 소식을 듣습니다.'],
+    [16, 4, [7, 14], '힘이 빠진 사람들', '성벽이 절반 높이까지 올라왔습니다. 대적들은 쳐들어올 꾀를 내고, 쌓는 사람들은 지쳐 갑니다.'],
+    [16, 4, [15, 23], '한 손에는 병기를', '대적들의 꾀가 드러났습니다. 백성이 다시 성벽으로 돌아옵니다.'],
+    [16, 5, [1, 13], '이웃의 부르짖음', '이번에는 안에서 문제가 생깁니다. 흉년에 빚을 진 사람들이 같은 유다 사람들을 원망합니다.'],
+    [16, 6, [1, 9], '내려가지 못하겠노라', '성벽은 다 이어지고 성문에 문짝 다는 일이 남았습니다. 대적들이 느헤미야에게 만나자고 합니다.'],
+    [16, 6, [15, 16], '오십이 일 만에', '겁을 주는 말이 이어졌지만, 느헤미야는 물러서지 않았습니다. 마침내 그날이 옵니다.'],
+  ]],
+  ['다시 선 백성', [
+    [16, 8, [1, 12], '광장에 펼친 율법책', '성벽이 선 뒤 일곱째 달입니다. 온 백성이 광장에 모여 학사 에스라에게 율법책을 청합니다.'],
+    [16, 8, [13, 18], '나뭇가지로 지은 초막', '율법책을 읽은 이튿날입니다. 말씀을 더 알고 싶은 사람들이 에스라에게 모입니다.'],
+    [16, 12, [40, 43], '멀리까지 들린 소리', '성벽을 봉헌하는 날입니다. 찬송하는 두 무리가 성벽 위를 돌아 성전에 이르렀습니다.'],
+  ]],
+]
+
 /** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 — '예수님을 만난 사람들'은 막 하나가 한 사람이다 */
-const actSeries = (id: 'tour' | 'peter' | 'week' | 'night' | 'meet', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
+const actSeries = (id: 'tour' | 'peter' | 'week' | 'night' | 'meet' | 'rebuild', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
   const base = series(id, name, kind, id, acts.flatMap(([, rows]) => rows))
   const labels = acts.flatMap(([act, rows], i) => rows.map(() => labelOf(act, i)))
   return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, kind: id === 'night' && t.book === 19 ? 'psalm' : t.kind, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
@@ -575,6 +605,7 @@ export const RADIO_SERIES: RadioSeries[] = [
   actSeries('week', '마지막 일주일', 'gospel', WEEK_DAYS, (day) => day),
   actSeries('night', '밤에 듣는 성경', 'story', NIGHT_ACTS, (part) => part),
   actSeries('meet', '예수님을 만난 사람들', 'gospel', MEET_PEOPLE, (person) => person),
+  actSeries('rebuild', '다시 짓는 사람들', 'story', REBUILD_ACTS),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -597,6 +628,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   parable: '비유와 그 자리',
   night: '밤에 듣는 성경',
   meet: '예수님을 만난 사람들',
+  rebuild: '다시 짓는 사람들',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -649,7 +681,7 @@ export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'now', title: '', hint: '', channels: ['today', 'advent', 'week'] },
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
   { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song', 'parable'] },
-  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'esther', 'paul', 'story'] },
+  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'rebuild', 'esther', 'paul', 'story'] },
   { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['meet', 'wonder', 'psalm', 'night'] },
 ]
 

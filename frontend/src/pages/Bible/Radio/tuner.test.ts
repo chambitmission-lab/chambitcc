@@ -159,6 +159,14 @@ describe('다음에 틀 것', () => {
     // 켜 둔 채 잠들어도 취향은 그대로다
     expect(learn(emptyTaste(), night[0], 'done', 60, 60).like).toEqual(emptyTaste().like)
   })
+  it('다시 짓는 사람들은 고레스의 조서에서 성벽 봉헌까지 순서대로 잇는다', () => {
+    const rebuild = RADIO_SERIES.find((s) => s.id === 'rebuild')!.tracks
+    expect([rebuild.length, rebuild[0].ref, rebuild[rebuild.length - 1].ref]).toEqual([16, '에스라 1:1-6', '느헤미야 12:40-43'])
+    const order = rebuild.map((t) => t.book * 1e6 + t.chapter * 1e3 + t.range![0])
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    const plan = planNext('rebuild', rebuild[0], emptyTaste(), ctx())
+    expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([rebuild[1].key, rebuild[1].key])
+  })
   it('예수님을 만난 사람들은 한 사람에 한 토막이고, 이름표가 겹치지 않는다', () => {
     const meet = RADIO_SERIES.find((s) => s.id === 'meet')!.tracks
     expect([meet.length, meet[0].ref, meet[meet.length - 1].ref]).toEqual([21, '요한복음 1:43-51', '요한복음 20:24-29'])
@@ -199,7 +207,7 @@ describe('다음에 틀 것', () => {
     expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
   })
   it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'meet']) {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'meet', 'rebuild']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)

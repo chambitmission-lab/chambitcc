@@ -46,6 +46,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   meet: '우물가에서, 나무 위에서, 스물한 번의 만남',
   parable: '누구에게, 왜 하신 이야기일까요',
   peter: '넘어졌다 다시 일어선 사람, 열아홉 장면',
+  rebuild: '무너진 성벽 앞에 선 느헤미야, 열여섯 장면',
   esther: '왕후가 된 에스더, 열한 장면',
   psalm: '노래와 기도 열여섯 편',
   paul: '다메섹에서 로마까지',
