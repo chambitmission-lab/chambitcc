@@ -12,6 +12,7 @@ import {
   daysBetween,
   eventStatus,
   formatMinutes,
+  groupByDay,
   remindAt,
   type BulletinWeek,
   type EventStatus,
@@ -425,33 +426,52 @@ export const NewsSheet = ({
 }) => {
   const { t } = useLanguage()
   const withSt = week.events.map(ev => ({ ev, st: eventStatus(ev, now) }))
-  const upcoming = withSt.filter(x => x.ev.start && x.st?.kind !== 'past').sort((a, b) => a.ev.start!.getTime() - b.ev.start!.getTime())
+  const upcoming = groupByDay(withSt.filter(x => x.st?.kind !== 'past'))
   const notices = withSt.filter(x => !x.ev.start)
-  const past = withSt.filter(x => x.st?.kind === 'past')
+  const past = groupByDay(withSt.filter(x => x.st?.kind === 'past'))
   const later = week.later.filter(x => x.date && daysBetween(now, x.date) >= 0).sort((a, b) => a.date!.getTime() - b.date!.getTime())
-  // 가장 가까운 하나만 파란 테두리
-  const nearest = upcoming[0]?.ev.index
+  type Item = (typeof withSt)[number]
 
-  const card = ({ ev, st }: (typeof withSt)[number]) => {
+  const content = ({ ev, st }: Item, withChip = true) => {
     const time = ev.minutes != null ? formatMinutes(ev.minutes) : ''
     // 날짜 칸이 있으니 부제는 시각·장소만. 날짜 없는 안내는 본문 첫 줄
     const sub = ev.start ? [time, ev.place].filter(Boolean).join(' · ') : ''
     const preview = ev.body.replace(/\s*\n\s*/g, ' ').trim()
     return (
-      <button
-        type="button"
-        key={ev.index}
-        className={`bw-nc ${ev.start ? '' : 'is-plain'} ${st?.kind === 'past' ? 'is-past' : ''} ${ev.index === nearest ? 'is-near' : ''}`}
-        onClick={() => onOpen(ev.index)}
-      >
-        <NewsDate ev={ev} />
+      <>
         <span className="bw-nc-m">
           <span className="bw-nc-t">{ev.title}</span>
           {sub && <span className="bw-nc-s">{sub}</span>}
           {preview && <span className="bw-nc-b">{preview}</span>}
         </span>
-        {st && st.kind !== 'past' && st.kind !== 'later' && <StatusChip st={st} />}
-      </button>
+        {withChip && st && st.kind !== 'past' && st.kind !== 'later' && <StatusChip st={st} />}
+      </>
+    )
+  }
+
+  /** 카드 한 장 — 같은 날 소식이 여럿이면 날짜·'내일' 표시는 한 번만 두고 그 옆에 줄지어 보인다 */
+  const card = (items: Item[]) => {
+    const { ev, st } = items[0]
+    // 가장 가까운 날만 파란 테두리
+    const cls = `bw-nc ${ev.start ? '' : 'is-plain'} ${st?.kind === 'past' ? 'is-past' : ''} ${items === upcoming[0] ? 'is-near' : ''}`
+    if (items.length === 1)
+      return (
+        <button type="button" key={ev.index} className={cls} onClick={() => onOpen(ev.index)}>
+          <NewsDate ev={ev} />
+          {content(items[0])}
+        </button>
+      )
+    return (
+      <div key={ev.index} className={`${cls} is-day`}>
+        <NewsDate ev={ev} />
+        <div className="bw-nc-list">
+          {items.map((x, i) => (
+            <button type="button" key={x.ev.index} onClick={() => onOpen(x.ev.index)}>
+              {content(x, i === 0)}
+            </button>
+          ))}
+        </div>
+      </div>
     )
   }
 
@@ -466,7 +486,7 @@ export const NewsSheet = ({
       {notices.length > 0 && (
         <>
           <p className="bw-tl-sec">{t('bwNcNotice')}</p>
-          <div className="bw-ng">{notices.map(card)}</div>
+          <div className="bw-ng">{notices.map(x => card([x]))}</div>
         </>
       )}
       {past.length > 0 && (
@@ -705,7 +725,7 @@ export const extraLabel = (block: ExtraBlock, t: (k: 'bwUntitled' | 'bwUntitledT
   if (title) return title
   const firstLine = (block.kind === 'note' ? block.content : block.kind === 'list' ? (block.items[0] ?? '') : '')
     .split('\n')[0]
-    .replace(/^[\s*※·•\-]+/, '')
+    .replace(/^[\s*※·•-]+/, '')
     .replace(/\s*\([^)]*\)\s*$/, '')
     .trim()
   return firstLine || t(block.kind === 'table' ? 'bwUntitledTable' : 'bwUntitled')

@@ -211,6 +211,20 @@ export const eventStatus = (ev: WeekEvent, now: Date): EventStatus | null => {
   return ds <= 7 ? { kind: 'soon', days: ds, rank: 1 } : { kind: 'later', days: ds, rank: 2 }
 }
 
+/** 소식을 날짜순으로 놓고 같은 날 하루짜리끼리 묶는다 — 날짜는 묶음에 한 번만 보인다. 기간 소식은 늘 혼자, 같은 날이면 하루짜리 뒤에 */
+export const groupByDay = <X extends { ev: WeekEvent }>(items: X[]): X[][] => {
+  const sorted = items
+    .filter(x => x.ev.start)
+    .sort((a, b) => dayOnly(a.ev.start!).getTime() - dayOnly(b.ev.start!).getTime() || Number(!!a.ev.end) - Number(!!b.ev.end))
+  const groups: X[][] = []
+  for (const x of sorted) {
+    const prev = groups[groups.length - 1]?.[0].ev
+    if (prev && !prev.end && !x.ev.end && daysBetween(prev.start!, x.ev.start!) === 0) groups[groups.length - 1].push(x)
+    else groups.push([x])
+  }
+  return groups
+}
+
 /** 이번 주 꼭 알아둘 3가지 — 가까운 날짜순, 날짜 없는 안내로 채운다 */
 export const topThree = (week: BulletinWeek, now: Date): WeekEvent[] => {
   const dated = week.events

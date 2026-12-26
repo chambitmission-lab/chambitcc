@@ -6,6 +6,7 @@ import {
   eventStatus,
   findMinutes,
   fromKstIso,
+  groupByDay,
   parseBulletinWeek,
   reminderTitle,
   remindAt,
@@ -19,6 +20,20 @@ import { liveServiceName, sermonEntries, sermonForNow, sermonServiceNames } from
 const at = (m: number, d: number, h = 0, mi = 0) => new Date(2026, m - 1, d, h, mi)
 const week = parseBulletinWeek(BULLETIN_1101)
 const byTitle = (t: string) => week.events.find(e => e.title.includes(t))!
+
+describe('groupByDay', () => {
+  it('같은 날 하루짜리끼리만 묶고 날짜순으로 놓는다 — 기간 소식은 혼자', () => {
+    const ev = (title: string, start: Date | null, end: Date | null = null) => ({ ev: { ...week.events[0], title, start, end } })
+    const groups = groupByDay([
+      ev('송구영신예배', at(12, 31)),
+      ev('임명', at(12, 27)),
+      ev('성경학교', at(12, 27), at(12, 29)),
+      ev('안내', null),
+      ev('구역 모임', at(12, 27)),
+    ])
+    expect(groups.map(g => g.map(x => x.ev.title))).toEqual([['임명', '구역 모임'], ['성경학교'], ['송구영신예배']])
+  })
+})
 
 describe('parseBulletinWeek — 11/1 실제 주보', () => {
   it('주일과 일정 묶음', () => {

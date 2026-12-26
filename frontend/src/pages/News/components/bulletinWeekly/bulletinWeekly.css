@@ -202,15 +202,26 @@
 .bw-nc-s { margin-top: 2px; font-size: 13px; color: var(--bw-mute); }
 .bw-nc-b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 13.5px; line-height: 1.55; color: var(--bw-sub); overflow-wrap: anywhere; }
 .bw-nc .bw-chip { flex: none; }
+/* 같은 날 소식 묶음 — 날짜 칸은 하나, 소식은 줄로 나눈다(누르는 곳은 줄마다) */
+.bw-nc.is-day:active { background: transparent; }
+.bw-nc-list { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bw-nc-list button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 0; text-align: left; }
+.bw-nc-list button:first-child { padding-top: 0; }
+.bw-nc-list button:last-child { padding-bottom: 0; }
+.bw-nc-list button + button { border-top: 1px solid var(--bw-line); }
+.bw-nc-list button:active { opacity: 0.6; }
 .bw-nc-week { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--bw-chip); text-align: left; }
 .bw-nc-week .bw-nc-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) {
   .bw-nc:hover { background: var(--bw-press); }
+  .bw-nc.is-day:hover { background: transparent; }
+  .bw-nc-list button:hover .bw-nc-t { color: var(--brand); }
   .bw-nc-week:hover { filter: brightness(0.98); }
 }
 @media (min-width: 1024px) {
   .bw-ng { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .bw-nc { min-height: 104px; padding: 16px; }
+  .bw-nc.is-day { grid-column: 1 / -1; }
 }
 /* ── 이번 주 일정 시트 (2026-11 개편: 다음 일정 카드 + 날짜·점·내용 타임라인) ── */
 .bw-tl-range { margin: 0 0 12px; }
@@ -238,7 +249,7 @@
 .bw-next-btn:disabled { opacity: 0.6; }
 
 .bw-tl { display: flex; flex-direction: column; }
-.bw-tl-sec { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 0 8px; font-size: 13px; font-weight: 800; color: var(--bw-mute); background: #fff; }
+.bw-tl-sec { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -4px; padding: 12px 4px 8px; font-size: 13px; font-weight: 800; color: var(--bw-mute); background: #fff; }
 [data-theme='dark'] .bw-sheet .bw-tl-sec, .dark .bw-sheet .bw-tl-sec { background: #15151d; }
 .bw-tl-sec::after { content: ''; flex: 1; height: 1px; background: var(--bw-line); }
 .bw-tl-it { display: grid; grid-template-columns: 48px 20px minmax(0, 1fr); column-gap: 10px; }
