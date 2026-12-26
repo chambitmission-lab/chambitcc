@@ -103,7 +103,7 @@ const weekEntries = (data: BulletinData, sunday: Date | null, now: Date): Timeli
       prev.wd = wd
     } else groups.push({ rows: [w], dates: [date], wd })
   }
-  return groups.map((g, i) => {
+  const entries = groups.map((g, i) => {
     const first = g.rows[0]
     const last = g.rows[g.rows.length - 1]
     const minutes = rowMinutes(first.time, first.event)
@@ -127,7 +127,14 @@ const weekEntries = (data: BulletinData, sunday: Date | null, now: Date): Timeli
       past: isPast(end, minutes, now),
     }
   })
+  // 요일표가 주일부터 적혀 있어도 날짜순으로(같은 날은 적힌 순서 그대로). 날짜를 못 읽은 줄이 있으면 적힌 순서를 지킨다
+  if (entries.every(e => e.start)) entries.sort((a, b) => a.start!.getTime() - b.start!.getTime())
+  return entries
 }
+
+/** 같은 묶음 안에서 같은 날 하루짜리 일정인가 — 날짜는 그날 첫 줄에만 보인다 */
+export const isSameDay = (a: TimelineEntry | undefined, b: TimelineEntry | undefined): boolean =>
+  !!a?.start && !!b?.start && a.section === b.section && !a.days.length && !b.days.length && daysBetween(a.start, b.start) === 0
 
 /** "전국남전도회연합회 헌신예배 *오후 3시, 참빛교회" → 제목 / "오후 3시" / "참빛교회" */
 const splitLater = (text: string): { title: string; timeText: string; place: string } => {

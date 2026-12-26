@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BulletinData } from '../../../../types/digitalBulletin'
 import { BULLETIN_1101 } from './bulletin1101.fixture'
 import type { BulletinWeek } from './bulletinWeek'
-import { buildWeekTimeline, countdown, icsFor } from './weekTimeline'
+import { buildWeekTimeline, countdown, icsFor, isSameDay } from './weekTimeline'
 
 const at = (m: number, d: number, h = 0, mi = 0) => new Date(2026, m - 1, d, h, mi)
 
@@ -47,6 +47,31 @@ describe('buildWeekTimeline', () => {
     expect(tl.todayAt).toBeNull()
     expect(tl.next).toMatchObject({ live: false, dayIndex: 0, total: 6, at: at(11, 23, 5, 30) })
     expect(countdown(tl.next!, at(11, 20, 12))).toEqual({ value: 3, unit: 'day' })
+  })
+
+  it('주일부터 적힌 요일표 — 날짜순으로 놓고, 같은 날 일정은 한 날짜로 묶인다', () => {
+    const sun = { day: '주일', location: '본당' }
+    const tl = buildWeekTimeline(
+      {
+        ...data,
+        weeklySchedule: [
+          { ...sun, event: '1부 예배', time: '오전 7:30' },
+          { ...sun, event: '2부 예배', time: '오전 9:20' },
+          { day: '월', ...DAWN },
+          { day: '화', ...DAWN },
+        ],
+      } as BulletinData,
+      { ...week, later: [] },
+      at(11, 28, 10),
+    )
+    expect(tl.entries.map(e => [e.start!.getDate(), e.title])).toEqual([
+      [23, DAWN.event],
+      [29, '1부 예배'],
+      [29, '2부 예배'],
+    ])
+    expect(isSameDay(tl.entries[0], tl.entries[1])).toBe(false)
+    expect(isSameDay(tl.entries[1], tl.entries[2])).toBe(true)
+    expect(tl.todayAt).toBe(1)
   })
 
   it('수요일 밤 — 지난 요일은 done, 다음은 목요일 4일째, 오늘 선은 주일 앞', () => {

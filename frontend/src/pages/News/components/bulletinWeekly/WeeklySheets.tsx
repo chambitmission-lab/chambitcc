@@ -23,7 +23,7 @@ import {
 } from './bulletinWeek'
 import { parseFamilyNews } from './familyNews'
 import { parseTableCell } from './tableCell'
-import { buildWeekTimeline, countdown, icsFor, type TimelineNext } from './weekTimeline'
+import { buildWeekTimeline, countdown, icsFor, isSameDay, type TimelineNext } from './weekTimeline'
 import { WIcon } from './WeeklyIcons'
 import {
   dayLabel,
@@ -626,14 +626,21 @@ export const WeekSheet = ({
           const dday = e.start && !e.past && e.section !== 'week' ? daysBetween(now, e.start) : null
           const meta = [[e.timeText, e.place].filter(Boolean).join(' · '), dday != null && dday > 0 ? `D-${dday}` : ''].filter(Boolean).join(' · ')
           const isNext = tl.next?.entry.key === e.key
+          const repeatDay = isSameDay(tl.entries[i - 1], e)
+          // 날짜는 그날 일정이 모두 끝나야 흐려진다
+          const dayPast = e.past && tl.entries.every(x => x.past || !isSameDay(x, e))
           return (
             <Fragment key={e.key}>
               {tl.todayAt === i && <TodayLine />}
               {head && <p className="bw-tl-sec">{head}</p>}
               <div className={`bw-tl-it ${firstOfSection ? 'is-first' : ''} ${lastOf(i) ? 'is-last' : ''} ${isNext ? 'is-hl' : ''} ${e.past ? 'is-past' : ''}`}>
-                <div className={`bw-tl-d ${e.sunday ? 'is-sun' : ''}`}>
-                  <b className="bw-tnum">{e.start ? e.start.getDate() : ''}</b>
-                  <span>{e.dayText}</span>
+                <div className={`bw-tl-d ${e.sunday ? 'is-sun' : ''} ${dayPast ? 'is-past' : ''}`}>
+                  {!repeatDay && (
+                    <>
+                      <b className="bw-tnum">{e.start ? e.start.getDate() : ''}</b>
+                      <span>{e.dayText}</span>
+                    </>
+                  )}
                 </div>
                 <div className="bw-tl-rail" aria-hidden="true">
                   <i />
@@ -1030,7 +1037,7 @@ export const AlarmPreview = ({ alarms, now }: { alarms: PreviewAlarm[]; now: Dat
         {t('bwPreviewTitle').replace('{n}', String(alarms.length))}
       </p>
       {alarms.length ? (
-        <div className="bw-tl">
+        <div className="bw-tls">
           {alarms.map((a, i) => (
             <div className="bw-tli" key={i}>
               <div className="bw-tlt">
