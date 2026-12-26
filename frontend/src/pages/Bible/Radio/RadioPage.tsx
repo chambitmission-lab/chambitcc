@@ -41,6 +41,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   jesus: '열두 살 성전에서 승천까지',
   story: '요셉, 모세, 삼손, 다윗, 다니엘, 요나, 룻',
   wonder: '나귀가 말하고 쇠도끼가 떠오르고',
+  parable: '누구에게, 왜 하신 이야기일까요',
   peter: '넘어졌다 다시 일어선 사람, 열아홉 장면',
   esther: '왕후가 된 에스더, 열한 장면',
   psalm: '노래와 기도 열여섯 편',

@@ -6,10 +6,10 @@ import { computeAdventStart, computeEaster } from '../../../utils/churchCalendar
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_"이 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'·'비유와 그 자리'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -306,9 +306,48 @@ const SONG_PAIRS: Pair[] = [
   ] },
 ]
 
+// 비유와 그 자리(2026-12-26) — 예수님이 누구에게, 무슨 말을 듣고 그 비유를 하셨는지 먼저 듣고 바로 비유로 이어진다. 늘 두 토막이 한 쌍이다.
+// '그 자리' 토막은 다른 채널의 장면과 첫 절이 같아도 끝 절이 다르다(누가복음 10:25, 15:1) — 예고는 posters.ts 에 parable_ 열쇠로 따로 둔다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 parable_ 줄도 함께 고친다.
+const PARABLE_LABELS: [string, string] = ['그 자리', '비유']
+const PARABLE_PAIRS: Pair[] = [
+  { name: '누가 내 이웃인가', labels: PARABLE_LABELS, rows: [
+    [42, 10, [25, 29], '내 이웃이 누구입니까', '한 율법교사가 예수님을 시험하려고 묻습니다. 대답을 듣고도 한 번 더 묻습니다.'],
+    [42, 10, [30, 37], '선한 사마리아 사람', '내 이웃이 누구냐는 물음에 예수님이 이야기로 대답하십니다.'],
+  ] },
+  { name: '잃었다가 얻은 아들', labels: PARABLE_LABELS, rows: [
+    [42, 15, [1, 3], '수군거리는 사람들', '세리와 죄인들이 말씀을 들으러 예수님께 모여듭니다. 그 모습을 보고 수군거리는 이들이 있습니다.'],
+    [42, 15, [11, 32], '돌아온 아들', '수군거리던 이들에게 예수님은 잃은 것을 찾은 이야기를 잇달아 하십니다. 그 세 번째 이야기입니다.'],
+  ] },
+  { name: '몇 번까지 용서할까', labels: PARABLE_LABELS, rows: [
+    [40, 18, [21, 22], '몇 번이나 용서할까요', '베드로가 예수님께 다가와 용서에 대해 묻습니다.'],
+    [40, 18, [23, 35], '빚을 탕감받은 종', '일곱 번이면 되느냐고 묻던 베드로에게 예수님이 이어서 하신 이야기입니다.'],
+  ] },
+  { name: '쌓아 둔 곳간', labels: PARABLE_LABELS, rows: [
+    [42, 12, [13, 15], '유산을 나누게 해 주세요', '무리 가운데 한 사람이 예수님께 부탁을 합니다.'],
+    [42, 12, [16, 21], '어리석은 부자', '탐심을 물리치라 하신 예수님이 사람들에게 한 부자의 이야기를 들려주십니다.'],
+  ] },
+  { name: '많이 용서받은 사람', labels: PARABLE_LABELS, rows: [
+    [42, 7, [36, 40], '향유를 부은 여인', '한 바리새인이 예수님을 식사에 청했습니다. 그 자리에 한 여자가 옥합을 들고 들어옵니다.'],
+    [42, 7, [41, 50], '빚진 두 사람', '못마땅해하는 시몬에게 예수님이 이야기 하나를 꺼내십니다.'],
+  ] },
+  { name: '포도원의 품삯', labels: PARABLE_LABELS, rows: [
+    [40, 19, [27, 30], '우리가 무엇을 얻을까요', '재물이 많은 청년이 근심하며 돌아간 뒤입니다. 베드로가 예수님께 묻습니다.'],
+    [40, 20, [1, 16], '포도원의 품꾼들', '먼저 된 자가 나중 된다고 하신 예수님이 그 말씀을 이야기로 이어 가십니다.'],
+  ] },
+  { name: '높은 자리', labels: PARABLE_LABELS, rows: [
+    [42, 14, [1, 7], '자리를 고르는 손님들', '안식일에 예수님이 한 바리새인 지도자의 집에 식사하러 가셨습니다. 사람들이 예수님을 엿보고 있습니다.'],
+    [42, 14, [8, 11], '끝자리에 앉으라', '손님들이 높은 자리를 고르는 모습을 보시고 하신 말씀입니다.'],
+  ] },
+  { name: '빈 잔칫상', labels: PARABLE_LABELS, rows: [
+    [42, 14, [12, 15], '누구를 청할까', '같은 식탁입니다. 이번에는 예수님이 자기를 청한 집주인에게 말씀하십니다.'],
+    [42, 14, [16, 24], '큰 잔치', '하나님 나라에서 먹는 사람은 복되다고 한 손님이 말했습니다. 예수님이 이야기로 대답하십니다.'],
+  ] },
+]
+
 /** 두 토막씩 짝지어 듣는 채널 — 다윗의 노래의 시편 토막은 시편 취향으로 배운다 */
-const pairSeries = (id: 'promise' | 'song', name: string, pairs: Pair[]): RadioSeries => {
-  const base = series(id, name, 'story', id, pairs.flatMap((p) => p.rows))
+const pairSeries = (id: 'promise' | 'song' | 'parable', name: string, pairs: Pair[], baseKind: RadioKind = 'story'): RadioSeries => {
+  const base = series(id, name, baseKind, id, pairs.flatMap((p) => p.rows))
   return {
     ...base,
     tracks: base.tracks.map((t, i) => {
@@ -477,6 +516,7 @@ export const RADIO_SERIES: RadioSeries[] = [
   actSeries('tour', '성경 한 바퀴', 'story', TOUR_ACTS),
   pairSeries('promise', '약속의 실', PROMISE_PAIRS),
   pairSeries('song', '다윗의 노래', SONG_PAIRS),
+  pairSeries('parable', '비유와 그 자리', PARABLE_PAIRS, 'gospel'),
   actSeries('peter', '베드로 이야기', 'gospel', PETER_ACTS),
   actSeries('week', '마지막 일주일', 'gospel', WEEK_DAYS, (day) => day),
 ]
@@ -498,6 +538,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   song: '다윗의 노래',
   peter: '베드로 이야기',
   week: '마지막 일주일',
+  parable: '비유와 그 자리',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -547,7 +588,7 @@ export interface ChannelGroup {
 export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'now', title: '', hint: '', channels: ['today', 'advent', 'week'] },
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
-  { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song'] },
+  { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song', 'parable'] },
   { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'esther', 'paul', 'story'] },
   { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm'] },
 ]

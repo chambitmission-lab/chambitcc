@@ -135,6 +135,20 @@ describe('다음에 틀 것', () => {
       expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([psalm.key, psalm.key])
     }
   })
+  it('비유와 그 자리는 그 자리 다음에 늘 그 비유가 온다 — 예고도 따로다', () => {
+    const tracks = RADIO_SERIES.find((s) => s.id === 'parable')!.tracks
+    expect(tracks.length).toBe(16)
+    for (let i = 0; i < tracks.length; i += 2) {
+      const [scene, parable] = [tracks[i], tracks[i + 1]]
+      expect([scene.stage?.at, scene.stage?.label.split(' · ')[0], parable.stage?.label.split(' · ')[0]], scene.key).toEqual([parable.stage?.at, '그 자리', '비유'])
+      expect(posterOf(scene).hook).not.toEqual(posterOf(parable).hook)
+      const plan = planNext('parable', scene, emptyTaste(), ctx())
+      expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([parable.key, parable.key])
+    }
+    // 첫 절이 같은 '예수님의 생애' 장면과 예고가 섞이지 않는다
+    const jesus = RADIO_SERIES.find((s) => s.id === 'jesus')!.tracks.find((t) => t.sceneKey === '42_10_25')!
+    expect(posterOf(tracks[0]).hook).not.toEqual(posterOf(jesus).hook)
+  })
   it('베드로 이야기는 부르심에서 편지까지 순서대로 잇고, 끝나면 처음으로', () => {
     const peter = RADIO_SERIES.find((s) => s.id === 'peter')!.tracks
     expect(peter.map((t) => t.stage?.at)).toEqual(peter.map((_, i) => i + 1))
@@ -166,7 +180,7 @@ describe('다음에 틀 것', () => {
     expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
   })
   it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter', 'week']) {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)

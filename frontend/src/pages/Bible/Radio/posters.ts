@@ -45,7 +45,7 @@ export const POSTER_COLORS = [
   { bg: '#5A2A8C', ink: '#FFFFFF' },
 ] as const
 
-/** 장면 열쇠(sceneKey) → [그림, object-position x%, 바탕색, 한 줄(행마다 /)] */
+/** 장면 열쇠(sceneKey) — 같은 첫 절이라도 들려주는 구간이 다르면 토막 열쇠(key)로 따로 둔다 → [그림, object-position x%, 바탕색, 한 줄(행마다 /)] */
 const ROWS: Record<string, [img: string, x: number, color: number, hook: string]> = {
   '42_1_5': ['s/silence', 100, 1, '말씀을 못 믿은/제사장이/말을 잃습니다'],
   '42_1_26': ['s/promise-immanuel', 94, 5, '나사렛 처녀에게/천사가/찾아왔습니다'],
@@ -182,6 +182,21 @@ const ROWS: Record<string, [img: string, x: number, color: number, hook: string]
   '29_2_28': ['s/promise-prophet', 100, 1, '늙은이는 꿈꾸고/젊은이는/이상을 봅니다'],
   '44_8_26': ['h/distant-light', 0, 4, '수레에서 읽다가/묻습니다/누구 이야기입니까'],
   '23_65_17': ['s/epilogue', 64, 2, '우는 소리가/다시는/들리지 않습니다'],
+  'parable_42_10_25': ['p/weeds', 45, 3, '내 이웃이/누구냐고/되묻습니다'],
+  '42_10_30': ['p/good-samaritan', 50, 4, '쓰러진 사람 곁에/누가/멈춰 섰을까요'],
+  'parable_42_15_1': ['p/faithful-servant', 85, 1, '죄인들과/함께 먹는다고/수군거립니다'],
+  '40_18_21': ['s/promise-amen', 55, 5, '일곱 번이면/되느냐고/묻습니다'],
+  '40_18_23': ['p/unforgiving-servant', 45, 4, '큰 빚을/탕감받고 나가/멱살을 잡습니다'],
+  '42_12_13': ['p/two-sons', 60, 2, '형에게/유산 좀 나누라고/해 주세요'],
+  '42_12_16': ['p/rich-fool', 77, 0, '더 큰 곳간을/지으려던/부자입니다'],
+  '42_7_36': ['p/two-debtors', 62, 5, '울며 들어와/발에 향유를/붓습니다'],
+  '42_7_41': ['m/forgive-light', 91, 1, '둘 중에/누가 더/사랑하겠느냐'],
+  '40_19_27': ['s/sermon', 55, 3, '다 버렸는데/우리는 무엇을/얻습니까'],
+  '40_20_1': ['p/vineyard-workers', 50, 0, '한 시간 일하고/똑같은 삯을/받았습니다'],
+  '42_14_1': ['p/wedding-feast', 50, 4, '손님마다/높은 자리를/고릅니다'],
+  '42_14_8': ['p/lowest-seat', 50, 1, '차라리/끝자리에/앉으라'],
+  '42_14_12': ['h/distant-light', 100, 2, '갚지 못할/사람들을/청하라'],
+  '42_14_16': ['p/great-banquet', 50, 0, '다 차려 놓았는데/못 온다는/말뿐입니다'],
   '41_11_15': ['p/pharisee-tax-collector', 60, 4, '장사하던 상을/둘러/엎으십니다'],
   '41_12_28': ['s/sermon', 55, 3, '많은 계명 중에/첫째가/무엇입니까'],
   '41_12_41': ['p/lost-coin', 60, 0, '동전 두 닢이/누구보다/많았습니다'],
@@ -259,7 +274,7 @@ export const hasPoster = (key: string): boolean => key in ROWS
 
 /** 한 줄이 아직 없는 토막은 제목으로 대신한다 */
 export const posterOf = (track: RadioTrack): Poster => {
-  const [img, x, color, hook] = ROWS[track.sceneKey] ?? ['s/letters', 77, 1, track.title]
+  const [img, x, color, hook] = ROWS[track.key] ?? ROWS[track.sceneKey] ?? ['s/letters', 77, 1, track.title]
   return { img: artUrl(img), x, color, hook: hook.split('/') }
 }
 
@@ -273,6 +288,7 @@ export const CHANNEL_SCENES: Record<ChannelId, string[]> = {
   promise: ['38_9_9', '40_21_1'],
   song: ['10_5_1', '19_18_1'],
   peter: ['42_5_1', '40_14_22', '42_22_54', '43_21_15', '44_12_5'],
+  parable: ['parable_42_10_25', '42_10_30'],
   esther: ['17_2_5'],
   paul: ['44_9_1'],
   story: ['1_37_1', '2_3_1', '9_17_32', '27_6_10', '8_2'],
