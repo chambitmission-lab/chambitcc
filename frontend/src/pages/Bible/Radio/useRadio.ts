@@ -10,7 +10,7 @@ import { countBibleRadio, fetchRadioLeads, flushBibleRadioEvents, radioLeadStrea
 import { fetchTtsResolve, fetchTtsTimings, getTtsStreamUrl, prewarmTts, type VerseTiming } from '../../../api/bibleTts'
 import { safeStorage } from '../../../utils/safeStorage'
 import { getAudioSettings } from '../data/audioSettings'
-import { CHANNEL_NAMES, RADIO_SERIES, isAdventSeason, type ChannelId, type RadioTrack } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, radioSeasonOf, type ChannelId, type RadioTrack } from './catalog'
 import { posterOf } from './posters'
 import { EARLY_SKIP_SEC, firstPick, learn, planNext, reviveTaste, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
 
@@ -43,9 +43,11 @@ interface Prepared {
   ready: { url: string | null; timings: VerseTiming[] | null } | null
 }
 
-export const useRadio = () => {
+/** now 는 어느 철인지 볼 날짜 — 들어온 때의 것으로 굳힌다 */
+export const useRadio = (now?: Date) => {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const ctx = useMemo<TunerCtx>(() => ({ advent: isAdventSeason(), rand: Math.random }), [])
+  const [season] = useState(() => radioSeasonOf(now))
+  const ctx = useMemo<TunerCtx>(() => ({ advent: season.advent, weekDay: season.weekDay, rand: Math.random }), [season])
   const tasteRef = useRef<Taste>(loadTaste())
   /** 지금 토막의 소리 구간 — 장 전체면 null */
   const segRef = useRef<{ start: number; end: number | null } | null>(null)
@@ -484,5 +486,5 @@ export const useRadio = () => {
     return verses.find((v) => v.verse === now) ?? null
   }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, advent: ctx.advent, upNext, turnOn, toggle, next, browse, replay, pickChannel }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel }
 }

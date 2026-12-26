@@ -1,7 +1,7 @@
 // 성경 라디오 선곡 — "넘기면 줄이고, 끝까지 들으면 늘리고, 가끔은 다른 갈래를".
 // AI 가 아니라 규칙이다. 취향은 이 기기에만 둔다(서버엔 누가 무엇을 들었는지 가지 않는다).
 // 순수 함수만 — 저장·난수는 밖에서 넣어 준다(tuner.test.ts).
-import { KIND_LABEL, RADIO_SERIES, type ChannelId, type RadioKind, type RadioSeries, type RadioTrack } from './catalog'
+import { KIND_LABEL, RADIO_SERIES, WEEK_STARTS, type ChannelId, type RadioKind, type RadioSeries, type RadioTrack } from './catalog'
 
 export interface Taste {
   /** 갈래별 선호 -3 ~ 3 */
@@ -20,6 +20,8 @@ export interface Pick {
 
 export interface TunerCtx {
   advent: boolean
+  /** 고난주간의 며칠째(0 종려주일 ~ 7 부활절) — 그 밖의 날은 null */
+  weekDay: number | null
   /** 0 이상 1 미만 */
   rand: () => number
 }
@@ -62,8 +64,8 @@ const eul = (word: string): string => {
 /** 묶음 이름 + 조사 — '성경에 이런 일이'는 이름이 문장 꼴이라 따옴표로 묶어 읽히게 한다 */
 const nameEul = (s: RadioSeries): string => (s.kind === 'wonder' ? '‘' + s.name + '’' : s.name) + eul(s.name)
 
-/** 오늘의 추천이 고를 수 있는 묶음 — 성탄 이야기는 철에만. '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'는 앞뒤가 이어져야 하고 다른 묶음과 장면이 겹쳐 섞지 않는다 */
-const UNMIXED: ReadonlySet<ChannelId> = new Set<ChannelId>(['tour', 'promise', 'song', 'peter'])
+/** 오늘의 추천이 고를 수 있는 묶음 — 성탄 이야기는 철에만. '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'·'마지막 일주일'은 앞뒤가 이어져야 하고 다른 묶음과 장면이 겹쳐 섞지 않는다 */
+const UNMIXED: ReadonlySet<ChannelId> = new Set<ChannelId>(['tour', 'promise', 'song', 'peter', 'week'])
 const mixPool = (ctx: TunerCtx): RadioSeries[] => RADIO_SERIES.filter((s) => !UNMIXED.has(s.channel) && (s.channel !== 'advent' || ctx.advent))
 const channelPool = (channel: ChannelId, ctx: TunerCtx): RadioSeries[] =>
   channel === 'today' ? mixPool(ctx) : RADIO_SERIES.filter((s) => s.channel === channel)
@@ -82,6 +84,14 @@ const weighted = (pool: RadioSeries[], taste: Taste, rand: () => number): RadioS
 export const firstPick = (channel: ChannelId, taste: Taste, ctx: TunerCtx): Pick => {
   const pool = channelPool(channel, ctx)
   const last = pool.find((s) => s.id === taste.last)
+  if (channel === 'week' && ctx.weekDay !== null) {
+    // 고난주간엔 그날의 장면부터 — 그날 것을 듣다 말았으면 거기서 잇는다
+    const s = pool[0]
+    const from = WEEK_STARTS[ctx.weekDay]
+    const until = WEEK_STARTS[ctx.weekDay + 1] ?? s.tracks.length
+    const at = taste.pos[s.id] ?? 0
+    return { track: s.tracks[at > from && at < until ? at : from], why: '오늘에 맞는 장면부터 들려드려요' }
+  }
   if (channel !== 'today') {
     const s = last ?? pool[0]
     const resumed = (taste.pos[s.id] ?? 0) > 0

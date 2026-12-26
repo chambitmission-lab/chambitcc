@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CHANNEL_NAMES, RADIO_SERIES, visibleGroups } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, WEEK_STARTS, holyWeekDay, radioSeasonOf, visibleGroups } from './catalog'
 import { CHANNEL_SCENES, channelArt, colorAfter, hasPoster, posterOf } from './posters'
 import { emptyTaste, firstPick, learn, planNext, reviveTaste, segmentOf, type TunerCtx } from './tuner'
 
-const ctx = (advent = false, r = 0.9): TunerCtx => ({ advent, rand: () => r })
+const ctx = (advent = false, r = 0.9, weekDay: number | null = null): TunerCtx => ({ advent, weekDay, rand: () => r })
 const track = (seriesId: string, i = 0) => RADIO_SERIES.find((s) => s.id === seriesId)!.tracks[i]
 
 describe('편성표', () => {
@@ -36,11 +36,11 @@ describe('편성표', () => {
     for (let c = 0; c < 6; c++) expect(colorAfter(c, c)).not.toBe(c)
   })
   it('성탄 이야기 채널은 철에만 보인다', () => {
-    expect(visibleGroups(true).flatMap((g) => g.channels)).toContain('advent')
-    expect(visibleGroups(false).flatMap((g) => g.channels)).not.toContain('advent')
+    expect(visibleGroups({ advent: true, week: false }).flatMap((g) => g.channels)).toContain('advent')
+    expect(visibleGroups({ advent: false, week: false }).flatMap((g) => g.channels)).not.toContain('advent')
   })
   it('채널마다 꼭 한 묶음에 들고, 고르기 그림이 있다', () => {
-    const grouped = visibleGroups(true).flatMap((g) => g.channels)
+    const grouped = visibleGroups({ advent: true, week: true }).flatMap((g) => g.channels)
     expect([...grouped].sort()).toEqual(Object.keys(CHANNEL_NAMES).sort())
     for (const c of grouped) {
       for (const key of CHANNEL_SCENES[c]) expect(hasPoster(key), key).toBe(true)
@@ -143,8 +143,30 @@ describe('다음에 틀 것', () => {
     expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([peter[1].key, peter[1].key])
     expect(planNext('peter', peter[peter.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(peter[0].key)
   })
+  it('마지막 일주일은 종려주일부터 부활절 다음 토요일까지만 보인다', () => {
+    const on = (m: number, d: number, h = 12) => radioSeasonOf(new Date(2027, m - 1, d, h))
+    expect([on(3, 20, 23).week, on(3, 21, 0).week, on(3, 28).week, on(4, 3, 23).week, on(4, 4, 0).week]).toEqual([false, true, true, true, false])
+    expect([20, 21, 22, 26, 28, 29].map((d) => holyWeekDay(new Date(2027, 2, d, 23)))).toEqual([null, 0, 1, 5, 7, null])
+    expect(on(12, 26).week).toBe(false)
+    expect(visibleGroups(on(3, 22))[0].channels).toEqual(['today', 'week'])
+  })
+  it('마지막 일주일은 그날의 장면부터 틀고, 그날 것을 듣다 말았으면 잇는다', () => {
+    const week = RADIO_SERIES.find((s) => s.id === 'week')!.tracks
+    const labels = ['종려주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '부활의 아침']
+    labels.forEach((label, day) => {
+      const t = firstPick('week', emptyTaste(), ctx(false, 0.9, day)).track
+      expect([t.key, t.stage?.label]).toEqual([week[WEEK_STARTS[day]].key, label])
+    })
+    const friday = WEEK_STARTS[5]
+    const midFriday = learn(emptyTaste(), week[friday], 'done', 60, 60)
+    expect(firstPick('week', midFriday, ctx(false, 0.9, 5)).track.key).toBe(week[friday + 1].key)
+    // 금요일에 듣다 만 자리는 토요일엔 쓰지 않는다. 철이 아닌 날(부활절 뒤)엔 듣던 데서 잇는다
+    expect(firstPick('week', midFriday, ctx(false, 0.9, 6)).track.key).toBe(week[WEEK_STARTS[6]].key)
+    expect(firstPick('week', midFriday, ctx()).track.key).toBe(week[friday + 1].key)
+    expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
+  })
   it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter']) {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)

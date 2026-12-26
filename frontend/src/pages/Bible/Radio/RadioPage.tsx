@@ -37,6 +37,7 @@ const tone = (color: number) => ({ '--bg': POSTER_COLORS[color].bg, '--ink': POS
 const CHANNEL_LINES: Record<ChannelId, string> = {
   today: '듣는 대로 맞춰 골라 드려요',
   advent: '천사의 소식부터 박사들까지',
+  week: '예루살렘 입성부터 부활의 아침까지',
   jesus: '열두 살 성전에서 승천까지',
   story: '요셉, 모세, 삼손, 다윗, 다니엘, 요나, 룻',
   wonder: '나귀가 말하고 쇠도끼가 떠오르고',
@@ -97,6 +98,13 @@ function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]
   )
 }
 
+/** 개발 서버에서만 — 철에만 보이는 채널을 미리 본다(/#/bible/radio?on=2027-03-26). 운영에서는 늘 오늘이다 */
+const previewDate = (search: string): Date | undefined => {
+  if (!import.meta.env.DEV) return undefined
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(new URLSearchParams(search).get('on') ?? '')
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : undefined
+}
+
 interface Page {
   pick: Pick
   color: number
@@ -106,7 +114,7 @@ const pageOf = (pick: Pick, prev: Page | null): Page => ({ pick, color: colorAft
 export default function RadioPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const r = useRadio()
+  const r = useRadio(previewDate(location.search))
   // 들어온 길 — 들어온 때의 것으로 굳힌다
   const [source] = useState(() => radioSourceOf(location.state, location.search))
   useEffect(() => {
@@ -122,7 +130,7 @@ export default function RadioPage() {
     r.turnOn()
   }
 
-  const groups = useMemo(() => visibleGroups(r.advent), [r.advent])
+  const groups = useMemo(() => visibleGroups(r.season), [r.season])
   const [choosing, setChoosing] = useState(false)
 
   // 지나온 장들 — 끝이 늘 지금 장이다. 되돌아가면 그 뒤는 버리고 다음 예고를 새로 붙인다
