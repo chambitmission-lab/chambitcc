@@ -135,8 +135,16 @@ describe('다음에 틀 것', () => {
       expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([psalm.key, psalm.key])
     }
   })
+  it('베드로 이야기는 부르심에서 편지까지 순서대로 잇고, 끝나면 처음으로', () => {
+    const peter = RADIO_SERIES.find((s) => s.id === 'peter')!.tracks
+    expect(peter.map((t) => t.stage?.at)).toEqual(peter.map((_, i) => i + 1))
+    expect([peter[0].ref, peter[peter.length - 1].ref]).toEqual(['요한복음 1:35-42', '베드로전서 5:5-11'])
+    const plan = planNext('peter', peter[0], emptyTaste(), ctx())
+    expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([peter[1].key, peter[1].key])
+    expect(planNext('peter', peter[peter.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(peter[0].key)
+  })
   it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song']) {
+    for (const id of ['tour', 'promise', 'song', 'peter']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)

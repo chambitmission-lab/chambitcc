@@ -6,10 +6,10 @@ import { computeAdventStart } from '../../../utils/churchCalendar'
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_"이 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -24,7 +24,7 @@ export interface RadioTrack {
   ref: string
   /** 틀기 전에 화면에 띄우는 한마디 — 어떤 장면인지만 말한다(해설은 하지 않는다). 시편은 없다 */
   lead: string
-  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'에만 있다 */
+  /** 지금 어디쯤인지 — 앞뒤가 이어지는 '성경 한 바퀴'·'약속의 실'·'다윗의 노래'·'베드로 이야기'에만 있다 */
   stage?: { label: string; at: number; of: number; unit: '장면' | '쌍' }
   seriesId: string
   kind: RadioKind
@@ -38,7 +38,7 @@ export interface RadioSeries {
   tracks: RadioTrack[]
 }
 
-const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 27: '다니엘', 29: '요엘', 32: '요나', 33: '미가', 38: '스가랴', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 66: '요한계시록'}
+const BOOK_NAMES: Record<number, string> = {1: '창세기', 2: '출애굽기', 4: '민수기', 6: '여호수아', 7: '사사기', 8: '룻기', 9: '사무엘상', 10: '사무엘하', 11: '열왕기상', 12: '열왕기하', 15: '에스라', 16: '느헤미야', 17: '에스더', 19: '시편', 23: '이사야', 24: '예레미야', 27: '다니엘', 29: '요엘', 32: '요나', 33: '미가', 38: '스가랴', 40: '마태복음', 41: '마가복음', 42: '누가복음', 43: '요한복음', 44: '사도행전', 45: '로마서', 46: '고린도전서', 50: '빌립보서', 60: '베드로전서', 66: '요한계시록'}
 
 type Row = [book: number, chapter: number, range: [number, number] | null, title: string, lead: string]
 
@@ -71,7 +71,8 @@ const series = (
 // 성경 한 바퀴(2026-12-25) — 처음 읽는 분을 위해 창세기에서 요한계시록까지 큰 줄거리를 한 줄로 잇는다.
 // 소개 한마디는 "앞 장면 뒤로 무슨 일이 있었는지"를 성경에 적힌 만큼만 말한다. 앞뒤가 이어지니 순서를 바꾸지 않는다.
 // 다른 채널과 겹치는 장면이 있어 열쇠에 tour_ 를 붙인다 — 문장을 고치면 서버 lib/bible_radio_leads.py 의 tour_ 줄도 함께 고친다.
-const TOUR_ACTS: [name: string, rows: Row[]][] = [
+type Act = [name: string, rows: Row[]]
+const TOUR_ACTS: Act[] = [
   ['시작', [
     [1, 1, [1, 31], '천지창조', '성경의 첫 장입니다. 하나님이 말씀으로 세상을 지으십니다.'],
     [1, 3, [1, 21], '선악과', '모든 것이 보시기에 좋았던 동산에 뱀이 찾아옵니다. 먹지 말라 하신 열매가 하나 있었습니다.'],
@@ -124,10 +125,46 @@ const TOUR_ACTS: [name: string, rows: Row[]][] = [
   ]],
 ]
 
-const tourSeries = (): RadioSeries => {
-  const base = series('tour', '성경 한 바퀴', 'story', 'tour', TOUR_ACTS.flatMap(([, rows]) => rows))
-  const acts = TOUR_ACTS.flatMap(([name, rows], i) => rows.map(() => `${i + 1}막 ${name}`))
-  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, key: 'tour_' + t.key, stage: { label: acts[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
+// 베드로 이야기(2026-12-26) — 부르심에서 넘어진 밤, 다시 부르심, 교회까지. 앞뒤가 이어지니 순서를 바꾸지 않는다.
+// 다른 채널과 겹치는 장면이 있어 열쇠에 peter_ 를 붙인다 — 문장을 고치면 서버 lib/bible_radio_leads.py 의 peter_ 줄도 함께 고친다.
+// 사도행전 10장 23절은 본문에 소제목이 섞여 있어 피한다.
+const PETER_ACTS: Act[] = [
+  ['부르심', [
+    [43, 1, [35, 42], '게바라는 새 이름', '세례 요한의 제자였던 안드레가 예수님을 만납니다. 그리고 형제 시몬을 찾아갑니다.'],
+    [42, 5, [1, 11], '깊은 데로 가서', '시몬은 호수에서 고기를 잡는 어부입니다. 밤새 아무것도 잡지 못한 그의 배에 예수님이 오르십니다.'],
+    [40, 14, [22, 33], '물 위를 걷다', '모든 것을 두고 따라나선 베드로입니다. 바람이 거센 밤, 제자들의 배로 예수님이 물 위를 걸어오십니다.'],
+  ]],
+  ['따르던 날', [
+    [40, 16, [13, 23], '주는 그리스도시니이다', '예수님이 자신을 누구라 하는지 제자들에게 물으십니다. 베드로가 나서서 대답하지만, 곧 꾸중도 듣습니다.'],
+    [40, 17, [1, 8], '빛나는 산 위에서', '엿새 뒤, 예수님이 베드로와 야고보와 요한을 데리고 높은 산에 오르십니다.'],
+    [43, 13, [1, 11], '내 발은 절대로', '예수님이 잡히시기 전, 제자들과 함께한 저녁입니다. 예수님이 대야에 물을 떠서 제자들의 발을 씻으십니다.'],
+  ]],
+  ['넘어진 밤', [
+    [42, 22, [31, 34], '죽는 데까지라도', '그 저녁에 예수님이 시몬의 이름을 두 번 부르십니다. 베드로는 어디든 함께 가겠다고 합니다.'],
+    [40, 26, [36, 46], '겟세마네에서 잠들다', '저녁을 마치고 겟세마네에 왔습니다. 예수님이 베드로와 두 제자에게 깨어 있으라 하십니다.'],
+    [42, 22, [54, 62], '닭이 울던 밤', '예수님이 잡혀 대제사장의 집으로 끌려가십니다. 베드로가 멀찍이 따라갑니다.'],
+  ]],
+  ['다시 부르심', [
+    [43, 20, [1, 10], '빈 무덤으로 달리다', '예수님이 십자가에서 돌아가시고 무덤에 묻히셨습니다. 안식 후 첫날, 무덤에 계시지 않는다는 소식이 옵니다.'],
+    [43, 21, [1, 14], '바닷가의 아침밥', '부활하신 예수님이 제자들에게 나타나셨습니다. 그 뒤 베드로는 물고기를 잡으러 갑니다.'],
+    [43, 21, [15, 19], '네가 나를 사랑하느냐', '바닷가에서 아침을 먹은 뒤입니다. 세 번 모른다고 했던 베드로에게 예수님이 물으십니다.'],
+  ]],
+  ['교회와 함께', [
+    [44, 2, [32, 42], '삼천 명이 더해진 날', '예수님이 하늘로 오르시고, 약속하신 성령이 제자들에게 임하셨습니다. 베드로가 모인 사람들 앞에서 말합니다.'],
+    [44, 3, [1, 10], '미문에 앉은 사람', '나면서부터 걷지 못한 사람이 성전 문 앞에서 구걸합니다. 베드로와 요한이 그 문으로 올라갑니다.'],
+    [44, 4, [5, 20], '보고 들은 것을', '예수님의 부활을 전하던 베드로와 요한이 붙잡혔습니다. 이튿날 대제사장과 관리들 앞에 섭니다.'],
+    [44, 10, [9, 16], '하늘에서 내려온 보자기', '이방인 백부장 고넬료가 베드로를 청하러 사람을 보냈습니다. 그때 베드로는 기도하러 지붕에 올라갑니다.'],
+    [44, 10, [24, 35], '고넬료의 집', '베드로가 고넬료의 집에 이르렀습니다. 유대인이 이방인과 가까이하지 않던 때입니다.'],
+    [44, 12, [5, 17], '옥문이 열린 밤', '헤롯 왕이 야고보를 죽이고 베드로도 옥에 가두었습니다. 교회가 그를 위해 기도합니다.'],
+    [60, 5, [5, 11], '베드로의 편지', '베드로가 여러 곳에 흩어져 사는 성도들에게 편지를 썼습니다. 그 끝부분입니다.'],
+  ]],
+]
+
+/** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 */
+const actSeries = (id: 'tour' | 'peter', name: string, kind: RadioKind, acts: Act[]): RadioSeries => {
+  const base = series(id, name, kind, id, acts.flatMap(([, rows]) => rows))
+  const labels = acts.flatMap(([act, rows], i) => rows.map(() => `${i + 1}막 ${act}`))
+  return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
 }
 
 // 약속의 실(2026-12-25) — 구약의 약속을 듣고 곧바로 신약의 성취를 듣는다. 늘 두 토막이 한 쌍이고, 예수님 이야기 순이다.
@@ -394,9 +431,10 @@ export const RADIO_SERIES: RadioSeries[] = [
     [46, 13, null, '사랑은 오래 참고', '고린도 교회에 쓴 사랑의 장입니다.'],
     [50, 4, [4, 13], '항상 기뻐하라', '옥중에서 빌립보 교회에 쓴 편지입니다.'],
   ]),
-  tourSeries(),
+  actSeries('tour', '성경 한 바퀴', 'story', TOUR_ACTS),
   pairSeries('promise', '약속의 실', PROMISE_PAIRS),
   pairSeries('song', '다윗의 노래', SONG_PAIRS),
+  actSeries('peter', '베드로 이야기', 'gospel', PETER_ACTS),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -414,6 +452,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   tour: '성경 한 바퀴',
   promise: '약속의 실',
   song: '다윗의 노래',
+  peter: '베드로 이야기',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -443,7 +482,7 @@ export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'now', title: '', hint: '', channels: ['today', 'advent'] },
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
   { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song'] },
-  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['esther', 'paul', 'story'] },
+  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'esther', 'paul', 'story'] },
   { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['wonder', 'psalm'] },
 ]
 

@@ -35,7 +35,7 @@
 .bradio-text { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 0; }
 .bradio-text h1 { font: 400 50px/1.1 'Black Han Sans', Pretendard, sans-serif; font-size: clamp(36px, 12.6cqw, 62px); letter-spacing: -.01em; }
 .bradio-text h1 span { display: block; white-space: nowrap; }
-/* 성경 한 바퀴·약속의 실·다윗의 노래 — 지금 몇 막(어느 약속), 몇 번째인지 */
+/* 성경 한 바퀴·약속의 실·다윗의 노래·베드로 이야기 — 지금 몇 막(어느 약속), 몇 번째인지 */
 .bradio-stage { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px !important; font-size: 16px; line-height: 1.35; }
 .bradio-stage b { font-weight: 800; }
 .bradio-stage span { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -79,7 +79,7 @@
 .bradio-group h3 span { font: 600 15px/1.4 'Pretendard Variable', Pretendard, system-ui, sans-serif; }
 .bradio-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bradio-tile { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border-radius: 16px; background: #fff; color: #14171f; text-align: left; scroll-margin: 76px 0 12px; }
-.bradio-tile.is-wide { grid-column: 1 / -1; }
+.bradio-tile.is-wide, .bradio-group.is-now .bradio-tile { grid-column: 1 / -1; }
 .bradio-tile-art { position: relative; display: flex; gap: 3px; width: 100%; height: 84px; }
 .bradio-tile-art img { flex: 1 1 0; min-width: 0; width: 0; height: 100%; object-fit: cover; }
 /* 짝 — 맞붙은 두 장 가운데를 매듭으로 잇는다 */

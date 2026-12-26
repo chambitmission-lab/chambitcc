@@ -40,6 +40,7 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
   jesus: '열두 살 성전에서 승천까지',
   story: '요셉, 모세, 삼손, 다윗, 다니엘, 요나, 룻',
   wonder: '나귀가 말하고 쇠도끼가 떠오르고',
+  peter: '넘어졌다 다시 일어선 사람, 열아홉 장면',
   esther: '왕후가 된 에스더, 열한 장면',
   psalm: '노래와 기도 열여섯 편',
   paul: '다메섹에서 로마까지',
@@ -51,10 +52,10 @@ const CHANNEL_LINES: Record<ChannelId, string> = {
 const GROUP_COLORS: Record<ChannelGroup['id'], number> = { now: 0, line: 3, pair: 0, person: 1, piece: 2 }
 
 /** 카드 모양이 듣는 법을 말한다 — 이어 듣는 채널은 필름, 짝지어 듣는 채널은 맞붙은 두 장, 나머지는 한 장 */
-function ChannelTile({ channel, isNow, wide, onPick }: { channel: ChannelId; isNow: boolean; wide: boolean; onPick: (c: ChannelId) => void }) {
+function ChannelTile({ channel, isNow, onPick }: { channel: ChannelId; isNow: boolean; onPick: (c: ChannelId) => void }) {
   const art = channelArt(channel)
   return (
-    <button type="button" className={'bradio-tile' + (wide ? ' is-wide' : '') + (isNow ? ' is-now' : '')} aria-current={isNow || undefined} onClick={() => onPick(channel)}>
+    <button type="button" className={'bradio-tile' + (art.length > 2 ? ' is-wide' : '') + (isNow ? ' is-now' : '')} aria-current={isNow || undefined} onClick={() => onPick(channel)}>
       <span className={'bradio-tile-art' + (art.length === 2 ? ' is-pair' : '')} aria-hidden="true">
         {art.map((a, i) => <img key={i} src={a.img} alt="" style={{ objectPosition: a.x + '% 50%' }} />)}
       </span>
@@ -87,10 +88,7 @@ function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]
           <section key={g.id} className={'bradio-group is-' + g.id} style={tone(GROUP_COLORS[g.id])} aria-label={g.title || '오늘은'}>
             {g.title && <h3>{g.title}<span>{g.hint}</span></h3>}
             <div className="bradio-tiles">
-              {g.channels.map((c, i) => (
-                // 이어 듣는 채널은 필름이라 넓게, 홀로 남는 마지막 칸도 넓게
-                <ChannelTile key={c} channel={c} isNow={c === now} wide={g.id === 'now' || g.id === 'line' || (i === g.channels.length - 1 && i % 2 === 0)} onPick={onPick} />
-              ))}
+              {g.channels.map((c) => <ChannelTile key={c} channel={c} isNow={c === now} onPick={onPick} />)}
             </div>
           </section>
         ))}
