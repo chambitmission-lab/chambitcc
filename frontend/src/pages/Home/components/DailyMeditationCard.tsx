@@ -242,8 +242,13 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
     rainDemoMatch && (rainDemoMatch[1] === 'drizzle' || rainDemoMatch[1] === 'thunder')
       ? rainDemoMatch[1]
       : 'rain'
-  /* 눈 연출은 ?snow=1 */
-  const snowDemo = import.meta.env.DEV && /snow=1/.test(window.location.hash)
+  /* 눈 연출은 ?snow=1 (또는 ?snow=light · ?snow=heavy 로 세기별) */
+  const snowDemoMatch = import.meta.env.DEV ? /snow=(\w+)/.exec(window.location.hash) : null
+  const snowDemo = snowDemoMatch !== null
+  const snowDemoLevel =
+    snowDemoMatch && (snowDemoMatch[1] === 'light' || snowDemoMatch[1] === 'heavy')
+      ? snowDemoMatch[1]
+      : 'normal'
   const condition = rainDemo ? rainDemoKind : snowDemo ? 'snow' : weather?.condition
   const isRaining =
     condition === 'rain' || condition === 'drizzle' || condition === 'thunder'
@@ -352,10 +357,10 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           {/* 비 앰비언트 — 가랑비·비·뇌우를 세기별로. 지금은 맑아도 주일 예보가 젖어 있으면
            * 아주 옅은 가랑비 몇 가닥(hint)을 미리 흘려보낸다 (속삭임 문구와 한 세트) */}
           {rainIntensity && <HeroRain intensity={rainIntensity} />}
-          {/* 눈 앰비언트 — 실황이 눈일 때만. /worship 과 같은 눈 */}
+          {/* 눈 앰비언트 — 실황이 눈일 때만. /worship 과 같은 눈을 세기별(약한 눈·눈·함박눈)로 */}
           {isSnowing && (
             <Suspense fallback={null}>
-              <HeroSnow />
+              <HeroSnow level={snowDemo ? snowDemoLevel : weather?.snowLevel} />
             </Suspense>
           )}
           {/* 우상단 유리 클러스터 — 날씨 칩 + 알람 버튼이 한 덩어리로 앉는다.

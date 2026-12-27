@@ -119,11 +119,13 @@ interface LetterSeasonFxProps {
   night?: boolean
   /** 입자 양 배율(기본 1) — 화면별로 덜어 낼 때. 반딧불엔 안 걸린다 */
   amount?: number
+  /** 입자 크기 배율(기본 1) — 함박눈처럼 송이를 키울 때 */
+  sizeScale?: number
   /** 처음에 판을 미리 채우지 않고 위에서부터 내려오기 시작한다(눈이 '방금 오기 시작한' 장면용) */
   fromTop?: boolean
 }
 
-const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, amount = 1, fromTop = false }: LetterSeasonFxProps) => {
+const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, amount = 1, sizeScale = 1, fromTop = false }: LetterSeasonFxProps) => {
   // 그리기 루프는 effect 안에서 한 번만 만들고, 멈춤 여부는 ref 로만 읽는다(루프를 다시 만들지 않게)
   const pausedRef = useRef(paused)
   useEffect(() => {
@@ -188,7 +190,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
         x,
         y,
         z,
-        size: rand(spec.size[0], spec.size[1]) * z,
+        size: rand(spec.size[0], spec.size[1]) * z * sizeScale,
         fall,
         swayAmp: rand(spec.swayAmp[0], spec.swayAmp[1]) * z,
         swayW: rand(spec.swayHz[0], spec.swayHz[1]) * Math.PI * 2,
@@ -493,7 +495,7 @@ const LetterSeasonFx = ({ season: s, boxRef, targetRef, paused = false, night, a
       ro.disconnect()
       io.disconnect()
     }
-  }, [s, boxRef, targetRef, amount, fromTop])
+  }, [s, boxRef, targetRef, amount, sizeScale, fromTop])
 
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-20" />
 }

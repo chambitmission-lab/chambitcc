@@ -76,6 +76,20 @@ export type WeatherIconKey =
   | 'snow'
   | 'thunder'
 
+/* 눈 세기 — 홈 히어로 눈(HeroSnow)의 양·송이 크기가 갈린다 */
+export type SnowLevel = 'light' | 'normal' | 'heavy'
+
+/* 보통 눈(WMO 73)인데 이만큼(mm) 넘게 내리면 함박눈으로 본다. Open-Meteo 는 펑펑 오는 눈도
+ * 대개 73 으로 내보낸다 — 2026-12-27 눈이 펑펑 오던 때 실황이 73 · 15분 0.13mm 였다(75 는 드물다).
+ * 예비 제공처의 값은 1시간 양이라 같은 문턱을 조금 쉽게 넘는다(연출만 갈리므로 그대로 둔다). */
+const HEAVY_SNOW_MIN_PRECIPITATION = 0.1
+
+const classifySnowLevel = (code: number, precipitation: number): SnowLevel => {
+  if (code === 75 || code === 86) return 'heavy'
+  if (code === 73) return precipitation >= HEAVY_SNOW_MIN_PRECIPITATION ? 'heavy' : 'normal'
+  return 'light'
+}
+
 export interface CurrentWeather {
   icon: WeatherIconKey
   /* 섭씨 반올림 */
@@ -87,6 +101,8 @@ export interface CurrentWeather {
   isPrecipitating: boolean
   /* 많은 눈(WMO 75 함박눈·86 강한 눈 소나기) — 레일 삽화가 눈보라 연출로 갈라진다 */
   isHeavySnow: boolean
+  /* 눈일 때만 — 홈 히어로 눈의 세기. 옛 저장분에는 없다(= 보통) */
+  snowLevel?: SnowLevel
   /* 장대비(WMO 65 강한 비·82 세찬 소나기) — 레일 삽화의 비 장면에서 먼 번쩍임이 보통 비보다 잦아진다.
    * 뇌우 코드(95~)가 아니라 번개 줄기는 없다. 옛 저장분에는 이 값이 없다(= 아님) */
   isHeavyRain?: boolean
@@ -188,6 +204,7 @@ const toCurrentWeather = (raw: RawWeather): CurrentWeather => {
     precipitationProbability: raw.probability,
     isPrecipitating: raw.precipitation > 0,
     isHeavySnow: raw.code === 75 || raw.code === 86,
+    snowLevel: condition === 'snow' ? classifySnowLevel(raw.code, raw.precipitation) : undefined,
     isHeavyRain: raw.code === 65 || raw.code === 82,
     /* 보통 이슬비(53)도 비 장면에선 약한 비 — 먼 번쩍임 없이 */
     isLightRain: raw.code === 53 || raw.code === 61 || raw.code === 80,
