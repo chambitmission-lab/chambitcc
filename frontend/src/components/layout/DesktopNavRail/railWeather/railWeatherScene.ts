@@ -9,6 +9,7 @@
  *               (장대비면 opts.heavy — 번쩍임이 더 잦다)
  *  - storm    : B 폭풍 속 예배당 — 돌풍·물보라 + 가지 친 번개(화면 흔들림 없음)
  *  - snow     : C 첫눈 소복 — 능선 셋·지붕·창턱에 쌓임
+ *  - snowfall : 함박눈 — 첫눈과 같은 고요한 눈이 두 배로 촘촘히, 더 빨리·두껍게 쌓인다(바람·번개 없음)
  *  - blizzard : D 눈보라 — 옆바람·눈안개·드문 눈번개
  *  - thaw     : 눈 그친 뒤 — 내리는 것 없이 쌓인 눈만 남아 천천히 녹는다(날씨가 아니라 뒷이야기)
  * 창 불빛은 어떤 날씨에도 꺼지지 않는다.
@@ -21,8 +22,8 @@ import { readSnowMemory, saveSnowMemory } from './railSnowMemory'
 import { RIDGE_F_PTS, RIDGE_L_PTS as RIDGE_L_ALL } from './railGeometry'
 import { claimStrike } from './railStrike'
 
-export type RailWeatherMode = 'drizzle' | 'rain' | 'storm' | 'snow' | 'blizzard'
-/* 엔진이 그릴 수 있는 장면 — 날씨 다섯 + 눈 그친 뒤 */
+export type RailWeatherMode = 'drizzle' | 'rain' | 'storm' | 'snow' | 'snowfall' | 'blizzard'
+/* 엔진이 그릴 수 있는 장면 — 날씨 여섯 + 눈 그친 뒤 */
 export type RailSceneMode = RailWeatherMode | 'thaw' | 'frost'
 export type RailTheme = 'light' | 'dark'
 
@@ -111,6 +112,9 @@ const VARIANTS: Record<RailSceneMode, Variant> = {
   //   덕분에 바탕이 한 프레임도 움직이지 않아 base 로 구워 둘 수 있다 — 되살리면 base 도 같이 손봐야 한다
   snow: { kind: 'snow', count: 72, fall: [14, 30], wind: 5, overlay: 0.12, clouds: 2, cloudSpeed: 2,
     maxDepth: 5, growth: 0.15, glow: 1.05 },
+  // 함박눈(2026-12-27): 바람 없이 펑펑 — 눈보라의 옆바람·눈안개·눈번개는 없고 양과 쌓이는 빠르기만 올린다
+  snowfall: { kind: 'snow', count: 150, fall: [16, 34], wind: 5, overlay: 0.18, clouds: 3, cloudSpeed: 2.5,
+    maxDepth: 5.8, growth: 0.24, glow: 1.08 },
   blizzard: { kind: 'snow', count: 190, fall: [55, 95], wind: -70, gust: true, overlay: 0.3, clouds: 4, cloudSpeed: 10,
     maxDepth: 6.4, growth: 0.32, fog: true, bolt: 'snow', every: [16, 28], first: 3.5, glow: 1.1, drift: true },
   // 눈 그친 뒤: 하늘은 이미 갰다(해·구름은 RailSun·RailClouds 몫) — 흐린 하늘도 먹구름도 창 불빛 번짐도 없다

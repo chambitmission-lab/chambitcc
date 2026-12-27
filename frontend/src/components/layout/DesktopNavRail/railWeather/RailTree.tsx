@@ -73,7 +73,7 @@ export default function RailTree({ theme, date, weatherMode, demo, placement = '
   const today = new Date(useTickingNow(1000 * 60 * 10))
   const when = date ?? previewDate ?? today
   const mode = weatherMode !== undefined ? weatherMode : weatherToRailMode(weather)
-  const snowing = mode === 'snow' || mode === 'blizzard'
+  const snowing = mode === 'snow' || mode === 'snowfall' || mode === 'blizzard'
   const rain: TreeRain | null = mode === 'drizzle' || mode === 'rain' || mode === 'storm' ? mode : null
   const wind = mode === 'storm' ? 3 : mode === 'blizzard' ? 2.6 : mode === 'rain' ? 1.6 : 1
 

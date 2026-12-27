@@ -161,6 +161,7 @@
 .rail-tree-fx[data-weather='rain'] { filter: brightness(0.88) saturate(0.8); }
 .rail-tree-fx[data-weather='storm'] { filter: brightness(0.74) saturate(0.68); }
 .rail-tree-fx[data-weather='snow'] { filter: brightness(0.96) saturate(0.9); }
+.rail-tree-fx[data-weather='snowfall'] { filter: brightness(0.92) saturate(0.84); }
 .rail-tree-fx[data-weather='blizzard'] { filter: brightness(0.86) saturate(0.75); }
 /* 번개 맞아 타는 동안 — 불꽃이 칙칙해지지 않게 필터를 푼다(번쩍임에 묻혀 나무가 밝아지는 순간은 안 보인다) */
 .rail-tree-fx[data-burning] { filter: none; }

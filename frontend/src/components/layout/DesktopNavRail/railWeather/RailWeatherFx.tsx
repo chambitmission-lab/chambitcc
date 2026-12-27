@@ -16,11 +16,11 @@ import { clearSnowMemory, hasSnowLeft, winterRestLevel } from './railSnowMemory'
  * - 동작 줄이기 설정이면 루프 없이 정지 화면 한 장만 그린다 — 흐린 하늘·먹구름·쌓인 눈으로
  *   날씨는 알리되 움직이는 것은 없다. (예전에는 통째로 꺼서 궂은 날 빈 삽화만 남았다) */
 
-/* 개발·확인용: localStorage 'rail-weather-preview' = drizzle | rain | storm | snow | blizzard | thaw
+/* 개발·확인용: localStorage 'rail-weather-preview' = drizzle | rain | storm | snow | snowfall | blizzard | thaw
  * 장대비(비 + 잦은 먼 번쩍임)는 'downpour' */
 const PREVIEW_KEY = 'rail-weather-preview'
 const PREVIEW_HEAVY = 'downpour'
-const PREVIEW_MODES: RailSceneMode[] = ['drizzle', 'rain', 'storm', 'snow', 'blizzard', 'thaw', 'frost']
+const PREVIEW_MODES: RailSceneMode[] = ['drizzle', 'rain', 'storm', 'snow', 'snowfall', 'blizzard', 'thaw', 'frost']
 
 const readPreview = (): RailSceneMode | null => {
   try {
@@ -61,7 +61,7 @@ const THAW_FRAME_MS = 1000 / 10
 /* .rail-weather-fx 의 opacity 전환 시간(DesktopNavRail.css)과 같은 값 */
 const FADE_MS = 800
 
-const isSnowMode = (m: RailWeatherMode | null) => m === 'snow' || m === 'blizzard'
+const isSnowMode = (m: RailWeatherMode | null) => m === 'snow' || m === 'snowfall' || m === 'blizzard'
 
 interface Props {
   /** 지금 테마의 삽화 경로 (RAIL_BOTTOM 쌍 중 하나) */
