@@ -10,7 +10,7 @@ import { preloadRoute } from '../../../utils/routePreload'
 import { CHANNEL_NAMES, RADIO_SERIES, radioSeasonOf } from '../../Bible/Radio/catalog'
 import { posterOf } from '../../Bible/Radio/posters'
 import { loadTaste } from '../../Bible/Radio/tasteStore'
-import { firstPick } from '../../Bible/Radio/tuner'
+import { openRadio } from '../../Bible/Radio/tuner'
 import './RadioHomeCard.css'
 
 const PATH = '/bible/radio'
@@ -28,11 +28,11 @@ const RadioHomeCard = ({ onClose, forceTheme }: Props) => {
   const { theme } = useTheme()
   const look = forceTheme ?? (theme === 'dark' ? 'dark' : 'light')
   // 라디오 화면이 처음 틀 것과 같은 규칙으로 고르고, 고른 것을 그대로 넘긴다
-  const [pick] = useState(() => {
+  const [{ channel: opened, pick }] = useState(() => {
     const season = radioSeasonOf()
-    return firstPick('today', loadTaste(), { advent: season.advent, weekDay: season.weekDay, rand: Math.random })
+    return openRadio(loadTaste(), { advent: season.advent, weekDay: season.weekDay, rand: Math.random }, season)
   })
-  const { track, why } = pick
+  const { track, why, resumed } = pick
   const channel = RADIO_SERIES.find((s) => s.id === track.seriesId)?.channel ?? 'today'
   const hook = posterOf(track).hook
   const pre = () => void preloadRoute(PATH)
@@ -47,7 +47,7 @@ const RadioHomeCard = ({ onClose, forceTheme }: Props) => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     timer.current = window.setTimeout(() => {
       setPressed(false)
-      navigate(PATH, { state: { from: 'home', start: { key: track.key, why } } })
+      navigate(PATH, { state: { from: 'home', start: { key: track.key, why, channel: opened, resumed } } })
     }, calm ? 0 : PRESS_MS)
   }
 

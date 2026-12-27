@@ -10,9 +10,9 @@ import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { feedbackHref } from '../../../utils/feedbackContext'
 import { formatRemain } from '../hooks/useAudioSleepTimer'
-import { CHANNEL_NAMES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
-import type { Pick } from './tuner'
+import { isSampled, type Pick } from './tuner'
 import { useRadio, type RadioStart, type RadioVerse } from './useRadio'
 import './Radio.css'
 
@@ -150,16 +150,21 @@ interface RadioSectionProps {
   waiting: boolean
   progress: number
   sleepLeft: number | null
+  /** 오늘의 추천에서 맛보기로 나온 장이면 그 채널 이름 — 눌러 그 채널에 머문다 */
+  joinName: string | null
+  onJoin: () => void
   onPlay: (live: boolean) => void
   onSleep: () => void
 }
 /** 한 장. 듣는 동안 시각이 흐를 때마다 화면이 다시 그려진다 — 지나온 장과 예고는 건드리지 않고 소리 나는 장만 다시 그린다 */
-const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, onPlay, onSleep }: RadioSectionProps) => {
-  const { track, why } = pick
+const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, joinName, onJoin, onPlay, onSleep }: RadioSectionProps) => {
+  const { track, why, resumed } = pick
   const poster = posterOf(track)
   return (
     <section className={live ? 'is-live' : ''} style={tone(color)} inert={!current}>
-      <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}</div>
+      <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}
+        {joinName && <button type="button" className="bradio-join" onClick={onJoin}>‘{joinName}’ 채널로 계속 듣기</button>}
+      </div>
       <div className="bradio-text">
         {track.stage && (
           <p className="bradio-stage"><b>{track.stage.label}</b><span aria-label={`${track.stage.of}${track.stage.unit} 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}{track.stage.unit === '쌍' && '쌍'}</span></p>
@@ -181,14 +186,14 @@ const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, p
         ) : (
           <>
             <p className="bradio-ref">{track.ref}</p>
-            <p className="bradio-why">{track.stage ? track.lead : why}</p>
+            <p className="bradio-why">{track.stage && !resumed ? track.lead : why}</p>
           </>
         )}
       </div>
       <div className="bradio-controls">
         <button type="button" className="bradio-play" onClick={() => onPlay(live)}>
           <Icon name={live && playing ? 'pause' : 'play'} />
-          {!live ? (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : playing ? (waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
+          {!live ? resumed ? '이어서 듣기' : (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : playing ? (waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
           {live && <i aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />}
         </button>
         {live && (
@@ -220,15 +225,18 @@ export default function RadioPage() {
   useEffect(() => {
     void ensureFontFamily('blackHanSans')
   }, [])
+  /** 오늘의 추천이 첫 장면만 들려주는 채널 */
+  const sampledFrom = r.channel === 'today' && isSampled(r.pick.track) ? (RADIO_SERIES.find((s) => s.id === r.pick.track.seriesId)?.channel ?? null) : null
   const turnOn = () => {
     if (source) countBibleRadio(`start:${source}`)
     r.turnOn()
   }
   // 장(RadioSection)에는 바뀌지 않는 단추를 준다 — 누를 때 가장 새 동작을 부른다
-  const act = useRef({ turnOn, toggle: r.toggle })
+  const act = useRef({ turnOn, toggle: r.toggle, join: () => {} })
   useEffect(() => {
-    act.current = { turnOn, toggle: r.toggle }
+    act.current = { turnOn, toggle: r.toggle, join: () => sampledFrom && r.joinChannel(sampledFrom) }
   })
+  const onJoin = useCallback(() => act.current.join(), [])
   const onPlay = useCallback((live: boolean) => (live ? act.current.toggle() : act.current.turnOn()), [])
 
   const groups = useMemo(() => visibleGroups(r.season), [r.season])
@@ -319,7 +327,8 @@ export default function RadioPage() {
               <RadioSection
                 key={i} pick={page.pick} color={page.color} current={i === cur} near={Math.abs(i - cur) <= 1} live={live}
                 verse={live ? r.verse : null} stopped={live ? r.stopped : null} playing={live && r.playing} waiting={live && r.waiting}
-                progress={live ? progress : 0} sleepLeft={live ? r.sleepLeft : null} onPlay={onPlay} onSleep={openSleep}
+                progress={live ? progress : 0} sleepLeft={live ? r.sleepLeft : null}
+                joinName={i === cur && sampledFrom ? CHANNEL_NAMES[sampledFrom] : null} onJoin={onJoin} onPlay={onPlay} onSleep={openSleep}
               />
             )
           })}

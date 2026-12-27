@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHANNEL_NAMES, RADIO_SERIES, WEEK_STARTS, holyWeekDay, radioSeasonOf, visibleGroups } from './catalog'
 import { CHANNEL_SCENES, channelArt, colorAfter, hasPoster, posterOf } from './posters'
-import { emptyTaste, firstPick, learn, planNext, reviveTaste, segmentOf, type TunerCtx } from './tuner'
+import { emptyTaste, firstPick, heardLately, isSampled, learn, openRadio, planNext, reviveTaste, segmentOf, startedAt, type TunerCtx } from './tuner'
 
 const ctx = (advent = false, r = 0.9, weekDay: number | null = null): TunerCtx => ({ advent, weekDay, rand: () => r })
 const track = (seriesId: string, i = 0) => RADIO_SERIES.find((s) => s.id === seriesId)!.tracks[i]
@@ -206,8 +206,8 @@ describe('다음에 틀 것', () => {
     expect(firstPick('week', midFriday, ctx()).track.key).toBe(week[friday + 1].key)
     expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
   })
-  it('앞뒤가 이어지는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'meet', 'rebuild']) {
+  it('듣기 시작한 이어지는 채널과 때가 따로 있는 채널은 오늘의 추천에 섞이지 않는다', () => {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'rebuild']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)
@@ -220,6 +220,81 @@ describe('다음에 틀 것', () => {
       const plan = planNext('today', track('psalms', 0), emptyTaste(), ctx(false, r))
       expect(plan.onSkip.track.seriesId).not.toBe('advent')
     }
+  })
+})
+
+describe('듣던 채널 잇기', () => {
+  const day = { advent: false, week: false, night: false }
+  it('듣던 채널의 듣던 토막에서 연다 — 끝까지 듣지 않고 나갔어도', () => {
+    const o = openRadio(startedAt(emptyTaste(), track('rebuild', 8), 'rebuild'), ctx(), day)
+    expect([o.channel, o.pick.track.key, o.pick.resumed]).toEqual(['rebuild', track('rebuild', 8).key, true])
+    expect(o.pick.why).toBe('지난번에 듣던 데서 이어 들려드려요')
+  })
+  it('채널을 적어 두지 않던 때의 저장값도 잇는다', () => {
+    const old = reviveTaste({ like: {}, pos: { tour: 7 }, last: 'tour' })
+    expect(openRadio(old, ctx(), day)).toMatchObject({ channel: 'tour', pick: { track: { key: track('tour', 7).key } } })
+  })
+  it('밤·고난주간·성탄 채널은 때가 지나면 오늘의 추천으로 연다', () => {
+    for (const id of ['night', 'week', 'advent'] as const) {
+      const taste = startedAt(emptyTaste(), track(id, 3), id)
+      expect(openRadio(taste, ctx(), day).channel, id).toBe('today')
+      expect(openRadio(taste, ctx(id === 'advent'), { ...day, [id]: true }).channel, id).toBe(id)
+    }
+  })
+  it('다른 채널을 듣다 오늘의 추천으로 돌리면 듣던 묶음이 아닌 것을 튼다', () => {
+    const taste = startedAt(emptyTaste(), track('esther', 4), 'esther')
+    for (const r of [0, 0.5, 0.999]) expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe('esther')
+  })
+})
+
+describe('오늘의 추천에 섞기', () => {
+  const everyR = Array.from({ length: 100 }, (_, i) => i / 100)
+  it('새 채널은 맛보기로 나오고, 늘 첫 토막이다', () => {
+    const seen = new Set<string>()
+    for (const from of ['psalms', 'joseph', 'jesus']) for (const r of everyR) {
+      const { track: t, why } = planNext('today', track(from, 0), emptyTaste(), ctx(false, r)).onSkip
+      seen.add(t.seriesId)
+      if (isSampled(t)) expect([t.key, why.endsWith('첫 장면이에요')]).toEqual([track(t.seriesId, 0).key, true])
+    }
+    for (const id of ['tour', 'promise', 'song', 'peter', 'parable', 'rebuild', 'meet']) expect(seen, id).toContain(id)
+    expect(seen).not.toContain('week')
+    expect(seen).not.toContain('night')
+  })
+  it('맛보기는 첫 장면에서 멈추고, 짝 채널은 짝까지 듣는다', () => {
+    expect(planNext('today', track('peter', 0), emptyTaste(), ctx()).onDone.track.seriesId).not.toBe('peter')
+    expect(planNext('today', track('promise', 0), emptyTaste(), ctx()).onDone.track.key).toBe(track('promise', 1).key)
+    expect(planNext('today', track('promise', 1), emptyTaste(), ctx()).onDone.track.seriesId).not.toBe('promise')
+  })
+  it('맛보기를 넘겨도 그 채널은 첫 장면부터, 다 들었으면 다음 장면부터', () => {
+    const skipped = learn(emptyTaste(), track('peter', 0), 'skip', 5, 100, 'today')
+    expect(firstPick('peter', skipped, ctx()).track.key).toBe(track('peter', 0).key)
+    const done = learn(emptyTaste(), track('peter', 0), 'done', 100, 100, 'today')
+    expect(firstPick('peter', done, ctx()).track.key).toBe(track('peter', 1).key)
+  })
+  it('다른 채널에서 들은 장면은 건너뛴다 — 이어지는 이야기는 건너뛰지 않는다', () => {
+    const son = RADIO_SERIES.find((s) => s.id === 'parable')!.tracks.find((t) => t.sceneKey === '42_15_11')!
+    const taste = learn(emptyTaste(), son, 'done', 100, 100, 'parable')
+    const jesus = RADIO_SERIES.find((s) => s.id === 'jesus')!.tracks
+    const at = jesus.findIndex((t) => t.sceneKey === '42_15_11')
+    expect(planNext('today', jesus[at - 1], taste, ctx()).onDone.track.key).toBe(jesus[at + 1].key)
+    // 채널을 골라 듣는 중이면 순서 그대로
+    expect(planNext('jesus', jesus[at - 1], taste, ctx()).onDone.track.key).toBe(jesus[at].key)
+    const reveal = RADIO_SERIES.find((s) => s.id === 'tour')!.tracks.find((t) => t.sceneKey === '1_45_1')!
+    const joseph = RADIO_SERIES.find((s) => s.id === 'joseph')!.tracks
+    expect(planNext('today', joseph[7], learn(emptyTaste(), reveal, 'done', 9, 9, 'tour'), ctx()).onDone.track.key).toBe(joseph[8].key)
+  })
+  it('절 구간이 조금 달라도 같은 장면으로 본다', () => {
+    const wash = RADIO_SERIES.find((s) => s.id === 'peter')!.tracks.find((t) => t.sceneKey === '43_13_1')!
+    const long = RADIO_SERIES.find((s) => s.id === 'jesus')!.tracks.find((t) => t.sceneKey === '43_13_1')!
+    expect(heardLately(long, [wash.key])).toBe(true)
+    // 한 장의 일부만 들었으면 장 전체는 새것이다
+    expect(heardLately(track('jonah', 0), ['promise_32_1_11'])).toBe(false)
+  })
+  it('밤에 켜 둔 채 지나간 것은 들은 것으로 적지 않고, 기억은 서른 개까지', () => {
+    expect(learn(emptyTaste(), track('night', 0), 'done', 9, 9, 'night').recent).toEqual([])
+    let taste = emptyTaste()
+    for (const t of RADIO_SERIES.find((s) => s.id === 'tour')!.tracks) taste = learn(taste, t, 'done', 9, 9, 'tour')
+    expect(taste.recent).toHaveLength(30)
   })
 })
 

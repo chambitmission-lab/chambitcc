@@ -15,7 +15,7 @@ import { useAudioSleepTimer } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, RADIO_SERIES, radioSeasonOf, type ChannelId, type RadioTrack } from './catalog'
 import { posterOf } from './posters'
 import { TASTE_KEY, loadTaste } from './tasteStore'
-import { EARLY_SKIP_SEC, firstPick, learn, planNext, segmentOf, type Pick, type Taste, type TunerCtx } from './tuner'
+import { EARLY_SKIP_SEC, firstPick, learn, openRadio, planNext, segmentOf, startedAt, type Pick, type Taste, type TunerCtx } from './tuner'
 
 const VOICE = 'male' as const
 /** 소리를 못 받은 장이 이만큼 이어지면 멈춘다(끝없이 넘기지 않게) */
@@ -42,10 +42,12 @@ interface Prepared {
 export interface RadioStart {
   key: string
   why: string
+  channel: ChannelId
+  resumed?: boolean
 }
-const startPick = (start: RadioStart | null | undefined): Pick | null => {
+const startPick = (start: RadioStart | null | undefined): { channel: ChannelId; pick: Pick } | null => {
   const track = start && RADIO_SERIES.flatMap((s) => s.tracks).find((t) => t.key === start.key)
-  return track ? { track, why: start.why } : null
+  return track ? { channel: start.channel, pick: { track, why: start.why, resumed: start.resumed } } : null
 }
 
 /** now 는 어느 철인지 볼 날짜 — 들어온 때의 것으로 굳힌다 */
@@ -68,8 +70,10 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
   const fellBackRef = useRef(false)
   const minsRef = useRef({ last: 0, carry: 0 })
 
-  const [channel, setChannel] = useState<ChannelId>('today')
-  const [pick, setPick] = useState<Pick>(() => startPick(start) ?? firstPick('today', tasteRef.current, ctx))
+  // 듣던 채널이 있으면 그 자리에서 연다
+  const [opened] = useState(() => startPick(start) ?? openRadio(tasteRef.current, ctx, season))
+  const [channel, setChannel] = useState<ChannelId>(opened.channel)
+  const [pick, setPick] = useState<Pick>(opened.pick)
   /** 지금 넘기면 나올 것 — 화면 아래에 예고로 미리 보인다 */
   const [upNext, setUpNext] = useState<Pick | null>(null)
   /** 켜기 전에 넘겨 본 자리 — 취향엔 적지 않고, 같은 예고가 되풀이되지 않게만 쓴다 */
@@ -250,6 +254,7 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
         startBody(track)
       }
       countBibleRadio(`play:${evKey(track)}`)
+      saveTaste(startedAt(tasteRef.current, track, c))
 
       planAfter(track, c)
 
@@ -288,7 +293,7 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
       countBibleRadio(`skip:${evKey(track)}`)
       if (heard < EARLY_SKIP_SEC) countBibleRadio(`early:${evKey(track)}`)
     }
-    saveTaste(learn(tasteRef.current, track, how, heard, duration))
+    saveTaste(learn(tasteRef.current, track, how, heard, duration, channelRef.current))
     // 진짜로 들은 묶음은 저장된 자리를 따른다
     delete browsedRef.current[track.seriesId]
   }, [])
@@ -342,6 +347,19 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
       void a.play().catch(() => setPlaying(false))
     } else a.pause()
   }, [armNight])
+
+  /** 맛보기로 듣던 채널에 머문다 — 나오던 소리는 그대로 두고 다음에 틀 것만 그 채널로 바꾼다 */
+  const joinChannel = useCallback(
+    (c: ChannelId) => {
+      setChannel(c)
+      channelRef.current = c
+      countBibleRadio(`tune:${c}`)
+      const track = pickRef.current.track
+      if (audioRef.current?.src) saveTaste(startedAt(tasteRef.current, track, c))
+      planAfter(track, c)
+    },
+    [planAfter],
+  )
 
   const pickChannel = useCallback(
     (c: ChannelId) => {
@@ -547,5 +565,5 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
     return verses.find((v) => v.verse === now) ?? null
   }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel, sleepLeft: sleep.sleepRemainingMs, sleepMinutes: sleep.sleepMinutes, setSleep }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel, joinChannel, sleepLeft: sleep.sleepRemainingMs, sleepMinutes: sleep.sleepMinutes, setSleep }
 }
