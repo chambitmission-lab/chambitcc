@@ -3,7 +3,7 @@
 // 켜기 전에 넘기는 건 구경(소리·횟수·취향 그대로), 켠 뒤에 넘기는 건 '다음'이다. 아래로 되돌리면 지나온 토막을 다시 튼다.
 // 들은 뒤 이어지는 것·선곡·소개 한마디는 useRadio/tuner 그대로 — 여긴 그리기만 한다.
 // 어느 길로 들어왔는지(from:*)와 그 길로 들어와 켰는지(start:*)를 센다. 화면 위 '의견 보내기'를 늘 둔다.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { countBibleRadio, radioSourceOf } from '../../../api/bibleRadio'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
@@ -13,7 +13,7 @@ import { formatRemain } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
 import type { Pick } from './tuner'
-import { useRadio, type RadioStart } from './useRadio'
+import { useRadio, type RadioStart, type RadioVerse } from './useRadio'
 import './Radio.css'
 
 /** 마지막으로 센 방문(location.key) — 개발 모드의 이중 마운트가 같은 방문을 두 번 세지 않게 */
@@ -135,6 +135,73 @@ interface Page {
   pick: Pick
   color: number
 }
+interface RadioSectionProps {
+  pick: Pick
+  color: number
+  /** 지금 장 — 나머지는 누를 수 없다 */
+  current: boolean
+  /** 지금 장과 그 앞뒤 — 그림을 받아 둔다 */
+  near: boolean
+  /** 소리가 나오는 장. 아래 값들은 이 장에만 온다 */
+  live: boolean
+  verse: RadioVerse | null
+  stopped: string | null
+  playing: boolean
+  waiting: boolean
+  progress: number
+  sleepLeft: number | null
+  onPlay: (live: boolean) => void
+  onSleep: () => void
+}
+/** 한 장. 듣는 동안 시각이 흐를 때마다 화면이 다시 그려진다 — 지나온 장과 예고는 건드리지 않고 소리 나는 장만 다시 그린다 */
+const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, onPlay, onSleep }: RadioSectionProps) => {
+  const { track, why } = pick
+  const poster = posterOf(track)
+  return (
+    <section className={live ? 'is-live' : ''} style={tone(color)} inert={!current}>
+      <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}</div>
+      <div className="bradio-text">
+        {track.stage && (
+          <p className="bradio-stage"><b>{track.stage.label}</b><span aria-label={`${track.stage.of}${track.stage.unit} 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}{track.stage.unit === '쌍' && '쌍'}</span></p>
+        )}
+        <h1>{poster.hook.map((line, n) => <span key={n}>{line} </span>)}</h1>
+        {live ? (
+          <>
+            <p className="bradio-ref">{track.title}<span>{track.ref}</span></p>
+            <div className="bradio-verse" key={track.key + ':' + (verse?.verse ?? 0)}>
+              {stopped ? (
+                <p className="is-md" role="alert">{stopped}</p>
+              ) : verse ? (
+                <p className={verseSize(verse.text)}><sup>{verse.label}</sup>{verse.text}</p>
+              ) : (
+                <p className={track.lead.length > 50 ? 'is-md' : 'is-lg'}>{track.lead || why}</p>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="bradio-ref">{track.ref}</p>
+            <p className="bradio-why">{track.stage ? track.lead : why}</p>
+          </>
+        )}
+      </div>
+      <div className="bradio-controls">
+        <button type="button" className="bradio-play" onClick={() => onPlay(live)}>
+          <Icon name={live && playing ? 'pause' : 'play'} />
+          {!live ? (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : playing ? (waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
+          {live && <i aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />}
+        </button>
+        {live && (
+          <button type="button" className="bradio-moon" aria-haspopup="dialog" aria-label={sleepLeft === null ? '저절로 꺼짐 정하기' : formatRemain(sleepLeft) + ' 뒤에 저절로 꺼짐, 바꾸기'} onClick={onSleep}>
+            <Line d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+            {sleepLeft === null ? '꺼짐 예약' : formatRemain(sleepLeft)}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+})
+
 const pageOf = (pick: Pick, prev: Page | null): Page => ({ pick, color: colorAfter(posterOf(pick.track).color, prev ? prev.color : null) })
 
 export default function RadioPage() {
@@ -157,10 +224,17 @@ export default function RadioPage() {
     if (source) countBibleRadio(`start:${source}`)
     r.turnOn()
   }
+  // 장(RadioSection)에는 바뀌지 않는 단추를 준다 — 누를 때 가장 새 동작을 부른다
+  const act = useRef({ turnOn, toggle: r.toggle })
+  useEffect(() => {
+    act.current = { turnOn, toggle: r.toggle }
+  })
+  const onPlay = useCallback((live: boolean) => (live ? act.current.toggle() : act.current.turnOn()), [])
 
   const groups = useMemo(() => visibleGroups(r.season), [r.season])
   const [choosing, setChoosing] = useState(false)
   const [sleeping, setSleeping] = useState(false)
+  const openSleep = useCallback(() => setSleeping(true), [])
 
   // 지나온 장들 — 끝이 늘 지금 장이다. 되돌아가면 그 뒤는 버리고 다음 예고를 새로 붙인다
   const [trail, setTrail] = useState<Page[]>(() => [pageOf(r.pick, null)])
@@ -239,53 +313,14 @@ export default function RadioPage() {
 
         <div className="bradio-feed" ref={feed} onScroll={onScroll}>
           {pages.map((page, i) => {
-            const { track, why } = page.pick
-            const poster = posterOf(track)
             const live = r.on && i === cur
-            const near = Math.abs(i - cur) <= 1
             return (
               // 예고로 보이던 장이 그대로 지금 장이 된다 — 자리(순서)가 곧 열쇠
-              <section key={i} className={live ? 'is-live' : ''} style={tone(page.color)} inert={i !== cur}>
-                <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}</div>
-                <div className="bradio-text">
-                  {track.stage && (
-                    <p className="bradio-stage"><b>{track.stage.label}</b><span aria-label={`${track.stage.of}${track.stage.unit} 중 ${track.stage.at}번째`}>{track.stage.at} / {track.stage.of}{track.stage.unit === '쌍' && '쌍'}</span></p>
-                  )}
-                  <h1>{poster.hook.map((line, n) => <span key={n}>{line} </span>)}</h1>
-                  {live ? (
-                    <>
-                      <p className="bradio-ref">{track.title}<span>{track.ref}</span></p>
-                      <div className="bradio-verse" key={track.key + ':' + (r.verse?.verse ?? 0)}>
-                        {r.stopped ? (
-                          <p className="is-md" role="alert">{r.stopped}</p>
-                        ) : r.verse ? (
-                          <p className={verseSize(r.verse.text)}><sup>{r.verse.label}</sup>{r.verse.text}</p>
-                        ) : (
-                          <p className={track.lead.length > 50 ? 'is-md' : 'is-lg'}>{track.lead || why}</p>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <p className="bradio-ref">{track.ref}</p>
-                      <p className="bradio-why">{track.stage ? track.lead : why}</p>
-                    </>
-                  )}
-                </div>
-                <div className="bradio-controls">
-                  <button type="button" className="bradio-play" onClick={live ? r.toggle : turnOn}>
-                    <Icon name={live && r.playing ? 'pause' : 'play'} />
-                    {!live ? (track.kind === 'psalm' ? '들어보기' : '무슨 일인지 들어보기') : r.playing ? (r.waiting ? '소리를 받아오는 중' : '멈춤') : '이어 듣기'}
-                    {live && <i aria-hidden="true" style={{ transform: `scaleX(${progress})` }} />}
-                  </button>
-                  {live && (
-                    <button type="button" className="bradio-moon" aria-haspopup="dialog" aria-label={r.sleepLeft === null ? '저절로 꺼짐 정하기' : formatRemain(r.sleepLeft) + ' 뒤에 저절로 꺼짐, 바꾸기'} onClick={() => setSleeping(true)}>
-                      <Line d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
-                      {r.sleepLeft === null ? '꺼짐 예약' : formatRemain(r.sleepLeft)}
-                    </button>
-                  )}
-                </div>
-              </section>
+              <RadioSection
+                key={i} pick={page.pick} color={page.color} current={i === cur} near={Math.abs(i - cur) <= 1} live={live}
+                verse={live ? r.verse : null} stopped={live ? r.stopped : null} playing={live && r.playing} waiting={live && r.waiting}
+                progress={live ? progress : 0} sleepLeft={live ? r.sleepLeft : null} onPlay={onPlay} onSleep={openSleep}
+              />
             )
           })}
         </div>

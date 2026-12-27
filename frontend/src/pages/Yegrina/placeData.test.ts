@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import countries from 'world-atlas/countries-50m.json'
+import countries from './data/lands.json'
 import { PLACES, REGIONS, visitedPlaces } from './placeData'
 
 describe('다녀온 길의 자리', () => {

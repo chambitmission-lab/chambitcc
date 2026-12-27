@@ -58,7 +58,8 @@ interface UploadJob {
   onProgress: (label: string) => void
 }
 
-export const uploadPost = async ({ state, input, doc, slots, onSlots, onProgress }: UploadJob): Promise<void> => {
+/** 다 올리고 난 글(서버가 돌려준 모습)을 돌려준다 */
+export const uploadPost = async ({ state, input, doc, slots, onSlots, onProgress }: UploadJob): Promise<YegrinaPost> => {
   let work = slots
   const waiting = () => work.filter((s) => s.kind === 'new')
   const total = waiting().length
@@ -98,5 +99,5 @@ export const uploadPost = async ({ state, input, doc, slots, onSlots, onProgress
     return uploaded.has(id) ? id : null
   })
   // 꾸미지 않은 글은 글자만 둔다 — 옛 글과 똑같이 보인다
-  await updateYegrinaPost(state.postId, { ...input, body_doc: isPlainDoc(settled) ? null : settled })
+  return updateYegrinaPost(state.postId, { ...input, body_doc: isPlainDoc(settled) ? null : settled })
 }

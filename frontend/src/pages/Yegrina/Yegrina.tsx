@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { deleteYegrinaPost } from '../../api/yegrina'
 import logoDark from '../../assets/yegrina/logo-dark.webp'
 import logoLight from '../../assets/yegrina/logo-light.webp'
@@ -12,7 +12,7 @@ import { useTheme } from '../../contexts/ThemeContext'
 import { yegrinaKeys } from '../../hooks/queryKeys'
 import { useFileDrop } from '../../hooks/useFileDrop'
 import { useYegrinaMeta, useYegrinaPosts } from '../../hooks/useYegrina'
-import type { YegrinaPost } from '../../types/yegrina'
+import type { YegrinaPage, YegrinaPost } from '../../types/yegrina'
 import { confirmDialog } from '../../utils/confirmDialog'
 import { ensureFontFamily } from '../../utils/deferredFonts'
 import { lazyModal } from '../../utils/lazyModal'
@@ -118,7 +118,25 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
   })
 
   const openPhoto = useCallback((post: YegrinaPost, index: number) => setViewer({ post, index }), [])
-  const refresh = () => queryClient.invalidateQueries({ queryKey: yegrinaKeys.all })
+  // 글이 바뀌면 글·달력·사진첩을 다시 받는다. 가족소개 글은 글과 무관하다
+  const refresh = () => queryClient.invalidateQueries({ queryKey: yegrinaKeys.all, predicate: (query) => query.queryKey[1] !== yegrinaKeys.family()[1] })
+  /** 고친 글 — 놓인 자리(날·방·사진첩·공개·사진 유무)가 그대로면 받아 둔 목록에서 그 글만 바꾼다.
+   *  전부 다시 받으면 내려 읽은 쪽수만큼 요청이 줄줄이 나간다 */
+  const applyEdit = (before: YegrinaPost, saved: YegrinaPost) => {
+    const samePlace =
+      before.taken_on === saved.taken_on && before.room === saved.room && before.album === saved.album &&
+      before.is_published === saved.is_published && before.photos.length > 0 === saved.photos.length > 0
+    if (!samePlace) return void refresh()
+    queryClient.setQueriesData<InfiniteData<YegrinaPage>>({ queryKey: yegrinaKeys.postLists() }, (prev) =>
+      prev && {
+        ...prev,
+        pages: prev.pages.map((page) => (page.items.some((p) => p.id === saved.id) ? { ...page, items: page.items.map((p) => (p.id === saved.id ? saved : p)) } : page)),
+      },
+    )
+    queryClient.setQueryData(yegrinaKeys.post(saved.id), saved)
+    // 사진첩 표지와 최근 글 제목
+    void queryClient.invalidateQueries({ queryKey: yegrinaKeys.meta() })
+  }
   const remove = async (post: YegrinaPost) => {
     const ok = await confirmDialog({
       title: '글 지우기',
@@ -287,8 +305,9 @@ const Yegrina = ({ preview = false }: YegrinaProps) => {
               setComposing(null)
               setDropped([])
             }}
-            onChanged={(newDay) => {
-              void refresh()
+            onChanged={(newDay, saved) => {
+              if (saved && composing !== 'new') applyEdit(composing, saved)
+              else void refresh()
               if (!newDay) return
               clearSearch()
               go({ tab: null, month: null, day: newDay, post: null })

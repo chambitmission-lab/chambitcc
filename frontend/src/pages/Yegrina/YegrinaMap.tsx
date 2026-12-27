@@ -1,11 +1,12 @@
 // 다녀온 길 — 다녀오신 나라가 목사님 사진으로 채워진 지도. 세계 → 지역 → 다녀오신 곳
 // 지도 데이터가 커서 이 화면을 열 때만 받는다(Yegrina.tsx 의 lazyModal).
+// 땅 모양(data/lands.json)은 scripts/gen-yegrina-lands.mjs 가 굽는다 — 이 지도가 보여 주는 창에 맞춰 덜어 낸 Natural Earth 1:50m.
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { geoMercator, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Geometry } from 'geojson'
 import type { GeometryCollection, Topology } from 'topojson-specification'
-import countriesTopo from 'world-atlas/countries-50m.json'
+import countriesTopo from './data/lands.json'
 import { useYegrinaPosts } from '../../hooks/useYegrina'
 import type { YegrinaMeta, YegrinaPost } from '../../types/yegrina'
 import { HOME, PLACES, REGIONS, visitedPlaces, WORLD, type Box, type LngLat, type PlaceKind, type VisitedPlace } from './placeData'
@@ -40,9 +41,17 @@ const photoBox = (shape: Geometry): Edges | null => {
     [Math.max(...near.map((b) => b[1][0])), Math.max(...near.map((b) => b[1][1]))],
   ]
 }
-const LANDS = feature(topo, topo.objects.countries).features
-  .filter((f) => f.properties.name !== 'Antarctica')
-  .map((f) => ({ name: f.properties.name, d: draw(f) ?? '', box: photoBox(f.geometry) }))
+const SHAPES = feature(topo, topo.objects.countries).features
+const LANDS = SHAPES.map((f) => ({ name: f.properties.name, d: draw(f) ?? '' }))
+/** 사진을 채울 나라만, 처음 쓸 때 한 번 잰다 — 온 세계 섬을 다 재면 지도가 늦게 뜬다 */
+const photoBoxes = new Map<string, Edges | null>()
+const photoShape = (name: string): { d: string; box: Edges } | null => {
+  const at = LANDS.findIndex((l) => l.name === name)
+  if (at < 0) return null
+  if (!photoBoxes.has(name)) photoBoxes.set(name, photoBox(SHAPES[at].geometry))
+  const box = photoBoxes.get(name)
+  return box ? { d: LANDS[at].d, box } : null
+}
 const point = (at: LngLat): [number, number] => projection(at) ?? [0, 0]
 
 type View = [x: number, y: number, w: number, h: number]
@@ -122,7 +131,8 @@ const Lands = memo(({ lit }: { lit: string }) => {
 
 type OnPhoto = (post: YegrinaPost, index: number) => void
 
-const PlacePosts = ({ place, ko, onPhoto }: { place: VisitedPlace; ko: boolean; onPhoto: OnPhoto }) => {
+/** 지도가 옮겨 가는 동안(프레임마다 다시 그림)에는 글 목록을 건드리지 않는다 */
+const PlacePosts = memo(({ place, ko, onPhoto }: { place: VisitedPlace; ko: boolean; onPhoto: OnPhoto }) => {
   const query = useYegrinaPosts({ hasPhotos: true, album: place.name }, true)
   return (
     <>
@@ -140,7 +150,7 @@ const PlacePosts = ({ place, ko, onPhoto }: { place: VisitedPlace; ko: boolean; 
       </PostsState>
     </>
   )
-}
+})
 
 export interface MapSpot {
   /** 'world' 또는 지역 */
@@ -204,9 +214,10 @@ const YegrinaMap = ({ albums, map, album, kind, ko, onGo, onPhoto }: YegrinaMapP
     for (const p of shown) {
       if (regionKey && p.spot?.region !== regionKey) continue
       for (const land of p.cover && !p.tintOnly ? (p.lands ?? []) : []) {
-        const shape = LANDS.find((l) => l.name === land)
         // 한 나라에 사진첩이 여럿이면 먼저 적힌 곳의 사진
-        if (!p.cover || !shape?.box || found.has(land)) continue
+        if (!p.cover || found.has(land)) continue
+        const shape = photoShape(land)
+        if (!shape) continue
         if (((shape.box[1][0] - shape.box[0][0]) / target[2]) * width >= least) found.set(land, { land, place: p.name, cover: p.cover, d: shape.d, box: shape.box })
       }
     }

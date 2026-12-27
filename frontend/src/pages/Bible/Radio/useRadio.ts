@@ -513,6 +513,22 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
       // 지원하지 않는 동작 이름 — 무시
     }
   }, [on, pick, channel])
+  // 라디오를 떠나면 단추를 거둔다 — 남겨 두면 잠금화면의 '다음'이 이미 떠난 라디오를 다시 튼다
+  useEffect(
+    () => () => {
+      if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
+      const ms = navigator.mediaSession
+      try {
+        ms.metadata = null
+        ms.setActionHandler('play', null)
+        ms.setActionHandler('pause', null)
+        ms.setActionHandler('nexttrack', null)
+      } catch {
+        // 지원하지 않는 동작 이름 — 무시
+      }
+    },
+    [],
+  )
 
   /** 지금 낭독 중인 절(없으면 null — 장 머리말을 읽는 첫 2~3초, 또는 타이밍이 아직 없음) */
   const verse = useMemo<RadioVerse | null>(() => {

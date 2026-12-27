@@ -42,7 +42,8 @@ interface YegrinaComposerProps {
   demo?: boolean
   onClose: () => void
   /** 서버 내용이 바뀌었을 때 — 목록을 새로 받는다. 새 글을 다 올렸으면 그 글의 날짜를 넘긴다 */
-  onChanged: (newDay?: string) => void
+  /** newDay: 새 글이 놓인 날. saved: 고친 글(서버가 돌려준 모습) — 끊겨서 어디까지 됐는지 모르면 둘 다 없다 */
+  onChanged: (newDay?: string, saved?: YegrinaPost) => void
 }
 
 const Composer = ({ post, initialFiles, albums, rooms, demo = false, start, onClose, onChanged }: YegrinaComposerProps & { start: Start }) => {
@@ -333,11 +334,11 @@ const Composer = ({ post, initialFiles, albums, rooms, demo = false, start, onCl
         onClose()
         return
       }
-      await save()
+      const saved = await save()
       finished.current = true
       clearDraft(key)
       showToast(post ? '고쳤어요' : '올렸어요', 'success')
-      onChanged(post ? undefined : meta.takenOn)
+      onChanged(post ? undefined : meta.takenOn, post ? saved : undefined)
       onClose()
     } catch (err) {
       setError(`${err instanceof Error ? err.message : '올리지 못했습니다'} 다시 누르면 남은 것부터 이어서 올려요.`)
