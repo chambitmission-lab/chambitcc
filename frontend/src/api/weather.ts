@@ -13,8 +13,9 @@ export interface WeatherSnapshot {
   precipitation: number
   /** 현재 시각 강수확률(%) — 예비 제공처일 때는 null */
   precipitation_probability: number | null
-  /** 오늘부터 7일의 최대 강수확률. date 는 한국 날짜 YYYY-MM-DD */
-  daily_pop: { date: string; pop: number | null }[]
+  /** 오늘부터 7일의 최대 강수확률. date 는 한국 날짜 YYYY-MM-DD.
+   * kind 는 그날 주로 내리는 것 — 모르면 null, 옛 응답에는 없다 */
+  daily_pop: { date: string; pop: number | null; kind?: 'rain' | 'snow' | null }[]
   source: string
   fetched_at: string
 }

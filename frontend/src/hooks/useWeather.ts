@@ -46,6 +46,10 @@ interface OpenMeteoResponse {
   }
   daily?: {
     precipitation_probability_max?: (number | null)[]
+    rain_sum?: (number | null)[]
+    showers_sum?: (number | null)[]
+    snowfall_sum?: (number | null)[]
+    temperature_2m_max?: (number | null)[]
   }
 }
 
@@ -358,10 +362,18 @@ const SUNDAY_UMBRELLA_END_HOUR = 15
 /* 오늘부터 다가오는 주일까지 남은 일수. 오늘이 주일이면 0 */
 const daysUntilSunday = (today: Date): number => (7 - today.getDay()) % 7
 
-/* 필요한 건 강수확률 한 칸뿐이라 기온·날씨코드는 받지 않는다 */
+export interface SundayForecast {
+  /* 최대 강수확률(%) */
+  pop: number
+  /* 비인지 눈인지 — 강수확률은 둘을 가리지 않는다. 모르면 null */
+  kind: 'rain' | 'snow' | null
+}
+
+/* 강수확률과, 비·눈을 가리는 데 필요한 값만 받는다 */
 const sundayForecastUrl = (remaining: number) =>
   `https://api.open-meteo.com/v1/forecast?latitude=${CHURCH_LAT}&longitude=${CHURCH_LON}` +
-  `&daily=precipitation_probability_max&forecast_days=${remaining + 1}&timezone=Asia%2FSeoul`
+  `&daily=precipitation_probability_max,rain_sum,showers_sum,snowfall_sum,temperature_2m_max` +
+  `&forecast_days=${remaining + 1}&timezone=Asia%2FSeoul`
 
 /* 로컬 날짜 YYYY-MM-DD — toISOString 은 UTC 라 한국 오전에는 하루 전 날짜가 나온다 */
 const localDateKey = (d: Date): string =>
@@ -369,18 +381,28 @@ const localDateKey = (d: Date): string =>
 
 /* 백엔드 스냅샷의 일별 강수확률에서 주일 칸을 찾는다. 서버 날짜는 한국 기준이라 날짜로
  * 먼저 맞추고, 기기 시간대가 달라 못 찾으면 순서(오늘=0)로 고른다. */
-const fetchSundayPopViaBackend = async (remaining: number): Promise<number | null> => {
+const fetchSundayViaBackend = async (remaining: number): Promise<SundayForecast | null> => {
   const { daily_pop } = await fetchWeatherSnapshot()
   const sunday = new Date()
   sunday.setDate(sunday.getDate() + remaining)
   const key = localDateKey(sunday)
   const entry = daily_pop.find((d) => d.date === key) ?? daily_pop[remaining]
-  return entry?.pop ?? null
+  return typeof entry?.pop === 'number' ? { pop: entry.pop, kind: entry.kind ?? null } : null
 }
 
-const fetchSundayPop = async (remaining: number): Promise<number | null> => {
+/* 그날 주로 내리는 것 (백엔드 weather_service.py 의 precipitation_kind 와 같은 규칙).
+ * 적설량(cm)은 녹인 물(mm)로 바꿔 견준다 — 눈 7cm = 물 10mm. 예보량이 0이면 종일 영하일 때만 눈. */
+const dailyKind = (daily: OpenMeteoResponse['daily'], index: number): SundayForecast['kind'] => {
+  const rain = (daily?.rain_sum?.[index] ?? 0) + (daily?.showers_sum?.[index] ?? 0)
+  const snow = ((daily?.snowfall_sum?.[index] ?? 0) * 10) / 7
+  if (rain > 0 || snow > 0) return snow > rain ? 'snow' : 'rain'
+  const maxTemperature = daily?.temperature_2m_max?.[index]
+  return typeof maxTemperature === 'number' && maxTemperature <= 0 ? 'snow' : null
+}
+
+const fetchSundayForecast = async (remaining: number): Promise<SundayForecast | null> => {
   try {
-    return await fetchSundayPopViaBackend(remaining)
+    return await fetchSundayViaBackend(remaining)
   } catch {
     /* 백엔드에 닿지 않으면 Open-Meteo 직접 호출로 */
   }
@@ -391,12 +413,12 @@ const fetchSundayPop = async (remaining: number): Promise<number | null> => {
   const data: OpenMeteoResponse = await response.json()
   /* forecast_days가 remaining+1이므로 마지막 칸이 곧 주일이다 */
   const pop = data.daily?.precipitation_probability_max?.[remaining]
-  return typeof pop === 'number' ? pop : null
+  return typeof pop === 'number' ? { pop, kind: dailyKind(data.daily, remaining) } : null
 }
 
-/* 다가오는 주일의 강수확률(%). 주일이 아직 멀거나 조회에 실패하면 null —
+/* 다가오는 주일의 강수확률과 비·눈 구분. 주일이 아직 멀거나 조회에 실패하면 null —
  * 호출부는 그때 안내 문구를 아예 그리지 않는다(실패해도 화면에 흔적이 없다). */
-export const useSundayRain = (): number | null => {
+export const useSundayForecast = (): SundayForecast | null => {
   const now = new Date()
   const remaining = daysUntilSunday(now)
   const isOver = remaining === 0 && now.getHours() >= SUNDAY_UMBRELLA_END_HOUR
@@ -405,7 +427,7 @@ export const useSundayRain = (): number | null => {
     /* remaining이 키에 들어가 날짜가 넘어가면 자동으로 새 예보를 받는다 —
      * 토요일에 받아둔 값이 주일 아침까지 남지 않는다. */
     queryKey: weatherKeys.sunday(remaining),
-    queryFn: () => fetchSundayPop(remaining),
+    queryFn: () => fetchSundayForecast(remaining),
     enabled: isNear,
     /* 일별 예보는 실황만큼 자주 바뀌지 않는다 */
     staleTime: 1000 * 60 * 60,

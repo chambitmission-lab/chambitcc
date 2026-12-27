@@ -5,7 +5,7 @@ import { useAuth } from '../../../hooks/useAuth'
 import { useChapterReadStatus } from '../../../hooks/useBibleReading'
 import {
   useCurrentWeather,
-  useSundayRain,
+  useSundayForecast,
   type WeatherCondition,
 } from '../../../hooks/useWeather'
 import { useLanguage } from '../../../contexts/LanguageContext'
@@ -60,6 +60,13 @@ const SUNDAY_RAIN_WHISPER_KEYS = [
   'homeWeatherSundayRain1',
   'homeWeatherSundayRain2',
   'homeWeatherSundayRain3',
+] as const
+
+/* 눈 오는 주일 — 우산 대신 미끄러운 길을 챙긴다 */
+const SUNDAY_SNOW_WHISPER_KEYS = [
+  'homeWeatherSundaySnow1',
+  'homeWeatherSundaySnow2',
+  'homeWeatherSundaySnow3',
 ] as const
 
 /* 젖은 하늘일 때만 칩에 한 단어를 붙인다 — 맑음·흐림·안개는 아이콘으로 충분 */
@@ -169,8 +176,8 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   const { weather, isLoading: isWeatherLoading } = useCurrentWeather()
   /* 지명 칩을 거쳐 기온이 도착한 경우에만 칩을 살짝 올려 바꾼다 — 캐시로 바로 그려지면 그대로 */
   const [weatherEnteredFromPlace] = useState(() => isWeatherLoading)
-  /* 다가오는 주일의 강수확률 — 주일이 3일 안으로 들어왔을 때만 조회된다 */
-  const sundayPop = useSundayRain()
+  /* 다가오는 주일의 강수확률과 비·눈 구분 — 주일이 3일 안으로 들어왔을 때만 조회된다 */
+  const sundayForecast = useSundayForecast()
   const { fullName } = getCurrentUser()
   const { isLoggedIn } = useAuth()
   /* 핵심 절 박스 뒤 장면(예수님과 어린양) — 테마 쌍을 마운트 동안 등록해 토글 직전
@@ -258,12 +265,15 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   const pop = weather?.precipitationProbability ?? null
   const showPop = pop !== null && pop >= POP_VISIBLE_THRESHOLD
   /* 우산 안내도 칩과 같은 판단선을 쓴다 — 낮은 확률까지 알리면 양치기 소년이 된다 */
-  const showSundayRain = sundayPop !== null && sundayPop >= POP_VISIBLE_THRESHOLD
+  const showSundayWhisper = sundayForecast !== null && sundayForecast.pop >= POP_VISIBLE_THRESHOLD
+  /* 강수확률은 비·눈을 가리지 않는다 — 예보가 눈이거나, 주일 당일 지금 눈이 오면 눈 문구로 */
+  const isSundaySnow = sundayForecast?.kind === 'snow' || (isSnowing && today.getDay() === 0)
+  const sundayWhisperKeys = isSundaySnow ? SUNDAY_SNOW_WHISPER_KEYS : SUNDAY_RAIN_WHISPER_KEYS
   /* 비 오는 창가(/prayer-rest) 입구 — 교회 좌표에 지금 비가 올 때만 헤드라인 아래 한 줄로.
    * 눈은 제외(창가 장면이 빗방울이라). dev 서버에선 홈 주소에 ?rain=1 을 붙여 미리 본다 */
   const showRainWindow = (weather && (condition === 'rain' || condition === 'drizzle' || condition === 'thunder')) || rainDemo
   /* 지금 이미 비·눈 연출이 흐르고 있으면 힌트 가랑비는 겹치지 않는다 */
-  const showRainHint = showSundayRain && !isRaining && !isSnowing
+  const showRainHint = showSundayWhisper && !isSundaySnow && !isRaining && !isSnowing
   const rainIntensity: RainIntensity | null = isRaining
     ? (condition as RainIntensity)
     : showRainHint
@@ -471,10 +481,10 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
                 <span className="meditation-rain-window-arrow" aria-hidden>›</span>
               </button>
             )}
-            {showSundayRain && !showRainWindow && (
+            {showSundayWhisper && !showRainWindow && (
               <p className="meditation-hero-whisper">
-                <WeatherGlyph name="umbrella" size={14} />
-                {t(SUNDAY_RAIN_WHISPER_KEYS[todayDoy % SUNDAY_RAIN_WHISPER_KEYS.length])}
+                <WeatherGlyph name={isSundaySnow ? 'snow' : 'umbrella'} size={14} />
+                {t(sundayWhisperKeys[todayDoy % sundayWhisperKeys.length])}
               </p>
             )}
           </div>
