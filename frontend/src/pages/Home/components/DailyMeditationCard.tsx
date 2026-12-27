@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDailyMeditation, deriveTimeOfDay } from '../../../hooks/useDailyMeditation'
 import { useAuth } from '../../../hooks/useAuth'
@@ -40,19 +40,8 @@ const GREETING_KEYS = {
   evening: 'homeGreetingEvening',
 } as const satisfies Record<TimeOfDay, string>
 
-/* 눈 앰비언트 — 실황이 눈일 때만 히어로 안에서 은은하게 내리는 글리프.
- * (계절 장식(봄 꽃잎·가을 낙엽)은 2026-09-02 제거 — 하늘 연출은 실제 날씨(비·눈)만 따른다) */
-const SNOW_GLYPH = '❄️'
-
-/* 눈 파티클 배치 상수 — 렌더마다 흔들리지 않도록 고정값 사용 */
-const SNOW_PARTICLES = [
-  { left: '8%', delay: '0s', duration: '13s', drift: '18px', size: '11px', opacity: 0.5 },
-  { left: '24%', delay: '4.5s', duration: '16s', drift: '-14px', size: '9px', opacity: 0.4 },
-  { left: '43%', delay: '9s', duration: '12s', drift: '22px', size: '12px', opacity: 0.55 },
-  { left: '61%', delay: '2s', duration: '17s', drift: '-20px', size: '10px', opacity: 0.45 },
-  { left: '76%', delay: '6.5s', duration: '14s', drift: '16px', size: '13px', opacity: 0.5 },
-  { left: '90%', delay: '11s', duration: '15s', drift: '-12px', size: '9px', opacity: 0.4 },
-] as const
+/* 눈 앰비언트 — 눈 오는 날에만 받는다(하늘 연출은 실제 날씨만 따른다. 계절 장식은 2026-09-02 제거) */
+const HeroSnow = lazy(() => import('./HeroSnow'))
 
 /* 주일 우산 속삭임 — 안내문이 아니라 챙겨주는 한마디로 읽히도록 며칠마다
  * 다른 문장을 보여준다. 날짜 기반이라 하루 안에서는 바뀌지 않는다. */
@@ -253,7 +242,9 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
     rainDemoMatch && (rainDemoMatch[1] === 'drizzle' || rainDemoMatch[1] === 'thunder')
       ? rainDemoMatch[1]
       : 'rain'
-  const condition = rainDemo ? rainDemoKind : weather?.condition
+  /* 눈 연출은 ?snow=1 */
+  const snowDemo = import.meta.env.DEV && /snow=1/.test(window.location.hash)
+  const condition = rainDemo ? rainDemoKind : snowDemo ? 'snow' : weather?.condition
   const isRaining =
     condition === 'rain' || condition === 'drizzle' || condition === 'thunder'
   const isSnowing = condition === 'snow'
@@ -361,26 +352,11 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           {/* 비 앰비언트 — 가랑비·비·뇌우를 세기별로. 지금은 맑아도 주일 예보가 젖어 있으면
            * 아주 옅은 가랑비 몇 가닥(hint)을 미리 흘려보낸다 (속삭임 문구와 한 세트) */}
           {rainIntensity && <HeroRain intensity={rainIntensity} />}
-          {/* 눈 앰비언트 — 실황이 눈일 때만 ❄️가 은은히 내린다 */}
+          {/* 눈 앰비언트 — 실황이 눈일 때만. /worship 과 같은 눈 */}
           {isSnowing && (
-            <div className="meditation-hero-ambient" aria-hidden>
-              {SNOW_PARTICLES.map((p, i) => (
-                <span
-                  key={i}
-                  className="meditation-ambient-particle"
-                  style={{
-                    left: p.left,
-                    fontSize: p.size,
-                    '--fall-delay': p.delay,
-                    '--fall-duration': p.duration,
-                    '--fall-drift': p.drift,
-                    '--fall-opacity': p.opacity,
-                  } as React.CSSProperties}
-                >
-                  {SNOW_GLYPH}
-                </span>
-              ))}
-            </div>
+            <Suspense fallback={null}>
+              <HeroSnow />
+            </Suspense>
           )}
           {/* 우상단 유리 클러스터 — 날씨 칩 + 알람 버튼이 한 덩어리로 앉는다.
             * 알람이 사진 하단에 홀로 떠 있으면 덩그러니 보여, 같은 유리 재질끼리

@@ -1,4 +1,4 @@
-/* ── 날씨 앰비언트 — 비(빗줄기, HeroRain.tsx)·눈(❄️)만. 계절 장식은 두지 않는다 ──
+/* ── 날씨 앰비언트 — 비(빗줄기, HeroRain.tsx)·눈(HeroSnow.tsx)만. 계절 장식은 두지 않는다 ──
  * 히어로 사진과 같은 마스크를 공유해 카드 본문으로 넘어가기 전에 함께
  * 사라진다. 장식일 뿐이므로 포인터를 막지 않고, 모션 최소화 설정을 존중. */
 .meditation-hero-ambient {
@@ -22,32 +22,20 @@
   );
 }
 
-.meditation-ambient-particle {
-  position: absolute;
-  top: -20px;
-  opacity: 0;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
-  animation: meditation-ambient-fall var(--fall-duration, 14s) linear infinite;
-  animation-delay: var(--fall-delay, 0s);
-  will-change: transform, opacity;
+/* ── 눈 (HeroSnow.tsx) — 본문 패널 윗가장자리에 내려앉는 눈이 보이도록 아래쪽 마스크를 푼다.
+ * 마스크가 만들던 쌓임 맥락은 isolation 으로 대신한다(없으면 캔버스 z-index 가 글자를 덮는다) */
+.meditation-hero-ambient.is-snow {
+  -webkit-mask-image: none;
+  mask-image: none;
+  isolation: isolate;
 }
-
-@keyframes meditation-ambient-fall {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: var(--fall-opacity, 0.5);
-  }
-  85% {
-    opacity: var(--fall-opacity, 0.5);
-  }
-  100% {
-    /* 히어로 높이(192px)를 살짝 넘겨 마스크 소멸 구간까지 통과시킨다 */
-    transform: translate3d(var(--fall-drift, 16px), 220px, 0) rotate(60deg);
-    opacity: 0;
-  }
+/* 눈이 내려앉는 띠 — 패널이 히어로를 22px 덮고 올라오므로 그 바로 위 */
+.meditation-snow-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  height: 14px;
 }
 
 /* ── 비 (HeroRain.tsx) ─────────────────────────────────────────────
@@ -124,7 +112,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .meditation-ambient-particle,
   .meditation-rain-drop,
   .meditation-rain-lightning {
     display: none;
