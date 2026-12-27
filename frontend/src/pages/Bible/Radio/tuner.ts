@@ -14,6 +14,8 @@ export interface Taste {
   channel: ChannelId | null
   /** 요즘 듣거나 넘긴 토막 열쇠(오래된 것부터) — 오늘의 추천이 다른 채널의 같은 장면을 또 틀지 않게 */
   recent: string[]
+  /** 들은 토막 열쇠 — 장면 목록에 '들음'으로 보인다 */
+  heard: string[]
 }
 
 export interface Pick {
@@ -45,7 +47,7 @@ const SAMPLE_WEIGHT = 0.5
 const LIKE_MIN = -3
 const LIKE_MAX = 3
 
-export const emptyTaste = (): Taste => ({ like: { story: 0, wonder: 0, psalm: 0, gospel: 0, paul: 0 }, pos: {}, last: null, channel: null, recent: [] })
+export const emptyTaste = (): Taste => ({ like: { story: 0, wonder: 0, psalm: 0, gospel: 0, paul: 0 }, pos: {}, last: null, channel: null, recent: [], heard: [] })
 
 const TRACKS: ReadonlyMap<string, RadioTrack> = new Map(RADIO_SERIES.flatMap((s) => s.tracks.map((t) => [t.key, t] as const)))
 
@@ -65,6 +67,10 @@ export const reviveTaste = (raw: unknown): Taste => {
   if (typeof saved.last === 'string' && RADIO_SERIES.some((s) => s.id === saved.last)) taste.last = saved.last
   if (typeof saved.channel === 'string' && Object.hasOwn(CHANNEL_NAMES, saved.channel)) taste.channel = saved.channel
   if (Array.isArray(saved.recent)) taste.recent = saved.recent.filter((k) => TRACKS.has(k)).slice(-RECENT_MAX)
+  // 들은 토막을 적지 않던 때의 저장값 — 묶음 안에서 이미 지나온 장면을 들은 것으로 본다
+  taste.heard = Array.isArray(saved.heard)
+    ? [...new Set(saved.heard.filter((k) => TRACKS.has(k)))]
+    : RADIO_SERIES.filter((s) => s.channel !== 'night').flatMap((s) => s.tracks.slice(0, taste.pos[s.id] ?? 0).map((t) => t.key))
   return taste
 }
 
@@ -262,6 +268,7 @@ export const learn = (taste: Taste, track: RadioTrack, how: 'done' | 'skip' | 's
     last: s.id,
     channel: channel ?? taste.channel,
     recent,
+    heard: heardEnough && s.channel !== 'night' && !taste.heard.includes(track.key) ? [...taste.heard, track.key] : taste.heard,
   }
 }
 

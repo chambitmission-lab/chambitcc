@@ -691,3 +691,28 @@ export const visibleGroups = (season: Pick<RadioSeason, 'advent' | 'week'> & { n
     const channels = g.channels.filter((c) => (c !== 'advent' || season.advent) && (c !== 'week' || season.week) && (c !== 'night' || !season.night))
     return { ...g, channels: g.id === 'now' && season.night ? [...channels, 'night'] : channels }
   })
+
+export interface SceneGroup {
+  /** 막·짝·이야기 이름 — 나눌 것이 없는 채널은 빈 글 */
+  title: string
+  scenes: { track: RadioTrack; /** 짝에서 맡은 자리나 만난 사람 */ tag: string }[]
+}
+
+/** 장면 목록 — 고른 채널의 모든 토막을 막·짝·이야기로 묶는다. 오늘의 추천이면 지금 나오는 이야기 하나만 */
+export const sceneGroupsOf = (channel: ChannelId, seriesId: string): SceneGroup[] => {
+  const list = RADIO_SERIES.filter((s) => (channel === 'today' ? s.id === seriesId : s.channel === channel))
+  const groups: SceneGroup[] = []
+  for (const s of list) {
+    let last: string | null = null
+    for (const track of s.tracks) {
+      const label = track.stage?.label ?? ''
+      const [side, pair] = track.stage?.unit === '쌍' ? label.split(' · ') : ['', '']
+      // '예수님을 만난 사람들'은 막 하나가 한 사람이라 묶지 않고 이름만 붙인다
+      const title = pair || (s.id === 'meet' ? '' : label) || (list.length > 1 ? s.name : '')
+      if (title !== last) groups.push({ title, scenes: [] })
+      last = title
+      groups[groups.length - 1].scenes.push({ track, tag: s.id === 'meet' ? label : side })
+    }
+  }
+  return groups
+}

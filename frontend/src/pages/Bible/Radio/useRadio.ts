@@ -348,6 +348,18 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
     } else a.pause()
   }, [armNight])
 
+  /** 장면 목록에서 고른 토막 — 켜져 있으면 바로 틀고, 꺼져 있으면 그 토막을 올려 둔다(이어서 turnOn) */
+  const pickScene = useCallback(
+    (track: RadioTrack) => {
+      const to: Pick = { track, why: '고르신 장면을 들려드려요' }
+      if (audioRef.current?.src) replay(to)
+      else browse(to, false)
+    },
+    [browse, replay],
+  )
+  /** 들은 토막 열쇠 — 목록을 열 때 읽는다 */
+  const heardKeys = useCallback(() => new Set(tasteRef.current.heard), [])
+
   /** 맛보기로 듣던 채널에 머문다 — 나오던 소리는 그대로 두고 다음에 틀 것만 그 채널로 바꾼다 */
   const joinChannel = useCallback(
     (c: ChannelId) => {
@@ -565,5 +577,5 @@ export const useRadio = (now?: Date, start?: RadioStart | null) => {
     return verses.find((v) => v.verse === now) ?? null
   }, [timings, verses, time, pick, intro])
 
-  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel, joinChannel, sleepLeft: sleep.sleepRemainingMs, sleepMinutes: sleep.sleepMinutes, setSleep }
+  return { channel, pick, on, playing, waiting, time, dur, verse, intro, hasTimings: !!timings, stopped, season, upNext, turnOn, toggle, next, browse, replay, pickChannel, joinChannel, pickScene, heardKeys, sleepLeft: sleep.sleepRemainingMs, sleepMinutes: sleep.sleepMinutes, setSleep }
 }

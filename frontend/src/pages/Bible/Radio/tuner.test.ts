@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHANNEL_NAMES, RADIO_SERIES, WEEK_STARTS, holyWeekDay, radioSeasonOf, visibleGroups } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, WEEK_STARTS, holyWeekDay, radioSeasonOf, sceneGroupsOf, visibleGroups, type ChannelId } from './catalog'
 import { CHANNEL_SCENES, channelArt, colorAfter, hasPoster, posterOf } from './posters'
 import { emptyTaste, firstPick, heardLately, isSampled, learn, openRadio, planNext, reviveTaste, segmentOf, startedAt, type TunerCtx } from './tuner'
 
@@ -295,6 +295,33 @@ describe('오늘의 추천에 섞기', () => {
     let taste = emptyTaste()
     for (const t of RADIO_SERIES.find((s) => s.id === 'tour')!.tracks) taste = learn(taste, t, 'done', 9, 9, 'tour')
     expect(taste.recent).toHaveLength(30)
+  })
+})
+
+describe('장면 목록', () => {
+  const titles = (c: ChannelId, s = '') => sceneGroupsOf(c, s).map((g) => g.title)
+  it('채널의 모든 토막이 한 번씩, 순서대로 들어 있다', () => {
+    for (const c of Object.keys(CHANNEL_NAMES) as ChannelId[]) {
+      if (c === 'today') continue
+      const keys = sceneGroupsOf(c, '').flatMap((g) => g.scenes.map((x) => x.track.key))
+      expect(keys, c).toEqual(RADIO_SERIES.filter((s) => s.channel === c).flatMap((s) => s.tracks.map((t) => t.key)))
+    }
+  })
+  it('막·짝·이야기로 묶고, 오늘의 추천이면 지금 이야기만', () => {
+    expect(titles('rebuild')).toEqual(['1막 돌아온 사람들', '2막 무너진 성벽', '3막 쌓는 손', '4막 다시 선 백성'])
+    expect(titles('promise')).toHaveLength(12)
+    expect(sceneGroupsOf('promise', '')[0]).toMatchObject({ title: '임마누엘', scenes: [{ tag: '약속' }, { tag: '이루어짐' }] })
+    expect(titles('meet')).toEqual([''])
+    expect(titles('story')).toHaveLength(7)
+    expect(sceneGroupsOf('today', 'joseph').flatMap((g) => g.scenes)).toHaveLength(9)
+  })
+  it('들은 토막만 들음으로 적는다 — 넘긴 것과 밤에 지나간 것은 아니다', () => {
+    let taste = learn(emptyTaste(), track('peter', 0), 'done', 9, 9, 'peter')
+    taste = learn(taste, track('peter', 1), 'skip', 2, 100, 'peter')
+    taste = learn(taste, track('night', 0), 'done', 9, 9, 'night')
+    expect(taste.heard).toEqual([track('peter', 0).key])
+    expect(reviveTaste(JSON.parse(JSON.stringify(taste))).heard).toEqual(taste.heard)
+    expect(reviveTaste({ pos: { peter: 2 } }).heard).toEqual([track('peter', 0).key, track('peter', 1).key])
   })
 })
 

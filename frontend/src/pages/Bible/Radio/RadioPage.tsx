@@ -10,7 +10,7 @@ import { useModalBackButton } from '../../../hooks/useModalBackButton'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { feedbackHref } from '../../../utils/feedbackContext'
 import { formatRemain } from '../hooks/useAudioSleepTimer'
-import { CHANNEL_NAMES, RADIO_SERIES, visibleGroups, type ChannelGroup, type ChannelId } from './catalog'
+import { CHANNEL_NAMES, RADIO_SERIES, sceneGroupsOf, visibleGroups, type ChannelGroup, type ChannelId, type RadioTrack } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
 import { isSampled, type Pick } from './tuner'
 import { useRadio, type RadioStart, type RadioVerse } from './useRadio'
@@ -112,6 +112,37 @@ function ChannelSheet({ groups, now, onPick, onClose }: { groups: ChannelGroup[]
   )
 }
 
+/** 장면 목록 — 들은 곳과 지금 장면이 보이고, 누르면 그 장면부터 튼다 */
+function SceneSheet({ channel, now, heard, onPick, onClose }: { channel: ChannelId; now: RadioTrack; heard: ReadonlySet<string>; onPick: (t: RadioTrack) => void; onClose: () => void }) {
+  const groups = sceneGroupsOf(channel, now.seriesId)
+  const all = groups.flatMap((g) => g.scenes)
+  const title = channel === 'today' ? (RADIO_SERIES.find((s) => s.id === now.seriesId)?.name ?? '') : CHANNEL_NAMES[channel]
+  const done = all.filter((s) => heard.has(s.track.key)).length
+  return (
+    <Sheet title={title} label={title + ' 장면 목록'} onClose={onClose}>
+      <p className="bradio-scenes-sum">{all.length}장면{done > 0 && ` 가운데 ${done}장면 들었어요`}</p>
+      {groups.map((g, i) => (
+        <section key={i} className="bradio-scenes" aria-label={g.title || undefined}>
+          {g.title && <h3>{g.title}</h3>}
+          <ul>
+            {g.scenes.map(({ track, tag }) => {
+              const isNow = track.key === now.key
+              return (
+                <li key={track.key}>
+                  <button type="button" aria-current={isNow || undefined} onClick={() => onPick(track)}>
+                    <span><b>{track.title}</b>{tag && tag + ' · '}{track.ref}</span>
+                    {isNow ? <em>지금</em> : heard.has(track.key) && <em>들음</em>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </Sheet>
+  )
+}
+
 const SLEEP_CHOICES = [10, 20, 30, 60]
 function SleepSheet({ minutes, onPick, onClose }: { minutes: number | null; onPick: (m: number | null) => void; onClose: () => void }) {
   return (
@@ -153,17 +184,24 @@ interface RadioSectionProps {
   /** 오늘의 추천에서 맛보기로 나온 장이면 그 채널 이름 — 눌러 그 채널에 머문다 */
   joinName: string | null
   onJoin: () => void
+  onList: () => void
   onPlay: (live: boolean) => void
   onSleep: () => void
 }
 /** 한 장. 듣는 동안 시각이 흐를 때마다 화면이 다시 그려진다 — 지나온 장과 예고는 건드리지 않고 소리 나는 장만 다시 그린다 */
-const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, joinName, onJoin, onPlay, onSleep }: RadioSectionProps) => {
+const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, joinName, onJoin, onList, onPlay, onSleep }: RadioSectionProps) => {
   const { track, why, resumed } = pick
   const poster = posterOf(track)
   return (
     <section className={live ? 'is-live' : ''} style={tone(color)} inert={!current}>
       <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}
         {joinName && <button type="button" className="bradio-join" onClick={onJoin}>‘{joinName}’ 채널로 계속 듣기</button>}
+        {/* 맛보기 장면에선 '계속 듣기'가 먼저다 — 작은 폰에서 두 단추가 겹치지 않게 */}
+        {!joinName && (
+          <button type="button" className="bradio-list" aria-haspopup="dialog" aria-label="장면 목록 보기" onClick={onList}>
+            <Line d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />목록
+          </button>
+        )}
       </div>
       <div className="bradio-text">
         {track.stage && (
@@ -242,6 +280,10 @@ export default function RadioPage() {
   const groups = useMemo(() => visibleGroups(r.season), [r.season])
   const [choosing, setChoosing] = useState(false)
   const [sleeping, setSleeping] = useState(false)
+  /** 열려 있으면 그때까지 들은 토막들 */
+  const [listing, setListing] = useState<ReadonlySet<string> | null>(null)
+  const { heardKeys } = r
+  const openList = useCallback(() => setListing(heardKeys()), [heardKeys])
   const openSleep = useCallback(() => setSleeping(true), [])
 
   // 지나온 장들 — 끝이 늘 지금 장이다. 되돌아가면 그 뒤는 버리고 다음 예고를 새로 붙인다
@@ -328,7 +370,7 @@ export default function RadioPage() {
                 key={i} pick={page.pick} color={page.color} current={i === cur} near={Math.abs(i - cur) <= 1} live={live}
                 verse={live ? r.verse : null} stopped={live ? r.stopped : null} playing={live && r.playing} waiting={live && r.waiting}
                 progress={live ? progress : 0} sleepLeft={live ? r.sleepLeft : null}
-                joinName={i === cur && sampledFrom ? CHANNEL_NAMES[sampledFrom] : null} onJoin={onJoin} onPlay={onPlay} onSleep={openSleep}
+                joinName={i === cur && sampledFrom ? CHANNEL_NAMES[sampledFrom] : null} onJoin={onJoin} onList={openList} onPlay={onPlay} onSleep={openSleep}
               />
             )
           })}
@@ -340,6 +382,24 @@ export default function RadioPage() {
             <b>{posterOf(coming.pick.track).hook.join(' ')}</b>
             <Line d="M6 15l6-6 6 6" />
           </button>
+        )}
+
+        {listing && (
+          <SceneSheet
+            channel={r.channel}
+            now={r.pick.track}
+            heard={listing}
+            onClose={() => setListing(null)}
+            onPick={(track) => {
+              setListing(null)
+              if (r.on && track.key === r.pick.track.key) {
+                if (!r.playing) r.toggle()
+                return
+              }
+              if (track.key !== r.pick.track.key) r.pickScene(track)
+              if (!r.on) turnOn()
+            }}
+          />
         )}
 
         {sleeping && (
