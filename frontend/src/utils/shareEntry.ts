@@ -13,12 +13,17 @@ const SITUATION = /^\/s\/[a-z]{1,16}\/(\d{1,2})\/(\d{1,3})\/(\d{1,3})\/?$/
 /** /g/{token}/{보기} — 기도방 초대 쪽지. 보기 번호는 경로에 (쿼리는 shareEntryPath 가 버린다) */
 const GROUP_NOTE = /^\/g\/([A-Za-z0-9_-]{8,24})(?:\/([1-3]))?\/?$/
 
+/** /r/{토막 열쇠} — 성경 라디오 장면 하나 */
+const RADIO_SCENE = /^\/r\/([a-z0-9_]{3,32})\/?$/
+
 /** 공유 주소를 앱 해시 주소로 — 공유 주소가 아니면 null */
 export const shareEntryHash = (pathname: string): string | null => {
   const w = BULLETIN.exec(pathname)
   if (w) return `/#/news?tab=bulletin&b=${w[1]}`
   const g = GROUP_NOTE.exec(pathname)
   if (g) return `/#/groups/note/${g[1]}${g[2] ? `?pick=${g[2]}` : ''}`
+  const r = RADIO_SCENE.exec(pathname)
+  if (r) return `/#/bible/radio?scene=${r[1]}`
   const c = COLUMN.exec(pathname)
   if (c) return `/#/ministry?c=${c[1]}`
   const b = VERSE.exec(pathname) ?? SITUATION.exec(pathname)

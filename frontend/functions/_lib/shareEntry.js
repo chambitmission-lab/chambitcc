@@ -101,12 +101,12 @@ const kakaoEscapePage = (target, { title, heading }) => {
  * 사람(판별이 애매해 백엔드로 보낸 경우)은 meta refresh 로 그대로 앱에 도착한다.
  * no-store — 다음 긁기에서는 백엔드의 진짜 카드를 받아 가야 한다.
  */
-const fallbackOgPage = (url, deepLink, { title, heading, description }) => {
+const fallbackOgPage = (url, deepLink, { title, heading, description, image: art }) => {
   const t = escapeHtml(title)
   const d = escapeHtml(description || '부천참빛교회 공식 홈페이지')
   const canonical = escapeHtml(url.origin + url.pathname)
   const target = escapeHtml(deepLink)
-  const image = escapeHtml(url.origin + '/pwa-512x512.png')
+  const image = escapeHtml(url.origin + (art || '/pwa-512x512.png'))
   const html = `<!doctype html>
 <html lang="ko">
 <head>
@@ -121,7 +121,7 @@ const fallbackOgPage = (url, deepLink, { title, heading, description }) => {
 <meta property="og:url" content="${canonical}" />
 <meta property="og:image" content="${image}" />
 <meta property="og:locale" content="ko_KR" />
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="${art ? 'summary_large_image' : 'summary'}" />
 <meta name="twitter:title" content="${t}" />
 <meta name="twitter:description" content="${d}" />
 <meta name="twitter:image" content="${image}" />
@@ -170,7 +170,8 @@ const proxyBackend = async (url, request, deepLink, labels) => {
 /**
  * 공유 링크 응답.
  * @param deepLink 사람이 열 앱 주소(해시) — null 이면 사람이 열 주소가 아니다(card.png·형식 오류) → 백엔드
- * @param labels { title, heading, description } — 카카오 인앱 탈출 페이지·엣지 폴백 카드의 문구
+ * @param labels { title, heading, description, image } — 카카오 인앱 탈출 페이지·엣지 폴백 카드의 문구.
+ *   image(사이트 안 그림 경로)가 있으면 백엔드에 묻지 않고 이 문구와 그림으로 카드를 바로 준다(/r/ 라디오 장면)
  */
 export const handleShareEntry = async ({ request, env }, deepLink, labels) => {
   const url = new URL(request.url)
@@ -179,5 +180,6 @@ export const handleShareEntry = async ({ request, env }, deepLink, labels) => {
     if (KAKAO_INAPP_UA.test(ua)) return kakaoEscapePage(deepLink, labels)
     return appShell(env, url, request)
   }
+  if (deepLink && labels.image) return fallbackOgPage(url, deepLink, labels)
   return proxyBackend(url, request, deepLink, labels)
 }

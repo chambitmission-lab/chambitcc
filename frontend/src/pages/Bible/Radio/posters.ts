@@ -315,8 +315,12 @@ export interface Poster {
 export const hasPoster = (key: string): boolean => key in ROWS
 
 /** 한 줄이 아직 없는 토막은 제목으로 대신한다 */
+const rowOf = (track: RadioTrack) => ROWS[track.key] ?? ROWS[track.sceneKey] ?? (['s/letters', 77, 1, track.title] as const)
+/** 카톡 카드에 쓰는 그림 이름 — public/images/radio-share/<이름>.jpg (scripts/gen-radio-share.py 가 굽는다) */
+export const shareArtOf = (track: RadioTrack): string => rowOf(track)[0].replace('/', '-')
+
 export const posterOf = (track: RadioTrack): Poster => {
-  const [img, x, color, hook] = ROWS[track.key] ?? ROWS[track.sceneKey] ?? ['s/letters', 77, 1, track.title]
+  const [img, x, color, hook] = rowOf(track)
   return { img: artUrl(img), x, color, hook: hook.split('/') }
 }
 

@@ -7,11 +7,13 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { countBibleRadio, radioSourceOf } from '../../../api/bibleRadio'
 import { useModalBackButton } from '../../../hooks/useModalBackButton'
+import { canKakaoShare, loadKakaoShare } from '../../../utils/kakaoShare'
 import { ensureFontFamily } from '../../../utils/deferredFonts'
 import { feedbackHref } from '../../../utils/feedbackContext'
 import { formatRemain } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, RADIO_SERIES, sceneGroupsOf, visibleGroups, type ChannelGroup, type ChannelId, type RadioTrack } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
+import { radioReturnPath, readPath, sceneStart, shareSceneKakao, shareSceneLink } from './radioShare'
 import { isSampled, type Pick } from './tuner'
 import { useRadio, type RadioStart, type RadioVerse } from './useRadio'
 import './Radio.css'
@@ -143,6 +145,27 @@ function SceneSheet({ channel, now, heard, onPick, onClose }: { channel: Channel
   )
 }
 
+/** 이 장면 보내기 — 카톡 카드로, 또는 링크로 */
+function SendSheet({ track, onClose }: { track: RadioTrack; onClose: () => void }) {
+  // PC 는 카톡 창이 팝업이라 누르기 전에 받아 둬야 막히지 않는다
+  useEffect(() => {
+    if (canKakaoShare()) void loadKakaoShare().catch(() => {})
+  }, [])
+  const poster = posterOf(track)
+  return (
+    <Sheet title="이 장면 보내기" label="이 장면 보내기" onClose={onClose}>
+      <div className="bradio-send">
+        <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />
+        <p><b>{poster.hook.join(' ')}</b>{track.title} · {track.ref}</p>
+      </div>
+      <div className="bradio-sleep">
+        {canKakaoShare() && <button type="button" className="is-off is-kakao" onClick={() => void shareSceneKakao(track)}>카카오톡으로 보내기</button>}
+        <button type="button" className="is-off" onClick={() => void shareSceneLink(track)}>링크로 보내기</button>
+      </div>
+    </Sheet>
+  )
+}
+
 const SLEEP_CHOICES = [10, 20, 30, 60]
 function SleepSheet({ minutes, onPick, onClose }: { minutes: number | null; onPick: (m: number | null) => void; onClose: () => void }) {
   return (
@@ -185,23 +208,24 @@ interface RadioSectionProps {
   joinName: string | null
   onJoin: () => void
   onList: () => void
+  onSend: () => void
+  onRead: () => void
   onPlay: (live: boolean) => void
   onSleep: () => void
 }
 /** 한 장. 듣는 동안 시각이 흐를 때마다 화면이 다시 그려진다 — 지나온 장과 예고는 건드리지 않고 소리 나는 장만 다시 그린다 */
-const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, joinName, onJoin, onList, onPlay, onSleep }: RadioSectionProps) => {
+const RadioSection = memo(({ pick, color, current, near, live, verse, stopped, playing, waiting, progress, sleepLeft, joinName, onJoin, onList, onSend, onRead, onPlay, onSleep }: RadioSectionProps) => {
   const { track, why, resumed } = pick
   const poster = posterOf(track)
   return (
     <section className={live ? 'is-live' : ''} style={tone(color)} inert={!current}>
       <div className="bradio-art">{near && <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />}
-        {joinName && <button type="button" className="bradio-join" onClick={onJoin}>‘{joinName}’ 채널로 계속 듣기</button>}
-        {/* 맛보기 장면에선 '계속 듣기'가 먼저다 — 작은 폰에서 두 단추가 겹치지 않게 */}
-        {!joinName && (
-          <button type="button" className="bradio-list" aria-haspopup="dialog" aria-label="장면 목록 보기" onClick={onList}>
-            <Line d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />목록
-          </button>
-        )}
+        <div className="bradio-tools">
+          {joinName && <button type="button" className="is-join" onClick={onJoin}>‘{joinName}’ 채널로 계속 듣기</button>}
+          <button type="button" aria-haspopup="dialog" aria-label="이 장면 보내기" onClick={onSend}>보내기</button>
+          <button type="button" aria-label={track.ref + ' 본문 읽기'} onClick={onRead}>본문 읽기</button>
+          <button type="button" aria-haspopup="dialog" aria-label="장면 목록 보기" onClick={onList}>목록</button>
+        </div>
       </div>
       <div className="bradio-text">
         {track.stage && (
@@ -252,7 +276,13 @@ export default function RadioPage() {
   const location = useLocation()
   // 새로고침·뒤로 오기(POP)면 듣던 자리에서 잇는다 — 배너의 토막으로 되돌리지 않는다
   const pushed = useNavigationType() !== 'POP'
-  const r = useRadio(previewDate(location.search), pushed ? (location.state as { start?: RadioStart } | null)?.start : null)
+  // 받은 장면 링크이거나 본문을 읽고 돌아온 것이면 그 장면부터
+  const [linked] = useState(() => sceneStart(location.search))
+  const r = useRadio(previewDate(location.search), linked ?? (pushed ? (location.state as { start?: RadioStart } | null)?.start : null))
+  // 읽고 나면 주소에서 지운다 — 새로고침하면 받은 장면이 아니라 듣던 자리에서 잇게(라우터를 깨우지 않고 주소만 바꾼다)
+  useEffect(() => {
+    if (window.location.hash.includes('scene=')) window.history.replaceState(window.history.state, '', '#/bible/radio')
+  }, [])
   // 들어온 길 — 들어온 때의 것으로 굳힌다
   const [source] = useState(() => radioSourceOf(location.state, location.search))
   useEffect(() => {
@@ -265,15 +295,22 @@ export default function RadioPage() {
   }, [])
   /** 오늘의 추천이 첫 장면만 들려주는 채널 */
   const sampledFrom = r.channel === 'today' && isSampled(r.pick.track) ? (RADIO_SERIES.find((s) => s.id === r.pick.track.seriesId)?.channel ?? null) : null
+  const read = () => {
+    const track = r.pick.track
+    // 뒤로가기로 돌아와도 이 장면이 열리게 지금 자리에 적어 두고 간다
+    window.history.replaceState(window.history.state, '', '#' + radioReturnPath(track.key, r.channel))
+    navigate(readPath(track, r.channel))
+  }
   const turnOn = () => {
     if (source) countBibleRadio(`start:${source}`)
     r.turnOn()
   }
   // 장(RadioSection)에는 바뀌지 않는 단추를 준다 — 누를 때 가장 새 동작을 부른다
-  const act = useRef({ turnOn, toggle: r.toggle, join: () => {} })
+  const act = useRef({ turnOn, toggle: r.toggle, join: () => {}, read: () => {} })
   useEffect(() => {
-    act.current = { turnOn, toggle: r.toggle, join: () => sampledFrom && r.joinChannel(sampledFrom) }
+    act.current = { turnOn, toggle: r.toggle, join: () => sampledFrom && r.joinChannel(sampledFrom), read }
   })
+  const onRead = useCallback(() => act.current.read(), [])
   const onJoin = useCallback(() => act.current.join(), [])
   const onPlay = useCallback((live: boolean) => (live ? act.current.toggle() : act.current.turnOn()), [])
 
@@ -282,6 +319,12 @@ export default function RadioPage() {
   const [sleeping, setSleeping] = useState(false)
   /** 열려 있으면 그때까지 들은 토막들 */
   const [listing, setListing] = useState<ReadonlySet<string> | null>(null)
+  const [sending, setSending] = useState<RadioTrack | null>(null)
+  const pickRef = useRef(r.pick)
+  useEffect(() => {
+    pickRef.current = r.pick
+  }, [r.pick])
+  const openSend = useCallback(() => setSending(pickRef.current.track), [])
   const { heardKeys } = r
   const openList = useCallback(() => setListing(heardKeys()), [heardKeys])
   const openSleep = useCallback(() => setSleeping(true), [])
@@ -370,7 +413,7 @@ export default function RadioPage() {
                 key={i} pick={page.pick} color={page.color} current={i === cur} near={Math.abs(i - cur) <= 1} live={live}
                 verse={live ? r.verse : null} stopped={live ? r.stopped : null} playing={live && r.playing} waiting={live && r.waiting}
                 progress={live ? progress : 0} sleepLeft={live ? r.sleepLeft : null}
-                joinName={i === cur && sampledFrom ? CHANNEL_NAMES[sampledFrom] : null} onJoin={onJoin} onList={openList} onPlay={onPlay} onSleep={openSleep}
+                joinName={i === cur && sampledFrom ? CHANNEL_NAMES[sampledFrom] : null} onJoin={onJoin} onList={openList} onSend={openSend} onRead={onRead} onPlay={onPlay} onSleep={openSleep}
               />
             )
           })}
@@ -383,6 +426,8 @@ export default function RadioPage() {
             <Line d="M6 15l6-6 6 6" />
           </button>
         )}
+
+        {sending && <SendSheet track={sending} onClose={() => setSending(null)} />}
 
         {listing && (
           <SceneSheet

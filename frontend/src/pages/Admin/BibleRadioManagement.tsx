@@ -18,7 +18,7 @@ const DAILY_SHOWN = 14
 const RATE_MIN_PLAYS = 5
 
 /** 들어온 길 이름 — api/bibleRadio.ts RADIO_SOURCES */
-const SOURCE_NAMES: Record<string, string> = { home: '홈 배너', hub: '성경 허브 타일', kakao: '카카오톡 링크', qr: 'QR(주보)', link: '주소로 바로 · 검색' }
+const SOURCE_NAMES: Record<string, string> = { home: '홈 배너', hub: '성경 허브 타일', kakao: '카카오톡 링크', qr: 'QR(주보)', scene: '받은 장면 링크', link: '주소로 바로 · 검색' }
 
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—')
 const hours = (mins: number) => (mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`)

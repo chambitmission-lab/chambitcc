@@ -55,9 +55,15 @@
 .bradio-verse .is-sm { font-size: 18px; line-height: 1.45; }
 .bradio-verse sup { margin-right: 5px; font-size: .62em; opacity: .8; }
 
-/* 맛보기로 나온 채널에 머물기 — 말씀 자리를 줄이지 않게 그림 위에 얹는다 */
-.bradio-join { position: absolute; left: 14px; bottom: 12px; max-width: calc(100% - 28px); min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255, 255, 255, .94); color: #14171f; font-size: 16px; font-weight: 800; }
-.bradio-list { position: absolute; right: 14px; bottom: 12px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; background: rgba(255, 255, 255, .94); color: #14171f; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+/* 그림 위 단추 — 보내기·본문 읽기·목록, 맛보기 장면이면 윗줄에 그 채널로 계속 듣기. 말씀 자리를 줄이지 않게 그림에 얹는다 */
+.bradio-tools { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; }
+.bradio-tools button { pointer-events: auto; min-height: 44px; padding: 0 15px; border-radius: 22px; background: rgba(255, 255, 255, .94); color: #14171f; font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+.bradio-tools .is-join { position: absolute; left: 0; bottom: 52px; max-width: 100%; }
+.bradio-send { display: flex; align-items: center; gap: 12px; padding: 4px 8px 12px; }
+.bradio-send img { flex: none; width: 112px; height: 76px; border-radius: 14px; object-fit: cover; }
+.bradio-send p { font-size: 15px; font-weight: 500; line-height: 1.4; }
+.bradio-send b { display: block; font-size: 18px; font-weight: 800; line-height: 1.35; }
+.bradio-sleep .is-kakao { background: #FEE500; color: #191919; }
 .bradio-controls { flex: none; display: flex; gap: 8px; margin: 12px 18px 16px; }
 /* 저절로 꺼짐 — 남은 시간이 그대로 단추 글씨 */
 .bradio-moon { flex: none; width: 74px; border-radius: 20px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }

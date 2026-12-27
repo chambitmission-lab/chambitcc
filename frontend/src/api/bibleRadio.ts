@@ -7,8 +7,8 @@ import { request } from './utils/request'
 
 const BASE = `${API_V1}/bible-radio`
 
-/** 들어온 길 — home 홈 배너 · hub 성경 허브 타일 · kakao·qr 나눈 링크(주소 끝에 ?from=kakao) · link 주소로 바로 */
-export const RADIO_SOURCES = ['home', 'hub', 'kakao', 'qr', 'link'] as const
+/** 들어온 길 — home 홈 배너 · hub 성경 허브 타일 · kakao·qr 나눈 링크(주소 끝에 ?from=kakao) · scene 받은 장면 링크(/r/) · link 주소로 바로 */
+export const RADIO_SOURCES = ['home', 'hub', 'kakao', 'qr', 'scene', 'link'] as const
 export type RadioSource = (typeof RADIO_SOURCES)[number]
 
 /**
@@ -18,7 +18,10 @@ export type RadioSource = (typeof RADIO_SOURCES)[number]
 export const radioSourceOf = (state: unknown, search: string): RadioSource | null => {
   const fromState = state && typeof state === 'object' ? (state as { from?: unknown }).from : undefined
   if (fromState === 'admin') return null
-  const raw = typeof fromState === 'string' ? fromState : new URLSearchParams(search).get('from')
+  const q = new URLSearchParams(search)
+  // 본문을 읽고 돌아온 것(scene + in)은 새로 들어온 게 아니다
+  if (q.has('in')) return null
+  const raw = typeof fromState === 'string' ? fromState : (q.get('from') ?? (q.has('scene') ? 'scene' : null))
   return (RADIO_SOURCES as readonly string[]).includes(raw ?? '') ? (raw as RadioSource) : 'link'
 }
 

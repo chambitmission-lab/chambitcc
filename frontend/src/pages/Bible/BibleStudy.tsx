@@ -292,6 +292,12 @@ const BibleStudy = () => {
     searchParams.get('from') === 'story' && /^[a-z0-9-]+$/.test(searchParams.get('ep') ?? '')
       ? (searchParams.get('ep') as string)
       : null
+  // 성경 라디오의 '본문 읽기'로 들어온 경우 — 듣던 장면으로 돌아갈 길(radioShare.ts readPath 와 짝)
+  const radioScene = searchParams.get('from') === 'radio' ? searchParams.get('scene') : null
+  const radioReturn =
+    radioScene && /^[a-z0-9_]+$/.test(radioScene)
+      ? `/bible/radio?scene=${radioScene}&in=${encodeURIComponent(searchParams.get('in') ?? 'today')}`
+      : null
   const { data: planData } = useBiblePlan(planId, planId > 0)
   const completeDay = useCompleteDay()
 
@@ -639,6 +645,19 @@ const BibleStudy = () => {
                       처음 만나는 성경으로 돌아가기
                     </button>
                   </div>
+                )}
+
+                {radioReturn && (
+                  // 들은 절로 바로 내려가므로 본문 위에 두면 보이지 않는다 — 화면에 띄워 둔다(폰은 아래 메뉴 위)
+                  <button
+                    type="button"
+                    onClick={() => navigate(radioReturn)}
+                    {...warmRoute('/bible/radio')}
+                    className="fixed z-40 left-4 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] lg:left-auto lg:right-28 lg:bottom-7 inline-flex items-center gap-1.5 min-h-12 rounded-full bg-[#14171f] dark:bg-white px-5 text-[16px] font-bold text-white dark:text-[#14171f] shadow-lg"
+                  >
+                    <span className="material-icons-round text-[19px]" aria-hidden>arrow_back</span>
+                    라디오로 돌아가기
+                  </button>
                 )}
 
                 {/* 장 머리말 — 책·막·장 제목·리드 한 문장(+더 보기)·2독 한 줄, 그리고 오디오북.
