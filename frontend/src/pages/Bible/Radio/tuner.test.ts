@@ -167,6 +167,14 @@ describe('다음에 틀 것', () => {
     const plan = planNext('rebuild', rebuild[0], emptyTaste(), ctx())
     expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([rebuild[1].key, rebuild[1].key])
   })
+  it('엘리야와 엘리사는 까마귀에서 마지막 화살까지 순서대로 잇는다', () => {
+    const elijah = RADIO_SERIES.find((s) => s.id === 'elijah')!.tracks
+    expect([elijah.length, elijah[0].ref, elijah[elijah.length - 1].ref]).toEqual([24, '열왕기상 17:1-7', '열왕기하 13:14-19'])
+    const order = elijah.map((t) => t.book * 1e6 + t.chapter * 1e3 + t.range![0])
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    const plan = planNext('elijah', elijah[0], emptyTaste(), ctx())
+    expect([plan.onDone.track.key, plan.onSkip.track.key]).toEqual([elijah[1].key, elijah[1].key])
+  })
   it('예수님을 만난 사람들은 한 사람에 한 토막이고, 이름표가 겹치지 않는다', () => {
     const meet = RADIO_SERIES.find((s) => s.id === 'meet')!.tracks
     expect([meet.length, meet[0].ref, meet[meet.length - 1].ref]).toEqual([21, '요한복음 1:43-51', '요한복음 20:24-29'])
@@ -207,7 +215,7 @@ describe('다음에 틀 것', () => {
     expect(planNext('week', week[week.length - 1], emptyTaste(), ctx()).onDone.track.key).toBe(week[0].key)
   })
   it('듣기 시작한 이어지는 채널과 때가 따로 있는 채널은 오늘의 추천에 섞이지 않는다', () => {
-    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'rebuild']) {
+    for (const id of ['tour', 'promise', 'song', 'peter', 'week', 'parable', 'night', 'rebuild', 'elijah']) {
       const taste = learn(emptyTaste(), track(id, 4), 'done', 60, 60)
       for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
         expect(firstPick('today', taste, ctx(false, r)).track.seriesId).not.toBe(id)
@@ -256,7 +264,7 @@ describe('오늘의 추천에 섞기', () => {
       seen.add(t.seriesId)
       if (isSampled(t)) expect([t.key, why.endsWith('첫 장면이에요')]).toEqual([track(t.seriesId, 0).key, true])
     }
-    for (const id of ['tour', 'promise', 'song', 'peter', 'parable', 'rebuild', 'meet']) expect(seen, id).toContain(id)
+    for (const id of ['tour', 'promise', 'song', 'peter', 'parable', 'rebuild', 'elijah', 'meet']) expect(seen, id).toContain(id)
     expect(seen).not.toContain('week')
     expect(seen).not.toContain('night')
   })

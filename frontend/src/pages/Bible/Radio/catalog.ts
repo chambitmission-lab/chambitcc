@@ -6,10 +6,10 @@ import { computeAdventStart, computeEaster } from '../../../utils/churchCalendar
 
 /** 취향을 배우는 갈래 — 넘기면 줄이고, 끝까지 들으면 늘린다 */
 export type RadioKind = 'story' | 'wonder' | 'psalm' | 'gospel' | 'paul'
-export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night' | 'meet' | 'rebuild'
+export type ChannelId = 'today' | 'advent' | 'jesus' | 'story' | 'wonder' | 'esther' | 'psalm' | 'paul' | 'tour' | 'promise' | 'song' | 'peter' | 'week' | 'parable' | 'night' | 'meet' | 'rebuild' | 'elijah'
 
 export interface RadioTrack {
-  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_", '예수님을 만난 사람들'은 "meet_", '다시 짓는 사람들'은 "rebuild_"가 붙는다(소개 한마디를 따로 둔다) */
+  /** 편성표 안에서 하나뿐인 열쇠 — 장면 열쇠와 같다. '성경 한 바퀴'는 앞에 "tour_", '약속의 실'은 "promise_", '다윗의 노래'는 "song_", '베드로 이야기'는 "peter_", '마지막 일주일'은 "week_", '비유와 그 자리'는 "parable_", '밤에 듣는 성경'은 "night_", '예수님을 만난 사람들'은 "meet_", '다시 짓는 사람들'은 "rebuild_", '엘리야와 엘리사'는 "elijah_"가 붙는다(소개 한마디를 따로 둔다) */
   key: string
   /** 장면 열쇠 — "<책>_<장>" 또는 토막이면 "<책>_<장>_<첫 절>". 그림·쓰임새 집계는 채널이 달라도 같은 장면으로 본다 */
   sceneKey: string
@@ -287,8 +287,50 @@ const REBUILD_ACTS: Act[] = [
   ]],
 ]
 
+// 엘리야와 엘리사(2026-12-28) — 가뭄을 알린 날부터 엘리사의 마지막 화살까지. 앞뒤가 이어지니 순서를 바꾸지 않는다.
+// 갈멜 산은 '성경 한 바퀴', 나아만·쇠도끼·텅 빈 적진은 '성경에 이런 일이'와 같은 장면이라 열쇠에 elijah_ 를 붙인다.
+// 문장을 고치면 서버 lib/bible_radio_leads.py 의 elijah_ 줄도 함께 고친다.
+const ELIJAH_ACTS: Act[] = [
+  ['가뭄이 든 나라', [
+    [11, 17, [1, 7], '까마귀가 나른 떡', '이스라엘의 아합 왕이 바알을 섬기던 때입니다. 엘리야가 왕 앞에 나와 비가 오지 않으리라고 말합니다.'],
+    [11, 17, [8, 16], '떨어지지 않는 가루', '엘리야가 숨어 지내던 시냇물이 가뭄에 말랐습니다. 하나님이 그를 사르밧의 한 과부에게 보내십니다.'],
+    [11, 17, [17, 24], '다락방의 기도', '엘리야가 그 과부의 집에 머물고 있습니다. 그런데 과부의 아들이 병이 듭니다.'],
+  ]],
+  ['갈멜 산', [
+    [11, 18, [20, 29], '대답 없는 바알', '가뭄이 길어져 기근이 심합니다. 엘리야가 아합 왕에게 온 이스라엘과 바알의 선지자들을 갈멜 산으로 모으라고 합니다.'],
+    [11, 18, [30, 39], '물을 부은 제단', '바알의 선지자들이 저녁까지 불러도 아무 응답이 없었습니다. 이제 엘리야의 차례입니다.'],
+    [11, 18, [41, 46], '손만 한 구름', '갈멜 산에 불이 내린 그날입니다. 오랜 가뭄 끝에, 엘리야가 산꼭대기로 올라갑니다.'],
+  ]],
+  ['지친 선지자', [
+    [11, 19, [1, 8], '로뎀 나무 아래', '갈멜 산에서 있었던 일을 왕후 이세벨이 듣습니다. 엘리야를 죽이겠다고 사람을 보냅니다.'],
+    [11, 19, [9, 18], '세미한 소리', '엘리야가 사십 일 길을 걸어 하나님의 산 호렙에 이르렀습니다. 그곳 굴에 들어가 머뭅니다.'],
+    [11, 19, [19, 21], '밭 갈던 엘리사', '호렙 산에서 하나님이 엘리야의 뒤를 이을 사람을 알려 주셨습니다. 사밧의 아들 엘리사입니다.'],
+    [11, 21, [17, 29], '나봇의 포도원', '아합 왕이 나봇의 포도원을 탐냈습니다. 왕후 이세벨이 거짓 증인을 세워 나봇을 죽게 하고, 왕은 포도원을 차지하러 갑니다.'],
+  ]],
+  ['이어받은 겉옷', [
+    [12, 2, [1, 8], '떠나지 않는 제자', '엘리야가 하늘로 올라갈 때가 되었습니다. 엘리사와 함께 길을 나섭니다.'],
+    [12, 2, [9, 15], '회오리바람', '두 사람이 마른 땅을 밟고 요단을 건넜습니다. 엘리야가 엘리사에게 무엇을 해 주면 좋을지 묻습니다.'],
+    [12, 2, [19, 22], '고쳐진 물', '엘리야의 겉옷을 이어받은 엘리사가 여리고에 머뭅니다. 성읍 사람들이 찾아와 물이 나쁘다고 말합니다.'],
+  ]],
+  ['엘리사의 문 앞', [
+    [12, 4, [1, 7], '빌려 온 그릇', '남편을 잃은 한 여인이 엘리사를 찾아옵니다. 빚 때문에 두 아들을 종으로 빼앗길 처지입니다.'],
+    [12, 4, [8, 17], '담 위의 작은 방', '엘리사가 수넴을 지날 때마다 한 여인이 음식을 대접합니다.'],
+    [12, 4, [18, 37], '다시 눈을 뜬 아이', '수넴 여인에게 엘리사가 말한 대로 아들이 태어나 자랐습니다. 어느 날 아이가 머리가 아프다고 합니다.'],
+    [12, 4, [38, 44], '흉년의 밥상', '엘리사가 흉년이 든 길갈에 왔습니다. 선지자의 제자들과 함께 먹을 국을 끓이게 합니다.'],
+    [12, 5, [1, 14], '요단 강에서 일곱 번', '이웃 나라 아람에 나아만이라는 장군이 있습니다. 큰 용사이지만 나병을 앓고 있습니다.'],
+    [12, 5, [15, 27], '게하시의 거짓말', '몸이 깨끗해진 나아만이 엘리사에게 예물을 가지고 돌아옵니다. 엘리사에게는 게하시라는 사환이 있습니다.'],
+    [12, 6, [1, 7], '떠오른 쇠도끼', '선지자의 제자들이 함께 지내는 곳이 좁아졌습니다. 새로 지을 나무를 베러 요단으로 갑니다.'],
+  ]],
+  ['에워싸인 성', [
+    [12, 6, [8, 17], '산에 가득한 불말', '아람 왕이 이스라엘과 싸우고 있습니다. 그런데 진을 치려는 곳마다 엘리사가 이스라엘 왕에게 미리 알려 줍니다.'],
+    [12, 6, [18, 23], '원수에게 차린 음식', '아람 군대가 엘리사를 잡으려고 성읍을 에워쌌습니다. 이제 그들이 엘리사에게 내려옵니다.'],
+    [12, 7, [3, 16], '텅 빈 적진', '그 뒤 아람 군대가 사마리아를 에워싸 성안이 굶주립니다. 엘리사는 내일이면 성문에서 양식을 사고팔게 된다고 전했습니다.'],
+    [12, 13, [14, 19], '마지막 화살', '오랜 세월이 흘러 엘리사가 죽을병이 들었습니다. 이스라엘 왕 요아스가 찾아와 눈물을 흘립니다.'],
+  ]],
+]
+
 /** 막으로 나뉘어 처음부터 끝까지 이어 듣는 채널 — '예수님을 만난 사람들'은 막 하나가 한 사람이다 */
-const actSeries = (id: 'tour' | 'peter' | 'week' | 'night' | 'meet' | 'rebuild', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
+const actSeries = (id: 'tour' | 'peter' | 'week' | 'night' | 'meet' | 'rebuild' | 'elijah', name: string, kind: RadioKind, acts: Act[], labelOf = (act: string, i: number) => `${i + 1}막 ${act}`): RadioSeries => {
   const base = series(id, name, kind, id, acts.flatMap(([, rows]) => rows))
   const labels = acts.flatMap(([act, rows], i) => rows.map(() => labelOf(act, i)))
   return { ...base, tracks: base.tracks.map((t, i) => ({ ...t, kind: id === 'night' && t.book === 19 ? 'psalm' : t.kind, key: id + '_' + t.key, stage: { label: labels[i], at: i + 1, of: base.tracks.length, unit: '장면' } })) }
@@ -606,6 +648,7 @@ export const RADIO_SERIES: RadioSeries[] = [
   actSeries('night', '밤에 듣는 성경', 'story', NIGHT_ACTS, (part) => part),
   actSeries('meet', '예수님을 만난 사람들', 'gospel', MEET_PEOPLE, (person) => person),
   actSeries('rebuild', '다시 짓는 사람들', 'story', REBUILD_ACTS),
+  actSeries('elijah', '엘리야와 엘리사', 'story', ELIJAH_ACTS),
 ]
 
 /** "누가복음 1장" · "시편 23편" — 쓰임새 화면이 장 단위로 세던 때의 열쇠를 읽을 때 쓴다 */
@@ -629,6 +672,7 @@ export const CHANNEL_NAMES: Record<ChannelId, string> = {
   night: '밤에 듣는 성경',
   meet: '예수님을 만난 사람들',
   rebuild: '다시 짓는 사람들',
+  elijah: '엘리야와 엘리사',
 }
 
 export const KIND_LABEL: Record<RadioKind, string> = {
@@ -681,7 +725,7 @@ export const CHANNEL_GROUPS: ChannelGroup[] = [
   { id: 'now', title: '', hint: '', channels: ['today', 'advent', 'week'] },
   { id: 'line', title: '처음부터 한 줄로', hint: '순서대로 이어 들어요', channels: ['tour', 'jesus'] },
   { id: 'pair', title: '둘씩 짝지어', hint: '하나를 듣고, 바로 그 짝을 들어요', channels: ['promise', 'song', 'parable'] },
-  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['peter', 'rebuild', 'esther', 'paul', 'story'] },
+  { id: 'person', title: '한 사람을 따라', hint: '그 사람의 이야기를 따라가요', channels: ['elijah', 'peter', 'rebuild', 'esther', 'paul', 'story'] },
   { id: 'piece', title: '한 토막씩 가볍게', hint: '아무 데서나 들어도 좋아요', channels: ['meet', 'wonder', 'psalm', 'night'] },
 ]
 

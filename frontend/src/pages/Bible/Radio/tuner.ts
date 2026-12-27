@@ -86,7 +86,7 @@ const quotedEul = (s: RadioSeries): string => '‘' + s.name + '’' + eul(s.nam
 const nameEul = (s: RadioSeries): string => (s.kind === 'wonder' ? quotedEul(s) : s.name + eul(s.name))
 
 /** 앞뒤가 이어져 중간부터 섞을 수 없는 채널 — 오늘의 추천에는 아직 안 들은 분께 첫 장면(짝 채널은 첫 짝)만 맛보기로 낸다 */
-const SAMPLED: ReadonlySet<ChannelId> = new Set<ChannelId>(['tour', 'promise', 'song', 'peter', 'parable', 'rebuild'])
+const SAMPLED: ReadonlySet<ChannelId> = new Set<ChannelId>(['tour', 'promise', 'song', 'peter', 'parable', 'rebuild', 'elijah'])
 export const isSampled = (track: RadioTrack): boolean => SAMPLED.has(seriesOf(track.seriesId).channel)
 /** 오늘의 추천이 이어서 틀 수 있는 묶음 — 성탄 이야기는 철에만. '마지막 일주일'과 '밤에 듣는 성경'은 때가 따로 있어 맛보기로도 섞지 않는다 */
 const mixPool = (ctx: TunerCtx): RadioSeries[] =>
