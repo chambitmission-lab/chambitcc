@@ -42,6 +42,7 @@ const GREETING_KEYS = {
 
 /* 눈 앰비언트 — 눈 오는 날에만 받는다(하늘 연출은 실제 날씨만 따른다. 계절 장식은 2026-09-02 제거) */
 const HeroSnow = lazy(() => import('./HeroSnow'))
+const VerseSceneSnow = lazy(() => import('./VerseSceneSnow'))
 
 /* 주일 우산 속삭임 — 안내문이 아니라 챙겨주는 한마디로 읽히도록 며칠마다
  * 다른 문장을 보여준다. 날짜 기반이라 하루 안에서는 바뀌지 않는다. */
@@ -589,6 +590,15 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
         >
           {/* 겨울 밤 장면의 모닥불을 타게 하는 레이어 — 다크에서만 보인다(CSS) */}
           {winterScene && <VerseSceneFire cover rich />}
+          {/* 실제로 눈이 올 때 — 인물 위에 눈이 쌓이고, 어린양이 털고, 모닥불 곁에서 녹는다 */}
+          {winterScene && isSnowing && (
+            <Suspense fallback={null}>
+              <VerseSceneSnow
+                level={snowDemo ? snowDemoLevel : weather?.snowLevel}
+                dark={theme === 'dark'}
+              />
+            </Suspense>
+          )}
           <div className="meditation-verse-body">
             <span className="meditation-verse-glyph" aria-hidden>
               <svg viewBox="0 0 24 24" fill="currentColor">
