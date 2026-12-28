@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import type { GroupColorTheme } from '../../../../utils/groupColors'
 import { HandHeartIcon, CommentIcon, BookOpenIcon } from '../../../../components/icons/ActionIcons'
+import './PrayerActions.css'
 
 interface PrayerActionsProps {
   isPrayed: boolean
@@ -119,11 +120,13 @@ const PrayerActions = ({
               !useGroupColor && isPrayed ? 'text-brand' :
               !useGroupColor ? 'text-gray-600 dark:text-gray-400 hover:text-brand' : ''
             }`}
-            style={useGroupColor && isPrayed ? {
+            style={useGroupColor && isPrayed ? ({
               color: colorTheme.accent,
               filter: `drop-shadow(0 0 6px ${colorTheme.glow})`,
-              animation: 'holy-glow-icon 2s ease-in-out infinite'
-            } : {}}
+              animation: 'holy-glow-icon 2s ease-in-out infinite',
+              // keyframes 는 전역 이름이라 색을 박아 넣을 수 없다 — 카드마다 변수로 넘긴다(PrayerActions.css)
+              '--pa-glow': colorTheme.glow,
+            } as React.CSSProperties) : {}}
           >
             <HandHeartIcon
               size={18}
@@ -222,56 +225,6 @@ const PrayerActions = ({
           {useGroupColor ? colorTheme.particle : '✨'}
         </div>
       ))}
-
-      <style>{`
-        /* 카드 폭 기준(창 폭 아님) — PC에서 창을 조금 줄여 카드가 좁아지면
-           '기도·댓글·말씀' 글자가 '기/도'로 꺾이던 문제. 좁으면 글자 라벨만 접고
-           아이콘+숫자(모바일과 같은 모양)로 한 줄을 지킨다. */
-        .prayer-actions-row { container-type: inline-size; }
-        @container (max-width: 420px) {
-          .prayer-actions-row .pa-label { display: none; }
-          .prayer-actions-row .prayer-actions-cluster { gap: 1.25rem; }
-        }
-
-        @keyframes pray-pop {
-          0% { transform: scale(1); }
-          35% { transform: scale(1.35) rotate(-8deg); }
-          65% { transform: scale(0.92); }
-          100% { transform: scale(1); }
-        }
-
-        @keyframes holy-glow-icon {
-          0%, 100% {
-            filter: drop-shadow(0 0 6px ${colorTheme.glow});
-          }
-          50% {
-            filter: drop-shadow(0 0 10px ${colorTheme.glow});
-          }
-        }
-
-        .prayer-light-particle {
-          position: fixed;
-          pointer-events: none;
-          font-size: 16px;
-          z-index: 9999;
-          animation: float-up 2s ease-out forwards;
-        }
-
-        @keyframes float-up {
-          0% {
-            opacity: 1;
-            transform: translate(-50%, -50%) translateY(0) scale(0.5);
-          }
-          20% {
-            opacity: 1;
-            transform: translate(-50%, -50%) translateY(-20px) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(-50%, -50%) translateY(-150px) scale(0.3) rotate(180deg);
-          }
-        }
-      `}</style>
     </>
   )
 }

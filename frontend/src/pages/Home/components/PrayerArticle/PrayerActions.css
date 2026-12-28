@@ -1,0 +1,51 @@
+/* 피드 카드 액션바 — 예전엔 카드마다 <style> 블록으로 심었다. 같은 규칙이 카드 수만큼 문서에
+   쌓였고, 그룹 색을 박아 넣은 @keyframes holy-glow-icon 은 이름이 전역이라 마지막 카드의 색이
+   모든 카드를 덮었다. 규칙은 여기 한 벌만 두고 색은 버튼의 --pa-glow 로 받는다. */
+
+/* 카드 폭 기준(창 폭 아님) — PC에서 창을 조금 줄여 카드가 좁아지면
+   '기도·댓글·말씀' 글자가 '기/도'로 꺾이던 문제. 좁으면 글자 라벨만 접고
+   아이콘+숫자(모바일과 같은 모양)로 한 줄을 지킨다. */
+.prayer-actions-row { container-type: inline-size; }
+@container (max-width: 420px) {
+  .prayer-actions-row .pa-label { display: none; }
+  .prayer-actions-row .prayer-actions-cluster { gap: 1.25rem; }
+}
+
+@keyframes pray-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35) rotate(-8deg); }
+  65% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes holy-glow-icon {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px var(--pa-glow));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px var(--pa-glow));
+  }
+}
+
+.prayer-light-particle {
+  position: fixed;
+  pointer-events: none;
+  font-size: 16px;
+  z-index: 9999;
+  animation: float-up 2s ease-out forwards;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(-20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-150px) scale(0.3) rotate(180deg);
+  }
+}

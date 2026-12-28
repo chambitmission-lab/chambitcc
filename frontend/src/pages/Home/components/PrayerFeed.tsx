@@ -88,7 +88,8 @@ const PrayerFeed = ({
           onLoadMore()
         }
       },
-      { threshold: 0.1 }
+      // 센티널이 한 픽셀이라도 보이면 출발 — 센티널 자체가 위로 길어(아래 참고) 바닥보다 한참 앞에서 걸린다
+      { threshold: 0 }
     )
 
     observer.observe(loadMoreRef.current)
@@ -144,7 +145,14 @@ const PrayerFeed = ({
       )}
 
       {/* Infinite Scroll Trigger */}
-      {hasMore && <div ref={loadMoreRef} className="h-10" />}
+      {/* 바닥 40px 이 보여야 요청하면 페이지마다 스피너를 한 번씩 본다. 센티널을 목록 끝에서 위로
+          1200px(화면 한두 장) 뻗게 해 그만큼 미리 받는다. rootMargin 을 쓰지 않는 이유: 스크롤
+          컨테이너가 body 인 환경에서는 대상이 body 에 먼저 잘려 여백이 먹지 않는다 */}
+      {hasMore && (
+        <div className="relative h-10" aria-hidden>
+          <div ref={loadMoreRef} className="absolute inset-x-0 bottom-0 h-[1200px] pointer-events-none" />
+        </div>
+      )}
 
       {/* Loading More State */}
       {isFetchingMore && (

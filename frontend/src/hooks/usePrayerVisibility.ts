@@ -1,4 +1,5 @@
 // 기도 공개 범위 전환 (나만 보기 ↔ 목사님과 함께 ↔ 전체 공개)
+import { useCallback } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { updatePrayerVisibility } from '../api/prayer'
 import { getCurrentUser } from '../utils/auth'
@@ -59,9 +60,18 @@ export const usePrayerVisibility = ({ onSuccess, onError }: UsePrayerVisibilityO
     onError: (error: Error) => onError?.(error),
   })
 
+  // 참조를 고정한다 — 홈의 handleMakePublic(useCallback) 이 이 함수에 의존하고, 그 값이 모든 기도
+  // 카드에 내려간다. 매 렌더 새 함수면 카드 memo 가 전부 깨져 탭 한 번에 목록 전체가 다시 그려진다.
+  // (mutateAsync 는 옵저버에 묶인 메서드라 렌더 사이에 바뀌지 않는다)
+  const { mutateAsync } = mutation
+  const setVisibility = useCallback(
+    (prayerId: number, isPrivate: boolean, sharedWithPastor: boolean = false) =>
+      mutateAsync({ prayerId, isPrivate, sharedWithPastor }),
+    [mutateAsync],
+  )
+
   return {
-    setVisibility: (prayerId: number, isPrivate: boolean, sharedWithPastor: boolean = false) =>
-      mutation.mutateAsync({ prayerId, isPrivate, sharedWithPastor }),
+    setVisibility,
     isUpdating: mutation.isPending,
   }
 }
