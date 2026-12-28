@@ -1,5 +1,6 @@
 // 오병이어(마 14:13-21) — 떡·바구니 소품과, 제자들이 무리 사이를 돌며 떡을 나누는 연출.
 import * as THREE from 'three'
+import { BESIDE } from '../../scene'
 import type { FeedingProp } from '../../stories/feeding'
 import { basketGeo, loavesGeo } from '../figures'
 import { JESUS_AT, at, groundH } from '../layout'
@@ -60,9 +61,11 @@ export function createFeeding(S: StageCtx): StoryStage {
   // 무리는 한 점을 가운데 둔 원호 줄로 앉아 있다(seatOf) — 그 가운데와 줄 반지름
   const CC = { x: JESUS_AT.x, z: JESUS_AT.z - (26 / 0.6) * SEAT_K - 0.5 }
   const crowdSeats = [...seats.entries()].filter(([id]) => !DISC.includes(id)).map(([id, st]) => {
+    // 내 둘레 사람들은 원호 줄이 아니라 통로 계산에서 뺀다(떡은 함께 받는다)
+    const beside = id.startsWith(BESIDE)
     const dx = st.mesh.position.x - CC.x
     const dz = st.mesh.position.z - CC.z
-    return { id, st, R: Math.hypot(dx, dz), a: Math.atan2(dx, -dz) }
+    return { id, st, beside, R: Math.hypot(dx, dz), a: Math.atan2(dx, -dz) }
   })
   let breadMesh: THREE.InstancedMesh | null = null
   const breadK: number[] = []
@@ -76,13 +79,14 @@ export function createFeeding(S: StageCtx): StoryStage {
       breadOn[i] = -1
     })
     scene.add(breadMesh)
+    const rowSeats = crowdSeats.filter(c => !c.beside)
     // 통로 — 첫 줄 앞, 그리고 줄과 줄 사이
     const rowR = (k: number) => SEAT_K * (178 + 72 * k)
-    const maxR = Math.max(...crowdSeats.map(c => c.R))
+    const maxR = Math.max(...rowSeats.map(c => c.R))
     const aisles: { R: number; E: number }[] = []
     for (let k = -1; rowR(k + 1) - 0.55 < maxR + 0.6; k++) {
       const R = k < 0 ? rowR(0) - 0.55 : rowR(k) + 0.55
-      const near = crowdSeats.filter(c => Math.abs(c.R - R) < 1.2)
+      const near = rowSeats.filter(c => Math.abs(c.R - R) < 1.2)
       if (!near.length) continue
       aisles.push({ R, E: Math.max(...near.map(c => Math.abs(c.a))) + 0.3 })
     }
@@ -131,7 +135,51 @@ export function createFeeding(S: StageCtx): StoryStage {
   const myBread = lit(new THREE.Mesh(pegBreadGeo(), pegMat))
   myBread.visible = false
   scene.add(myBread)
-  const mine = { on: -1, k: 0, by: null as Server | null }
+  /** by 내게 오는 제자, here 내 앞에 와 섰다 — 손을 내밀 때(acted)까지 떡을 들고 기다린다 */
+  const mine = { on: -1, k: 0, by: null as Server | null, here: false }
+
+  // ── 먼 무리(오천 명)의 떡 — 내 무릎에서 시작해 언덕 끝까지 물결처럼 번진다
+  /** 떡이 번지는 빠르기(m/s) */
+  const WAVE = 7.5
+  const far = S.far
+  const farBread = far ? new THREE.InstancedMesh(pegBreadGeo(), pegMat, far.spots.length) : null
+  const wave = { on: false, t0: 0, settled: true, far: 0 }
+  if (farBread) {
+    farBread.frustumCulled = false
+    farBread.visible = false
+    scene.add(farBread)
+  }
+  const stepWave = (t: number) => {
+    if (!far || !farBread) return
+    const on = wanted().includes('bread')
+    if (on !== wave.on) {
+      wave.on = on
+      wave.t0 = t
+      wave.settled = false
+      wave.far = Math.max(...far.spots.map(s => Math.hypot(s.x - S.me.x, s.z - S.me.z)))
+      farBread.visible = on
+      if (!on) far.spots.forEach((_, i) => far.lift(i, 0))
+      if (!on) far.commit()
+    }
+    if (!on || wave.settled) return
+    const ago = still ? 99 : t - wave.t0
+    far.spots.forEach((s, i) => {
+      const a = ago - Math.hypot(s.x - S.me.x, s.z - S.me.z) / WAVE - ((i * 37) % 11) * 0.04
+      const k = Math.max(0, Math.min(1, a / 0.35))
+      const hop = a > 0 && a < 1.5 ? Math.abs(Math.sin(a * 6.3)) * 0.2 * (1 - a / 1.5) : 0
+      far.lift(i, hop)
+      _bp.set(0, 0.3 * s.s, 0.27 * s.s).applyAxisAngle(_up, s.ry)
+      _bp.x += s.x
+      _bp.y += groundH(s.x, s.z) + hop
+      _bp.z += s.z
+      _bq.setFromAxisAngle(_up, s.ry)
+      _bs.setScalar(Math.max(0.0001, k * 1.15 * s.s))
+      farBread.setMatrixAt(i, _bm.compose(_bp, _bq, _bs))
+    })
+    far.commit()
+    farBread.instanceMatrix.needsUpdate = true
+    if (ago > wave.far / WAVE + 2.6) wave.settled = true
+  }
   const _bm = new THREE.Matrix4()
   const _bq = new THREE.Quaternion()
   const _bs = new THREE.Vector3()
@@ -159,9 +207,10 @@ export function createFeeding(S: StageCtx): StoryStage {
       }
     }
     if (want.includes('bread')) {
-      // 20절 — 아직 못 받은 사람도 앞줄부터 차례로 다 받는다
+      // 20절 — 아직 못 받은 사람도 내 곁에서부터 차례로 다 받는다
       crowdSeats.forEach((c, i) => {
-        if (breadOn[i] < 0) breadOn[i] = t + (still ? 0 : Math.min(2.5, (c.R - 2) * 0.25) + Math.random() * 0.4)
+        const m = c.st.mesh.position
+        if (breadOn[i] < 0) breadOn[i] = t + (still ? 0 : Math.hypot(m.x - S.me.x, m.z - S.me.z) / WAVE + Math.random() * 0.3)
       })
     }
     // 내 인형 — 나누는 동안 앉아 있으면 받는다. 일어서면 거둔다
@@ -170,6 +219,7 @@ export function createFeeding(S: StageCtx): StoryStage {
     if (!meWaits) {
       mine.on = -1
       mine.by = null
+      mine.here = false
     } else if (mine.on < 0 && !mine.by && serve) {
       let best = Infinity
       for (const sv of servers) {
@@ -181,7 +231,7 @@ export function createFeeding(S: StageCtx): StoryStage {
       }
     }
     // 내 앞 한 걸음 — 제자가 와서 서는 자리
-    const meFront: [number, number] = [me.x + Math.sin(me.heading) * 0.8, me.z + Math.cos(me.heading) * 0.8]
+    const meFront: [number, number] = [me.x + Math.sin(me.heading) * 0.95, me.z + Math.cos(me.heading) * 0.95]
     for (const sv of servers) {
       const { rig, seat } = sv
       if (!serve) sv.ri = 0
@@ -222,15 +272,19 @@ export function createFeeding(S: StageCtx): StoryStage {
         moving = true
       }
       if (toMe) {
-        // 다 왔으면 떡을 건네고 하던 길로 돌아간다
-        if (Math.hypot(target[0] - sv.x, target[1] - sv.z) < 0.15) {
+        // 다 왔으면 떡을 들고 서서 기다리다, 내가 손을 내밀면 건네고 하던 길로 돌아간다
+        const here = Math.hypot(target[0] - sv.x, target[1] - sv.z) < 0.15
+        if (here && !mine.here) p.current.onActReady?.()
+        mine.here = here
+        if (here && (p.current.acted || want.includes('bread'))) {
           mine.on = t
+          mine.here = false
           mine.by = null
           me.hopAt = t
           p.current.onMeBread?.()
         }
       } else if (serve && sv.ri < sv.route.length && d < 0.12) sv.ri++
-      if (!moving) sv.heading = lerpAngle(sv.heading, Math.atan2(jxs - sv.x, jzs - sv.z), Math.min(1, dt * 4))
+      if (!moving) sv.heading = lerpAngle(sv.heading, toMe ? Math.atan2(me.x - sv.x, me.z - sv.z) : Math.atan2(jxs - sv.x, jzs - sv.z), Math.min(1, dt * 4))
       sv.phase += moving ? speed * dt * 4.2 : 0
       const hop = moving ? Math.abs(Math.sin(sv.phase)) * 0.08 : 0
       rig.g.position.set(sv.x, groundH(sv.x, sv.z) + hop, sv.z)
@@ -242,7 +296,7 @@ export function createFeeding(S: StageCtx): StoryStage {
       // 지나가며 곁에 앉은 사람에게 떡을 건넨다
       if (serve && sv.ri > 0 && sv.ri < sv.route.length) {
         crowdSeats.forEach((c, i) => {
-          if (breadOn[i] < 0 && Math.hypot(c.st.mesh.position.x - sv.x, c.st.mesh.position.z - sv.z) < 0.85) giveBread(i, t)
+          if (breadOn[i] < 0 && !c.beside && Math.hypot(c.st.mesh.position.x - sv.x, c.st.mesh.position.z - sv.z) < 0.85) giveBread(i, t)
         })
       }
     }
@@ -298,6 +352,7 @@ export function createFeeding(S: StageCtx): StoryStage {
     step: (dt: number, t: number) => {
       stepProps(dt, t)
       stepServe(dt, t)
+      stepWave(t)
     },
     // 축사하실 때(14:19 "하늘을 우러러 축사하시고")는 손을 하늘 높이
     jesusArm: () => (wanted().includes('bless') ? -2.85 : null),

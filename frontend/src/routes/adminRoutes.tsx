@@ -36,6 +36,7 @@ const FeedbackManagement = lazy(adminRouteLoaders['/admin/feedback'])
 const ClientErrorManagement = lazy(adminRouteLoaders['/admin/client-errors'])
 const PhotoVerseManagement = lazy(adminRouteLoaders['/admin/photo-verse'])
 const BibleRadioManagement = lazy(adminRouteLoaders['/admin/bible-radio'])
+const BibleDioramaManagement = lazy(adminRouteLoaders['/admin/bible-diorama'])
 const BibleEngagementManagement = lazy(adminRouteLoaders['/admin/bible-engagement'])
 const WeeklyPrayerManagement = lazy(adminRouteLoaders['/admin/weekly-prayers'])
 const PrayerCardManagement = lazy(adminRouteLoaders['/admin/prayer-cards'])
@@ -74,6 +75,7 @@ export const adminRoutes = (
     <Route path="/admin/client-errors" element={<ClientErrorManagement />} />
     <Route path="/admin/photo-verse" element={<PhotoVerseManagement />} />
     <Route path="/admin/bible-radio" element={<BibleRadioManagement />} />
+    <Route path="/admin/bible-diorama" element={<BibleDioramaManagement />} />
     <Route path="/admin/bible-engagement" element={<BibleEngagementManagement />} />
     <Route path="/admin/weekly-prayers" element={<WeeklyPrayerManagement />} />
     <Route path="/admin/prayer-cards" element={<PrayerCardManagement />} />

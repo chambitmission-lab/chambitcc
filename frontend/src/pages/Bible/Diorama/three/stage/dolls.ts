@@ -1,5 +1,6 @@
 // 내 인형과 함께 듣는 성도의 인형 — 걷기·몸짓·자리 잡기.
 import * as THREE from 'three'
+import { MY_SEAT } from '../../scene'
 import { HALF_X, JESUS_AT, Z_S, groundH, inland } from '../layout'
 import { PEG_ME_SHOULDER, PEG_SEATED_H, PEG_STAND_H, meLook, pegMeArmGeo, pegMeBodyGeo, pegSeatedGeo } from '../pegdoll'
 import { GESTURE_SEC, lerpAngle, pushOut, type MeAct, type MeGesture, type Stage3DProps, type StageCtx } from './types'
@@ -8,10 +9,10 @@ export function createDolls(S: StageCtx) {
   const { scene, seats, actors, anchors, pickables, register, lit, p, still, jxs, jzs } = S
   const pegMat = S.mats.peg
 
-  // ── 내 인형 — "오늘 이 말씀을 듣는 나". 본문 속 인물이 아니라서 무리 바깥 가장자리에서 시작하고,
+  // ── 내 인형 — "오늘 이 말씀을 듣는 나". 무리 끝자락 비워 둔 자리(scene.ts MY_SEAT)에서 시작하고,
   //    예수님·제자 둘레에는 들어가지 못한다. 땅을 누르면 그리로 통통 걸어가고, 몸짓(아멘·기도·찬양)은 팔을 따로 돌려 한다.
   //    같은 장면을 보는 다른 성도의 인형(peers)도 같은 틀로 세운다 — 자리(가려는 곳)와 몸짓 신호만 받아 이 화면에서 재생한다.
-  const ME_START: [number, number] = [JESUS_AT.x + 5.5, JESUS_AT.z + 4.5]
+  const ME_START: [number, number] = [JESUS_AT.x + MY_SEAT.r * Math.sin(MY_SEAT.b), JESUS_AT.z + MY_SEAT.r * Math.cos(MY_SEAT.b)]
   interface Doll {
     g: THREE.Group
     body: THREE.Group
@@ -282,10 +283,8 @@ export function createDolls(S: StageCtx) {
       meG.visible = show
       meStory = show ? story : null
       if (show) {
-        // 판에 들어설 때마다 무리 가장자리에서 다시 시작 — 함께 온 성도와 겹치지 않게 조금씩 흩어 선다
-        //  이야기가 설 자리를 정해 두었으면 거기서(바다 이야기의 기슭)
-        const s0 = S.story?.meStart ?? ME_START
-        ;[me.x, me.z] = dollOut(s0[0] + (Math.random() - 0.5) * 5, s0[1] + (Math.random() - 0.5) * 4)
+        // 판에 들어설 때마다 내 자리에서 다시 시작. 이야기가 설 자리를 정해 두었으면 거기서(바다 이야기의 기슭)
+        ;[me.x, me.z] = S.story?.meStart ?? ME_START
         me.go = false
         me.gest = null
         me.heading = Math.atan2(S.faceX - me.x, S.faceZ - me.z)

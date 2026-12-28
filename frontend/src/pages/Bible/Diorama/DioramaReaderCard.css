@@ -1,0 +1,43 @@
+/* 읽기 화면 — 이야기 장면 한 장(drc-). 그림 위 글씨라 테마와 상관없이 같은 색 */
+.drc {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 12 / 5;
+  margin: 10px 0 18px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #2a1e12;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.drc img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.drc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(22, 14, 8, 0.82), rgba(22, 14, 8, 0) 62%);
+  transition: opacity 0.2s;
+}
+.drc:hover::after { opacity: 0.82; }
+.drc:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.drc__txt { position: absolute; z-index: 1; left: 18px; right: 84px; bottom: 14px; display: flex; flex-direction: column; gap: 1px; }
+.drc__txt b { font-family: var(--font-serif-kr); font-size: 23px; font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; }
+.drc__txt span { font-size: 15px; font-weight: 600; line-height: 1.45; word-break: keep-all; }
+.drc__go {
+  position: absolute;
+  z-index: 1;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffd77a;
+  color: #38260c;
+  font-size: 28px;
+}

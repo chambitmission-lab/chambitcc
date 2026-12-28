@@ -359,16 +359,16 @@ const StoryMap = () => {
                   </button>
                 )
               })}
-              {/* 시험판 — 성경 장면을 3D 모형 마을로 둘러보는 '살아 있는 성경 마을'(/bible/diorama). 의견을 들으려고 연다 */}
+              {/* 시험판 — 읽던 말씀의 그 자리에 잠깐 앉아 듣는 '성경 속 그 자리'(/bible/diorama) */}
               <button type="button" className="story-special-row" onClick={() => navigate('/bible/diorama')}>
-                <span className="story-special-row__name">살아 있는 성경 마을</span>
+                <span className="story-special-row__name">성경 속 그 자리</span>
                 <span className="story-special-row__title">
-                  산상수훈 장면을 둘러보기
+                  오병이어, 오천 명 사이에 앉아 보기
                   <span className="material-icons-round story-special-row__arrow" aria-hidden>
                     east
                   </span>
                 </span>
-                <span className="story-special-row__sub">시험판이에요. 둘러보시고 의견을 들려주세요</span>
+                <span className="story-special-row__sub">1분 반쯤, 말씀을 들으며 그 자리를 봐요</span>
                 <span className="story-special-row__count story-special-row__count--beta">시험판</span>
               </button>
             </nav>

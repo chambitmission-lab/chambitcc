@@ -107,6 +107,21 @@ function buildWildBoard(S: StageCtx): BoardStage {
       m.setColorAt(i, col.set(pal[k][Math.floor(fr() * pal[k].length)]))
     })
   }
+  // 한 사람씩 띄우기 — 떡이 번져 갈 때 물결처럼 들썩인다(stage/feeding.ts)
+  S.far = {
+    spots: spots.slice(0, n),
+    lift: (i, y) => {
+      const sp = spots[i]
+      d.position.set(sp.x, groundH(sp.x, sp.z) - 0.02 + y, sp.z)
+      d.rotation.set(0, sp.ry, 0)
+      d.scale.setScalar(sp.s)
+      d.updateMatrix()
+      for (const m of parts) m.setMatrixAt(i, d.matrix)
+    },
+    commit: () => {
+      for (const m of parts) m.instanceMatrix.needsUpdate = true
+    },
+  }
   for (const m of parts) {
     m.castShadow = true
     m.receiveShadow = true

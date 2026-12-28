@@ -42,6 +42,7 @@ import { isSectionHeadingsEnabled, subscribeSectionHeadings } from '../data/sect
 import { loadBookOutline, peekBookOutline, type BookOutline } from '../data/chapterOutlines'
 import { loadBookParaphrase, peekBookParaphrase, type BookParaphrase } from '../data/paraphrase'
 import { useChapterParables } from '../Parables/parableAnchors'
+import { dioramaEntryAt } from '../Diorama/readerEntries'
 import { getReadingAids, subscribeReadingAids } from '../data/readingAids'
 import SectionParaphrase from './SectionParaphrase'
 import { BookStoryEnd } from './BookStory'
@@ -49,6 +50,8 @@ import ReadAgainCard from './ReadAgainCard'
 // 열 때만 받는 패널 — 읽기 화면 청크에서 분리
 // 비유 카드 — 비유가 있는 복음서 장에서만 받는다
 const ParableReaderCard = lazy(() => import('../Parables/ParableReaderCard'))
+// '이 자리에 앉아 보기' 카드 — 3D 이야기가 시작되는 절이 있는 장에서만 받는다
+const DioramaReaderCard = lazy(() => import('../Diorama/DioramaReaderCard'))
 const BibleCommentaryPanel = lazyModal(() => import('../../../components/bible/BibleCommentaryPanel'))
 
 /** 절 번호 길게 누르기 안내를 이미 본 적 있는지 (한 번 보면 다시 안 뜬다) */
@@ -206,6 +209,15 @@ const VerseList = ({
     return list.length ? (
       <Suspense key={`parable-${verse.id}`} fallback={null}>
         <ParableReaderCard parables={list} />
+      </Suspense>
+    ) : null
+  }
+  // 성경 속 그 자리 — 이야기가 시작되는 절 바로 위에 장면 한 장(높이를 미리 잡아 본문이 밀리지 않게)
+  const renderDioramaCard = (verse: BibleVerse) => {
+    const entry = dioramaEntryAt(bookNumber, selectedChapter, verse.verse)
+    return entry ? (
+      <Suspense key={`diorama-${verse.id}`} fallback={<div style={{ aspectRatio: '12 / 5', margin: '10px 0 18px' }} />}>
+        <DioramaReaderCard entry={entry} />
       </Suspense>
     ) : null
   }
@@ -642,7 +654,7 @@ const VerseList = ({
                   )}
                   {renderParaphrase(para)}
                   <div className="verse-paragraph__body">
-                    {para.verses.map((verse) => [renderParableCard(verse), renderVerse(verse, 'flow')])}
+                    {para.verses.map((verse) => [renderDioramaCard(verse), renderParableCard(verse), renderVerse(verse, 'flow')])}
                   </div>
                 </section>
               ))
@@ -662,7 +674,7 @@ const VerseList = ({
                     </h3>
                   )}
                   {renderParaphrase(para)}
-                  {para.verses.map((verse) => [renderParableCard(verse), renderVerse(verse, 'list')])}
+                  {para.verses.map((verse) => [renderDioramaCard(verse), renderParableCard(verse), renderVerse(verse, 'list')])}
                 </div>
               ))}
         </div>

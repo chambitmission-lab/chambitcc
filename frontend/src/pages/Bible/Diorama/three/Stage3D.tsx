@@ -6,7 +6,7 @@
 // 이 파일은 무대 뼈대만 — 빛·땅·카메라·그리기 루프·정리. 나머지는 stage/ 에 나눠 둔다:
 //   crowd(예수님·앉은 무리) · ambient(마을 사람·양·배·새) · dolls(내 인형·함께 듣는 성도)
 //   boards(무대 판 — 마을·빈 들) · stories(이야기별 연출 — 오병이어·물 위를 걸으심)
-//   pageTurn(책장 넘기기) · overlay(말풍선·이름표)
+//   director(카메라 연출) · pageTurn(책장 넘기기) · overlay(말풍선·이름표)
 // 새 이야기·새 판은 stage/stories.ts · stage/boards.ts 에 꽂는다 — 이 파일은 고치지 않는다(처음 쓸 때 짓는다).
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -21,6 +21,7 @@ import { buildSea, buildTerrain } from './terrain'
 import { createAmbient } from './stage/ambient'
 import { BOARDS } from './stage/boards'
 import { createCrowd } from './stage/crowd'
+import { createDirector } from './stage/director'
 import { createDolls } from './stage/dolls'
 import { createOverlay } from './stage/overlay'
 import { createPageTurn, type Fly } from './stage/pageTurn'
@@ -31,15 +32,16 @@ export type { Daylight, MeGesture, Stage3DCmd } from './stage/types'
 
 const LIGHTS: Record<Daylight, { sun: [number, number, number]; sunColor: string; sunI: number; sky: string; ground: string; hemiI: number; top: string; bottom: string }> = {
   morning: { sun: [9, 4.6, 1], sunColor: '#ffd9a8', sunI: 2.5, sky: '#f6e9d8', ground: '#8a7a5a', hemiI: 1.05, top: '#e9e4dc', bottom: '#f3e8da' },
-  noon: { sun: [-8, 9, 2.5], sunColor: '#fff6e6', sunI: 2.9, sky: '#e6f0f8', ground: '#8d7a58', hemiI: 1.25, top: '#d9dfe2', bottom: '#eeece6' },
+  noon: { sun: [-8, 9, 2.5], sunColor: '#fff6e6', sunI: 2.9, sky: '#e6f0f8', ground: '#8d7a58', hemiI: 1.35, top: '#8fbbdc', bottom: '#eaf0ec' },
   // 밤 사경 — 달빛. 인형 옷 색은 읽히되 바다와 하늘은 깊게
-  night: { sun: [5, 8, -3], sunColor: '#b7caff', sunI: 1.7, sky: '#6f82bd', ground: '#2c3654', hemiI: 1.05, top: '#0f1630', bottom: '#27345e' },
-  evening: { sun: [-10, 3.8, 3], sunColor: '#ffbe8c', sunI: 2.5, sky: '#f4e0d0', ground: '#7a6656', hemiI: 1.2, top: '#dccfc8', bottom: '#f0d9c6' },
+  night: { sun: [6, 8, 7], sunColor: '#d3dcf5', sunI: 2.5, sky: '#8596cc', ground: '#38436a', hemiI: 1.4, top: '#0e1631', bottom: '#4d628f' },
+  evening: { sun: [-10, 3.8, 3], sunColor: '#ffb878', sunI: 3.1, sky: '#f6dcc4', ground: '#8a6c52', hemiI: 1.5, top: '#7d95b8', bottom: '#ffd3a1' },
 }
 
 export default function Stage3D(props: Stage3DProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const veilRef = useRef<HTMLDivElement>(null)
   const p = useRef(props)
   useLayoutEffect(() => {
     p.current = props
@@ -95,8 +97,12 @@ export default function Stage3D(props: Stage3DProps) {
     const bgTex = new THREE.CanvasTexture(bgCv)
     bgTex.colorSpace = THREE.SRGBColorSpace
     scene.background = bgTex
+    // 먼 데가 하늘빛에 잠긴다 — 눈높이로 내려왔을 때 판 끝이 칼같이 잘려 보이지 않게
+    const fog = new THREE.Fog('#f0d9c6', 1, 1000)
+    scene.fog = fog
     const setLight = (d: Daylight) => {
       const L = LIGHTS[d]
+      sea.night(d === 'night')
       sun.position.set(...L.sun).normalize().multiplyScalar(200).add(sun.target.position)
       sun.color.set(L.sunColor)
       sun.intensity = L.sunI
@@ -105,17 +111,20 @@ export default function Stage3D(props: Stage3DProps) {
       hemi.intensity = L.hemiI
       const g = bgCv.getContext('2d')!
       const gr = g.createLinearGradient(0, 0, 0, 256)
+      // 지평선(화면 가운데쯤)에 이미 아래 빛이 닿아 있게
       gr.addColorStop(0, L.top)
+      gr.addColorStop(0.5, L.bottom)
       gr.addColorStop(1, L.bottom)
       g.fillStyle = gr
       g.fillRect(0, 0, 4, 256)
       bgTex.needsUpdate = true
+      fog.color.set(L.bottom)
     }
-    setLight(p.current.daylight)
 
     // ── 바다 + 재질(땅·집·나무는 판마다 — 아래 applyBoard)
     const sea = buildSea()
     scene.add(sea.group)
+    setLight(p.current.daylight)
     const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
     const figMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
     const pegMat = pegMaterial()
@@ -154,7 +163,7 @@ export default function Stage3D(props: Stage3DProps) {
       lit, actors, anchors, pickables, register,
       seats: crowd.seats, seatLooks: crowd.seatLooks, makeRig: crowd.makeRig, anyLook: crowd.anyLook, jg: crowd.jg, jxs, jzs,
       me: { shown: false, seated: false, x: 0, z: 0, heading: 0 },
-      board: firstBoard, avoid: () => {}, story: null, alone: false, faceX: jxs, faceZ: jzs, clock: 0,
+      board: firstBoard, avoid: () => {}, far: null, story: null, alone: false, faceX: jxs, faceZ: jzs, clock: 0,
       boats: [], birds: [],
       // 책장 넘기기·카메라는 아래에서 지은 뒤 꽂는다
       turning: () => false,
@@ -221,10 +230,10 @@ export default function Stage3D(props: Stage3DProps) {
     controls.zoomToCursor = true
     const narrow = host.clientWidth < 700
     const home = new THREE.Vector3(4, 3, -4)
-    const wide = narrow ? 400 : 235
     const mid = narrow ? 170 : 112
     controls.target.copy(home)
-    camera.position.copy(home).add(new THREE.Vector3().setFromSphericalCoords(still ? mid : wide, 1.0, 0.32))
+    // 멀리서 시작해 첫 장면(시작 화면)으로 내려온다
+    camera.position.copy(home).add(new THREE.Vector3().setFromSphericalCoords(narrow ? 120 : 84, 1.12, 0.32))
     controls.update()
     const clampTarget = () => {
       const t = controls.target
@@ -240,11 +249,11 @@ export default function Stage3D(props: Stage3DProps) {
 
     // 날아가기
     let fly: Fly | null = null
-    // 내 자리에서 보는 중(아래 stepEye)
-    let eyeOn = false
+    // 카메라 연출 중(아래 stepFilm)
+    let filmOn = false
     const flyTo = (target: THREE.Vector3, dist?: number, dur = 800) => {
-      // 내 자리에서 보는 동안에는 카메라가 내 인형에 붙어 있다
-      if (eyeOn) return
+      // 연출 중에는 카메라가 장면표를 따른다
+      if (filmOn) return
       const off = camera.position.clone().sub(controls.target)
       if (dist) off.setLength(Math.min(off.length(), dist))
       const toT = target.clone()
@@ -256,8 +265,6 @@ export default function Stage3D(props: Stage3DProps) {
       }
     }
     S.flyTo = flyTo
-    // 처음엔 모형 전체를 보여 주고 마을 쪽으로 천천히 다가간다
-    if (!still) flyTo(home, mid, 2600)
     const focus = (id: string) => {
       const a = anchors.get(id)
       if (!a) return
@@ -269,106 +276,80 @@ export default function Stage3D(props: Stage3DProps) {
       v.addScaledVector(back, dist * 0.09)
       flyTo(v, dist)
     }
-    const flyOff = (off: THREE.Vector3) => {
-      if (eyeOn) return
-      fly = { t0: performance.now(), dur: 600, fromT: controls.target.clone(), toT: controls.target.clone(), fromC: camera.position.clone(), toC: controls.target.clone().add(off) }
-    }
     p.current.cmdRef.current = {
       gesture: dolls.gesture,
       peerGesture: dolls.peerGesture,
-      zoom: f => {
-        const off = camera.position.clone().sub(controls.target)
-        off.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length() / f)))
-        flyOff(off)
-      },
-      rotate: rad => {
-        const off = camera.position.clone().sub(controls.target)
-        const sph = new THREE.Spherical().setFromVector3(off)
-        sph.theta = Math.min(controls.maxAzimuthAngle, Math.max(controls.minAzimuthAngle, sph.theta + rad))
-        flyOff(off.setFromSpherical(sph))
-      },
       turnPage: (swap, done) => {
-        // 내 자리에서 보던 중이면 먼저 위로 돌아온 뒤 넘긴다
-        if (eyeOn) leaveEye(true)
+        // 연출을 풀고 지금 자리에서 정면으로 날아가 넘긴다
+        if (filmOn) leaveFilm(false)
         pageTurn.start(swap, done)
       },
     }
 
-    // ── 내 자리에서 보기 — 카메라가 내 인형 어깨 뒤 눈높이로 내려와, 인형들이 바라보는 곳(예수님)을 함께 본다.
-    //    예수님은 늘 뒷모습으로만 모신다 — 그래서 위에서 볼 때와 같은 남쪽 부채꼴(±EYE_ARC) 안에 설 때만 열리고,
-    //    그 밖(무리 쪽)에 서 있으면 인형이 먼저 부채꼴 안으로 걸어온다. 이 보기에서 땅을 눌러 갈 자리도 부채꼴 안으로 당긴다.
-    const EYE_ARC = 1.2
-    const EYE_FOV = 52
+    // ── 카메라 연출 — 장면표(props.film)가 있는 동안 감독(director)이 카메라를 쥔다.
+    //    둘러보기로 바뀌면 내 자리 위에서 손에 넘긴다
     const MAP_FOV = camera.fov
-    const eyeSaved = { t: new THREE.Vector3(), c: new THREE.Vector3() }
-    const eyeTo = new THREE.Vector3()
-    const eyeLook = new THREE.Vector3()
-    const eyeLookNow = new THREE.Vector3()
-    /** 바라보는 곳에서 본 방위 — 0 이면 정남 */
-    const bearing = (x: number, z: number) => Math.atan2(x - S.faceX, z - S.faceZ)
-    const eyeSpot = (x: number, z: number): [number, number] => {
-      const th = bearing(x, z)
-      if (Math.abs(th) <= EYE_ARC) return [x, z]
-      const r = Math.hypot(x - S.faceX, z - S.faceZ)
-      const c = Math.sign(th) * (EYE_ARC - 0.08)
-      return [S.faceX + r * Math.sin(c), S.faceZ + r * Math.cos(c)]
+    const director = createDirector(S, () => veilRef.current)
+    /** 그림을 이만큼(화면 높이 비율) 위로 — 아래 자막에 장면이 가리지 않게 */
+    /** 다 들은 뒤 넓은 화면에서는 오른쪽 카드에 가리지 않게 그림을 왼쪽으로(0~1) */
+    let aside = 0
+    const frame = () => {
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (filmOn) camera.setViewOffset(w, h, w * 0.17 * aside, h * (w < h ? 0.14 : 0.12), w, h)
+      else camera.clearViewOffset()
     }
-    const leaveEye = (snap = false) => {
-      eyeOn = false
+    const setFog = (on: boolean) => {
+      // 높이 떠서 볼수록 옅게 — 판 끝이 안개 벽으로 보이지 않게
+      const d = on ? camera.position.distanceTo(director.target) : 0
+      fog.near = on ? 34 + d : 900
+      fog.far = on ? 190 + d * 4 : 2000
+    }
+    setFog(false)
+    const enterFilm = () => {
+      filmOn = true
+      fly = null
+      controls.enabled = false
+      camera.near = 0.3
+      director.reset()
+      director.target.copy(controls.target)
+      setFog(true)
+      frame()
+    }
+    function leaveFilm(toFree: boolean) {
+      filmOn = false
+      director.reset()
       controls.enabled = true
       camera.near = 1
-      camera.fov = snap || still ? MAP_FOV : camera.fov
-      camera.updateProjectionMatrix()
-      if (snap || still) {
-        controls.target.copy(eyeSaved.t)
-        camera.position.copy(eyeSaved.c)
-        controls.update()
-      } else fly = { t0: performance.now(), dur: 900, fromT: controls.target.clone(), toT: eyeSaved.t.clone(), fromC: camera.position.clone(), toC: eyeSaved.c.clone() }
+      setFog(false)
+      frame()
+      controls.target.copy(director.target)
+      if (!toFree) return
+      const toT = new THREE.Vector3(S.me.x, groundH(S.me.x, S.me.z), S.me.z - 4)
+      const toC = toT.clone().add(new THREE.Vector3().setFromSphericalCoords(narrow ? 46 : 34, 1.02, 0.3))
+      if (still) {
+        controls.target.copy(toT)
+        camera.position.copy(toC)
+      } else fly = { t0: performance.now(), dur: 1800, fromT: controls.target.clone(), toT, fromC: camera.position.clone(), toC }
     }
-    const stepEye = (dt: number) => {
-      const me = dolls.me
-      const want = !!p.current.eye && me.g.visible && !pageTurn.active()
-      if (want && !eyeOn) {
-        // 부채꼴 밖이면 먼저 걸어 들어온다 — 들어설 때까지는 위에서 지켜본다
-        if (Math.abs(bearing(me.x, me.z)) > EYE_ARC + 0.05) {
-          if (!me.go) dolls.walkTo(...eyeSpot(me.x, me.z))
-        } else {
-          eyeOn = true
-          fly = null
-          eyeSaved.t.copy(controls.target)
-          eyeSaved.c.copy(camera.position)
-          eyeLookNow.copy(controls.target)
-          controls.enabled = false
-          camera.near = 0.3
+    const stepFilm = (dt: number, now: number) => {
+      const want = !!p.current.film && !pageTurn.active()
+      if (want && !filmOn) enterFilm()
+      else if (!want && filmOn) leaveFilm(true)
+      if (filmOn) {
+        const to = p.current.aside && host.clientWidth > 900 ? 1 : 0
+        if (Math.abs(aside - to) > 0.001) {
+          aside = still ? to : aside + (to - aside) * Math.min(1, dt * 2.4)
+          frame()
         }
-      } else if (!want && eyeOn) leaveEye()
-      const fovTo = eyeOn ? EYE_FOV : MAP_FOV
-      if (Math.abs(camera.fov - fovTo) > 0.05) {
-        camera.fov = still ? fovTo : camera.fov + (fovTo - camera.fov) * Math.min(1, dt * 4)
+        director.step(dt, now)
+        setFog(true)
+        // 이름표가 '가까이 왔다'로 알도록(카메라 조작은 꺼져 있다)
+        controls.target.copy(director.target)
+      } else if (Math.abs(camera.fov - MAP_FOV) > 0.05) {
+        camera.fov = still ? MAP_FOV : camera.fov + (MAP_FOV - camera.fov) * Math.min(1, dt * 4)
         camera.updateProjectionMatrix()
       }
-      if (!eyeOn) return
-      lastBusy = performance.now()
-      const dx = S.faceX - me.x
-      const dz = S.faceZ - me.z
-      const d = Math.hypot(dx, dz) || 1
-      const ux = dx / d
-      const uz = dz / d
-      const seated = me.seat.visible
-      // 어깨 뒤 조금 오른쪽 — 내 인형이 예수님을 가리지 않게
-      //  (좁은 화면에서는 옆으로 덜 비켜야 내 인형이 화면 안에 남는다)
-      const back = seated ? 1.9 : 2.4
-      const side = Math.min(0.95, 0.85 * camera.aspect + 0.1)
-      const cx = me.x - ux * back - uz * side
-      const cz = me.z - uz * back + ux * side
-      eyeTo.set(cx, Math.max(groundH(me.x, me.z) + (seated ? 1.25 : 1.85), groundH(cx, cz) + 0.5), cz)
-      eyeLook.set(S.faceX, Math.max(0, groundH(S.faceX, S.faceZ)) + 0.9, S.faceZ)
-      const k = still ? 1 : Math.min(1, dt * 3.5)
-      camera.position.lerp(eyeTo, k)
-      eyeLookNow.lerp(eyeLook, k)
-      camera.lookAt(eyeLookNow)
-      // 이름표가 '가까이 왔다'로 알도록(카메라 조작은 꺼져 있다)
-      controls.target.copy(eyeLookNow)
     }
     let listenAt = 0
     const listen = (t: number) => {
@@ -390,9 +371,21 @@ export default function Stage3D(props: Stage3DProps) {
       lastBusy = performance.now()
       if (pageTurn.active()) return
       down = { x: e.clientX, y: e.clientY }
-      fly = null
+      if (!filmOn) fly = null
+    }
+    // 연출 중에 끌면 고개를 조금 돌려 본다
+    const onMove = (e: PointerEvent) => {
+      if (!filmOn || !down) return
+      director.look(e.clientX - down.x, e.clientY - down.y)
+      down = { x: e.clientX, y: e.clientY }
+    }
+    const onLeave = () => {
+      if (!filmOn) return
+      down = null
+      director.letGo()
     }
     const onUp = (e: PointerEvent) => {
+      if (filmOn) return onLeave()
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return
       down = null
       const r = el.getBoundingClientRect()
@@ -406,11 +399,14 @@ export default function Stage3D(props: Stage3DProps) {
       // 사람이 아닌 땅을 눌렀으면 내 인형이 그리로 걸어간다
       if (!id && dolls.me.g.visible) {
         const g = dolls.groundHit(ray.ray)
-        if (g) dolls.walkTo(...(p.current.eye ? eyeSpot(g.x, g.z) : [g.x, g.z] as const))
+        if (g) dolls.walkTo(g.x, g.z)
       }
     }
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('pointercancel', onLeave)
 
     // ── 그리기 — 넓은 화면에서는 틈새 음영(AO)을 얹어 집·나무가 땅에 붙어 보이게 한다
     let composer: EffectComposer | null = null
@@ -445,6 +441,7 @@ export default function Stage3D(props: Stage3DProps) {
       composer?.setPixelRatio(renderer.getPixelRatio())
       composer?.setSize(w, h)
       camera.aspect = w / h
+      frame()
       camera.updateProjectionMatrix()
       pageTurn.pageCam.aspect = w / h
       pageTurn.pageCam.updateProjectionMatrix()
@@ -467,10 +464,11 @@ export default function Stage3D(props: Stage3DProps) {
     controls.addEventListener('start', busy)
     controls.addEventListener('change', busy)
     let raf = 0
+    let frames = 0
     let last = performance.now()
     const t0 = last
     const tick = (now: number) => {
-      if (idleGap && !fly && !pageTurn.active() && now - lastBusy > BUSY_MS && now - last < idleGap - 4) {
+      if (idleGap && !fly && !(filmOn && !still) && !pageTurn.active() && now - lastBusy > BUSY_MS && now - last < idleGap - 4) {
         raf = requestAnimationFrame(tick)
         return
       }
@@ -484,7 +482,7 @@ export default function Stage3D(props: Stage3DProps) {
         camera.position.lerpVectors(fly.fromC, fly.toC, e)
         if (k >= 1) fly = null
       }
-      if (!eyeOn) controls.update()
+      if (!filmOn) controls.update()
       const wantBoard = p.current.board ?? 'village'
       if (wantBoard !== S.board) applyBoard(wantBoard)
       if (p.current.story !== storyId) enterStory(p.current.story)
@@ -498,7 +496,7 @@ export default function Stage3D(props: Stage3DProps) {
       }
       for (const o of board.withCrowd) o.visible = !S.alone
       dolls.step(dt, t)
-      stepEye(dt)
+      stepFilm(dt, now)
       listen(t)
 
       if (!still) {
@@ -519,6 +517,8 @@ export default function Stage3D(props: Stage3DProps) {
       else renderer.render(scene, camera)
       pageTurn.step(now)
       overlay.place()
+      // 셰이더까지 다 데운 뒤에 시작 화면을 연다
+      if (++frames === 3) p.current.onReady?.()
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -536,6 +536,9 @@ export default function Stage3D(props: Stage3DProps) {
       document.removeEventListener('visibilitychange', onVis)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerleave', onLeave)
+      el.removeEventListener('pointercancel', onLeave)
       ro.disconnect()
       controls.dispose()
       scene.traverse(o => {
@@ -590,19 +593,14 @@ export default function Stage3D(props: Stage3DProps) {
             {props.meGreet || '나'}
           </span>
         )}
-        {props.jesusSpeaking && (
-          <span className="dio3-bubble dio3-bubble--dots" data-anchor="jesus">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
         {Object.entries(props.bubbles).map(([id, s]) => (
           <span key={`${id}-${s.n}`} className={`dio3-bubble${s.out ? ' is-out' : ''}`} data-anchor={id}>
             {s.text}
           </span>
         ))}
       </div>
+      {/* 장면이 바뀔 때 잠깐 어두워지는 막 — 감독이 켜고 끈다 */}
+      <div ref={veilRef} className="dio3-veil" aria-hidden />
     </div>
   )
 }

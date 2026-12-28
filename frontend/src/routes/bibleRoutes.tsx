@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { Route } from 'react-router-dom'
-import { genealogyLoader, meditationLoader, menuRouteLoaders, parablesLoader, promiseMapLoader, radioLoader, storyEpisodeLoader, verseAlarmLoader } from '../utils/routePreload'
+import { dioramaLoader, genealogyLoader, meditationLoader, menuRouteLoaders, parablesLoader, promiseMapLoader, radioLoader, storyEpisodeLoader, verseAlarmLoader } from '../utils/routePreload'
 
 // /bible 섹션 — 읽기·플랜·단어장·지도·스토리·필사·말씀 카드·묵상·알람
 
@@ -29,7 +29,7 @@ const PhotoVerse = lazy(menuRouteLoaders['/bible/photo-verse'])
 const MeditationPage = lazy(meditationLoader)
 const VerseAlarmPage = lazy(verseAlarmLoader)
 // 살아 있는 성경 마을(시험판) — 산상수훈 그림 무대. 이 화면에서만 받는 청크
-const BibleDiorama = lazy(() => import('../pages/Bible/Diorama/DioramaPage'))
+const BibleDiorama = lazy(dioramaLoader)
 // 성경 라디오 — 켜면 알아서 들려준다. 반응을 보는 단계라 정식 메뉴엔 없고 홈 배너·허브 타일·나눈 링크로 들어온다
 const BibleRadio = lazy(radioLoader)
 

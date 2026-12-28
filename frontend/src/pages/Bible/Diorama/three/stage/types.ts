@@ -1,11 +1,12 @@
 // 3D 무대의 공용 타입과 작은 도구 — 무대 뼈대(Stage3D)와 이야기·인형 모듈이 함께 쓴다.
 import type { MutableRefObject } from 'react'
 import * as THREE from 'three'
-import { JESUS, type Expr, type Look, type Person, type Said, type Walker } from '../../scene'
-import type { Board, Daylight, MeAct, MeGesture, StageProp } from '../../types'
+import { JESUS, SEAT_K, type Expr, type Look, type Person, type Said, type Walker } from '../../scene'
+import type { Board, Chapter, Daylight, MeAct, MeGesture, StageProp } from '../../types'
 import { JESUS_AT } from '../layout'
 
 export type { Board, Daylight, MeAct, MeGesture } from '../../types'
+export { SEAT_K } from '../../scene'
 
 export const GESTURE_SEC: Record<MeAct, number> = { amen: 1.7, pray: 6, praise: 5.2, joy: 3.4, bow: 4.2 }
 
@@ -14,8 +15,6 @@ export interface Stage3DCmd {
   gesture: (g: MeAct) => void
   /** 다른 성도의 인형이 몸짓을 한다 */
   peerGesture: (id: string, g: MeGesture) => void
-  zoom: (f: number) => void
-  rotate: (rad: number) => void
   /** 책장 넘기기 — 정면으로 날아가 한 장을 떠서 넘긴다. swap 은 종이가 덮고 있을 때(다음 이야기로 바꿔 끼울 때), done 은 다 넘긴 뒤 */
   turnPage: (swap: () => void, done: () => void) => void
 }
@@ -48,8 +47,18 @@ export interface Stage3DProps {
   onMeAt?: (x: number, z: number, walked: boolean) => void
   /** 내 인형이 앉아 있다(땅을 눌러 걷기 시작하면 화면 쪽에서 false 로 돌린다) */
   meSeated?: boolean
-  /** 내 자리에서 보기 — 카메라가 내 인형 어깨 뒤 눈높이로 내려온다(예수님 뒤편 자리에서만 열린다) */
-  eye?: boolean
+  /** 카메라 연출 중 — 이 이야기의 장면표를 튼다. null 이면 손으로 둘러본다 */
+  film: Pick<Chapter, 'opening' | 'shots' | 'act'> | null
+  /** 낭독이 지금 어디인지(절과 그 안의 0~1). 시작 전이면 null — 매 프레임 읽는다 */
+  clock?: () => { v: number; f: number } | null
+  /** 이야기의 결정적 순간에 손을 내밀었다(떡 받기) */
+  acted?: boolean
+  /** 제자가 떡을 들고 내 앞에 와 섰다 */
+  onActReady?: () => void
+  /** 오른쪽에 카드가 떠 있다 — 넓은 화면에서 그림을 왼쪽으로 비킨다 */
+  aside?: boolean
+  /** 첫 장면이 그려졌다 */
+  onReady?: () => void
   /** 내 인형이 듣는 자리 — near 예수님께 가까운 정도 0~1, shore 바닷가에 가까운 정도 0~1(1초에 네 번쯤) */
   onListen?: (near: number, shore: number) => void
   /** 앉아 있는 내 인형이 제자에게 떡을 받았다(오병이어) */
@@ -64,6 +73,14 @@ export interface Actor {
   obj: THREE.Object3D
   /** 발에서 머리끝까지 */
   h: number
+}
+
+/** 언덕을 덮은 먼 무리(빈 들) — 한꺼번에 그리는 인형이라 한 사람씩 띄우려면 이걸 거친다 */
+export interface FarCrowd {
+  spots: { x: number; z: number; ry: number; s: number }[]
+  /** i 번째 사람을 y 만큼 띄운다. 다 적은 뒤 commit */
+  lift: (i: number, y: number) => void
+  commit: () => void
 }
 
 export interface Seat {
@@ -111,7 +128,7 @@ export interface StoryStage {
   step: (dt: number, t: number) => void
   /** 바람 세기 0~1 — 바다 물결에 쓴다 */
   storm?: () => number
-  /** 이 이야기에서 내 인형이 처음 서는 자리(없으면 무리 가장자리) */
+  /** 이 이야기에서 내 인형이 처음 서는 자리(없으면 무리 가장자리 내 자리 — scene.ts MY_SEAT) */
   meStart?: [number, number]
   /** 예수님 오른팔을 이 각으로 드신다(null 이면 말씀하실 때만 드신다) */
   jesusArm?: () => number | null
@@ -169,6 +186,8 @@ export interface StageCtx {
   board: Board
   /** 지금 판에서 내 인형이 돌아가야 하는 것에서 밀어낸다 */
   avoid: (p: Pt) => void
+  /** 먼 무리(빈 들 판을 지은 뒤에만 있다) */
+  far: FarCrowd | null
   /** 지금 이야기의 연출(없는 이야기는 null) */
   story: StoryStage | null
   /** 무리를 보내신 뒤 — 앉은 무리·먼 무리가 없다(이야기 모듈이 켠다) */
@@ -188,7 +207,6 @@ export interface StageCtx {
 export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** 무리 부채꼴 자리(scene.ts) → 3D 비탈 자리. 예수님을 가운데 둔 부채꼴을 그대로 옮기되 사람 크기에 맞춰 모은다 */
-export const SEAT_K = 0.0152
 export const seatOf = (c: Person) => {
   // 제자 넷은 옆으로 더 벌려 앉힌다 — 뒤에서 볼 때 예수님 몸에 가려 이름표가 예수님 이름처럼 보이지 않게
   const wide = c.name ? 1.9 : 1

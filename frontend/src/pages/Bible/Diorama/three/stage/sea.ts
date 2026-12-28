@@ -56,9 +56,11 @@ export function createSeaStory(S: StageCtx): StoryStage {
   })
   // 발밑 물빛 — 밤바다에서도 어디 계신지 보이게
   const jwGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,240,205,.6)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.PlaneGeometry(4.2, 4.2).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,240,205,.6)'), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }),
   )
+  // 물결이 솟아도 빛이 칼같이 잘리지 않게 물 위에 얹어 그린다
+  jwGlow.renderOrder = 2
   jwGlow.visible = false
   scene.add(jwGlow)
   // 산 위 빈 바위 — 내려가신 뒤
@@ -72,7 +74,7 @@ export function createSeaStory(S: StageCtx): StoryStage {
   pw.g.visible = false
   register('sea-peter', pw.g, PEG_STAND_H * pw.scale)
   const seaSt = {
-    on: false, storm: 0, boatZ: BOAT_NEAR, walking: false, inBoat: false, viewed: false,
+    on: false, storm: 0, boatZ: BOAT_NEAR, walking: false, inBoat: false,
     jx: SEA_X - 1.2, jz: SEA_SHORE - 0.5, jHead: Math.PI, jPhase: 0,
     pOut: false, px: 0, pz: 0, pHead: 0, pPhase: 0, sink: 0,
   }
@@ -84,7 +86,7 @@ export function createSeaStory(S: StageCtx): StoryStage {
       S.alone = on
       for (const st of seats.values()) st.mesh.visible = !on
       seaBoat.visible = on
-      Object.assign(seaSt, { boatZ: BOAT_NEAR, walking: false, inBoat: false, viewed: false, pOut: false, sink: 0 })
+      Object.assign(seaSt, { boatZ: BOAT_NEAR, walking: false, inBoat: false, pOut: false, sink: 0 })
       jw.visible = jwGlow.visible = rockOnly.visible = pw.g.visible = false
       jg.visible = true
       actors.set('jesus', { id: 'jesus', obj: jg, h: PEG_JESUS_H })
@@ -119,12 +121,6 @@ export function createSeaStory(S: StageCtx): StoryStage {
     const boatY = hAt(SEA_X, seaSt.boatZ) - 0.34
     seaBoat.position.set(SEA_X, boatY, seaSt.boatZ)
     seaBoat.rotation.set(Math.sin(t * 1.5 + 1) * 0.17 * w, 0, Math.sin(t * 1.9) * 0.13 * w)
-    // 바람이 일면 바다 쪽으로 다가가 본다(한 번만)
-    if (storm && !seaSt.viewed && !S.turning()) {
-      seaSt.viewed = true
-      S.flyTo(new THREE.Vector3(SEA_X, 0, BOAT_FAR + 9), 60, 2600)
-    }
-
     const walk = want.includes('walk')
     const come = want.includes('come')
     const sink = want.includes('sink')

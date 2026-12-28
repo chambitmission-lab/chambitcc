@@ -1,5 +1,5 @@
-/* 살아 있는 성경 마을(시험판) — 화면 전체를 덮는 3D 무대. 장면은 앱 테마와 무관하게 늘 오후 햇살,
-   위에 뜨는 단추·자막은 어두운 유리 알약(사진 위에서도 읽히게). */
+/* 성경 속 그 자리 — 화면 전체를 덮는 3D 한 편. 앱 테마와 무관하게 장면의 빛을 따른다.
+   장면 위에는 자막과 단추만 둔다. 글이 읽히도록 아래쪽에 옅은 어둠을 깐다. */
 
 .dio-root {
   position: fixed;
@@ -7,306 +7,225 @@
   z-index: 120;
   height: var(--vvh, 100dvh);
   overflow: hidden;
-  background: #dcb886;
+  background: #1c140d;
   color: #fff;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  --dio-glass: rgba(34, 26, 18, 0.62);
-  --dio-glass-line: rgba(255, 255, 255, 0.14);
+  --dio-edge: clamp(18px, 4vw, 56px);
 }
+.dio-root button { font: inherit; cursor: pointer; }
+.dio-root button:focus-visible { outline: 3px solid #ffd77a; outline-offset: 3px; }
 
-/* 말하는 중 점 세 개 */
-@keyframes dio-dot {
-  0%, 60%, 100% { opacity: 0.35; }
-  30% { opacity: 1; }
-}
-
-/* 틸트시프트 — 위아래 가장자리만 흐리게 */
-.dio-tilt {
+/* 첫 장면이 그려질 때까지 — 막이 오른다 */
+.dio-curtain {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 16%;
+  inset: 0;
+  background: #1c140d;
   pointer-events: none;
-  backdrop-filter: blur(2.5px);
-  -webkit-backdrop-filter: blur(2.5px);
+  transition: opacity 1.6s ease-out;
 }
-.dio-tilt--top {
-  top: 0;
-  mask-image: linear-gradient(to bottom, #000, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-}
-.dio-tilt--bottom {
-  bottom: 0;
-  mask-image: linear-gradient(to top, #000, transparent);
-  -webkit-mask-image: linear-gradient(to top, #000, transparent);
-}
+.dio-curtain.is-open { opacity: 0; }
 
-/* ── 단추 공통 */
+/* 글 밑 어둠 */
+.dio-shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 46%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(22, 14, 8, 0.86), rgba(22, 14, 8, 0.6) 38%, rgba(22, 14, 8, 0));
+  transition: opacity 0.6s, height 0.6s;
+}
+.is-title .dio-shade { height: 78%; }
+.is-turn .dio-shade { opacity: 0; }
+.is-free .dio-shade { height: 30%; }
+
+/* ── 단추 */
 .dio-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--dio-glass-line);
-  background: var(--dio-glass);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(28, 20, 13, 0.5);
   color: #fff;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
   transition: background 0.2s;
 }
-.dio-btn:hover { background: rgba(34, 26, 18, 0.78); }
-.dio-btn:focus-visible { outline: 3px solid #ffd77a; outline-offset: 2px; }
-.dio-btn--round {
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-}
-.dio-btn--feedback {
-  height: 44px;
-  padding: 0 16px 0 12px;
-  border-radius: 999px;
-  font-size: 15px;
-  white-space: nowrap;
-  background: #3182f6;
-  border-color: transparent;
-}
-.dio-btn--feedback:hover { background: #1b64da; }
-.dio-btn--main {
-  width: 52px;
-  height: 52px;
-  background: #fff;
-  color: #3a2a1c;
-}
-.dio-btn--main:hover { background: #f3ece0; }
-/* 켜진 단추(내 자리에서 보는 중) */
-.dio-btn.is-on, .dio-btn.is-on:hover { background: #ffd77a; border-color: transparent; color: #4a3410; }
+.dio-btn:hover { background: rgba(28, 20, 13, 0.74); }
+.dio-btn:disabled { opacity: 0.35; cursor: default; }
+.dio-btn .material-icons-round { font-size: 26px; }
+.dio-btn--main { width: 58px; height: 58px; background: #fffaf0; color: #2f2115; }
+.dio-btn--main:hover { background: #f3e8d4; }
+.dio-btn--main .material-icons-round { font-size: 32px; }
 
-/* ── 위 */
+/* 한 화면에 하나 — 지금 할 일 */
+.dio-go {
+  min-height: 60px;
+  padding: 0 34px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffd77a;
+  color: #38260c;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.dio-go:hover { background: #ffe19a; }
+.dio-go:disabled { background: rgba(255, 250, 240, 0.2); color: rgba(255, 255, 255, 0.85); cursor: default; }
+
 .dio-top {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: 14px;
-  right: 14px;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 16px;
+  right: 16px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  justify-content: space-between;
   pointer-events: none;
 }
 .dio-top > * { pointer-events: auto; }
-.dio-top__right {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
+
+/* ── 시작 화면 */
 .dio-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 16px;
-  background: var(--dio-glass);
-  border: 1px solid var(--dio-glass-line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  min-width: 0;
-}
-.dio-title > div { display: flex; flex-direction: column; min-width: 0; }
-.dio-title b { font-size: 16px; line-height: 1.3; white-space: nowrap; }
-.dio-title span:not(.material-icons-round) { font-size: 13px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dio-title__icon { font-size: 26px; color: #ffd77a; }
-.dio-beta {
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #ffd77a;
-  color: #4a3410;
-  white-space: nowrap;
-}
-
-.dio-quest {
   position: absolute;
-  width: max-content;
-  top: calc(env(safe-area-inset-top, 0px) + 74px);
-  /* 왼쪽 내 인형 패널(124px) 옆에 */
-  left: 148px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 999px;
-  background: var(--dio-glass);
-  border: 1px solid var(--dio-glass-line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font-size: 14px;
-  font-weight: 600;
-  pointer-events: none;
+  left: var(--dio-edge);
+  right: var(--dio-edge);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(28px, 7vh, 72px));
+  animation: dio-rise 0.9s 0.5s ease-out both;
 }
-.dio-quest .material-icons-round { font-size: 20px; color: #ffd77a; }
-.dio-quest b { color: #ffd77a; font-variant-numeric: tabular-nums; }
-.dio-quest.is-done .material-icons-round { color: #8fe3a0; }
-
-/* ── 왼쪽 내 인형 — 찾기·몸짓·옷 색 */
-.dio-me {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 74px);
-  left: 14px;
-  width: 124px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 20px;
-  background: var(--dio-glass);
-  border: 1px solid var(--dio-glass-line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: dio-rise 0.25s ease-out;
-}
-.dio-me button { font: inherit; cursor: pointer; }
-.dio-me button:focus-visible { outline: 3px solid #ffd77a; outline-offset: 2px; }
-/* 접으면 머리 줄(내 인형 · 펼치기)만 남는다 */
-.dio-me.is-folded { width: auto; padding: 6px 6px 6px 10px; border-radius: 999px; }
-.dio-me__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.dio-me__fold {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.dio-me__fold .material-icons-round { font-size: 22px; }
-.dio-me__find {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 2px 2px 0;
-  white-space: nowrap;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  font-size: 15px;
+.dio-title h1 {
+  margin: 2px 0 14px;
+  font-family: var(--font-serif-kr);
+  font-size: clamp(52px, 9.5vw, 116px);
   font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  word-break: keep-all;
 }
-.dio-me__find .material-icons-round { font-size: 20px; color: #ffd77a; }
-.dio-me__hint { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); word-break: keep-all; }
-.dio-me__with { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); word-break: keep-all; }
-.dio-me__with b { color: #ffd77a; }
-.dio-me__acts { display: flex; flex-direction: column; gap: 6px; }
-.dio-me__act {
+.dio-title__ref { margin: 0; font-size: 17px; font-weight: 700; color: #ffd77a; }
+.dio-title__line { max-width: 24em; margin: 0 0 26px; font-size: clamp(18px, 2vw, 23px); line-height: 1.6; word-break: keep-all; }
+.dio-title__note { margin: 14px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.78); }
+
+/* ── 이야기가 흐르는 동안 */
+.dio-film {
+  position: absolute;
+  left: var(--dio-edge);
+  right: var(--dio-edge);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 4vh, 40px));
+}
+.dio-steps { display: flex; gap: 5px; margin-bottom: 18px; }
+.dio-steps i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.26); transition: background 0.5s; }
+.dio-steps i.is-past { background: rgba(255, 215, 122, 0.65); }
+.dio-steps i.is-now { background: #ffd77a; }
+.dio-film__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+/* 절마다 길이가 달라도 단추가 오르내리지 않게 자리를 잡아 둔다 */
+.dio-film__txt { flex: 1; min-width: 0; min-height: 5.2em; max-width: 46rem; }
+.dio-film__ref { font-size: 16px; font-weight: 700; color: #ffd77a; }
+.dio-film__txt p {
+  margin: 6px 0 0;
+  font-family: var(--font-serif-kr);
+  font-size: clamp(21px, 2.1vw, 29px);
+  font-weight: 500;
+  line-height: 1.58;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  text-wrap: pretty;
+  animation: dio-fade 0.7s ease-out;
+}
+.dio-film__txt p.is-jesus { font-weight: 700; color: #fff3d6; }
+.dio-film__ctrl { flex: none; display: flex; align-items: center; gap: 10px; }
+.dio-go--act { flex: none; min-height: 68px; padding: 0 44px; font-size: 23px !important; animation: dio-call 2.2s ease-in-out infinite; }
+
+/* ── 다 들은 뒤 */
+.dio-end {
+  position: absolute;
+  right: var(--dio-edge);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 4vh, 40px));
+  width: min(500px, calc(100% - var(--dio-edge) * 2));
+  max-height: calc(100% - 100px);
+  overflow-y: auto;
+  padding: 26px 24px 18px;
+  border-radius: 26px;
+  background: #fffaf0;
+  color: #2f2115;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: dio-rise 0.7s ease-out;
+}
+.dio-end h2 { margin: 0 0 12px; font-family: var(--font-serif-kr); font-size: 25px; font-weight: 700; letter-spacing: -0.03em; word-break: keep-all; }
+.dio-end__list { list-style: none; margin: 0 -10px; padding: 0; }
+.dio-end__list button {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px;
   border: 0;
   border-radius: 14px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  font-size: 16px;
-  font-weight: 700;
-  white-space: nowrap;
+  background: none;
+  color: inherit;
+  text-align: left;
 }
-.dio-me__act:hover { background: #f3ece0; }
-.dio-me__act:active { scale: 0.97; }
-.dio-me__act .material-icons-round { font-size: 20px; color: #a0742f; }
-.dio-me__act.is-joy { background: #ffd77a; color: #4a3410; }
-.dio-me__act.is-on { background: #f1e5cf; box-shadow: inset 0 0 0 2px #c9a25a; }
-.dio-me__robes { display: flex; justify-content: space-between; padding-top: 2px; }
-.dio-me__robe {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 2px solid rgba(255, 255, 255, 0.55);
-  border-radius: 50%;
+.dio-end__list button:hover { background: #f5e9d0; }
+.dio-end__list b { flex: none; width: 1.7em; font-size: 16px; line-height: 1.65; color: #9a6b1f; font-variant-numeric: tabular-nums; }
+.dio-end__list span { font-size: 17px; line-height: 1.55; word-break: keep-all; }
+.dio-end__back { display: inline-flex; align-items: center; min-height: 40px; margin: -8px 0 6px -6px; padding: 0 8px 0 0; border: 0; background: none; color: #7a5a30; font-size: 15px !important; }
+.dio-end blockquote { margin: 0 0 20px; font-family: var(--font-serif-kr); font-size: 21px; font-weight: 600; line-height: 1.65; letter-spacing: -0.02em; word-break: keep-all; }
+.dio-end cite { display: block; margin-top: 8px; font-family: inherit; font-size: 15px; font-style: normal; font-weight: 600; color: #9a6b1f; }
+.dio-end__note label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 700; }
+.dio-end__note textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #dcc9a4;
+  border-radius: 14px;
+  background: #fff;
+  color: #2f2115;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.55;
+  resize: none;
 }
-.dio-me__robe.is-on { border-color: #fff; box-shadow: 0 0 0 2px #ffd77a; }
+.dio-end__note textarea:focus { outline: none; border-color: #b3832f; }
+.dio-end__err { margin: 6px 0 0; font-size: 15px; color: #b3372b; word-break: keep-all; }
+.dio-end__saved { margin: 0 0 10px; padding: 14px 16px; border-radius: 14px; background: #f1e5cf; font-size: 17px; font-weight: 700; }
+.dio-end__btn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  border: 1.5px solid #dcc9a4;
+  border-radius: 16px;
+  background: #fff;
+  color: #2f2115;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+.dio-end__btn:hover:not(:disabled) { background: #fbf3e2; }
+.dio-end__btn:disabled { color: #a3917a; cursor: default; }
+.dio-end__btn.is-main { border-color: transparent; background: #3182f6; color: #fff; }
+.dio-end__btn.is-main:hover { background: #1b64da; }
+.dio-end__more { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ebdcc0; }
+.dio-end__next { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font-size: 17px !important; font-weight: 800 !important; }
+.dio-end__more > div { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.dio-end__more > div button { min-height: 44px; padding: 0; border: 0; background: none; color: #7a5a30; font-size: 15px !important; }
+.dio-end__more > div button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ── 함께 아멘 — 여럿이 아멘한 순간 잠깐 뜨는 띠 */
-.dio-wave {
+/* ── 둘러보기 */
+.dio-free {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 74px);
-  left: 50%;
-  translate: -50% 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px 10px 14px;
-  border-radius: 999px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  font-size: 16px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(40, 25, 10, 0.26);
-  pointer-events: none;
-  animation: dio-wave 3.2s ease both;
-}
-.dio-wave .material-icons-round { font-size: 22px; color: #b3832f; }
-@keyframes dio-wave {
-  0% { opacity: 0; scale: 0.9; }
-  10%, 80% { opacity: 1; scale: 1; }
-  100% { opacity: 0; scale: 1; }
-}
-
-/* ── 여운 — 이야기를 다 들은 뒤: 오늘 함께 들은 수·아멘 수 */
-.dio-echo {
-  width: min(720px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 18px;
-  background: var(--dio-glass);
-  border: 1px solid var(--dio-glass-line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: dio-rise 0.35s ease-out;
-}
-.dio-echo__icon { font-size: 24px; color: #ffd77a; }
-.dio-echo__txt { display: flex; flex-direction: column; gap: 2px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.88); word-break: keep-all; }
-.dio-echo__txt b { font-size: 17px; color: #fff; }
-
-/* ── 오른쪽 확대·돌리기 */
-.dio-side {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 74px);
-  right: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-.dio-zoom { display: flex; flex-direction: column; gap: 8px; }
-
-/* ── 아래 */
-.dio-bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: 14px;
   pointer-events: none;
 }
-.dio-bottom > * { pointer-events: auto; }
-
+.dio-free > * { pointer-events: auto; }
+.dio-free__hint { margin: 0; text-wrap: balance; font-size: 17px; font-weight: 600; text-align: center; word-break: keep-all; pointer-events: none; }
 .dio-card {
   width: min(720px, 100%);
   padding: 14px 16px;
@@ -342,238 +261,33 @@
 .dio-card p { margin: 6px 0 0; font-size: 16px; line-height: 1.6; }
 .dio-card__ref { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #a0742f; }
 
-.dio-caption {
-  width: min(720px, 100%);
-  padding: 14px 16px 12px;
-  border-radius: 20px;
-  background: var(--dio-glass);
-  border: 1px solid var(--dio-glass-line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-/* 예수님 말씀 — 내 인형이 가까이 설수록 자막 테두리에 빛이 돈다(--dio-near 0~1, 무대가 적는다) */
-.dio-caption.is-jesus {
-  border-color: rgba(255, 215, 122, calc(0.14 + var(--dio-near, 0) * 0.5));
-  box-shadow: 0 0 calc(var(--dio-near, 0) * 26px) rgba(255, 215, 122, calc(var(--dio-near, 0) * 0.3));
-  transition: border-color 0.6s, box-shadow 0.6s;
-}
-
-/* ── 본문 속 순간 — 그 절의 사람들이 한 일을 나도 해 보기(본문 구절 + 단추) */
-.dio-moment {
-  width: min(720px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 10px 10px 16px;
-  border-radius: 18px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  box-shadow: 0 10px 28px rgba(40, 25, 10, 0.28);
-  animation: dio-rise 0.3s ease-out;
-}
-.dio-moment__quote { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.5; word-break: keep-all; }
-.dio-moment b { flex: 1; padding: 8px 0; font-size: 16px; line-height: 1.5; word-break: keep-all; }
-.dio-moment.is-gift { background: #ffe9b0; }
-.dio-moment__go {
-  flex: none;
-  min-height: 46px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 14px;
-  background: #3182f6;
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.dio-moment__go:hover { background: #1b64da; }
-.dio-moment__go:focus-visible { outline: 3px solid #ffd77a; outline-offset: 2px; }
-
-/* 내 자리에서 볼 때는 모형처럼 흐리지 않는다(그 자리에 선 눈높이) */
-.dio-root.is-eye .dio-tilt { display: none; }
-
-.dio-caption__meta { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.dio-caption__ref { font-weight: 800; color: #ffd77a; }
-.dio-caption__who { opacity: 0.75; }
-.dio-caption__dots { margin-left: auto; display: inline-flex; gap: 4px; }
-.dio-caption__dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.25);
-}
-.dio-caption__dots i.is-past { background: rgba(255, 215, 122, 0.55); }
-.dio-caption__dots i.is-now { background: #ffd77a; width: 16px; }
-.dio-caption__text {
-  margin: 8px 0 10px;
-  font-size: 20px;
-  line-height: 1.6;
-  font-weight: 600;
-  word-break: keep-all;
-  animation: dio-fade 0.5s ease-out;
-}
-.dio-caption:not(.is-jesus) .dio-caption__text { font-weight: 500; opacity: 0.9; }
-.dio-caption__ctrl { display: flex; justify-content: center; align-items: center; gap: 14px; }
 
 @keyframes dio-rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes dio-fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* 손을 기다리는 단추 — 숨 쉬듯 빛이 번진다(크기는 그대로) */
+@keyframes dio-call {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 122, 0.5); }
+  60% { box-shadow: 0 0 0 18px rgba(255, 215, 122, 0); }
+}
 
-/* ── 처음 안내 */
-.dio-intro {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(30, 20, 10, 0.45);
-  animation: dio-fade 0.3s ease-out;
-}
-.dio-intro__card {
-  width: min(440px, 100%);
-  padding: 24px 22px 20px;
-  border-radius: 24px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  box-shadow: 0 20px 50px rgba(30, 20, 10, 0.35);
-  user-select: text;
-}
-.dio-intro__card h2 { margin: 10px 0 8px; font-size: 24px; }
-.dio-intro__lead { margin: 0 0 14px; font-size: 16px; line-height: 1.65; word-break: keep-all; }
-.dio-intro__card ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
-.dio-intro__card li { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
-.dio-intro__card li .material-icons-round { color: #c08a2e; font-size: 22px; }
-.dio-intro__note {
-  margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #f4ead6;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #6a5235;
-  word-break: keep-all;
-}
-.dio-intro__go {
-  width: 100%;
-  height: 52px;
-  border: 0;
-  border-radius: 14px;
-  background: #3182f6;
-  color: #fff;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.dio-intro__go:hover { background: #1b64da; }
-
-.dio-toast {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 122px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100% - 28px));
-  padding: 16px;
-  border-radius: 18px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  box-shadow: 0 14px 36px rgba(40, 25, 10, 0.3);
-  animation: dio-rise 0.3s ease-out;
-}
-.dio-toast b { font-size: 17px; }
-.dio-toast p { margin: 6px 0 12px; font-size: 15px; line-height: 1.55; word-break: keep-all; }
-.dio-toast__row { display: flex; gap: 8px; flex-wrap: wrap; }
-.dio-toast__btn {
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid #e4d6bd;
-  background: #fff;
-  color: #3a2a1c;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.dio-toast__btn.is-main { background: #3182f6; border-color: transparent; color: #fff; }
-
-/* ── 다음 이야기 — 이야기가 끝나면 자막 위에 책장 한 장 */
-.dio-next {
-  width: min(720px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 18px;
-  background: #fffaf0;
-  color: #3a2a1c;
-  box-shadow: 0 12px 30px rgba(40, 25, 10, 0.28);
-  animation: dio-rise 0.35s ease-out;
-}
-.dio-next__icon { font-size: 30px; color: #b3832f; }
-.dio-next__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dio-next__txt small { font-size: 13px; color: #8a6f4f; }
-.dio-next__txt b { font-size: 17px; font-weight: 800; word-break: keep-all; }
-.dio-next__txt b span { margin-left: 8px; font-size: 13px; font-weight: 600; color: #8a6f4f; }
-.dio-next__go {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 46px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 14px;
-  background: #3182f6;
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.dio-next__go:hover { background: #1b64da; }
-.dio-next__go .material-icons-round { font-size: 20px; }
-.dio-caption__book { margin-left: 6px; }
-/* 책장을 넘기는 동안 자막은 잠깐 비켜 있다가 새 이야기와 함께 돌아온다 */
-.dio-bottom { transition: opacity 0.3s ease; }
-.dio-bottom.is-turning { opacity: 0; pointer-events: none; }
-.dio-bottom.is-turning > * { pointer-events: none; }
-.dio-caption__ctrl .dio-btn:disabled { opacity: 0.4; cursor: default; }
-
-
-/* ── 휴대폰 */
-@media (max-width: 640px) {
-  .dio-title span:not(.material-icons-round) { display: none; }
-  .dio-title b { font-size: 14px; }
-  .dio-title { padding: 6px 10px 6px 8px; }
-  .dio-title__icon { font-size: 22px; }
-  .dio-btn--feedback { padding: 0 12px; font-size: 14px; }
-  .dio-btn--feedback .material-icons-round { display: none; }
-  .dio-top__right .dio-btn--round { display: none; }
-  .dio-quest { top: calc(env(safe-area-inset-top, 0px) + 66px); left: 146px; right: 62px; width: auto; white-space: normal; word-break: keep-all; border-radius: 16px; font-size: 13px; }
-  .dio-side { top: calc(env(safe-area-inset-top, 0px) + 66px); }
-  .dio-me { top: calc(env(safe-area-inset-top, 0px) + 66px); width: 124px; padding: 8px; gap: 6px; }
-  .dio-me.is-folded { padding: 4px 4px 4px 8px; }
-  .dio-me__find { font-size: 14px; }
-  .dio-me__act { min-height: 40px; padding: 0 10px; font-size: 15px; gap: 6px; }
-  .dio-me__robe { width: 16px; height: 16px; }
-  .dio-zoom .dio-btn--round { width: 40px; height: 40px; }
-  .dio-caption__text { font-size: 17px; }
-  .dio-caption__dots { display: none; }
-  .dio-moment { gap: 8px; padding: 8px 8px 8px 12px; }
-  .dio-moment__quote, .dio-moment b { font-size: 15px; }
-  .dio-moment__go { padding: 0 12px; font-size: 15px; }
-  .dio-toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 200px); }
+@media (max-width: 760px) {
+  .dio-film__row { flex-direction: column; align-items: stretch; gap: 14px; }
+  .dio-film__txt { min-height: 9.4em; }
+  .dio-film__ctrl { justify-content: center; gap: 18px; min-height: 68px; }
+  .dio-go { width: 100%; }
+  .dio-end { left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); width: auto; padding: 22px 20px 12px; }
+  .dio-end h2 { font-size: 23px; }
+  .dio-shade { height: 58%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dio-root *, .dio-root *::before { animation: none !important; }
+  .dio-root *, .dio-root *::before { animation: none !important; transition: none !important; }
 }
 
 /* ── 3D 보기 ───────────────────────────────────────── */
@@ -650,10 +364,6 @@
   transform: translateX(-50%) rotate(45deg);
 }
 .dio3-bubble.is-out { animation: dio3-unpop 0.36s ease-in both; }
-.dio3-bubble--dots { display: flex; gap: 5px; padding: 9px 12px; }
-.dio3-bubble--dots i { width: 6px; height: 6px; border-radius: 50%; background: #b0894e; animation: dio-dot 1.2s ease-in-out infinite; }
-.dio3-bubble--dots i:nth-child(2) { animation-delay: 0.18s; }
-.dio3-bubble--dots i:nth-child(3) { animation-delay: 0.36s; }
 @keyframes dio3-pop {
   from { opacity: 0; scale: 0.6; }
   to { opacity: 1; scale: 1; }
@@ -664,9 +374,9 @@
 }
 
 
-@media (max-width: 640px) {
-  .dio-next { gap: 10px; padding: 10px 10px 10px 12px; }
-  .dio-next__icon { display: none; }
-  .dio-next__txt b span { display: block; margin: 0; }
-  .dio-next__go { padding: 0 12px; font-size: 15px; }
-}
+
+.dio3-veil { position: absolute; inset: 0; background: #1c140d; opacity: 0; pointer-events: none; transition: opacity 0.24s ease; }
+/* 연출 중에는 이름표를 거둔다 — '나'만 남긴다(오천 명 사이에서 나를 찾게) */
+.dio-root.is-title .dio3-overlay .dio3-name,
+.dio-root.is-film .dio3-overlay .dio3-name:not(.dio3-name--me),
+.dio-root.is-end .dio3-overlay .dio3-name:not(.dio3-name--me) { opacity: 0; }

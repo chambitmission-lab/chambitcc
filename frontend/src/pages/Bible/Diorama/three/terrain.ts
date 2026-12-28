@@ -315,5 +315,12 @@ export const buildSea = () => {
     }
     pos.needsUpdate = true
   }
-  return { group, update }
+  /** 밤에는 물빛을 가라앉힌다 — 낮의 옥색이 달빛 아래서 새파랗게 뜨지 않게 */
+  const night = (on: boolean) => {
+    mat.color.set(on ? '#4d6b85' : '#3a97b8')
+    // 바닥에 진 그림자가 물속에 따로 떠 보이지 않게
+    mat.opacity = on ? 0.97 : 0.8
+    wallMat.color.set(on ? '#2c4460' : '#2f86a8')
+  }
+  return { group, update, night }
 }

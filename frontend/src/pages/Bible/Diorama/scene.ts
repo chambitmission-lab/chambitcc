@@ -52,6 +52,13 @@ export interface Walker {
 // ── 예수님 자리 — 무리는 그 너머(위쪽)에 부채꼴로 앉아 예수님을 바라본다
 export const JESUS = { x: 630 * B, y: 672 * B }
 
+/** 부채꼴 평면 한 칸이 3D 무대에서 몇 미터인지(three/stage/types seatOf) */
+export const SEAT_K = 0.0152
+
+/** 내 자리 — 예수님에게서 본 방위(0 이 등 뒤, + 동쪽)와 거리(m). 무리 끝자락, 예수님 옆모습 뒤편이라
+ *  얼굴을 그리지 않는 원칙을 지키면서 예수님과 무리를 함께 본다 */
+export const MY_SEAT = { b: 1.12, r: 5.2 }
+
 /** 무리가 앉는 풀밭 — 이 타원 밖 자리는 뺀다 */
 const MEADOW = { cx: 630 * B, cy: 525 * B, rx: 350 * B, ry: 185 * B }
 
@@ -138,8 +145,44 @@ export const buildCrowd = (): Person[] => {
       ref: kid ? undefined : '마태복음 4:25',
     })
   })
+  // 내 둘레에 앉은 사람들 — 무리 양 끝을 예수님 옆까지 이어, 내가 무리 '사이'에 앉아 있게 한다
+  const mx = MY_SEAT.r * Math.sin(MY_SEAT.b)
+  const mz = MY_SEAT.r * Math.cos(MY_SEAT.b)
+  // 떡을 받은 나를 비추는 카메라 자리(stories/feeding.ts act.shot)도 비워 둔다
+  const cx = mx + 2 * Math.sin(MY_SEAT.b - 2.35)
+  const cz = mz + 2 * Math.cos(MY_SEAT.b - 2.35)
+  let n = 0
+  for (const side of [1, -1])
+    for (let r = 4.1; r < 9; r += 0.98)
+      for (let b = 0.62 + rand() * 0.1; b < 1.62; b += 0.92 / r) {
+        const x = side * r * Math.sin(b) + (rand() - 0.5) * 0.2
+        const z = r * Math.cos(b) + (rand() - 0.5) * 0.2
+        const gap = rand()
+        // 내 자리와, 어깨 너머로 예수님을 보는 길은 비워 둔다
+        if (Math.hypot(x - mx, z - mz) < 0.82) continue
+        if (Math.hypot(x - cx, z - cz) < 1.05) continue
+        if (side > 0 && r > MY_SEAT.r - 0.2 && Math.abs(b - MY_SEAT.b + 0.05) * r < 1.5 && r < 8.4) continue
+        if (side > 0 && r < MY_SEAT.r && Math.abs(b - MY_SEAT.b) * r < 0.5) continue
+        if (gap < 0.18) continue
+        const kind = KINDS[(n * 3 + (side > 0 ? 1 : 4)) % KINDS.length]
+        out.push({
+          id: `${BESIDE}${n++}`,
+          x: JESUS.x + x / SEAT_K,
+          // seatOf 가 0.5m 북쪽으로 당기는 만큼 되돌린다
+          y: JESUS.y + ((z + 0.5) * 0.6) / SEAT_K,
+          kind,
+          expr: 'calm',
+          note: isKid(kind)
+            ? '말씀을 들으러 부모님을 따라온 아이예요.'
+            : '소문을 듣고 갈릴리와 데가볼리, 요단 강 건너편에서 모여든 무리 중 한 사람이에요.',
+          ref: isKid(kind) ? undefined : '마태복음 4:25',
+        })
+      }
   return out
 }
+
+/** 내 둘레에 앉은 사람들의 id 머리 */
+export const BESIDE = 'n'
 
 // ── 걸어 다니는 마을 사람들 — 3D 마을 길(three/layout ROADS)을 따라 오간다. 대사는 상상
 export const WALKERS: Walker[] = [

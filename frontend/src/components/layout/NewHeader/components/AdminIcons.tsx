@@ -361,6 +361,7 @@ export const ADMIN_ICONS = {
   adminNavClientErrors: IconScreenPulse,
   adminNavPhotoVerse: IconVerseCard,
   adminNavBibleRadio: IconRadio,
+  adminNavBibleDiorama: IconSeat,
   adminNavSurvey: IconSurveyBoard,
   adminNavHandwriting: IconPenSparkle,
   adminNavIntercession: IconCandle,

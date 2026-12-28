@@ -42,6 +42,8 @@ export const floorsClassicLoader: RouteLoader = () => import('../pages/Floors/cl
 export const promiseMapLoader: RouteLoader = () => import('../pages/Bible/Messiah/PromiseMap')
 // 성경 라디오 — 홈 배너·/bible 허브 타일로 들어온다 (메뉴 스윕엔 넣지 않는다)
 export const radioLoader: RouteLoader = () => import('../pages/Bible/Radio/RadioPage')
+// 성경 속 그 자리(3D) — 읽기 화면 카드·스토리 지도로 들어온다. three.js 가 딸려 와 메뉴 스윕엔 넣지 않는다
+export const dioramaLoader: RouteLoader = () => import('../pages/Bible/Diorama/DioramaPage')
 // 예수님의 비유 도감 — /bible 허브 타일·카드로 들어온다
 export const parablesLoader: RouteLoader = () => import('../pages/Bible/Parables/ParablesPage')
 export const pastorHomeLoader: RouteLoader = () => import('../pages/Pastor/PastorHome')
@@ -87,6 +89,7 @@ export const adminRouteLoaders = {
   '/admin/client-errors': () => import('../pages/Admin/ClientErrorManagement'),
   '/admin/photo-verse': () => import('../pages/Admin/PhotoVerseManagement'),
   '/admin/bible-radio': () => import('../pages/Admin/BibleRadioManagement'),
+  '/admin/bible-diorama': () => import('../pages/Admin/BibleDioramaManagement'),
   '/admin/bible-engagement': () => import('../pages/Admin/BibleEngagementManagement'),
   '/admin/weekly-prayers': () => import('../pages/Admin/WeeklyPrayerManagement'),
   '/admin/prayer-cards': () => import('../pages/Admin/PrayerCardManagement'),
@@ -355,6 +358,7 @@ const deepLinkRouteLoaders: { key: string; match: RegExp; load: RouteLoader }[] 
   { key: 'bible/promises', match: /^\/bible\/promises$/, load: promiseMapLoader },
   { key: 'bible/parables', match: /^\/bible\/parables$/, load: parablesLoader },
   { key: 'bible/radio', match: /^\/bible\/radio$/, load: radioLoader },
+  { key: 'bible/diorama', match: /^\/bible\/diorama$/, load: dioramaLoader },
   // 스토리 화 읽기 — 지도 카드·허브 '돌아가기' 칩이 부른다. 본문·절 선요청은 Story/storyWarm 이 한다
   { key: 'bible/story/episode', match: /^\/bible\/story\/[^/]+$/, load: storyEpisodeLoader },
   // 동행 상세 — 표에 없어 짝 카드를 누른 뒤에야 청크가 내려왔다(그동안 목록에 멈춰 보임).
