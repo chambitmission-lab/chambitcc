@@ -10,8 +10,11 @@ const VOICE = 'male' as const
 const TICK_MS = 80
 /** 낭독 주소를 이만큼 기다려도 안 오면 소리 없이 시작할 수 있게 한다 */
 const SETTLE_MS = 5000
-/** 다음 절 첫소리가 새어 들지 않게 조금 앞에서 끊는다 */
-const TAIL = 0.22
+/** 절 사이 무음은 다음 절 시각의 0.6초 앞 ~ 0.15초 뒤(실측). 멈춤이 늦게 먹는 휴대폰에서도
+ *  다음 절 첫소리가 새지 않게 무음이 시작되자마자 멈춘다 */
+const TAIL = 0.5
+/** 멈춘 뒤 다시 틀 자리 — 다음 절 시각의 이만큼 앞(아직 무음) */
+const RESUME_LEAD = 0.1
 
 interface Mark {
   v: number
@@ -153,6 +156,18 @@ export function useNarration(chapter: Chapter, muted: boolean) {
     else a.pause()
   }, [])
 
+  /** 절 끝에서 멈추고, 다음 절 바로 앞 무음에 바늘을 옮겨 둔다 — 다시 틀 때 말이 잘리거나 겹치지 않게 */
+  const park = useCallback(
+    (i: number) => {
+      sound(false)
+      const a = audioRef.current
+      const r = run.current
+      const next = r.marks[i + 1]
+      if (a && r.voiced && next) a.currentTime = next.start - RESUME_LEAD
+    },
+    [sound],
+  )
+
   // ── 시계
   useEffect(() => {
     if (!started) return
@@ -191,7 +206,7 @@ export function useNarration(chapter: Chapter, muted: boolean) {
       if (c.act?.v === m.v && !r.acted) {
         r.holding = true
         setHolding(true)
-        sound(false)
+        park(i)
         return
       }
       const isLast = i === r.marks.length - 1
@@ -199,11 +214,11 @@ export function useNarration(chapter: Chapter, muted: boolean) {
       if (!r.rested.has(m.v) && (rest || isLast)) {
         r.rested.add(m.v)
         r.restUntil = now + Math.max(rest, 0.1) * 1000
-        sound(false)
+        park(i)
       }
     }, TICK_MS)
     return () => window.clearInterval(id)
-  }, [started, sound])
+  }, [started, sound, park])
 
   /** 시작 — 손짓 안에서 불러야 소리가 난다 */
   const start = useCallback(() => {

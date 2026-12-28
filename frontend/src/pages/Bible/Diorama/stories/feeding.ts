@@ -68,7 +68,7 @@ export const FEEDING: Chapter = {
     ],
     21: [{ on: 'jesus', b: 0.2, r: 34, h: 18, look: [0, 0, -9], to: { r: 60, h: 33, look: [-3, 0, -18] }, sec: 14, fov: 36 }],
   },
-  rest: { 14: 1.4, 17: 1.2, 20: 3.6, 21: 4 },
+  rest: { 20: 3.6, 21: 4 },
   act: {
     v: 19,
     kind: 'bread',

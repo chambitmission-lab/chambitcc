@@ -40,6 +40,8 @@ const NO_WALKERS: typeof WALKERS = [];
 const ACT_WAIT = { bread: 4, bow: 4.4 };
 /** 제자가 다 오지 못해도 이만큼 기다렸으면 단추를 연다 */
 const ACT_LATE_MS = 3500;
+/** 단추를 누르지 않아도 이만큼 지나면 저절로 이어진다 — 못 본 사람이 여기서 멈춰 있지 않게 */
+const ACT_AUTO_MS = 8000;
 
 export default function DioramaPage() {
   const navigate = useNavigate();
@@ -83,14 +85,24 @@ export default function DioramaPage() {
     return () => window.clearTimeout(t);
   }, [n.holding, chapter.act]);
   const actNow = n.holding && actReady ? (chapter.act ?? null) : null;
-  const doAct = () => {
-    const kind = chapter.act?.kind;
-    if (!kind) return;
-    countDiorama(chapter.id, "act");
-    if (kind === "bow") cmd3d.current?.gesture("bow");
-    n.act(ACT_WAIT[kind]);
-    setActReady(false);
-  };
+  const { act: narrationAct } = n;
+  const doAct = useCallback(
+    (byHand: boolean) => {
+      const kind = chapter.act?.kind;
+      if (!kind) return;
+      if (byHand) countDiorama(chapter.id, "act");
+      if (kind === "bow") cmd3d.current?.gesture("bow");
+      narrationAct(ACT_WAIT[kind]);
+      setActReady(false);
+    },
+    [chapter, narrationAct],
+  );
+  const waiting = actNow !== null;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => doAct(false), ACT_AUTO_MS);
+    return () => window.clearTimeout(t);
+  }, [waiting, doAct]);
 
   // ── 둘레 소리 — 바람·물결. 낭독하는 동안에는 잦아든다
   const soundRef = useRef<DioramaSound | null>(null);
@@ -259,7 +271,7 @@ export default function DioramaPage() {
           verseIdx={n.verseIdx}
           playing={n.playing}
           act={actNow}
-          onAct={doAct}
+          onAct={() => doAct(true)}
           onPrev={() => seek(n.verseIdx - 1)}
           onNext={() => seek(n.verseIdx + 1)}
           onToggle={n.toggle}

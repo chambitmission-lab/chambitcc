@@ -66,7 +66,7 @@ export const WALKING: Chapter = {
       { at: 0.7, on: 'me', b: 0.16, r: 5.2, h: 3, lookOn: 'face', look: [0, -3.4, 0], sec: 8, fov: 34 },
     ],
   },
-  rest: { 23: 1.2, 26: 0.8, 31: 1.2, 32: 2.4, 33: 4.5 },
+  rest: { 32: 2.4, 33: 4.5 },
   act: { v: 33, kind: 'bow', label: '나도 절하기' },
   keep: [27, 30, 31, 33],
   jesusNote: { sub: '예수께서 바다 위로 걸어서 제자들에게 오시니', ref: '마태복음 14:25' },

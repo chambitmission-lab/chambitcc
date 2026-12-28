@@ -41,7 +41,7 @@ export const SERMON: Chapter = {
     11: [{ on: 'me', b: 0.35, r: 3, h: 1.9, lookOn: 'jesus', look: [-0.6, 0.7, -0.5], to: { r: 2.6 }, fov: 42 }],
     12: [{ on: 'jesus', b: 0.3, r: 14, h: 6, look: [0, 0, -6], to: { r: 48, h: 26, look: [-5, 0, -18] }, move: 4, sec: 13, fov: 36 }],
   },
-  rest: { 2: 1, 4: 0.8, 8: 1, 10: 1, 12: 3.5 },
+  rest: { 12: 3.5 },
   // 여덟 가지 복 모두
   keep: [3, 4, 5, 6, 7, 8, 9, 10],
   jesusNote: { sub: '산에 올라가 앉으시니 제자들이 나아온지라', ref: '마태복음 5:1' },
