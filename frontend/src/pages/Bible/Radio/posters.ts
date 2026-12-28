@@ -325,6 +325,20 @@ const ROWS: Record<string, [img: string, x: number, color: number, hook: string]
   '50_4_4': ['s/paul-finish', 23, 4, '감옥에서/기뻐하라고/썼습니다'],
 }
 
+/**
+ * 외치지 않는 장면 — 수난·죽음·슬픔·기도·잠자리처럼 웃으며 보낼 수 없는 토막. 카톡 카드에서 확성기 양을 빼고 예고편 모양으로 보낸다.
+ * 시편(19_…)은 모두 여기에 든다. 장면을 더할 때 무거운 내용이면 여기에도 적는다.
+ */
+const QUIET = new Set(
+  `40_26_17 40_26_36 40_26_14 40_26_47 40_27_27 40_27_62 42_22_14 42_22_31 42_22_54 42_23_32 43_13_1 43_18_28 43_19_1 43_19_17 43_19_25 43_19_31 43_19_38 43_3_14 43_20_11 43_21_15 23_53_1 41_14_3
+1_22_1 1_39 1_44_18 1_45_1 2_1_8 2_2_1 2_12_3 2_12_21 2_20_1 7_16_23 8_1_6 10_12_1 10_15_13 11_17_17 11_19_1 11_19_9 11_21_17 12_13_14 12_25_1 16_1_1 16_5_1 17_4
+23_61_1 23_65_17 24_31_31 25_3_22 40_2_13 40_5_1 40_6_5 40_11_28 41_5_1 41_5_35 42_7_11 42_7_36 42_10_30 42_13_10 43_5_5 43_8_1 43_11_17 43_14_25 45_8_28 46_13 60_5_5 66_21_1
+2_13_20 9_3_1 11_19_5 night_1_28_10 night_19_121`.split(/\s+/),
+)
+
+/** 카톡 카드 모양을 바꾸면 올린다(파일 이름이 바뀌어 옛 그림이 남지 않는다) — scripts/gen-radio-card.py 가 읽는다 */
+const CARD_STYLE = 1
+
 export interface Poster {
   img: string
   x: number
@@ -338,6 +352,15 @@ export const hasPoster = (key: string): boolean => key in ROWS
 const rowOf = (track: RadioTrack) => ROWS[track.key] ?? ROWS[track.sceneKey] ?? (['s/letters', 77, 1, track.title] as const)
 /** 카톡 카드에 쓰는 그림 이름 — public/images/radio-share/<이름>.jpg (scripts/gen-radio-share.py 가 굽는다) */
 export const shareArtOf = (track: RadioTrack): string => rowOf(track)[0].replace('/', '-')
+
+/** 카톡 카드 — public/images/radio-card/<이름>.jpg (scripts/gen-radio-card.py 가 굽는다). 문장·그림·색을 고치면 이름도 바뀐다 */
+export const cardOf = (track: RadioTrack): { name: string; quiet: boolean } => {
+  const key = track.key in ROWS ? track.key : track.sceneKey
+  const quiet = QUIET.has(key) || key.startsWith('19_')
+  let hash = 7
+  for (const ch of [...rowOf(track), quiet, CARD_STYLE].join('|')) hash = (hash * 31 + ch.charCodeAt(0)) % 1679616
+  return { name: key + '-' + hash.toString(36), quiet }
+}
 
 export const posterOf = (track: RadioTrack): Poster => {
   const [img, x, color, hook] = rowOf(track)

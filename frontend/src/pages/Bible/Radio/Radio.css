@@ -59,8 +59,8 @@
 .bradio-tools { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; }
 .bradio-tools button { pointer-events: auto; min-height: 44px; padding: 0 15px; border-radius: 22px; background: rgba(255, 255, 255, .94); color: #14171f; font-size: 15.5px; font-weight: 800; white-space: nowrap; }
 .bradio-tools .is-join { position: absolute; left: 0; bottom: 52px; max-width: 100%; }
-.bradio-send { display: flex; align-items: center; gap: 12px; padding: 4px 8px 12px; }
-.bradio-send img { flex: none; width: 112px; height: 76px; border-radius: 14px; object-fit: cover; }
+.bradio-send { padding: 4px 8px 14px; text-align: center; }
+.bradio-send img { display: block; width: auto; height: min(300px, 38vh); aspect-ratio: 720 / 823; margin: 0 auto 10px; border-radius: 14px; background: #eceff4; }
 .bradio-send p { font-size: 15px; font-weight: 500; line-height: 1.4; }
 .bradio-send b { display: block; font-size: 18px; font-weight: 800; line-height: 1.35; }
 .bradio-sleep .is-kakao { background: #FEE500; color: #191919; }

@@ -4,7 +4,7 @@ import { kakaoShareFeed } from '../../../utils/kakaoShare'
 import { shareKakaoOrUrl, shareUrl } from '../../../utils/shareLink'
 import { isLocalHost, SHARE_ORIGIN } from '../../../utils/shareOrigin'
 import { RADIO_SERIES, type ChannelId, type RadioTrack } from './catalog'
-import { posterOf, shareArtOf } from './posters'
+import { cardOf, posterOf, shareArtOf } from './posters'
 import type { RadioStart } from './useRadio'
 
 export const sceneCard = (track: RadioTrack) => ({
@@ -22,16 +22,25 @@ export const shareSceneLink = (track: RadioTrack) =>
     failed: '보내기에 실패했어요',
   })
 
-/** 카카오톡으로 — 그림과 궁금한 한 줄이 든 카드 */
+/** 카톡 카드 그림(궁금한 한 줄이 그림 안에 있다). 무거운 장면은 양이 외치지 않고 단추 말도 점잖다 */
+export const CARD_SIZE = { width: 720, height: 823 }
+export const kakaoCard = (track: RadioTrack) => {
+  const { name, quiet } = cardOf(track)
+  return { image: `/images/radio-card/${name}.jpg`, button: quiet ? '이 장면 듣기' : '무슨 일인데?' }
+}
+
+/** 카카오톡으로 — 확성기 양이 궁금한 한 줄을 외치는 카드 */
 export const shareSceneKakao = async (track: RadioTrack) => {
-  const card = sceneCard(track)
+  const card = kakaoCard(track)
   const link = sceneUrl(track)
   const sent = await kakaoShareFeed({
-    title: card.title,
-    description: card.description,
-    imageUrl: `${SHARE_ORIGIN}/images/radio-share/${card.image}.jpg`,
+    title: track.title,
+    description: track.ref,
+    imageUrl: SHARE_ORIGIN + card.image,
+    imageWidth: CARD_SIZE.width,
+    imageHeight: CARD_SIZE.height,
     link,
-    buttons: [{ title: '이 장면 듣기', link }],
+    buttons: [{ title: card.button, link }],
   })
   if (!sent) await shareKakaoOrUrl(link, () => shareSceneLink(track))
 }

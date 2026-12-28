@@ -13,7 +13,7 @@ import { feedbackHref } from '../../../utils/feedbackContext'
 import { formatRemain } from '../hooks/useAudioSleepTimer'
 import { CHANNEL_NAMES, RADIO_SERIES, sceneGroupsOf, visibleGroups, type ChannelGroup, type ChannelId, type RadioTrack } from './catalog'
 import { POSTER_COLORS, channelArt, colorAfter, posterOf } from './posters'
-import { radioReturnPath, readPath, sceneStart, shareSceneKakao, shareSceneLink } from './radioShare'
+import { CARD_SIZE, kakaoCard, radioReturnPath, readPath, sceneStart, shareSceneKakao, shareSceneLink } from './radioShare'
 import { isSampled, type Pick } from './tuner'
 import { useRadio, type RadioStart, type RadioVerse } from './useRadio'
 import './Radio.css'
@@ -152,12 +152,12 @@ function SendSheet({ track, onClose }: { track: RadioTrack; onClose: () => void 
   useEffect(() => {
     if (canKakaoShare()) void loadKakaoShare().catch(() => {})
   }, [])
-  const poster = posterOf(track)
+  const card = kakaoCard(track)
   return (
     <Sheet title="이 장면 보내기" label="이 장면 보내기" onClose={onClose}>
       <div className="bradio-send">
-        <img src={poster.img} alt="" style={{ objectPosition: poster.x + '% 50%' }} />
-        <p><b>{poster.hook.join(' ')}</b>{track.title} · {track.ref}</p>
+        <img src={card.image} width={CARD_SIZE.width} height={CARD_SIZE.height} alt={posterOf(track).hook.join(' ')} />
+        <p><b>{track.title}</b>{track.ref}</p>
       </div>
       <div className="bradio-sleep">
         {canKakaoShare() && <button type="button" className="is-off is-kakao" onClick={() => void shareSceneKakao(track)}>카카오톡으로 보내기</button>}
