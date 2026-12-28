@@ -119,12 +119,10 @@ const PrayerActions = ({
             className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full p-2 -m-2 lg:p-3 lg:-m-3 lg:[&>svg]:w-[calc(20px*var(--fs,1))] lg:[&>svg]:h-[calc(20px*var(--fs,1))] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-all duration-300 ${
               !useGroupColor && isPrayed ? 'text-brand' :
               !useGroupColor ? 'text-gray-600 dark:text-gray-400 hover:text-brand' : ''
-            }`}
+            } ${useGroupColor && isPrayed ? 'pa-glow-on' : ''}`}
             style={useGroupColor && isPrayed ? ({
               color: colorTheme.accent,
-              filter: `drop-shadow(0 0 6px ${colorTheme.glow})`,
-              animation: 'holy-glow-icon 2s ease-in-out infinite',
-              // keyframes 는 전역 이름이라 색을 박아 넣을 수 없다 — 카드마다 변수로 넘긴다(PrayerActions.css)
+              // 글로우와 맥동은 .pa-glow-on(PrayerActions.css)이 이 색 변수로 그린다
               '--pa-glow': colorTheme.glow,
             } as React.CSSProperties) : {}}
           >

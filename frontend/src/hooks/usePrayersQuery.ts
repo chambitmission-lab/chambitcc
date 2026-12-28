@@ -219,11 +219,45 @@ export const useCreatePrayer = (
 
       // 번역(상세 '번역' 버튼)과 추천 구절(카드 '함께 묵상')은 서버 백그라운드에서 몇 초 뒤에
       // 채워진다 — 바로 위 재조회는 그 전이라 새 카드에 둘 다 빠져 있다. 한 번 더 받아 붙인다.
-      // (이 재조회는 requestServerOrder 없이 나가므로 화면 순서는 그대로 지킨다)
+      // 목록을 통째로 다시 받지 않고(깊이 내려간 목록은 받은 페이지 수만큼 왕복) 새 기도 한 건만
+      // 상세로 받아, 캐시된 목록의 그 카드에 번역·구절 개수만 끼워 넣는다. 순서는 건드리지 않는다.
       const createdId = data?.data?.id
       if (createdId) {
         window.setTimeout(() => {
-          void queryClient.invalidateQueries({ queryKey: prayerKeys.lists() })
+          void fetchPrayerDetail(createdId)
+            .then((detail) => {
+              const versesCount = detail.recommended_verses?.verses.length ?? detail.recommended_verses_count
+              queryClient.setQueriesData<PrayerListCache>({ queryKey: prayerKeys.lists() }, (old) => {
+                // lists() 아래에는 pages 가 없는 캐시도 산다(usePrayerToggle 참고)
+                if (!old?.pages) return old
+                if (!old.pages.some((page) => page?.data?.items?.some((p) => p.id === createdId))) return old
+                return {
+                  ...old,
+                  pages: old.pages.map((page) => ({
+                    ...page,
+                    data: {
+                      ...page.data,
+                      items: page.data.items.map((p) =>
+                        p.id === createdId
+                          ? {
+                              ...p,
+                              title_en: detail.title_en ?? p.title_en,
+                              content_en: detail.content_en ?? p.content_en,
+                              title_ko: detail.title_ko ?? p.title_ko,
+                              content_ko: detail.content_ko ?? p.content_ko,
+                              original_language: detail.original_language ?? p.original_language,
+                              recommended_verses_count: versesCount ?? p.recommended_verses_count,
+                            }
+                          : p,
+                      ),
+                    },
+                  })),
+                }
+              })
+            })
+            .catch(() => {
+              // 못 받아도 카드는 그대로 — 다음 재조회 때 채워진다
+            })
           void queryClient.invalidateQueries({ queryKey: prayerKeys.detailPrefix(createdId) })
         }, ENRICH_SETTLE_MS)
       }

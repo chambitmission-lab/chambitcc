@@ -18,13 +18,47 @@
   100% { transform: scale(1); }
 }
 
+/* 기도한 그룹 카드의 손하트 글로우 — 예전엔 버튼의 filter: drop-shadow 를 6px↔10px 로 무한 애니메이션했다.
+   filter 애니메이션은 컴포지터로 못 넘겨 카드가 화면에 있는 내내 매 프레임 다시 칠했다.
+   글로우(drop-shadow)는 아이콘·숫자에 고정으로 두고, 맥동은 아이콘 뒤 후광(::before)의 opacity 로만 낸다.
+   후광이 filter 가 걸린 요소 안에 들어가면 다시 매 프레임 칠하게 되니 버튼 자체에는 filter 를 걸지 말 것. */
+.pa-glow-on {
+  isolation: isolate; /* ::before(z -1)가 카드 밖으로 빠지지 않게 */
+}
+.pa-glow-on > svg,
+.pa-glow-on > span {
+  filter: drop-shadow(0 0 6px var(--pa-glow));
+}
+.pa-glow-on::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0.5rem; /* p-2 — 아이콘 자리 */
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pa-glow) 0%, transparent 70%);
+  transform: scale(2.1);
+  opacity: 0;
+  animation: holy-glow-icon 2s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .pa-glow-on::before {
+    left: 0.75rem; /* lg:p-3 */
+    width: calc(20px * var(--fs, 1));
+    height: calc(20px * var(--fs, 1));
+    margin-top: calc(-10px * var(--fs, 1));
+  }
+}
 @keyframes holy-glow-icon {
-  0%, 100% {
-    filter: drop-shadow(0 0 6px var(--pa-glow));
-  }
-  50% {
-    filter: drop-shadow(0 0 10px var(--pa-glow));
-  }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-glow-on::before { animation: none; }
 }
 
 .prayer-light-particle {

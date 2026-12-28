@@ -97,7 +97,7 @@ const PrayerHeader = ({
             </span>
           ) : useGroupColor ? (
             <div
-              className="w-9 h-9 lg:w-[calc(40px*var(--fs,1))] lg:h-[calc(40px*var(--fs,1))] rounded-full backdrop-blur-md border-2 flex items-center justify-center text-xs lg:text-[length:calc(14px*var(--fs,1))] font-bold"
+              className="w-9 h-9 lg:w-[calc(40px*var(--fs,1))] lg:h-[calc(40px*var(--fs,1))] rounded-full border-2 flex items-center justify-center text-xs lg:text-[length:calc(14px*var(--fs,1))] font-bold"
               style={{
                 background: colorTheme.gradient,
                 borderColor: colorTheme.primary,

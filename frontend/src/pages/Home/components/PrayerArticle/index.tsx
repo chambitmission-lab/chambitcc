@@ -133,9 +133,10 @@ const PrayerArticle = ({
         {/* 다크모드 표면 그라데이션 — 평평한 회색 박스 느낌을 깨기 위함 */}
         <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-white/[0.04] via-transparent to-transparent pointer-events-none rounded-2xl"></div>
 
-        {/* 응답된 기도 전용 은은한 앰버 빛 (기능적 색상 — 브랜드 블루와 구분) */}
+        {/* 응답된 기도 전용 은은한 앰버 빛 (기능적 색상 — 브랜드 블루와 구분).
+            160px 원에 blur-2xl(40px)을 걸던 것을 같은 모양의 radial-gradient 로 — 큰 블러는 카드마다 래스터 비용이 든다 */}
         {prayer.is_answered && (
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-40 bg-gradient-to-b from-amber-300/25 to-transparent dark:from-amber-400/15 dark:to-transparent rounded-full blur-2xl pointer-events-none"></div>
+          <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-60 h-60 bg-[radial-gradient(closest-side,rgb(252_211_77/0.16),rgb(252_211_77/0.07)_55%,transparent)] dark:bg-[radial-gradient(closest-side,rgb(251_191_36/0.1),rgb(251_191_36/0.04)_55%,transparent)] pointer-events-none"></div>
         )}
 
         <div className="relative z-10">
