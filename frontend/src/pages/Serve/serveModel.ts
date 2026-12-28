@@ -217,6 +217,15 @@ export const has = (text: string, q: string) => matchIndex(text, q.trim()) >= 0
 // 화면은 눌러 들어가지 않고 전부 펼쳐 둔다. 찾으면 그 자리에서 맞는 줄만 남긴다(표는 흐리게).
 // 블록 = 참빛선교회 · 위원회 하나하나 · 교구 표. 블록마다 '제목 글'과 '줄 글'을 만들어 같은 규칙으로 거른다.
 
+/** 명단이 이보다 길면 타일에서 접어 둔다 */
+const ROSTER_FOLD = 20
+/** 부서의 줄을 '늘 보이는 줄'과 '접어 둘 명단'으로 — 명단이 짧으면 접지 않는다 */
+export const splitRoster = (staff: StaffEntry[]): { lead: StaffEntry[]; roster: StaffEntry[] } => {
+  const shown = staff.filter((s) => !!s.names)
+  const roster = shown.filter((s) => s.members_only)
+  return namesInStaff(roster).length > ROSTER_FOLD ? { lead: shown.filter((s) => !s.members_only), roster } : { lead: shown, roster: [] }
+}
+
 /** 이름이 온 줄만(로그인해야 보이는 팀원 줄은 뺀다) */
 export const visibleStaff = (staff: StaffEntry[]) => staff.filter((s) => !!s.names)
 export const staffText = (staff: StaffEntry[]) =>

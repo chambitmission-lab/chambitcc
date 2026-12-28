@@ -11,6 +11,7 @@ import { sectionTint } from '../serveMeta'
 import {
   committeeRows,
   committeeTitle,
+  has,
   isLocked,
   matchIndex,
   matchRows,
@@ -22,6 +23,7 @@ import {
   parishTitle,
   parseNames,
   plainNames,
+  splitRoster,
   visibleStaff,
   type Committee,
 } from '../serveModel'
@@ -56,21 +58,43 @@ const StaffLine = ({ staff }: { staff: StaffEntry[] }) => (
 )
 
 const DeptTile = ({ dept }: { dept: OrgUnit }) => {
-  const has = visibleStaff(dept.staff).length > 0
+  const { q } = useServeCtx()
+  const [open, setOpen] = useState(false)
+  const { lead, roster } = splitRoster(dept.staff)
+  // 명단 속 이름으로 찾았으면 그 이름이 보이게 펼쳐 둔다
+  const found = roster.some((s) => has(plainNames(s.names), q))
+  const wide = roster.length > 0 && (open || found)
   return (
-    <div className="sv-tile">
+    <div className={wide ? 'sv-tile sv-tile--wide' : 'sv-tile'}>
       <b>
         <Mark text={dept.name} />
       </b>
       <span>
-        <StaffLine staff={dept.staff} />
+        <StaffLine staff={lead} />
         {dept.note && (
           <small>
             <Mark text={dept.note} />
           </small>
         )}
-        {!has && !dept.note && <span className="sv-none">–</span>}
+        {lead.length === 0 && !dept.note && <span className="sv-none">–</span>}
       </span>
+      {wide && (
+        <dl className="sv-roster">
+          {roster.map((s, i) => (
+            <div key={i}>
+              <dt>{s.role}</dt>
+              <dd>
+                <Mark text={plainNames(s.names)} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {roster.length > 0 && !found && (
+        <button type="button" className="sv-roster-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? '명단 접기' : '명단 보기'}
+        </button>
+      )}
     </div>
   )
 }
@@ -85,6 +109,8 @@ const LockLogin = () => (
 // ── 봉사 부서 ─────────────────────────────────────────────────────────
 
 const CommitteeCard = ({ c, on }: { c: Committee; on: boolean[] }) => {
+  const { model, q } = useServeCtx()
+  const locked = !model.membersVisible && !q.trim() && c.depts.some((d) => d.staff.some(isLocked))
   let i = 0
   return (
     <article id={`sv-c${c.unit.id}`} className="sv-card" style={sectionTint('service')}>
@@ -126,6 +152,7 @@ const CommitteeCard = ({ c, on }: { c: Committee; on: boolean[] }) => {
           </div>
         )
       })}
+      {locked && <LockLogin />}
     </article>
   )
 }

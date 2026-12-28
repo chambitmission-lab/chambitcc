@@ -3,6 +3,7 @@ import { Buildings, Gavel, UsersThree, Church, MagnifyingGlass, X } from '../../
 import { useOrgTree } from '../../hooks/useOrganization'
 import type { OrgUnit } from '../../types/organization'
 import { formatMonthDay } from '../../utils/date'
+import { plainNames, visibleStaff } from '../Serve/serveModel'
 import './Organization.css'
 
 /* 종이 조직도의 가로 5열 격자는 모바일에서 글자가 3px가 된다.
@@ -98,6 +99,33 @@ const GovernanceTree = ({ root }: { root: OrgUnit }) => {
   )
 }
 
+/** 의결기구 임원 — 위원회 목록이 밀려 내려가지 않게 접어 둔다 */
+const GovernanceStaff = ({ root }: { root: OrgUnit }) => {
+  const rows = [root, ...root.children].filter(u => visibleStaff(u.staff).length > 0)
+  const [open, setOpen] = useState(false)
+  if (rows.length === 0) return null
+  return (
+    <div className="org-gov-staff">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        {open ? '임원 접기' : '임원 보기'}
+      </button>
+      {open && rows.map(u => (
+        <div key={u.id}>
+          <p>{u.name}</p>
+          <dl>
+            {visibleStaff(u.staff).map((s, i) => (
+              <div key={i}>
+                <dt>{s.role}</dt>
+                <dd>{plainNames(s.names)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const GovernanceBand = ({ units }: { units: OrgUnit[] }) => {
   if (units.length === 0) return null
 
@@ -112,7 +140,10 @@ const GovernanceBand = ({ units }: { units: OrgUnit[] }) => {
         <CardSheen />
         <div className="relative z-10 space-y-5">
           {units.map(root => (
-            <GovernanceTree key={root.id} root={root} />
+            <Fragment key={root.id}>
+              <GovernanceTree root={root} />
+              <GovernanceStaff root={root} />
+            </Fragment>
           ))}
         </div>
       </div>

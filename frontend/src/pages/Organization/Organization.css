@@ -295,6 +295,18 @@
 }
 .dark .org-node-label { color: #f0f2f8; }
 
+/* 의결기구를 맡은 분들 */
+.org-gov-staff { border-top: 1px solid rgba(110, 99, 232, 0.14); padding-top: 16px; display: grid; gap: 16px; }
+.org-gov-staff button { min-height: 44px; margin: -8px 0; font-size: 15px; font-weight: 700; color: var(--brand); }
+.org-gov-staff p { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: #1c2233; letter-spacing: -0.02em; }
+.org-gov-staff dl { margin: 0; display: grid; gap: 4px; }
+.org-gov-staff dl > div { display: flex; gap: 10px; font-size: 14.5px; line-height: 1.5; }
+.org-gov-staff dt { flex: 0 0 60px; color: #5d6577; }
+.org-gov-staff dd { margin: 0; font-weight: 600; color: #1c2233; word-break: keep-all; }
+.dark .org-gov-staff { border-top-color: rgba(255, 255, 255, 0.08); }
+.dark .org-gov-staff p, .dark .org-gov-staff dd { color: #f0f2f8; }
+.dark .org-gov-staff dt { color: rgba(255, 255, 255, 0.6); }
+
 .org-node.tone-violet { --node-bg: #ecebff; --node-fg: #6e63e8; --node-bd: #dcd9ff; }
 .org-node.tone-blue   { --node-bg: #e8f0ff; --node-fg: #3b7cf0; --node-bd: #d3e2ff; }
 .org-node.tone-teal   { --node-bg: #e6f8f2; --node-fg: #24a57e; --node-bd: #cdeee2; }

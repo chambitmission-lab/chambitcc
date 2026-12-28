@@ -449,6 +449,35 @@
   line-height: 1.45;
   color: var(--sv-ink3);
 }
+/* 긴 명단(찬양대·중보기도대) — 펼치면 타일이 한 줄을 다 쓴다 */
+.sv-tile--wide {
+  grid-column: 1 / -1;
+}
+.sv-roster {
+  margin: 12px 0 0;
+}
+.sv-roster > div + div {
+  margin-top: 10px;
+}
+.sv-roster dt {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--sv-ink3);
+}
+.sv-roster dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--sv-ink2);
+  word-break: keep-all;
+}
+.sv-roster-btn {
+  min-height: 36px;
+  margin-top: 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--brand);
+}
 .sv-none {
   color: var(--sv-ink3);
 }

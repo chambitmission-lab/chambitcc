@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OrgUnit, ServeData } from '../../types/organization'
-import { buildServeModel, choseong, committeeRows, committeeTitle, matchIndex, matchRows, parseNames, placeAnchor, plainNames, shapeCommittee, visibleAnchors } from './serveModel'
+import { buildServeModel, choseong, committeeRows, committeeTitle, matchIndex, matchRows, parseNames, placeAnchor, plainNames, shapeCommittee, splitRoster, visibleAnchors } from './serveModel'
 
 const unit = (over: Partial<OrgUnit>): OrgUnit => ({
   id: 1, parent_id: null, name: '', unit_type: 'department', sort_order: 0, is_active: true, note: null, area: 'org', staff: [], children: [], ...over,
@@ -32,6 +32,16 @@ describe('shapeCommittee', () => {
     const d = shapeCommittee(unit({ unit_type: 'committee', children: [unit({ id: 2, name: '가' }), unit({ id: 3, name: '나' })] }))
     expect(d.groups).toHaveLength(1)
     expect(d.depts.map((x) => x.name)).toEqual(['가', '나'])
+  })
+})
+
+describe('splitRoster', () => {
+  it('긴 명단만 접어 두고 짧은 명단은 그대로 보인다', () => {
+    const names = Array.from({ length: 21 }, (_, i) => `김가${String.fromCharCode(0xac00 + i * 28)}`).join(' ')
+    const long = splitRoster([staff('부장', '강민자'), staff('대원', names, true)])
+    expect(long.lead.map((s) => s.role)).toEqual(['부장'])
+    expect(long.roster.map((s) => s.role)).toEqual(['대원'])
+    expect(splitRoster([staff('부장', '강민자'), staff('팀원', '김윤정 김작', true)]).roster).toEqual([])
   })
 })
 
