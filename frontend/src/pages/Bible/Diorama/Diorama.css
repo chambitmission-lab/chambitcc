@@ -107,6 +107,7 @@
 }
 .dio-title__ref { margin: 0; font-size: 17px; font-weight: 700; color: #ffd77a; }
 .dio-title__line { max-width: 24em; margin: 0 0 26px; font-size: clamp(18px, 2vw, 23px); line-height: 1.6; word-break: keep-all; }
+.dio-title__news { margin: -10px 0 26px; font-size: 18px; font-weight: 700; line-height: 1.5; color: #ffe3a3; word-break: keep-all; }
 .dio-title__note { margin: 14px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.78); }
 
 /* ── 이야기가 흐르는 동안 */
@@ -136,6 +137,7 @@
   animation: dio-fade 0.7s ease-out;
 }
 .dio-film__txt p.is-jesus { font-weight: 700; color: #fff3d6; }
+.dio-film__txt p.is-moment { font-family: inherit; font-weight: 700; }
 .dio-film__ctrl { flex: none; display: flex; align-items: center; gap: 10px; }
 .dio-go--act { flex: none; min-height: 68px; padding: 0 44px; font-size: 23px !important; animation: dio-call 2.2s ease-in-out infinite; }
 
@@ -211,6 +213,22 @@
 .dio-end__more > div { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .dio-end__more > div button { min-height: 44px; padding: 0; border: 0; background: none; color: #7a5a30; font-size: 15px !important; }
 .dio-end__more > div button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 다음 성도에게 떡 남기기 */
+.dio-bread h2 { margin-bottom: 6px; text-wrap: balance; }
+.dio-bread__sub { margin: 0 0 14px; font-size: 16px; line-height: 1.55; color: #6b5236; word-break: keep-all; }
+.dio-end .dio-bread__mine { margin: 10px 0 12px; padding: 16px 18px; border-radius: 16px; background: #f5e9d0; }
+.dio-bread__pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dio-bread__pick button { width: 100%; min-height: 54px; padding: 10px 18px; border: 0; border-radius: 16px; background: #f5e9d0; color: #2f2115; font-size: 18px !important; font-weight: 700 !important; text-align: left; word-break: keep-all; }
+.dio-bread__pick button:hover:not(:disabled) { background: #eedcb6; }
+.dio-bread__pick button:disabled { opacity: 0.6; cursor: default; }
+.dio-bread__week { margin-top: 20px; }
+.dio-bread__week p { margin: 8px 0 4px; font-size: 16px; font-weight: 700; word-break: keep-all; }
+.dio-bread__baskets { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+.dio-bread__baskets svg { display: block; width: 100%; }
+.dio-bread__baskets path { fill: #e4d3b1; }
+.dio-bread__baskets circle { fill: #d9a04a; }
+.dio-bread__baskets .is-full path { fill: #a8713a; }
 
 /* ── 둘러보기 */
 .dio-free {

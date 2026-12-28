@@ -17,6 +17,8 @@ export interface Act {
   label: string
   /** 손을 내민 바로 뒤에 보여 줄 장면 */
   shot?: Shot
+  /** 받은 것을 옆 사람에게 건넨다(떡) — 본문에 없는, 상상으로 더한 장면이라 화면에도 그렇게 밝힌다 */
+  give?: { label: string; line: string; done: string; shot: Shot; after: Shot }
 }
 
 /** 카메라가 기대는 자리 — 산 위 예수님 / 인형들이 바라보는 곳(바다 이야기에선 배·물 위의 예수님) / 나 */

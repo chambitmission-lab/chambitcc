@@ -309,10 +309,11 @@ export const bibleRadioKeys = {
   stats: (days: number) => [...bibleRadioKeys.all, 'stats', days] as const,
 }
 
-/** 성경 속 그 자리 쓰임새(/admin/bible-diorama) */
+/** 성경 속 그 자리 — 쓰임새(/admin/bible-diorama)와 오병이어 자리의 떡 */
 export const bibleDioramaKeys = {
   all: ['bibleDiorama'] as const,
   stats: (days: number) => [...bibleDioramaKeys.all, 'stats', days] as const,
+  bread: () => [...bibleDioramaKeys.all, 'bread'] as const,
 }
 
 export const personalEventKeys = {

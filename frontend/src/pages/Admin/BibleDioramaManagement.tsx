@@ -102,7 +102,7 @@ const BibleDioramaManagement = () => {
                         <p className="text-[15px] font-bold text-ink-strong">{SCENE_NAMES[s.scene] ?? s.scene}</p>
                         <p className="mt-1 text-[14px] tabular-nums text-gray-700 dark:text-white/75 break-keep">
                           앉음 <b className="text-ink-strong">{s.start.toLocaleString()}</b> · 끝까지 {s.end.toLocaleString()} ({percent(s.end, s.start)}) · 담아 감 {(s.card + s.note).toLocaleString()}
-                          {s.act > 0 ? ` · 직접 누름 ${s.act.toLocaleString()}` : ''}
+                          {s.act > 0 ? ` · 직접 누름 ${s.act.toLocaleString()}` : ''}{s.give > 0 ? ` · 떡을 건넴 ${s.give.toLocaleString()}` : ''}
                         </p>
                       </li>
                     ))}

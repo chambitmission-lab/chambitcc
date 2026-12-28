@@ -1,5 +1,5 @@
 // 오병이어 — 개역개정 마태복음 14:13-21. 서버 /bible/chapter 본문과 대조함.
-import type { Chapter, Verse } from '../types'
+import type { Chapter, Shot, Verse } from '../types'
 
 /** loaves 떡 다섯·물고기 둘 광주리 / baskets 열두 바구니 / gather 제자들이 예수님 앞에 나아옴
  *  bless 예수님이 하늘을 우러러 축사(손을 높이 드심) / serve 제자들이 무리 사이를 돌며 떡을 나눔 / bread 모두 떡을 받음 */
@@ -31,6 +31,9 @@ const propsAt = (v: number, f: number): FeedingProp[] =>
           ? ['gather']
           : []
 
+// 내 자리에서 — 어깨 너머 눈높이. 이 이야기는 대부분 여기 앉아서 보고, 꼭 보여 줄 것(떡 다섯 개·오천 명)만 자리를 뜬다
+const seat = (look: [number, number, number], more: Partial<Shot> = {}): Shot => ({ on: 'me', b: 0.2, r: 1.7, h: 1.3, lookOn: 'jesus', look, fov: 40, ...more })
+
 export const FEEDING: Chapter = {
   id: 'feeding',
   book: '마태복음',
@@ -46,17 +49,19 @@ export const FEEDING: Chapter = {
   opening: { on: 'me', b: 0.12, r: 7.5, h: 3.1, lookOn: 'jesus', look: [0, 0.4, -3], to: { r: 5.6, h: 2.5 }, sec: 14, fov: 40 },
   shots: {
     13: [
-      { on: 'jesus', b: 0.5, r: 58, h: 24, look: [-8, 0, -26], to: { r: 40, h: 15, look: [-4, 0, -14] }, sec: 10, fov: 34 },
+      { on: 'jesus', b: 0.5, r: 58, h: 24, look: [-8, 0, -26], to: { r: 40, h: 15, look: [-4, 0, -14] }, sec: 7, fov: 34 },
+      // 언덕을 내려와 내 자리에 앉는다
+      { at: 0.5, ...seat([0, 0.7, -1]), move: 4 },
     ],
-    // 예수님 어깨 너머로 — "큰 무리를 보시고 불쌍히 여기사"
-    14: [{ on: 'jesus', b: 0.34, r: 4.6, h: 2.5, look: [-1.2, 0.5, -7], to: { r: 3.7, h: 2.2, look: [-1.6, 0.4, -9] }, fov: 40 }],
-    15: [{ on: 'jesus', b: 0.52, r: 6.6, h: 2.5, look: [0.1, 0.7, -1], to: { b: 0.2, r: 5.4, h: 2.2 }, sec: 11, fov: 34 }],
-    16: [{ on: 'jesus', b: 0.3, r: 3.6, h: 1.9, look: [-0.3, 0.9, -1.4], to: { r: 3.1 }, move: 1.8, fov: 36 }],
+    // 고개를 돌려 무리를 본다 — "큰 무리를 보시고 불쌍히 여기사"
+    14: [seat([-1, 0.6, -2], { to: { look: [-1.5, 0.3, -8] }, sec: 9, move: 1.6, fov: 46 })],
+    15: [seat([0, 0.7, -1.2], { to: { look: [0, 0.75, -0.8] }, move: 2, fov: 32 })],
+    16: [seat([0, 0.8, -0.4], { b: 0.32, h: 1.55, move: 1.8, fov: 25 })],
     // 떡 다섯 개와 물고기 두 마리 — 이 저녁에 있는 것 전부
     17: [{ on: 'jesus', b: 1.1, r: 2.9, h: 1.5, look: [0.72, 0.05, -0.42], to: { b: 0.9, r: 2.3, h: 1.15 }, sec: 8, fov: 28 }],
-    18: [{ on: 'jesus', b: 0.5, r: 4.4, h: 2, look: [0.2, 0.6, -0.8], move: 2.4, fov: 36 }],
+    18: [seat([0, 0.8, -0.6], { fov: 28 })],
     19: [
-      { on: 'jesus', b: -0.42, r: 3.9, h: 1.0, look: [0.2, 1.1, -1.6], to: { h: 0.8, look: [0.2, 1.65, -1.6] }, sec: 7, fov: 44 },
+      seat([0, 0.9, -0.5], { to: { look: [0, 1.35, -0.5] }, sec: 7, move: 2, fov: 34 }),
       // 이제 내 자리 — 제자가 떡을 들고 내게로 온다
       { at: 0.5, on: 'me', b: 0.42, r: 3, h: 1.75, lookOn: 'me', look: [-0.9, 0.55, -0.5], to: { r: 2.5, h: 1.55 }, sec: 6, fov: 42 },
     ],
@@ -66,7 +71,8 @@ export const FEEDING: Chapter = {
       // 읽고 나서 머무는 동안 — 남은 조각 열두 바구니
       { at: 0.97, on: 'jesus', b: -0.3, r: 4.4, h: 2.4, look: [0, 0.1, -0.7], to: { b: -0.1, r: 3.9 }, sec: 6, fov: 38 },
     ],
-    21: [{ on: 'jesus', b: 0.2, r: 34, h: 18, look: [0, 0, -9], to: { r: 60, h: 33, look: [-3, 0, -18] }, sec: 14, fov: 36 }],
+    // 다시 내 자리 — 오천 명 가운데 한 사람으로
+    21: [seat([-1, 0.4, -5], { to: { look: [-1.5, 0.4, -9] }, sec: 12, fov: 46 })],
   },
   rest: { 20: 3.6, 21: 4 },
   act: {
@@ -75,6 +81,15 @@ export const FEEDING: Chapter = {
     label: '떡 받기',
     // 내 무릎에 놓인 떡
     shot: { on: 'me', b: -2.35, r: 2.2, h: 1.35, look: [-0.1, 0.4, 0], to: { r: 1.8, h: 1.2 }, sec: 5, move: 1.3, fov: 36 },
+    give: {
+      label: '옆 사람에게 건네기',
+      line: '받은 떡을 끌어서 빛나는 옆 사람에게 건네 보세요',
+      done: '떡이 옆으로, 또 옆으로 건네지고 있어요',
+      // 나와 옆 사람들이 함께 보이게 북쪽으로 조금 돌려 본다
+      shot: { on: 'me', b: -2.35, r: 3.5, h: 2.3, look: [0, 0.2, -1.05], move: 1.4, fov: 46 },
+      // 떡이 번져 가는 쪽으로 물러난다
+      after: { on: 'me', b: -2.2, r: 4.4, h: 3.2, look: [0.2, 0.2, -1.5], to: { r: 5.6, h: 4, look: [0.2, 0.2, -2.2] }, sec: 5, move: 1.8, fov: 46 },
+    },
   },
   keep: [14, 16, 19, 20],
   jesusNote: { sub: '떡 다섯 개와 물고기 두 마리를 가지사 하늘을 우러러 축사하시고', ref: '마태복음 14:19' },

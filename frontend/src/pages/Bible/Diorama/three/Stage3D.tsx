@@ -279,6 +279,7 @@ export default function Stage3D(props: Stage3DProps) {
     p.current.cmdRef.current = {
       gesture: dolls.gesture,
       peerGesture: dolls.peerGesture,
+      passBread: () => S.story?.pass?.(),
       turnPage: (swap, done) => {
         // 연출을 풀고 지금 자리에서 정면으로 날아가 넘긴다
         if (filmOn) leaveFilm(false)
@@ -366,30 +367,48 @@ export default function Stage3D(props: Stage3DProps) {
     // ── 누르기(끌기와 구분)
     const ray = new THREE.Raycaster()
     let down: { x: number; y: number } | null = null
+    /** 연출 중에 무엇(떡)을 집고 있다 */
+    let holding = false
     const el = renderer.domElement
+    const aim = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
+      return ray.ray
+    }
+    const letGo = () => {
+      if (!holding) return false
+      holding = false
+      S.story?.drop?.()
+      return true
+    }
     const onDown = (e: PointerEvent) => {
       lastBusy = performance.now()
       if (pageTurn.active()) return
+      if (filmOn && S.story?.grab?.(aim(e))) {
+        holding = true
+        el.setPointerCapture(e.pointerId)
+        return
+      }
       down = { x: e.clientX, y: e.clientY }
       if (!filmOn) fly = null
     }
     // 연출 중에 끌면 고개를 조금 돌려 본다
     const onMove = (e: PointerEvent) => {
+      if (holding) return S.story?.drag?.(aim(e))
       if (!filmOn || !down) return
       director.look(e.clientX - down.x, e.clientY - down.y)
       down = { x: e.clientX, y: e.clientY }
     }
     const onLeave = () => {
-      if (!filmOn) return
+      if (letGo() || !filmOn) return
       down = null
       director.letGo()
     }
     const onUp = (e: PointerEvent) => {
-      if (filmOn) return onLeave()
+      if (holding || filmOn) return onLeave()
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return
       down = null
-      const r = el.getBoundingClientRect()
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
+      aim(e)
       const hit = ray.intersectObjects(pickables, true)[0]
       let o: THREE.Object3D | null = hit?.object ?? null
       while (o && !o.userData.id) o = o.parent

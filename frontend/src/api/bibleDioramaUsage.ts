@@ -3,7 +3,7 @@
 import { API_V1 } from '../config/api'
 import { request } from './utils/request'
 
-export type DioramaEvent = 'open' | 'start' | 'act' | 'end' | 'card' | 'note'
+export type DioramaEvent = 'open' | 'start' | 'act' | 'give' | 'end' | 'card' | 'note'
 
 export const countDiorama = (scene: string, event: DioramaEvent) => {
   try {

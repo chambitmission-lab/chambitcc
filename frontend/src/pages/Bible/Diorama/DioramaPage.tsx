@@ -9,8 +9,11 @@
 // 이 파일은 상태를 잇는 일만 한다 — 이야기별 내용은 stories/, 화면 조각은 ui/, 3D 는 three/ 에 있다.
 // 함께 듣는 성도(useDioramaTogether)는 지금 화면에서 쓰지 않는다 — 시간을 맞춰 모이는 자리가 생기면 다시 잇는다.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { getDioramaBread, takeDioramaBread } from "../../../api/bibleDioramaBread";
 import { countDiorama } from "../../../api/bibleDioramaUsage";
+import { bibleDioramaKeys } from "../../../hooks/queryKeys";
 import { feedbackHref } from "../../../utils/feedbackContext";
 import { safeStorage } from "../../../utils/safeStorage";
 import { tokenStore } from "../../../utils/tokenStore";
@@ -18,10 +21,11 @@ import { pickedOf } from "./picked";
 import { WALKERS, buildCrowd, type Expr } from "./scene";
 import { createDioramaSound, type DioramaSound } from "./sound";
 import { CHAPTERS } from "./stories";
+import { blessingText } from "./stories/blessings";
 import type { Stage3DCmd } from "./three/stage/types";
 import type { Verse } from "./types";
 import { EndCard } from "./ui/EndCard";
-import { FilmBar } from "./ui/FilmBar";
+import { FilmBar, type Moment } from "./ui/FilmBar";
 import { FreeBar } from "./ui/FreeBar";
 import { TitleCard } from "./ui/TitleCard";
 import { useBubbles } from "./useBubbles";
@@ -38,6 +42,13 @@ const CROWD = buildCrowd();
 const NO_WALKERS: typeof WALKERS = [];
 /** 손을 내민 뒤 이어 읽기까지(초) — 떡이 무릎에 놓이는 걸 보고, 절을 다 하고 */
 const ACT_WAIT = { bread: 4, bow: 4.4 };
+/** 떡에 담긴 인사를 읽을 틈(ms) — 그 뒤에 옆 사람에게 건넬 차례가 온다 */
+const GREET_MS = 4600;
+/** 건넨 떡이 옆으로 번지는 걸 볼 틈(초) · 건네지 않고 두면 이만큼 뒤 이어진다 */
+const PASS_WAIT = 6;
+const PASS_AUTO_MS = 20000;
+/** 전해졌다는 소식을 이미 본 떡 */
+const DELIVERED_KEY = "diorama-delivered-v1";
 /** 제자가 다 오지 못해도 이만큼 기다렸으면 단추를 연다 */
 const ACT_LATE_MS = 3500;
 /** 단추를 누르지 않아도 이만큼 지나면 저절로 이어진다 — 못 본 사람이 여기서 멈춰 있지 않게 */
@@ -84,19 +95,67 @@ export default function DioramaPage() {
     const t = window.setTimeout(() => setActReady(true), chapter.act?.kind === "bow" ? 900 : ACT_LATE_MS);
     return () => window.clearTimeout(t);
   }, [n.holding, chapter.act]);
-  const actNow = n.holding && actReady ? (chapter.act ?? null) : null;
+  // 떡을 받은 뒤 — greet 떡에 담긴 인사 → offer 옆 사람에게 건넬 차례 → done 건넸다
+  const give = chapter.act?.give;
+  const [step, setStep] = useState<"greet" | "offer" | "done" | null>(null);
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const table = useQuery({
+    queryKey: bibleDioramaKeys.bread(),
+    queryFn: getDioramaBread,
+    enabled: !!give,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    retry: false,
+  }).data;
+  const waitingBread = table?.waiting ?? null;
+  const actNow = n.holding && actReady && !step ? (chapter.act ?? null) : null;
   const { act: narrationAct } = n;
   const doAct = useCallback(
     (byHand: boolean) => {
       const kind = chapter.act?.kind;
       if (!kind) return;
       if (byHand) countDiorama(chapter.id, "act");
+      setActReady(false);
+      if (chapter.act?.give) {
+        setGreeting(blessingText(waitingBread?.blessing));
+        setStep("greet");
+        // 못 받아도 이야기는 그대로 간다 — 떡은 다음 사람 몫으로 남는다
+        if (waitingBread && tokenStore.getAccess()) void takeDioramaBread(waitingBread.id).catch(() => {});
+        return;
+      }
       if (kind === "bow") cmd3d.current?.gesture("bow");
       narrationAct(ACT_WAIT[kind]);
-      setActReady(false);
     },
-    [chapter, narrationAct],
+    [chapter, narrationAct, waitingBread],
   );
+  useEffect(() => {
+    if (step !== "greet" && step !== "offer") return;
+    const t =
+      step === "greet"
+        ? window.setTimeout(() => setStep("offer"), GREET_MS)
+        : window.setTimeout(() => narrationAct(0), PASS_AUTO_MS);
+    return () => window.clearTimeout(t);
+  }, [step, narrationAct]);
+  const onGave = useCallback(() => {
+    countDiorama(chapter.id, "give");
+    setStep("done");
+    narrationAct(PASS_WAIT);
+  }, [chapter.id, narrationAct]);
+  const moment = useMemo<Moment | null>(() => {
+    if (!step || !give || verse.v !== chapter.act?.v) return null;
+    if (step === "greet")
+      return greeting
+        ? { key: step, small: "앞서 앉았던 성도가 이 떡에 담은 인사", text: greeting }
+        : { key: step, small: "제자가 건넨 떡", text: "내 무릎에도 떡이 놓였어요" };
+    const small = "상상으로 더한 장면";
+    if (step === "done") return { key: step, small, text: give.done };
+    return {
+      key: step,
+      small,
+      text: give.line,
+      button: { label: give.label, onClick: () => cmd3d.current?.passBread() },
+    };
+  }, [step, give, greeting, verse.v, chapter.act]);
   const waiting = actNow !== null;
   useEffect(() => {
     if (!waiting) return;
@@ -162,14 +221,28 @@ export default function DioramaPage() {
   );
   const onMeAt = useCallback((_x: number, _z: number, walking: boolean) => setWalked(walking), []);
 
+  // ── 시작 화면의 떡 소식 — 내 떡이 전해졌으면 그 소식을 먼저(한 번만)
+  const [seenId] = useState(() => safeStorage.get(DELIVERED_KEY));
+  const deliveredId = table?.delivered ? String(table.delivered.id) : null;
+  const news = !give
+    ? null
+    : deliveredId && deliveredId !== seenId
+      ? "지난번에 건넨 떡이 다른 성도에게 전해졌어요"
+      : waitingBread
+        ? "앞서 앉은 성도가 떡을 남겨 두었어요"
+        : null;
+
   // ── 흐름
   const start = () => {
+    if (deliveredId) safeStorage.set(DELIVERED_KEY, deliveredId);
+    setStep(null);
     soundRef.current?.unlock();
     countDiorama(chapter.id, "start");
     setActReady(false);
     n.start();
   };
   const seek = (i: number) => {
+    setStep(null);
     setActReady(false);
     n.seek(i);
   };
@@ -179,6 +252,7 @@ export default function DioramaPage() {
       setChapterIdx(chapterIdx + 1);
       n.reset();
       setActReady(false);
+      setStep(null);
       setWalked(false);
       setParams({ ch: next.id }, { replace: true });
     };
@@ -217,7 +291,9 @@ export default function DioramaPage() {
             film={free ? null : chapter}
             clock={n.clock}
             aside={n.ended}
-            acted={n.acted}
+            acted={n.acted || step !== null}
+            passing={step === "done" || (step === "offer" && n.holding) ? step : undefined}
+            onGave={onGave}
             onActReady={onActReady}
             onReady={() => setStageReady(true)}
             me={me}
@@ -262,7 +338,7 @@ export default function DioramaPage() {
       </div>
 
       {!failed && phase === "title" && (
-        <TitleCard chapter={chapter} ready={stageReady && n.settled} onStart={start} />
+        <TitleCard chapter={chapter} news={news} ready={stageReady && n.settled} onStart={start} />
       )}
       {!failed && phase === "film" && (
         <FilmBar
@@ -271,6 +347,7 @@ export default function DioramaPage() {
           verseIdx={n.verseIdx}
           playing={n.playing}
           act={actNow}
+          moment={moment}
           onAct={() => doAct(true)}
           onPrev={() => seek(n.verseIdx - 1)}
           onNext={() => seek(n.verseIdx + 1)}
@@ -282,6 +359,7 @@ export default function DioramaPage() {
           key={chapter.id}
           chapter={chapter}
           next={next}
+          bread={give ? (table ?? null) : null}
           loggedIn={!!tokenStore.getAccess()}
           onCard={makeCard}
           onLogin={() => navigate("/login")}

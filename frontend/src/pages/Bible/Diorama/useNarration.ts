@@ -32,7 +32,8 @@ const silentMarks = (c: Chapter): Mark[] => {
   return c.verses.map((x) => {
     const start = t
     t += 2.4 + x.text.length * 0.125
-    return { v: x.v, start, end: t }
+    // 끝을 다음 절 시작보다 앞에 둔다 — 같으면 시계가 다음 절로 바로 넘어가 '다 읽은 순간'(머묾·결정적 순간)을 놓친다
+    return { v: x.v, start, end: t - TAIL }
   })
 }
 

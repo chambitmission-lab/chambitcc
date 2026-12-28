@@ -1,11 +1,15 @@
-// 다 들은 뒤 — 마음에 남은 한 절을 고르고, 말씀 카드로 만들거나 한 줄 적어 묵상 기록에 남긴다.
+// 다 들은 뒤 — (오병이어면 먼저 다음 성도에게 떡을 남기고) 마음에 남은 한 절을 고르고, 말씀 카드로 만들거나 한 줄 적어 묵상 기록에 남긴다.
 import { useState } from "react";
+import type { DioramaBreadTable } from "../../../../api/bibleDioramaBread";
 import { useCreateMeditationRecord } from "../../../../hooks/useMeditationRecords";
 import type { Chapter, Verse } from "../types";
+import { BreadStep } from "./BreadStep";
 
 interface Props {
   chapter: Chapter;
   next: Chapter | null;
+  /** 떡을 건네는 이야기의 떡 — 없거나 못 받았으면 곧장 말씀 고르기 */
+  bread: DioramaBreadTable | null;
   loggedIn: boolean;
   onCard: (v: Verse) => void;
   onLogin: () => void;
@@ -21,6 +25,7 @@ const refOf = (c: Chapter, v: Verse) => `${c.book} ${c.ch}:${v.v}`;
 export function EndCard({
   chapter,
   next,
+  bread,
   loggedIn,
   onCard,
   onLogin,
@@ -31,6 +36,7 @@ export function EndCard({
   onFeedback,
 }: Props) {
   const [picked, setPicked] = useState<Verse | null>(null);
+  const [breadDone, setBreadDone] = useState(false);
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState(false);
   const create = useCreateMeditationRecord();
@@ -54,6 +60,13 @@ export function EndCard({
       },
     );
   };
+
+  if (bread && !breadDone)
+    return (
+      <section className="dio-end" aria-labelledby="dio-end-h">
+        <BreadStep table={bread} loggedIn={loggedIn} onLogin={onLogin} onDone={() => setBreadDone(true)} />
+      </section>
+    );
 
   return (
     <section className="dio-end" aria-labelledby="dio-end-h">

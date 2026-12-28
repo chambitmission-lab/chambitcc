@@ -15,6 +15,8 @@ export interface Stage3DCmd {
   gesture: (g: MeAct) => void
   /** 다른 성도의 인형이 몸짓을 한다 */
   peerGesture: (id: string, g: MeGesture) => void
+  /** 끌지 않고 단추로 떡을 건넨다 — 가장 가까운 옆 사람에게 */
+  passBread: () => void
   /** 책장 넘기기 — 정면으로 날아가 한 장을 떠서 넘긴다. swap 은 종이가 덮고 있을 때(다음 이야기로 바꿔 끼울 때), done 은 다 넘긴 뒤 */
   turnPage: (swap: () => void, done: () => void) => void
 }
@@ -53,6 +55,10 @@ export interface Stage3DProps {
   clock?: () => { v: number; f: number } | null
   /** 이야기의 결정적 순간에 손을 내밀었다(떡 받기) */
   acted?: boolean
+  /** 받은 떡을 옆 사람에게 — offer 떼어 건넬 수 있다(떡을 끌 수 있다) / done 건넸다 */
+  passing?: 'offer' | 'done'
+  /** 떡이 내 손을 떠나 옆 사람에게 갔다 */
+  onGave?: () => void
   /** 제자가 떡을 들고 내 앞에 와 섰다 */
   onActReady?: () => void
   /** 오른쪽에 카드가 떠 있다 — 넓은 화면에서 그림을 왼쪽으로 비킨다 */
@@ -130,6 +136,12 @@ export interface StoryStage {
   storm?: () => number
   /** 이 이야기에서 내 인형이 처음 서는 자리(없으면 무리 가장자리 내 자리 — scene.ts MY_SEAT) */
   meStart?: [number, number]
+  /** 연출 중에 손으로 집는 것(떡) — grab 이 true 면 손을 뗄 때까지 drag·drop 이 이어진다 */
+  grab?: (r: THREE.Ray) => boolean
+  drag?: (r: THREE.Ray) => void
+  drop?: () => void
+  /** 끌지 않고 건넨다 */
+  pass?: () => void
   /** 예수님 오른팔을 이 각으로 드신다(null 이면 말씀하실 때만 드신다) */
   jesusArm?: () => number | null
 }

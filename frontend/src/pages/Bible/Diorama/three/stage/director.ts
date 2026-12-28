@@ -121,7 +121,10 @@ export function createDirector(S: StageCtx, getVeil: () => HTMLElement | null): 
       wantKey = `${p.current.story}:open`
     } else {
       const list = film.shots[at.v]
-      if (film.act?.shot && at.v === film.act.v && p.current.acted) {
+      if (film.act?.give && at.v === film.act.v && p.current.passing) {
+        want = p.current.passing === 'done' ? film.act.give.after : film.act.give.shot
+        wantKey = `${p.current.story}:${p.current.passing}`
+      } else if (film.act?.shot && at.v === film.act.v && p.current.acted) {
         want = film.act.shot
         wantKey = `${p.current.story}:act`
       } else if (list) {

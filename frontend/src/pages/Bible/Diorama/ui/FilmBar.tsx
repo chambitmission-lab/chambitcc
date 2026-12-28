@@ -1,6 +1,14 @@
 // 이야기가 흐르는 동안 — 아래 말씀 자막(개역개정 그대로)과 단추 셋, 그리고 결정적 순간의 단추.
 import type { Act, Chapter, Verse } from "../types";
 
+/** 말씀이 잠깐 멈춘 사이의 한 줄 — 떡에 담긴 인사, 건네 보라는 안내. 본문이 아니므로 자막과 서체를 달리한다 */
+export interface Moment {
+  key: string;
+  small: string;
+  text: string;
+  button?: { label: string; onClick: () => void };
+}
+
 interface Props {
   chapter: Chapter;
   verse: Verse;
@@ -8,6 +16,7 @@ interface Props {
   playing: boolean;
   /** 지금 내 손을 기다린다 */
   act: Act | null;
+  moment: Moment | null;
   onAct: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -20,6 +29,7 @@ export function FilmBar({
   verseIdx,
   playing,
   act,
+  moment,
   onAct,
   onPrev,
   onNext,
@@ -38,13 +48,25 @@ export function FilmBar({
       <div className="dio-film__row">
         <div className="dio-film__txt" aria-live="polite">
           <span className="dio-film__ref">
-            {chapter.book} {chapter.ch}:{verse.v}
+            {moment ? moment.small : `${chapter.book} ${chapter.ch}:${verse.v}`}
           </span>
-          <p key={verse.v} className={verse.speaker === "jesus" ? "is-jesus" : ""}>
-            {verse.text}
-          </p>
+          {moment ? (
+            <p key={moment.key} className="is-moment">
+              {moment.text}
+            </p>
+          ) : (
+            <p key={verse.v} className={verse.speaker === "jesus" ? "is-jesus" : ""}>
+              {verse.text}
+            </p>
+          )}
         </div>
-        {act ? (
+        {moment ? (
+          moment.button && (
+            <button type="button" className="dio-go dio-go--act" onClick={moment.button.onClick}>
+              {moment.button.label}
+            </button>
+          )
+        ) : act ? (
           <button type="button" className="dio-go dio-go--act" onClick={onAct}>
             {act.label}
           </button>

@@ -138,6 +138,122 @@ export function createFeeding(S: StageCtx): StoryStage {
   /** by 내게 오는 제자, here 내 앞에 와 섰다 — 손을 내밀 때(acted)까지 떡을 들고 기다린다 */
   const mine = { on: -1, k: 0, by: null as Server | null, here: false }
 
+  // ── 옆 사람에게 건네기 — 내 떡을 떼어 끌면 옆 사람이 받고, 그 사람이 또 옆으로 건넨다.
+  //    본문에는 제자들이 나눠 준 것까지만 있다. 상상으로 더한 장면이라고 자막 줄에 밝힌다(stories/feeding.ts act.give)
+  /** 건넬 수 있는 거리(m) · 놓을 때 이만큼 가까우면 받는다 */
+  const REACH = 2.6
+  const CATCH = 1.1
+  /** 옆으로 이어지는 사람 수 */
+  const HOPS = 8
+  const piece = lit(new THREE.Mesh(pegBreadGeo(), pegMat))
+  piece.visible = false
+  scene.add(piece)
+  // 받을 수 있는 사람 발밑의 빛
+  const glows = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.46, 0.6, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ffd77a', transparent: true, opacity: 0, depthWrite: false }),
+    )
+    m.visible = false
+    scene.add(m)
+    return m
+  })
+  const pass = {
+    phase: 'idle' as 'idle' | 'held' | 'back' | 'chain' | 'done',
+    near: [] as number[],
+    chain: [] as number[],
+    leg: 0,
+    t0: 0,
+    from: new THREE.Vector3(),
+    to: new THREE.Vector3(),
+    plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+  }
+  const besideBy = (x: number, z: number, max: number, skip: number[]) =>
+    crowdSeats
+      .map((c, i) => ({ i, d: Math.hypot(c.st.mesh.position.x - x, c.st.mesh.position.z - z), ok: c.beside && !skip.includes(i) }))
+      .filter(c => c.ok && c.d < max)
+      .sort((a, b) => a.d - b.d)
+      .map(c => c.i)
+  /** 앉은 사람 무릎 위 */
+  const lapOf = (i: number, out: THREE.Vector3) => {
+    const m = crowdSeats[i].st.mesh
+    return out.set(0, 0.24 * m.scale.x, 0.3 * m.scale.x).applyAxisAngle(_up, crowdSeats[i].st.ry).add(m.position)
+  }
+  const startChain = (first: number | undefined) => {
+    pass.chain = []
+    let at = first
+    while (at !== undefined && pass.chain.length < HOPS) {
+      pass.chain.push(at)
+      const q = crowdSeats[at].st.mesh.position
+      at = besideBy(q.x, q.z, 2.6, pass.chain)[0]
+    }
+    pass.phase = 'chain'
+    pass.leg = 0
+    pass.t0 = S.clock
+    pass.from.copy(piece.position)
+    p.current.onGave?.()
+  }
+  const stepPass = (dt: number, t: number) => {
+    const state = p.current.passing
+    if (!state || mine.on < 0) {
+      pass.phase = 'idle'
+      piece.visible = false
+      for (const g of glows) g.visible = false
+      return
+    }
+    // 화면에 잘 보이는 사람만 — 자막·단추에 가리거나 화면 끝에 걸린 사람은 고르지 않는다
+    if (pass.phase === 'idle')
+      pass.near = besideBy(S.me.x, S.me.z, REACH, [])
+        .filter(i => {
+          _bp.copy(crowdSeats[i].st.mesh.position).project(S.camera)
+          return Math.abs(_bp.x) < 0.85 && _bp.y > -0.35
+        })
+        .slice(0, glows.length)
+    const offered = state === 'offer' && pass.phase !== 'chain' && pass.phase !== 'done'
+    glows.forEach((g, n) => {
+      const i = pass.near[n]
+      g.visible = offered && i !== undefined
+      if (!g.visible) return
+      const q = crowdSeats[i].st.mesh.position
+      // 비탈에 눕힌다 — 반듯하게 두면 반쪽이 땅에 묻힌다
+      g.position.set(q.x, groundH(q.x, q.z) + 0.07, q.z)
+      _bp.set(groundH(q.x - 0.4, q.z) - groundH(q.x + 0.4, q.z), 0.8, groundH(q.x, q.z - 0.4) - groundH(q.x, q.z + 0.4)).normalize()
+      g.quaternion.setFromUnitVectors(_up, _bp)
+      const close = pass.phase === 'held' && Math.hypot(piece.position.x - q.x, piece.position.z - q.z) < CATCH
+      g.scale.setScalar(close ? 1.25 : still ? 1 : 1 + Math.sin(t * 3) * 0.07)
+      g.material.opacity = close ? 1 : 0.7
+    })
+    if (pass.phase === 'idle') {
+      // 떼어 낼 수 있다 — 무릎 위 떡이 살짝 떠서 숨 쉰다
+      piece.visible = offered
+      piece.position.copy(myBread.position)
+      piece.position.y += still ? 0.08 : 0.1 + Math.sin(t * 3) * 0.03
+      piece.scale.setScalar(1.35)
+    } else if (pass.phase === 'back') {
+      piece.position.lerp(myBread.position, still ? 1 : Math.min(1, dt * 9))
+      if (piece.position.distanceTo(myBread.position) < 0.06) pass.phase = 'idle'
+    } else if (pass.phase === 'chain') {
+      const i = pass.chain[pass.leg]
+      if (i === undefined) {
+        pass.phase = 'done'
+        piece.visible = false
+        return
+      }
+      const k = still ? 1 : Math.min(1, (t - pass.t0) / (pass.leg ? 0.6 : 0.35))
+      lapOf(i, pass.to)
+      piece.position.lerpVectors(pass.from, pass.to, k)
+      piece.position.y += Math.sin(k * Math.PI) * 0.32
+      piece.scale.setScalar(1.2)
+      if (k >= 1) {
+        giveBread(i, t)
+        p.current.onMeBread?.()
+        pass.from.copy(pass.to)
+        pass.leg++
+        pass.t0 = t + 0.12
+      }
+    }
+  }
+
   // ── 먼 무리(오천 명)의 떡 — 내 무릎에서 시작해 언덕 끝까지 물결처럼 번진다
   /** 떡이 번지는 빠르기(m/s) */
   const WAVE = 7.5
@@ -323,7 +439,9 @@ export function createFeeding(S: StageCtx): StoryStage {
     mine.k = still ? to : mine.k + (to - mine.k) * Math.min(1, dt * 6)
     myBread.visible = mine.k > 0.01
     if (myBread.visible) {
-      const pop = mine.k + Math.sin(Math.min(1, mine.k) * Math.PI) * 0.35 * to
+      // 떼어 건넨 만큼 작아진다
+      const left = pass.phase === 'held' || pass.phase === 'chain' || pass.phase === 'done' ? 0.75 : 1
+      const pop = (mine.k + Math.sin(Math.min(1, mine.k) * Math.PI) * 0.35 * to) * left
       myBread.position.set(0, 0.24, 0.3).applyAxisAngle(_up, me.heading)
       myBread.position.x += me.x
       myBread.position.y += groundH(me.x, me.z)
@@ -352,7 +470,34 @@ export function createFeeding(S: StageCtx): StoryStage {
     step: (dt: number, t: number) => {
       stepProps(dt, t)
       stepServe(dt, t)
+      stepPass(dt, t)
       stepWave(t)
+    },
+    grab: r => {
+      if (p.current.passing !== 'offer' || !piece.visible || (pass.phase !== 'idle' && pass.phase !== 'back')) return false
+      // 손가락으로도 집히게 넉넉히
+      if (r.distanceToPoint(piece.position) > 0.42) return false
+      pass.phase = 'held'
+      pass.plane.constant = -(myBread.position.y + 0.3)
+      return true
+    },
+    drag: r => {
+      if (pass.phase !== 'held' || !r.intersectPlane(pass.plane, _bp)) return
+      const dx = _bp.x - S.me.x
+      const dz = _bp.z - S.me.z
+      const k = Math.min(1, REACH / Math.max(0.01, Math.hypot(dx, dz)))
+      piece.position.set(S.me.x + dx * k, _bp.y, S.me.z + dz * k)
+    },
+    drop: () => {
+      if (pass.phase !== 'held') return
+      const to = pass.near
+        .map(i => ({ i, d: Math.hypot(crowdSeats[i].st.mesh.position.x - piece.position.x, crowdSeats[i].st.mesh.position.z - piece.position.z) }))
+        .sort((a, b) => a.d - b.d)[0]
+      if (to && to.d < CATCH) startChain(to.i)
+      else pass.phase = 'back'
+    },
+    pass: () => {
+      if (p.current.passing === 'offer' && pass.phase !== 'chain' && pass.phase !== 'done') startChain(pass.near[0])
     },
     // 축사하실 때(14:19 "하늘을 우러러 축사하시고")는 손을 하늘 높이
     jesusArm: () => (wanted().includes('bless') ? -2.85 : null),
