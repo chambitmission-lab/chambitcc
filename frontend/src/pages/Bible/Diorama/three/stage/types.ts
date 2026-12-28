@@ -67,6 +67,8 @@ export interface Stage3DProps {
   onReady?: () => void
   /** 내 인형이 듣는 자리 — near 예수님께 가까운 정도 0~1, shore 바닷가에 가까운 정도 0~1(1초에 네 번쯤) */
   onListen?: (near: number, shore: number) => void
+  /** 곁에서 누가 풀을 밟았다 — near 내게 가까운 정도 0~1 */
+  onStep?: (near: number) => void
   /** 앉아 있는 내 인형이 제자에게 떡을 받았다(오병이어) */
   onMeBread?: () => void
   onPick: (id: string | null) => void

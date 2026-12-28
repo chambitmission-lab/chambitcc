@@ -401,7 +401,13 @@ export function createFeeding(S: StageCtx): StoryStage {
         }
       } else if (serve && sv.ri < sv.route.length && d < 0.12) sv.ri++
       if (!moving) sv.heading = lerpAngle(sv.heading, toMe ? Math.atan2(me.x - sv.x, me.z - sv.z) : Math.atan2(jxs - sv.x, jzs - sv.z), Math.min(1, dt * 4))
+      const foot = Math.floor(sv.phase / Math.PI)
       sv.phase += moving ? speed * dt * 4.2 : 0
+      // 통 뛰었다 땅에 닿을 때마다 한 걸음
+      if (moving && Math.floor(sv.phase / Math.PI) !== foot) {
+        const near = 1 - Math.hypot(sv.x - me.x, sv.z - me.z) / 7
+        if (near > 0) p.current.onStep?.(near)
+      }
       const hop = moving ? Math.abs(Math.sin(sv.phase)) * 0.08 : 0
       rig.g.position.set(sv.x, groundH(sv.x, sv.z) + hop, sv.z)
       rig.g.rotation.y = sv.heading

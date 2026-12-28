@@ -94,6 +94,8 @@ export interface Chapter {
   standIns?: { id: string; of: string; when?: StageProp }[]
   /** 이 절의 바람 소리 — storm 거센 바람 / still 바람이 뚝 그친 고요(없으면 여느 바람) */
   windAt?: (v: number) => 'storm' | 'still' | undefined
+  /** 이 절에 둘러앉은 사람들의 웅성임 0~1 — 예수님이 말씀하시는 절은 0. 무리가 없는 이야기는 비운다 */
+  crowdAt?: (v: number, f: number) => number
   /** 지금 절에서 보일 소품·연출. f 는 절의 어디쯤인지(0~1, 0.25 단위로 바뀐다) */
   propsAt?: (v: number, f: number) => readonly StageProp[]
 }

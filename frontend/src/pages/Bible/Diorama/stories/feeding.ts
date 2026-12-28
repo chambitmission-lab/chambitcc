@@ -31,6 +31,9 @@ const propsAt = (v: number, f: number): FeedingProp[] =>
           ? ['gather']
           : []
 
+// 예수님이 말씀하시고 축사하시는 동안은 고요. 떡이 돌기 시작하면 되살아나 다 배불리 먹을 때 가장 크다
+const crowdAt = (v: number, f: number) => (v === 19 ? (f < 0.5 ? 0 : 0.7) : ({ 13: 0.8, 14: 0.6, 15: 0.5, 17: 0.25, 20: 1, 21: 0.8 }[v] ?? 0))
+
 // 내 자리에서 — 어깨 너머 눈높이. 이 이야기는 대부분 여기 앉아서 보고, 꼭 보여 줄 것(떡 다섯 개·오천 명)만 자리를 뜬다
 const seat = (look: [number, number, number], more: Partial<Shot> = {}): Shot => ({ on: 'me', b: 0.2, r: 1.7, h: 1.3, lookOn: 'jesus', look, fov: 40, ...more })
 
@@ -94,4 +97,5 @@ export const FEEDING: Chapter = {
   keep: [14, 16, 19, 20],
   jesusNote: { sub: '떡 다섯 개와 물고기 두 마리를 가지사 하늘을 우러러 축사하시고', ref: '마태복음 14:19' },
   propsAt,
+  crowdAt,
 }

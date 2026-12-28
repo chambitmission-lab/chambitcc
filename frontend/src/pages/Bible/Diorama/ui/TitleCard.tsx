@@ -28,7 +28,7 @@ export function TitleCard({
       >
         {ready ? chapter.enter.button : "자리를 펴고 있어요"}
       </button>
-      <p className="dio-title__note">{chapter.act?.give ? "2분쯤" : "1분 반쯤"} · 소리를 켜고 들어 보세요</p>
+      <p className="dio-title__note">1분 반쯤 · 소리를 켜고 들어 보세요</p>
     </section>
   );
 }

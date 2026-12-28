@@ -175,13 +175,18 @@ export default function DioramaPage() {
     };
   }, []);
   const windNow = n.started ? chapter.windAt?.(verse.v) : undefined;
+  const crowdNow = n.started ? (chapter.crowdAt?.(verse.v, n.quarter) ?? 0) : 0;
+  useEffect(() => {
+    soundRef.current?.setCrowd(crowdNow);
+  }, [crowdNow]);
   useEffect(() => {
     const s = soundRef.current;
     if (!s) return;
-    s.setSpeaking(n.playing);
+    // 떡을 받고 건네는 동안은 낭독이 멈춰 있다 — 둘레 소리가 살아난다
+    s.setSpeaking(n.playing && !n.holding);
     s.setWind(windNow);
     s.setPaused(turning);
-  }, [n.playing, windNow, turning]);
+  }, [n.playing, n.holding, windNow, turning]);
   const toggleSound = () => {
     const off = !soundOff;
     setSoundOff(off);
@@ -193,6 +198,7 @@ export default function DioramaPage() {
   const onListen = useCallback((near: number, shore: number) => {
     soundRef.current?.setPlace(near, shore);
   }, []);
+  const onStep = useCallback((near: number) => soundRef.current?.step(near), []);
   const onMeBread = useCallback(() => soundRef.current?.knock(), []);
 
   // ── 무대에 넘길 것
@@ -299,6 +305,7 @@ export default function DioramaPage() {
             me={me}
             meSeated={!chapter.standing && !walked}
             onListen={onListen}
+            onStep={onStep}
             onMeBread={onMeBread}
             onMeAt={onMeAt}
             crowd={CROWD}
