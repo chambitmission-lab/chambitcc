@@ -10,6 +10,7 @@ import {
   NAV_TOP_NEWS as NEWS,
   NAV_TOP_PILL_CLASS,
   NAV_TOP_ROOT_CLASS,
+  SHOW_NAV_NEWS,
   activeNavTopGroupId,
   navTopClass as topClass,
 } from './desktopNavGroups'
@@ -45,7 +46,7 @@ const HOVER_CLOSE_DELAY = 120
 /** 소식 패널이 처음 펼칠 탭(소식 화면 밖에선 주보)의 목록을 미리 받는다.
  *  소식 화면 안에서는 화면이 이미 그 탭을 받아 두었다. 신선한 캐시가 있으면 요청 없이 끝난다 */
 const prewarmNewsMega = (pathname: string): void => {
-  if (pathname === '/news') return
+  if (!SHOW_NAV_NEWS || pathname === '/news') return
   void prefetchBulletinList(queryClient).catch(() => undefined)
 }
 
@@ -210,7 +211,7 @@ const DesktopNav = () => {
 
       {/* 소식 — 누르면 /news 로 바로 가고, 호버하면 탭 목록 + 최신 글 미리보기 메가 패널.
           패널이 800px 라 소식 트리거가 아닌 nav 왼쪽 끝에 붙인다(래퍼에 relative 를 두지 않는 이유) */}
-      <div onMouseEnter={() => openNow('news')} onMouseLeave={scheduleClose}>
+      {SHOW_NAV_NEWS && <div onMouseEnter={() => openNow('news')} onMouseLeave={scheduleClose}>
         <NavLink
           to={NEWS.path}
           end
@@ -245,7 +246,7 @@ const DesktopNav = () => {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </div>}
     </nav>
   )
 }

@@ -1,5 +1,6 @@
-import { lazy } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { useLocation } from 'react-router-dom'
+import { IS_BETA } from '../config/site.mjs'
 import { tokenStore } from '../utils/tokenStore'
 import { loadHome } from '../utils/homeChunk'
 import { preloadBudget, scheduleAfterFirstScreen } from '../utils/idlePreload'
@@ -19,7 +20,9 @@ if (tokenStore.getAccess()) {
 }
 // 비로그인 첫 화면 — 로그인 교인의 메인 번들에서 떼어내되, 비로그인이면 모듈 로드 즉시
 // 청크를 받아둬서 라우트 진입 시 폭포수(메인 → 랜딩) 없이 바로 그린다.
-const loadLanding = () => import('../pages/Landing/Landing')
+// 베타에선 교회 소개 대신 성경 첫 화면(BetaLanding)
+const loadLanding = (): Promise<{ default: ComponentType<{ variant?: 'new' | 'classic' }> }> =>
+  IS_BETA ? import('../pages/Landing/beta/BetaLanding') : import('../pages/Landing/Landing')
 const Landing = lazy(loadLanding)
 // 딥링크로 들어온 비로그인 방문자에겐 랜딩 청크가 첫 화면과 무관하다 — 루트일 때만
 if (!tokenStore.getAccess() && atRootHash) void loadLanding()

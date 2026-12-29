@@ -126,7 +126,7 @@ const SEASON_BG: Record<NaturalSeason, string[]> = {
   autumn: ['sunset', 'bokeh'],
   winter: ['midnight', 'dawn'],
 }
-const seasonBgIds = () => SEASON_BG[getNaturalSeason(new Date())].filter((id) => BACKGROUNDS.some((b) => b.id === id))
+export const seasonBgIds = () => SEASON_BG[getNaturalSeason(new Date())].filter((id) => BACKGROUNDS.some((b) => b.id === id))
 
 const STORAGE_KEY = 'chambit.photoVerse.draw.v1'
 

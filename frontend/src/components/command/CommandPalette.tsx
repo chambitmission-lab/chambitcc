@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { countMenuVisit } from '../../api/cmdk'
 import { pushRecent, readRecent, clearRecent, removeRecent, type RecentItem } from './commandRecent'
 import { formatReference } from '../../pages/Sermon/utils/sermonMeta'
+import { IS_BETA } from '../../config/site.mjs'
 import { NAV_CATALOG } from '../layout/navCatalog'
 import { preloadMenuRoutes, preloadRoute } from '../../utils/routePreload'
 import { useModalBackButton } from '../../hooks/useModalBackButton'
@@ -178,7 +179,7 @@ const CommandPalette = ({ initialOpen = false, initialQuery = '' }: CommandPalet
         })
       })
     }
-    if (debounced && sermons?.length) {
+    if (!IS_BETA && debounced && sermons?.length) {
       // 백엔드 q 미배포(구버전)면 최신 목록이 그대로 오므로 클라이언트에서 한 번 더 거른다
       const q = debounced.toLowerCase()
       const matched = sermons.filter((s) => [s.title, s.pastor, s.bible_verse].some((f) => (f ?? '').toLowerCase().includes(q)))

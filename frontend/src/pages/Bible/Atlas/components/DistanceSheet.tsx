@@ -126,7 +126,7 @@ const DistanceSheet = ({ from, to, bySea, color, onClose }: DistanceSheetProps) 
                 fontWeight={700}
                 className="atl-dist__ref"
               >
-                참빛교회
+                {CHURCH.name}
               </text>
             </svg>
           </div>

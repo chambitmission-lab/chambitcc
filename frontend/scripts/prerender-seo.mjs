@@ -20,12 +20,16 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { IS_BETA, isHiddenPath } from '../src/config/site.mjs'
+import { buildBetaPages } from './seo-beta-pages.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const DIST = join(ROOT, 'dist')
-const seo = JSON.parse(readFileSync(join(ROOT, 'src/seo/publicPages.json'), 'utf8'))
-const { site, pages, jsonLd } = seo
+const seo = JSON.parse(readFileSync(join(ROOT, IS_BETA ? 'src/seo/publicPages.beta.json' : 'src/seo/publicPages.json'), 'utf8'))
+const { site, pages: basePages, jsonLd } = seo
+// 베타는 성경 이야기·장별 길잡이까지 페이지로 낸다. 메뉴(navLinks)는 기본 페이지만 건다
+const pages = IS_BETA ? await buildBetaPages(ROOT, DIST, basePages) : basePages
 
 const esc = (s) =>
   String(s ?? '')
@@ -56,7 +60,7 @@ const FACT_BLOCKS = {
 }
 
 const navLinks = (current) =>
-  pages
+  basePages
     .map((p) =>
       p.path === current
         ? `<a aria-current="page" href="${esc(p.path)}">${esc(p.title)}</a>`
@@ -87,7 +91,8 @@ function render(page) {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: site.name, item: `${site.origin}/` },
-      { '@type': 'ListItem', position: 2, name: page.title, item: url },
+      ...(page.parent ? [{ '@type': 'ListItem', position: 2, name: page.parent.title, item: `${site.origin}${page.parent.path}` }] : []),
+      { '@type': 'ListItem', position: page.parent ? 3 : 2, name: page.h1 && page.parent ? page.h1 : page.title, item: url },
     ],
   }
   const webPage = {
@@ -98,8 +103,9 @@ function render(page) {
     name: fullTitle,
     description: page.description,
     inLanguage: 'ko-KR',
+    ...(page.image ? { primaryImageOfPage: `${site.origin}${page.image}` } : {}),
     isPartOf: { '@id': `${site.origin}/#website` },
-    about: { '@id': `${site.origin}/#church` },
+    ...(IS_BETA ? {} : { about: { '@id': `${site.origin}/#church` } }),
   }
 
   return `<!doctype html>
@@ -109,7 +115,7 @@ function render(page) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(page.description)}" />
-<meta name="robots" content="index, follow" />
+<meta name="robots" content="index, follow${IS_BETA ? ', max-image-preview:large' : ''}" />
 <link rel="canonical" href="${esc(url)}" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -155,26 +161,32 @@ function render(page) {
   th{text-align:left;font-weight:600;padding:6px 10px 6px 0;white-space:nowrap;vertical-align:top}
   td{padding:6px 0}
   .cta{display:inline-block;margin-top:22px;background:#3182f6;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px}
-  footer{padding:20px 0 40px;font-size:13px;color:#8b95a1}
+${IS_BETA ? `  article img{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 18px}
+  .card ul,.card ol{margin:0;padding-left:20px}
+  .card .books{columns:2;list-style:none;padding:0}
+  .pager{display:flex;justify-content:space-between;gap:16px;margin-top:20px}
+  .chapters{display:flex;flex-wrap:wrap;gap:4px;margin-top:20px}
+  .chapters a,.chapters b{min-width:40px;padding:8px 6px;text-align:center}
+` : ''}  footer{padding:20px 0 40px;font-size:13px;color:#8b95a1}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <a class="brand" href="/"><img src="/pwa-192x192.png" alt="" width="28" height="28" />${esc(site.name)}</a>
-    <nav aria-label="교회 안내">${navLinks(page.path)}</nav>
+    <nav aria-label="${IS_BETA ? '둘러보기' : '교회 안내'}">${navLinks(page.path)}</nav>
   </div>
 </header>
 <main class="wrap">
   <article>
     <h1>${esc(page.h1)}</h1>
     <p class="lead">${esc(page.lead)}</p>
-    ${paragraphs}
-    ${facts}
-    <a class="cta" href="/#${esc(page.path)}">홈페이지에서 자세히 보기</a>
+    ${page.image ? `<img src="${esc(page.image)}" alt="${esc(page.h1)}" />` : ''}${paragraphs}
+    ${facts}${page.html ?? ''}
+    <a class="cta" href="/#${esc(page.path)}">${page.cta ? esc(page.cta) : IS_BETA ? '바로 시작하기' : '홈페이지에서 자세히 보기'}</a>
   </article>
 </main>
-<footer class="wrap">${esc(site.name)} · ${esc(site.address)} · ${esc(site.phone)}</footer>
+<footer class="wrap">${[site.name, site.address, site.phone].filter(Boolean).map(esc).join(' · ')}</footer>
 </body>
 </html>
 `
@@ -182,15 +194,14 @@ function render(page) {
 
 // ── sitemap ───────────────────────────────────────────────────────────
 function sitemap() {
-  const urls = [{ loc: `${site.origin}/`, priority: '1.0' }, ...pages.map((p) => ({ loc: `${site.origin}${p.path}`, priority: '0.8' }))]
+  const urls = [{ loc: `${site.origin}/`, priority: '1.0' }, ...pages.map((p) => ({ loc: `${site.origin}${p.path}`, priority: p.priority ?? '0.8' }))]
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
   .map(
     (u) => `  <url>
     <loc>${esc(u.loc)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
+${IS_BETA ? '' : `    <lastmod>${today}</lastmod>\n`}    <changefreq>weekly</changefreq>
     <priority>${u.priority}</priority>
   </url>`,
   )
@@ -203,7 +214,14 @@ ${urls
 if (!existsSync(DIST)) mkdirSync(DIST, { recursive: true })
 for (const page of pages) {
   const slug = page.path.replace(/^\//, '')
-  writeFileSync(join(DIST, `${slug}.html`), render(page), 'utf8')
+  const out = join(DIST, `${slug}.html`)
+  mkdirSync(dirname(out), { recursive: true }) // 베타엔 /bible/story 처럼 두 단계 주소가 있다
+  writeFileSync(out, render(page), 'utf8')
 }
 writeFileSync(join(DIST, 'sitemap.xml'), sitemap(), 'utf8')
+if (IS_BETA) {
+  // 이미 검색에 잡힌 교회 주소(/about, /worship …)는 베타 동안만 첫 화면으로 — 원복할 것이라 영구(301)가 아닌 302
+  const church = JSON.parse(readFileSync(join(ROOT, 'src/seo/publicPages.json'), 'utf8')).pages
+  writeFileSync(join(DIST, '_redirects'), church.filter((p) => isHiddenPath(p.path)).map((p) => `${p.path} / 302\n`).join(''), 'utf8')
+}
 console.log(`[prerender-seo] ${pages.length} pages + sitemap.xml → dist/`)

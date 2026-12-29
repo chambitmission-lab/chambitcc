@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import seo from './publicPages.json'
+import { BETA, IS_BETA } from '../config/site.mjs'
 
 // 라우트별 문서 제목.
 // HashRouter 라 검색엔진·카톡 크롤러는 index.html 의 정적 메타만 읽지만, 탭 제목·북마크·
@@ -13,8 +14,8 @@ import seo from './publicPages.json'
 
 type Pattern = [string, string]
 const PATTERNS = seo.routeTitles as Pattern[]
-const SUFFIX = seo.site.titleSuffix
-const DEFAULT_TITLE = seo.site.defaultTitle
+const SUFFIX = IS_BETA ? BETA.name : seo.site.titleSuffix
+const DEFAULT_TITLE = IS_BETA ? BETA.title : seo.site.defaultTitle
 
 const EXACT = new Map<string, string>()
 const PREFIX: Array<[string, string]> = []

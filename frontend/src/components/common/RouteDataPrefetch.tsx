@@ -12,6 +12,7 @@ import { prefetchSituation } from '../../hooks/useSituation'
 import { prefetchQuest } from '../../hooks/useBluemarble'
 import { tokenStore } from '../../utils/tokenStore'
 import { isPastor } from '../../utils/access'
+import { IS_BETA } from '../../config/site.mjs'
 import { warmRouteThemeAssets } from '../../utils/themeAssets'
 
 /* 라우트가 바뀌는 순간 그 화면의 첫 데이터를 lazy 청크와 나란히 요청한다.
@@ -122,7 +123,7 @@ const RouteDataPrefetch = () => {
     }
     // 비로그인 랜딩 — 히어로 사진 URL 이 /about-content 응답에 있어 청크 뒤에 API, 그 뒤에
     // 이미지가 오는 3단 체인이었다. API 를 청크와 같은 시점에 띄운다.
-    if ((pathname === '/' || pathname.startsWith('/welcome')) && !tokenStore.getAccess()) {
+    if (!IS_BETA && (pathname === '/' || pathname.startsWith('/welcome')) && !tokenStore.getAccess()) {
       prefetchAboutContent(queryClient)
     }
     // 테마별 히어로 삽화(CSS 배경)는 엘리먼트가 렌더된 뒤에야 요청이 나간다 — 청크와 나란히

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { TodayChurch } from '../api/todayChurch'
 import { tokenStore } from './tokenStore'
+import { IS_BETA, isHiddenPath } from '../config/site.mjs'
 import { preloadBudget, scheduleAfterFirstScreen } from './idlePreload'
 import { warmRouteThemeAssets } from './themeAssets'
 import { withChurchHistory } from '../api/churchHistory'
@@ -397,7 +398,8 @@ export const isRoutePreloaded = (path: string): boolean => {
 
 // 실패(오프라인 등) 시 캐시에서 제거해 다음 기회에 재시도할 수 있게 한다
 export const preloadRoute = (path: string, options: PreloadRouteOptions = {}): Promise<void> => {
-  const resolved = resolveLoader(path)
+  // 베타에서 감춘 교회 화면은 받아 둘 까닭이 없다
+  const resolved = isHiddenPath(path) ? null : resolveLoader(path)
   if (!resolved) return Promise.resolve()
   const run = options.idle ? runLow : runNow
 
@@ -487,7 +489,7 @@ const runMenuSweep = async (): Promise<void> => {
   }
   // 네비 목적지를 먼저 확보한 뒤 나머지 메뉴 페이지를 채운다
   await preloadNavRoutes()
-  const all = [...NAV_ROUTES, ...Object.keys(menuRouteLoaders)]
+  const all = [...NAV_ROUTES, ...Object.keys(menuRouteLoaders)].filter((path) => !isHiddenPath(path))
   for (const path of all) {
     await nextIdle()
     await preloadRoute(path, { idle: true })
@@ -509,7 +511,7 @@ const IDLE_PRELOAD_ROUTES = [
 // 비로그인 방문자가 랜딩에서 실제로 누르는 곳만 — 공개 메뉴 9개(성경 청크만 gz 120KB 등
 // 합계 JS 1.5MB)를 첫 방문마다 받는 건 랜딩 히어로·API 와 대역폭을 다투는 낭비였다.
 // 나머지 공개 페이지는 메뉴를 여는 순간(preloadMenuRoutes) 받는다.
-const GUEST_IDLE_ROUTES = ['/about', '/worship', '/sermon', '/visit', '/bible']
+const GUEST_IDLE_ROUTES = IS_BETA ? ['/bible/story', '/bible', '/bible/situation'] : ['/about', '/worship', '/sermon', '/visit', '/bible']
 
 // 명단 투표(/vote)로 들어온 휴대폰은 투표만 하고 나간다 — 수백 대가 LTE 로 같은 순간 들어오는데
 // 다른 화면의 청크·삽화·데이터(성경 책 목록·설교 목록)를 미리 받으면 기지국 대역과 백엔드를 투표와 다툰다.
@@ -522,7 +524,7 @@ const preloadLikelyRoutes = async (): Promise<void> => {
   if (budget === 'none') return
 
   if (!tokenStore.getAccess()) {
-    for (const path of budget === 'essential' ? ['/about'] : GUEST_IDLE_ROUTES) {
+    for (const path of budget === 'essential' ? [IS_BETA ? '/bible/story' : '/about'] : GUEST_IDLE_ROUTES) {
       await preloadRoute(path, { idle: true })
     }
     return

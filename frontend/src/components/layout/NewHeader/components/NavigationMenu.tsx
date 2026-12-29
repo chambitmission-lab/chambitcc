@@ -4,7 +4,8 @@ import { useLanguage } from '../../../../contexts/LanguageContext'
 import { NAV_ICONS, Svg, IconPerson } from './NavIcons'
 import { useIntercessionSummary } from '../../../../hooks/useIntercession'
 import type { Translation } from '../../../../locales'
-import { DESKTOP_MENU_SECTIONS, NAV_CATALOG, navEntries, type NavEntry } from '../../navCatalog'
+import { IS_BETA } from '../../../../config/site.mjs'
+import { BETA_MENU_SECTIONS, DESKTOP_MENU_SECTIONS, NAV_CATALOG, navEntries, type NavEntry } from '../../navCatalog'
 import { openCommandPalette, preloadCommandPalette } from '../../../command/commandEvents'
 import { preloadRoute } from '../../../../utils/routePreload'
 import { sessionStore, tokenStore } from '../../../../utils/tokenStore'
@@ -29,7 +30,7 @@ interface NavSection {
 }
 
 // 모바일 런처 — 사용자 유형별 동선: 새가족(교회 안내) → 콘텐츠 → 교인 커뮤니티 순
-const MENU_SECTIONS: NavSection[] = [
+const MENU_SECTIONS: NavSection[] = IS_BETA ? BETA_MENU_SECTIONS.map((s) => ({ titleKey: s.titleKey, items: navEntries(s.paths) })) : [
   {
     titleKey: 'navGroupChurch',
     items: navEntries([
@@ -42,7 +43,7 @@ const MENU_SECTIONS: NavSection[] = [
 ]
 
 // 게임·이벤트성 메뉴 — 구조는 같게 두고 아이콘 색으로만 톤을 분리한다
-const ACTIVITY_ITEMS = navEntries(['/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession'])
+const ACTIVITY_ITEMS = navEntries(IS_BETA ? ['/garden', '/bluemarble'] : ['/garden', '/bluemarble', '/bible/typing', '/handwriting', '/answered-prayers', '/intercession'])
 
 // PC(lg+) 메가 메뉴 — "자주 찾는" 카드(시선의 출발점) + 이름만 있는 4칸 목록 + 상단 메뉴 찾기.
 // 전엔 23개 항목이 전부 "아이콘 칩 + 이름 + 설명" 같은 무게라 회색 글자 벽처럼 읽혔다.
@@ -51,7 +52,7 @@ const ACTIVITY_ITEMS = navEntries(['/garden', '/bluemarble', '/bible/typing', '/
 //
 // "자주 찾는" 카드는 성도가 직접 고른다(목록·검색 결과의 ☆). 처음엔 누구나 먼저 찾는 예배·성경·일정.
 // 고른 메뉴도 목록 제자리에 ★로 남긴다 — 고정할 때마다 목록이 당겨지면 손이 위치를 못 외운다.
-const DEFAULT_FEATURED = ['/worship', '/bible', '/events']
+const DEFAULT_FEATURED = IS_BETA ? ['/bible/story', '/bible', '/bible/radio'] : ['/worship', '/bible', '/events']
 /* 카드 칸이 4칸 목록보다 길어지지 않을 만큼. 4장부터는 설명 줄을 접은 낮은 카드로 그린다 */
 const FEATURED_MAX = 8
 

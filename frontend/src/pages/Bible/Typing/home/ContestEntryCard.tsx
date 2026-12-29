@@ -1,6 +1,7 @@
 // 필사 허브 → 손글씨 필사대회 입구. 진행 중·발표된 대회가 있을 때만 뜬다(시작 전·지난 대회는 메뉴로).
 import { useNavigate } from 'react-router-dom'
 import { useContests } from '../../../../hooks/useHandwritingContest'
+import { IS_BETA } from '../../../../config/site.mjs'
 import { daysUntil } from '../../../HandwritingContest/contestFormat'
 
 const QuillGlyph = () => (
@@ -12,9 +13,9 @@ const QuillGlyph = () => (
 /** enabled — 허브 묶음(/bible-typing/home)이 끝난 뒤에만 목록을 받는다(콜드 진입에서 묶음과 다투지 않게) */
 const ContestEntryCard = ({ enabled = true }: { enabled?: boolean }) => {
   const navigate = useNavigate()
-  const { data } = useContests(enabled)
+  const { data } = useContests(enabled && !IS_BETA)
   const contest = data?.items.find((c) => c.phase === 'open') ?? data?.items.find((c) => c.phase === 'announced')
-  if (!contest) return null
+  if (IS_BETA || !contest) return null
   const left = contest.phase === 'open' ? daysUntil(contest.ends_at) : 0
   const desc =
     contest.phase === 'open'

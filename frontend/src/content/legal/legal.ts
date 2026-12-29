@@ -7,8 +7,10 @@
 //
 // ※ 초안이다. 공개 전에 교회 담당자의 검토를 받고, 개인정보 보호책임자 자리를 채운다.
 
+import { BETA, IS_BETA } from '../../config/site.mjs'
+
 export const CONSENT_VERSION = '2026-12-21'
-export const EFFECTIVE_DATE = '2026년 12월 21일'
+export const EFFECTIVE_DATE = IS_BETA ? '2026년 12월 28일' : '2026년 12월 21일'
 
 /** 동의 항목 키 — 백엔드 REQUIRED_CONSENT_ITEMS 와 같다 */
 export type ConsentKey = 'terms' | 'privacy' | 'sensitive' | 'age14'
@@ -37,7 +39,7 @@ const CHURCH = '부천참빛교회'
 const CONTACT = '교회 사무실 032-323-1004 · 경기도 부천시 송내대로265번길 29 (상동)'
 
 // ── 이용약관 ─────────────────────────────────────────────
-export const TERMS: LegalDoc = {
+const CHURCH_TERMS: LegalDoc = {
   title: '서비스 이용약관',
   summary: '참빛교회 앱을 함께 쓰기 위한 약속입니다. 서로를 존중하고, 교회 공동체의 덕을 세우는 데 써 주세요.',
   sections: [
@@ -114,7 +116,7 @@ export const TERMS: LegalDoc = {
 }
 
 // ── 개인정보 처리방침 (= 수집·이용 동의 내용) ───────────────
-export const PRIVACY: LegalDoc = {
+const CHURCH_PRIVACY: LegalDoc = {
   title: '개인정보 처리방침',
   summary: '가입할 때 아이디·비밀번호·이름만 받습니다. 기도제목과 사진은 직접 쓰고 올린 것만 저장하며, 교회 밖으로 팔거나 넘기지 않습니다.',
   sections: [
@@ -220,7 +222,7 @@ export const PRIVACY: LegalDoc = {
 }
 
 // ── 민감정보(종교) 처리 동의 ──────────────────────────────
-export const SENSITIVE: LegalDoc = {
+const CHURCH_SENSITIVE: LegalDoc = {
   title: '민감정보(신앙) 처리 동의',
   summary: '교회 앱을 쓴다는 것 자체가 신앙을 드러내는 일이라, 법에 따라 따로 동의를 받습니다.',
   sections: [
@@ -251,6 +253,61 @@ export const SENSITIVE: LegalDoc = {
     },
   ],
 }
+
+// ── 베타(config/site.mjs) 글 ─────────────────────────────
+// 위의 교회 글을 그대로 두고, 베타일 때만 운영 주체·연락처와 교회에만 있는 기능(목양·행사·투표)을 걷어 낸다.
+// ※ 공개 전에 운영자 이름과 개인정보 보호책임자를 채워야 한다(아래 '공개 전 지정 예정').
+const BETA_LEGAL_RULES: [string, string][] = [
+  [CONTACT, BETA.contact],
+  [CHURCH, `${BETA.name} 운영자`],
+  ['(이하 "교회")', '(이하 "운영자")'],
+  ['참빛교회 앱을 함께 쓰기', `${BETA.name}을 함께 쓰기`],
+  ['교회 공동체의 덕을 세우는 데', '서로에게 힘이 되는 데'],
+  ['어린이는 부모님과 함께 교회 사무실에 문의해 주세요.', ''],
+  ['교회 공동체 안에서 서로 알아볼 수 있도록 실제 이름', '서로 알아볼 수 있도록 실제 이름'],
+  ['예배·설교·교회 소식 안내, 성경 읽기', '성경 읽기'],
+  ['소그룹 기도방, 행사 신청, 투표 등 교회 생활을 돕는 기능', '소그룹 기도방, 말씀 카드 등 성경을 가까이하도록 돕는 기능'],
+  ['교회 밖으로', '다른 곳에'],
+  ['"나만 보기"·"목사님과 함께"', '"나만 보기"'],
+  ['본인과 지정한 목회자만', '본인만'],
+  ['비공개 기도와 목양 기록은', '비공개 기도는'],
+  ['위치 정보는 "지금 출발" 안내에만 기기 안에서 쓰고 서버로 보내지 않습니다.', '위치 정보는 받지 않습니다.'],
+  ['교회 앱을 쓴다는 것 자체가', '성경과 기도 서비스를 쓴다는 것이'],
+  ['교회 회원이라는 사실, 직분·구역', '서비스 회원이라는 사실'],
+  ['교회 회원이라는 사실', '이 서비스의 회원이라는 사실'],
+  ['교회 공동체 서비스 제공', '서비스 제공'],
+  ['중보, 목양 돌봄', '중보'],
+  ['교회 앱의 특성상', '서비스의 특성상'],
+  ['(교회에서 지정 예정)', '(공개 전 지정 예정)'],
+  ['교회에 저장된', '서비스에 저장된'],
+  ['성도가', '회원이'],
+  ['성도와', '회원과'],
+  ['성도의', '회원의'],
+  ['교회', '운영자'],
+]
+const betaText = (text: string) =>
+  BETA_LEGAL_RULES.reduce((out, [from, to]) => out.split(from).join(to), text).trim()
+/** 교회에서만 받는 정보·일 — 줄째로 뺀다 */
+const CHURCH_ONLY = /^(교회 목양|행사·강좌)/
+
+const betaDoc = (doc: LegalDoc): LegalDoc => ({
+  title: doc.title,
+  summary: betaText(doc.summary),
+  sections: doc.sections.map((s) => ({
+    heading: betaText(s.heading),
+    paragraphs: s.paragraphs?.map(betaText),
+    list: s.list?.filter((line) => !CHURCH_ONLY.test(line)).map(betaText),
+    table: s.table && {
+      head: s.table.head,
+      rows: s.table.rows.filter((row) => !CHURCH_ONLY.test(row[0])).map((row) => row.map(betaText)),
+    },
+  })),
+})
+const pick = (doc: LegalDoc) => (IS_BETA ? betaDoc(doc) : doc)
+
+export const TERMS = pick(CHURCH_TERMS)
+export const PRIVACY = pick(CHURCH_PRIVACY)
+export const SENSITIVE = pick(CHURCH_SENSITIVE)
 
 export const AGE14_LABEL = '만 14세 이상입니다'
 

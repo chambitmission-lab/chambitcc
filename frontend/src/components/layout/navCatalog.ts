@@ -1,5 +1,6 @@
 import type { Translation } from '../../locales'
 import type { NavIconKey } from './NewHeader/components/NavIcons'
+import { IS_BETA, isHiddenPath } from '../../config/site.mjs'
 
 // 앱 메뉴 카탈로그 — 한 페이지의 "이름·설명·아이콘·경로"는 여기 한 곳에만 적는다.
 // 헤더 드롭다운(DesktopNav)·PC 메가 메뉴/모바일 런처(NavigationMenu)·⌘K 팔레트(commandIndex)가
@@ -22,7 +23,21 @@ export interface NavEntry {
   accent?: boolean
 }
 
-export const NAV_CATALOG: NavEntry[] = [
+// 베타(config/site.mjs)에서만 메뉴에 오르는 성경 화면 — 교회 메뉴가 빠진 자리를 채운다
+const BETA_ENTRIES: NavEntry[] = [
+  { path: '/bible/story', labelKey: 'betaNavStory', descKey: 'betaNavDescStory', icon: 'history', group: 'word' },
+  { path: '/bible/plans', labelKey: 'betaNavPlans', descKey: 'betaNavDescPlans', icon: 'events', group: 'word' },
+  { path: '/bible/situation', labelKey: 'betaNavSituation', descKey: 'betaNavDescSituation', icon: 'greeting', group: 'word' },
+  { path: '/bible/radio', labelKey: 'betaNavRadio', descKey: 'betaNavDescRadio', icon: 'sermon', group: 'word' },
+  { path: '/bible/photo-verse', labelKey: 'betaNavCard', descKey: 'betaNavDescCard', icon: 'yegrina', group: 'word' },
+  { path: '/bible/atlas', labelKey: 'betaNavAtlas', descKey: 'betaNavDescAtlas', icon: 'vision', group: 'word' },
+  { path: '/bible/genealogy', labelKey: 'betaNavGenealogy', descKey: 'betaNavDescGenealogy', icon: 'organization', group: 'word' },
+  { path: '/bible/parables', labelKey: 'betaNavParables', descKey: 'betaNavDescParables', icon: 'education', group: 'word' },
+  { path: '/feed', labelKey: 'betaNavFeed', descKey: 'betaNavDescFeed', icon: 'intercession', group: 'together' },
+  { path: '/thanks', labelKey: 'betaNavThanks', descKey: 'betaNavDescThanks', icon: 'serve', group: 'together' },
+]
+
+const ALL_ENTRIES: NavEntry[] = [
   // 교회 안내
   { path: '/about', labelKey: 'about', descKey: 'navDescAbout', icon: 'about', group: 'church' },
   { path: '/greeting', labelKey: 'greeting', descKey: 'navDescGreeting', icon: 'greeting', group: 'church' },
@@ -62,7 +77,12 @@ export const NAV_CATALOG: NavEntry[] = [
   { path: '/intercession', labelKey: 'intercession', descKey: 'navDescIntercession', icon: 'intercession', group: 'faith', accent: true },
 ]
 
-const byPath = new Map(NAV_CATALOG.map((e) => [e.path, e]))
+/** 지금 보여도 되는 메뉴만 — 베타에선 교회 화면이 빠지고 성경 화면이 들어온다 */
+export const NAV_CATALOG: NavEntry[] = IS_BETA
+  ? [...ALL_ENTRIES.filter((e) => !isHiddenPath(e.path)), ...BETA_ENTRIES]
+  : ALL_ENTRIES
+
+const byPath = new Map([...ALL_ENTRIES, ...BETA_ENTRIES].map((e) => [e.path, e]))
 
 /** 경로 하나 → 카탈로그 항목. 없는 경로는 오타 — 개발 중엔 바로 알린다 */
 export const navEntry = (path: string): NavEntry => {
@@ -76,10 +96,21 @@ export const navEntry = (path: string): NavEntry => {
 }
 
 /** 화면이 고른 순서대로 카탈로그 항목을 뽑는다 */
-export const navEntries = (paths: string[]): NavEntry[] => paths.map(navEntry)
+export const navEntries = (paths: string[]): NavEntry[] => paths.filter((p) => !isHiddenPath(p)).map(navEntry)
 
 /** PC 4칸 묶음 — PC 메가 메뉴 목록과 ⌘K 팔레트 "전체 메뉴"가 같은 묶음·순서를 쓴다(손이 위치를 외우게) */
-export const DESKTOP_MENU_SECTIONS: { titleKey: keyof Translation; paths: string[] }[] = [
+type MenuSection = { titleKey: keyof Translation; paths: string[] }
+
+export const BETA_MENU_SECTIONS: MenuSection[] = [
+  { titleKey: 'betaNavTopRead', paths: ['/bible', '/bible/story', '/bible/plans', '/bible/typing'] },
+  { titleKey: 'betaNavTopExplore', paths: ['/bible/situation', '/bible/radio', '/bible/photo-verse', '/bible/atlas', '/bible/genealogy', '/bible/parables'] },
+  { titleKey: 'betaNavTopPray', paths: ['/feed', '/groups', '/companion', '/thanks', '/answered-prayers'] },
+]
+
+export const DESKTOP_MENU_SECTIONS: MenuSection[] = IS_BETA ? [
+  ...BETA_MENU_SECTIONS,
+  { titleKey: 'navGroupActivity', paths: ['/garden', '/bluemarble'] },
+] : [
   { titleKey: 'navTopChurch', paths: ['/about', '/greeting', '/vision', '/visit', '/floors', '/people', '/yegrina', '/organization', '/history'] },
   { titleKey: 'navTopWord', paths: ['/worship', '/bible', '/sermon', '/ministry', '/education'] },
   { titleKey: 'navTopTogether', paths: ['/news', '/events', '/seats', '/culture', '/serve', '/mission', '/survey'] },
@@ -89,5 +120,7 @@ export const DESKTOP_MENU_SECTIONS: { titleKey: keyof Translation; paths: string
 // 현재 위치가 이 항목과 일치하는지 — 쿼리 딥링크는 pathname+search 로, 일반 경로는 하위 경로까지
 export const navEntryMatches = (entry: Pick<NavEntry, 'path'>, pathname: string, search: string): boolean => {
   if (entry.path.includes('?')) return `${pathname}${search}`.startsWith(entry.path)
+  // 베타 메뉴엔 /bible 아래 화면이 따로 있다 — '/bible' 은 읽기 화면(/bible, /bible/43/3)일 때만 켠다
+  if (IS_BETA && entry.path === '/bible') return /^\/bible(\/\d+(\/|$)|$)/.test(pathname)
   return pathname === entry.path || pathname.startsWith(`${entry.path}/`)
 }

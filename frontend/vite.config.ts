@@ -1,10 +1,78 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { readFileSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { BETA, IS_BETA, SITE_MODE } from './src/config/site.mjs'
+import { betaSource } from './src/config/betaWording.mjs'
 
 // SEO 단일 출처(src/seo/publicPages.json)의 JSON-LD 를 index.html 의 자리표시자에 심는다.
 // 프리렌더 정적 페이지(scripts/prerender-seo.mjs)와 같은 객체를 써서 두 곳이 어긋나지 않는다.
-const seo = JSON.parse(readFileSync(new URL('./src/seo/publicPages.json', import.meta.url), 'utf8'))
+const seoFile = IS_BETA ? './src/seo/publicPages.beta.json' : './src/seo/publicPages.json'
+const seo = JSON.parse(readFileSync(new URL(seoFile, import.meta.url), 'utf8'))
+
+// ── 베타 모드(src/config/site.mjs) ──────────────────────────────────────
+// 소스·index.html·public/ 원본은 교회 홈페이지 그대로 두고, 베타일 때만 빌드가 겉을 갈아입힌다.
+const BETA_PUBLIC = fileURLToPath(new URL('./public-beta', import.meta.url))
+
+/** index.html 의 교회 메타를 베타 것으로 — 자리를 못 찾으면 조용히 넘어가지 않고 빌드를 멈춘다 */
+const betaIndexHtml = (html: string): string => {
+  const swap = (out: string, from: RegExp, to: string) => {
+    if (!from.test(out)) throw new Error(`[beta] index.html 에서 찾지 못했어요: ${from}`)
+    return out.replace(from, () => to)
+  }
+  const meta = (out: string, attr: 'name' | 'property', key: string, value: string) =>
+    swap(out, new RegExp(`<meta ${attr}="${key}" content="[^"]*" />`), `<meta ${attr}="${key}" content="${value}" />`)
+  const image = seo.site.origin + seo.site.ogImage
+
+  let out = swap(html, /<title>[^<]*<\/title>/, `<title>${BETA.title}</title>`)
+  out = meta(out, 'name', 'description', BETA.description)
+  out = meta(out, 'name', 'keywords', seo.site.keywords)
+  out = meta(out, 'name', 'author', BETA.name)
+  out = meta(out, 'name', 'apple-mobile-web-app-title', BETA.name)
+  out = meta(out, 'property', 'og:site_name', BETA.name)
+  out = meta(out, 'property', 'og:title', BETA.title)
+  out = meta(out, 'property', 'og:description', BETA.description)
+  out = meta(out, 'property', 'og:image', image)
+  out = meta(out, 'property', 'og:image:alt', `${BETA.name} — ${BETA.tagline}`)
+  out = meta(out, 'name', 'twitter:title', BETA.title)
+  out = meta(out, 'name', 'twitter:description', BETA.description)
+  out = meta(out, 'name', 'twitter:image', image)
+  const links = seo.pages.map((p: { path: string; title: string }) => `<li><a href="${p.path}">${p.title}</a></li>`).join('')
+  out = swap(
+    out,
+    /<main style="([^"]*)">[\s\S]*?<\/main>/,
+    `<main style="max-width:720px;margin:0 auto;padding:24px 16px;font-family:sans-serif;line-height:1.7"><h1>${BETA.name}</h1><p>${BETA.description}</p><ul>${links}</ul><p>자바스크립트를 켜면 모든 기능을 쓸 수 있어요.</p></main>`,
+  )
+  // 남은 주석의 교회 이름·주소까지 내보내지 않는다
+  return out.replace(/<!--(?!SEO_JSONLD)[\s\S]*?-->/g, '')
+}
+
+const betaPlugin = (): Plugin => ({
+  name: 'beta-wording',
+  enforce: 'pre',
+  transform(code, id) {
+    const next = betaSource(id, code)
+    return next === null ? null : { code: next, map: null }
+  },
+  transformIndexHtml: { order: 'pre', handler: betaIndexHtml },
+  // dev 서버 — public/ 보다 public-beta/ 를 먼저 본다
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      const path = decodeURIComponent((req.url ?? '').split('?')[0])
+      const target = join(BETA_PUBLIC, path)
+      if (path !== '/' && !path.includes('..') && existsSync(target) && statSync(target).isFile()) {
+        req.url = `/@fs${target}`
+      }
+      next()
+    })
+  },
+  // 빌드 — 같은 이름으로 덮는다(아이콘·공유 그림·매니페스트). 이름이 같아 sw.js·알림 아이콘도 따라온다
+  closeBundle() {
+    const dist = fileURLToPath(new URL('./dist', import.meta.url))
+    if (existsSync(dist)) cpSync(BETA_PUBLIC, dist, { recursive: true })
+  },
+})
 
 // 빌드마다 고유한 버전 문자열.
 // 설치형 PWA는 강력 새로고침이 없어 옛 번들이 며칠씩 살아남을 수 있다.
@@ -16,6 +84,7 @@ const appVersion = Date.now().toString()
 // Cloudflare Pages 배포: 루트 도메인에서 서빙하므로 base는 기본값 '/'.
 export default defineConfig(({ command }) => ({
   plugins: [
+    ...(IS_BETA ? [betaPlugin()] : []),
     react(),
     {
       name: 'inject-seo-jsonld',
@@ -39,6 +108,7 @@ export default defineConfig(({ command }) => ({
   ],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
+    __SITE_MODE__: JSON.stringify(SITE_MODE),
   },
   // 프로덕션 빌드에서만 console.log/debug 제거 (warn/error 는 유지).
   // 핫패스(기도 작성 키 입력, 성경 장 로드 등)의 로그가 사용자 콘솔에

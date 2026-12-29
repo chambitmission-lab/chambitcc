@@ -1,5 +1,6 @@
 import type { Translation } from '../../../../locales'
-import { navEntries, navEntry, navEntryMatches, type NavEntry } from '../../navCatalog'
+import { BETA_MENU_SECTIONS, navEntries, navEntry, navEntryMatches, type NavEntry } from '../../navCatalog'
+import { IS_BETA } from '../../../../config/site.mjs'
 
 // PC 헤더 메뉴의 "축·순서·윗줄 버튼 모양" — DesktopNav(lazy 청크)와 그 자리 잡이
 // DesktopNavFallback(엔트리 청크)이 함께 읽는다. 둘이 같은 클래스로 그려야 청크가 도착해
@@ -13,7 +14,11 @@ export type NavTopGroup = {
 }
 
 // 항목의 이름·설명·아이콘은 layout/navCatalog.ts 한 곳 — 여기선 축과 순서만 고른다
-export const NAV_TOP_GROUPS: NavTopGroup[] = [
+export const NAV_TOP_GROUPS: NavTopGroup[] = IS_BETA ? BETA_MENU_SECTIONS.map((s) => ({
+  id: s.titleKey,
+  labelKey: s.titleKey,
+  items: navEntries(s.paths),
+})) : [
   {
     id: 'church',
     labelKey: 'navTopChurch',
@@ -33,6 +38,8 @@ export const NAV_TOP_GROUPS: NavTopGroup[] = [
 
 // 소식 — 클릭은 /news 로 바로 이동, 호버는 미리보기 메가 패널(NewsMegaPanel)
 export const NAV_TOP_NEWS = navEntry('/news')
+/** 소식 칸을 그릴지 — 베타에선 교회 소식이 없다. DesktopNav·DesktopNavFallback 이 함께 본다 */
+export const SHOW_NAV_NEWS = !IS_BETA
 
 /** 현재 페이지가 속한 축 (뉴스 탭 딥링크는 해당 축으로 귀속, 단순 /news 는 소식) */
 export const activeNavTopGroupId = (pathname: string, search: string): string | null =>

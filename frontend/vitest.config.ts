@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    env: { TZ: 'America/Los_Angeles' },
+    // 기존 테스트는 원래(교회) 모드를 검증한다 — 베타 규칙은 config/site.test.ts 가 따로 본다
+    env: { TZ: 'America/Los_Angeles', SITE_MODE: 'church' },
   },
 })

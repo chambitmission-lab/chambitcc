@@ -1,5 +1,6 @@
 import { KOREA_MINI, EAST_ASIA_MINI } from './data/basemap'
 import { distanceKm } from './projection'
+import { IS_BETA } from '../../../config/site.mjs'
 
 // "이 거리가 얼마나 먼가"를 몸으로 느끼게 하는 계산.
 //
@@ -8,7 +9,9 @@ import { distanceKm } from './projection'
 // 통하는 지점이 정확히 여기라서, 비교 기준을 우리 교회로 잡았다.
 
 /** 참빛교회 (경기도 부천시 상동) — 비교의 기준점 */
-export const CHURCH = { lat: 37.4855, lng: 126.753, name: '참빛교회' } as const
+export const CHURCH = IS_BETA
+  ? { lat: 37.5665, lng: 126.978, name: '서울' } // 베타 — 교회 대신 서울시청
+  : { lat: 37.4855, lng: 126.753, name: '참빛교회' }
 
 /** 고대 육로 대상(隊商)의 하루 행군 거리 */
 const WALK_KM_PER_DAY = 30

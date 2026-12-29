@@ -9,6 +9,9 @@
 //   - 그 외: 앱 셸(index.html)을 바로 내려준다 — src/utils/shareEntry.ts 가 /b/·/w/ 주소를 해시 주소로 바꿔 읽는다
 // 판별이 애매하면 예전처럼 백엔드로 보낸다 — 그 페이지도 사람을 앱으로 보내므로 틀려도 느려질 뿐 막히지 않는다.
 // (백엔드는 UA 로 봇을 가려내지 않는다는 원칙을 유지한다 — 분기는 여기 한 곳에만 둔다)
+import { betaBrandText } from '../../src/config/betaWording.mjs'
+import { isHiddenPath } from '../../src/config/site.mjs'
+
 export const BACKEND_ORIGIN = 'https://port-0-chambit-ml1vrmry20fb0cc0.sel3.cloudtype.app'
 
 /** 백엔드 응답을 기다리는 상한 — 카톡 스크래퍼는 몇 초 안에 포기하므로 그 전에 엣지 폴백 카드라도 준다 */
@@ -40,8 +43,9 @@ const PAGE_STYLE = `
   p { margin:0 0 1.25rem; font-size:1.0625rem; }
   a { color:#4593fc; }`
 
+// 베타 모드(src/config/site.mjs)면 교회 이름을 베타 이름으로 — 교회 모드에선 그대로 나간다
 const htmlResponse = (html, status = 200) =>
-  new Response(html, {
+  new Response(betaBrandText(html), {
     status,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   })
@@ -176,6 +180,8 @@ const proxyBackend = async (url, request, deepLink, labels) => {
 export const handleShareEntry = async ({ request, env }, deepLink, labels) => {
   const url = new URL(request.url)
   const ua = request.headers.get('user-agent') || ''
+  // 베타에서 감춘 화면(주보·칼럼)의 옛 공유 링크 — 교회 카드를 보여 주지 않고 첫 화면으로
+  if (deepLink && isHiddenPath(deepLink.split('#')[1] || '')) return Response.redirect(url.origin + '/', 302)
   if (deepLink && request.method === 'GET' && isHumanBrowser(ua)) {
     if (KAKAO_INAPP_UA.test(ua)) return kakaoEscapePage(deepLink, labels)
     return appShell(env, url, request)

@@ -23,6 +23,7 @@ import { usePrayerVisibility } from '../../../../hooks/usePrayerVisibility'
 import { PastorIcon } from '../EmotionIcons'
 import { prayerToastFeedback } from '../../../../components/prayer/prayerFeedback'
 import { can } from '../../../../utils/access'
+import { IS_BETA } from '../../../../config/site.mjs'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 
 interface PrayerDetailProps {
@@ -243,7 +244,7 @@ const PrayerDetail = ({ prayerId, initialData, onClose, onDelete, onMakePublic, 
                         {t('makePrayerPublic')}
                       </button>
                     )}
-                    {isOwner && (
+                    {!IS_BETA && isOwner && (
                       <button
                         type="button"
                         onClick={handleShareWithPastor}

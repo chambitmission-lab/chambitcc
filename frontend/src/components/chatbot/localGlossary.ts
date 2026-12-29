@@ -10,6 +10,7 @@ import {
   GLOSSARY_TYPE_LABEL,
   type GlossaryEntry,
 } from '../../pages/Bible/data/bibleGlossary'
+import { IS_BETA } from '../../config/site.mjs'
 import { parseBibleReference } from '../../pages/Sermon/utils/sermonMeta'
 
 /** 사전으로 답하지 않고 서버에 맡길 신호 — 숫자(참조·장·절), 관계어, 인물 상세 키워드 */
@@ -120,6 +121,6 @@ export const tryGlossaryReply = async (msg: string): Promise<ChatReply | null> =
   const entry = findGlossaryEntry(term) ?? findGlossaryEntry(term.replace(PARTICLE, ''))
   if (!entry) return null
   const asked = term !== stripPunct(msg)
-  if (!asked && CHURCH_CONTEXT.has(entry.name)) return null
+  if (!IS_BETA && !asked && CHURCH_CONTEXT.has(entry.name)) return null
   return glossaryReply(entry)
 }

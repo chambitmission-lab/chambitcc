@@ -3,13 +3,14 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { POPULAR_STALE_MS, fetchCmdkPopular, readSavedCmdkPopular } from '../../api/cmdk'
 import { cmdkKeys } from '../../hooks/queryKeys'
+import { IS_BETA } from '../../config/site.mjs'
 import type { PageEntry } from './commandIndex'
 import { isRankedMenu } from './menuVisitPaths'
 import { rankVisible } from './popularRank'
 
 // "많이 찾는"이 아직 덜 모였을 때(첫 주) 대신 보여줄 자주 찾는 곳 — 숫자·오르내림 없이
 const MIN_POPULAR = 3
-const FREQUENT_FALLBACK = ['/worship', '/news?tab=bulletin', '/visit', '/sermon', '/bible', '/events', '/feed']
+const FREQUENT_FALLBACK = IS_BETA ? ['/bible/story', '/bible/situation', '/bible/radio', '/bible/plans', '/bible/photo-verse', '/bible', '/feed'] : ['/worship', '/news?tab=bulletin', '/visit', '/sermon', '/bible', '/events', '/feed']
 const POPULAR_LIMIT = 10
 
 export const useCmdkPopular = (open: boolean, pageByTo: Map<string, PageEntry>, ko: boolean) => {
@@ -26,7 +27,7 @@ export const useCmdkPopular = (open: boolean, pageByTo: Map<string, PageEntry>, 
 
   // 메뉴 항목은 지금 언어의 이름으로, 볼 수 없는 메뉴(회원 전용·비로그인)와 개인 화면(내 프로필 등)은 건너뛴다
   const popular = useMemo(() => {
-    const items = (popularRaw ?? []).filter((x) => x.kind !== 'page' || (pageByTo.has(x.key) && isRankedMenu(x.key)))
+    const items = (popularRaw ?? []).filter((x) => !IS_BETA || x.kind !== 'sermon').filter((x) => x.kind !== 'page' || (pageByTo.has(x.key) && isRankedMenu(x.key)))
     if (items.length >= MIN_POPULAR) {
       // 서버는 10개보다 넉넉히 준다 — 걸러낸 뒤 보이는 것끼리 번호·오르내림을 다시 매긴다
       return rankVisible(items, POPULAR_LIMIT).map((x) => {

@@ -38,6 +38,7 @@ import MenuVisitTracker from './components/common/MenuVisitTracker'
 import { sessionStore } from './utils/tokenStore'
 
 // 라우트는 영역별 파일(routes/*)에 lazy 선언과 함께 모아 둔다 — 새 화면은 해당 영역 파일에만 추가
+import { isHiddenPath } from './config/site.mjs'
 import { homeRoutes } from './routes/homeRoutes'
 import { churchRoutes } from './routes/churchRoutes'
 import { communityRoutes } from './routes/communityRoutes'
@@ -56,6 +57,13 @@ const RouteFallback = () => (
     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
   </div>
 )
+
+// 베타(config/site.mjs)에서 감춘 교회 화면 — 주소·옛 링크·알림으로 들어와도 홈으로 돌린다.
+// 라우트 표는 그대로 두고 문 앞에서만 막아, 원복하면 전부 그대로 살아난다.
+const HiddenPathGate = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation()
+  return isHiddenPath(pathname) ? <Navigate to="/" replace /> : children
+}
 
 // PC 전역 좌측 레일이 보이는 라우트에선 본문을 레일 폭만큼 밀어낸다 (lg+)
 const MainContent = ({ children }: { children: ReactNode }) => {
@@ -186,6 +194,7 @@ function App() {
                 앱 전체가 흰 화면이 되는 대신 새로고침 안내를 보여준다 */}
             <ErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
+              <HiddenPathGate>
               <Routes>
                 {homeRoutes}
                 {churchRoutes}
@@ -197,6 +206,7 @@ function App() {
                 {/* Catch-all route - 모든 매칭되지 않는 경로를 홈으로 리다이렉트 */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </HiddenPathGate>
             </Suspense>
             </ErrorBoundary>
           </MainContent>

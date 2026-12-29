@@ -1,0 +1,130 @@
+/* 베타 첫 화면 — 그림(등불을 들고 길을 걷는 아이)이 바탕. PC 는 글이 왼쪽·아이가 오른쪽, 휴대폰은 글이 위·아이가 아래 */
+.bl-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-height: min(620px, 82vh);
+  background: #cfe2fb;
+}
+[data-theme='dark'] .bl-hero { background: #0b1a3a; }
+
+.bl-hero__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 56% 100%;
+}
+.bl-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(246, 250, 255, 0.78) 0%, rgba(246, 250, 255, 0.55) 46%, rgba(246, 250, 255, 0) 76%);
+}
+[data-theme='dark'] .bl-hero::after {
+  background: linear-gradient(180deg, rgba(6, 13, 32, 0.5) 0%, rgba(6, 13, 32, 0.3) 48%, rgba(6, 13, 32, 0) 78%);
+}
+.bl-hero__copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 20px 260px;
+}
+.bl-hero__kicker { margin: 0; font-size: 14px; font-weight: 700; color: #1b55b8; }
+[data-theme='dark'] .bl-hero__kicker { color: #ffd27a; }
+.bl-hero__title {
+  margin: 12px 0 0;
+  font-size: clamp(34px, 6.4vw, 58px);
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--text-strong, #16213a);
+  white-space: pre-line;
+  word-break: keep-all;
+}
+.bl-hero__body {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--text-body, #33415a);
+  white-space: pre-line;
+  word-break: keep-all;
+}
+/* 첫 화면에 펼쳐 둔 성경 본문 — 그림 위에서도 또렷하게 종이 한 장. 높이는 본문이 오기 전에도 자리를 지킨다 */
+.bl-passage {
+  max-width: 560px;
+  min-height: 210px;
+  margin-top: 22px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+}
+.bl-passage p.bl-passage__ref { margin: 0; font-size: 14px; font-weight: 700; color: var(--brand); }
+.bl-passage p.bl-passage__verse { margin: 10px 0 0; font-size: 17.5px; line-height: 1.75; color: var(--text-strong, #16213a); word-break: keep-all; }
+[data-theme='dark'] .bl-passage p.bl-passage__verse { color: #e4eaf1; }
+.bl-passage__verse sup { margin-right: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.bl-hero__note { margin: 14px 0 0; font-size: 13.5px; color: var(--text-body, #33415a); }
+[data-theme='dark'] .bl-hero__title { color: #eef3f8; }
+[data-theme='dark'] .bl-hero__body,
+[data-theme='dark'] .bl-hero__note { color: #cbd6e2; }
+
+.bl-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.bl-btn {
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+  color: var(--text-strong, #16213a);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+[data-theme='dark'] .bl-btn { color: #eef3f8; }
+.bl-btn:active { transform: scale(0.98); }
+.bl-btn--main,
+[data-theme='dark'] .bl-btn--main { border-color: transparent; background: var(--brand); color: var(--on-brand, #fff); }
+
+.bl-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+.bl-chip:hover { border-color: var(--brand); color: var(--brand); }
+
+.bl-door {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-container);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+}
+.bl-door__art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.bl-door__copy { display: block; padding: 16px 18px 20px; }
+.bl-door__title { display: block; font-size: 18px; font-weight: 700; }
+.bl-door__body { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+
+.bl-join { padding: 30px 24px; border-radius: 24px; background: var(--brand-soft); }
+.bl-join__title { margin: 0; font-size: 23px; line-height: 1.35; font-weight: 800; word-break: keep-all; }
+.bl-join__body { margin: 10px 0 0; max-width: 56ch; font-size: 15.5px; line-height: 1.7; word-break: keep-all; }
+
+@media (min-width: 1024px) {
+  .bl-hero__art { object-position: 84% 92%; }
+  .bl-hero::after { background: linear-gradient(90deg, rgba(246, 250, 255, 0.76) 0%, rgba(246, 250, 255, 0.52) 36%, rgba(246, 250, 255, 0) 62%); }
+  [data-theme='dark'] .bl-hero::after { background: linear-gradient(90deg, rgba(6, 13, 32, 0.55) 0%, rgba(6, 13, 32, 0.32) 38%, rgba(6, 13, 32, 0) 64%); }
+  .bl-hero__copy { padding: 96px 20px 120px; }
+  .bl-join { padding: 40px; }
+}

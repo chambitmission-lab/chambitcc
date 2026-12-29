@@ -8,6 +8,7 @@ import type { TimeOfDay } from '../../../types/meditation'
 import { getNaturalSeason, type NaturalSeason } from '../../../utils/naturalSeason'
 import { tokenStore } from '../../../utils/tokenStore'
 import { currentTheme } from '../../../utils/themeAssets'
+import { IS_BETA } from '../../../config/site.mjs'
 import heroSummerMorning from '../../../assets/hero/morning.webp'
 import heroSummerAfternoon from '../../../assets/hero/afternoon.webp'
 import heroSummerEvening from '../../../assets/hero/evening.webp'
@@ -90,7 +91,7 @@ const HERO_IMAGES: Record<HeroSet, Record<HeroSlot, string>> = {
  * 끄면(false) 위 계절×슬롯 표로 돌아간다.
  * 여덟 장 모두 같은 구도(704×900, 종탑 꼭대기 y≈65)로 잘라 둔 것이라 CSS 는 위쪽 정렬(center top)
  * 하나로 맞는다 — 새 사진을 넣을 때도 세로 원본(704×1524)에서 y 430~1330 을 자를 것. */
-const USE_CHURCH_HERO = true
+const USE_CHURCH_HERO = !IS_BETA
 const CHURCH_HERO: Record<NaturalSeason, { light: string; dark: string }> = {
   spring: { light: heroChurchSpringDay, dark: heroChurchSpringNight },
   summer: { light: heroChurchSummerDay, dark: heroChurchSummerNight },

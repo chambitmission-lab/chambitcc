@@ -23,6 +23,8 @@ const JoinGroupModal = lazyModal<ComponentProps<typeof GroupModals.JoinGroupModa
   import('../../components/prayer/GroupModals').then((m) => ({ default: m.JoinGroupModal })),
 )
 const AnswerModal = lazyModal(() => import('../../components/prayer/AnswerModal'))
+// 베타에선 교회 카드(공지·설교 메아리·공동기도·중보 짝·설문·선거·올해의 말씀)를 그리지 않는다
+import { IS_BETA } from '../../config/site.mjs'
 import AnnualThemeVerse from './components/AnnualThemeVerse'
 // 감사 작성 — 래퍼는 가볍고(useThanks 는 티커가 이미 씀) 시트 본체만 ThanksComposerLazy 청크
 import GlobalThanksComposer from './components/GlobalThanksComposer'
@@ -177,7 +179,7 @@ const NewHome = () => {
   // 레일 맨 위 '이번주 기도' 카드의 창가 삽화 — 레일 청크와 나란히 받는다. 위젯이 마운트돼서야
   // 요청하면 청크 왕복만큼 늦게 떠서 하늘색 빈 칸이 먼저 보인다. 반대 테마는 warmPair 가 유휴 시간에.
   useEffect(() => {
-    if (railWide) void warmPair(PRAYER_WEEK_WINDOW)
+    if (railWide && !IS_BETA) void warmPair(PRAYER_WEEK_WINDOW)
   }, [railWide])
   // 레일 위젯 데이터 묶음(/home/rail) — 레일 청크를 기다리지 않고 여기서 'high' 로 먼저 보낸다.
   // 레일이 마운트되면 위젯 훅들은 심어진 캐시를 그대로 쓴다(hooks/useHomeRail).
@@ -452,7 +454,7 @@ const NewHome = () => {
             <div
               className={`lg:mx-auto lg:px-6 ${(railWide ? NOTICE_MAX_W_WIDE : NOTICE_MAX_W)[feedScale]}`}
             >
-              <HomeNotice />
+              {!IS_BETA && <HomeNotice />}
             </div>
 
             {/* lg+: 헤더 밑 안개 — 카드들이 헤더 선에서 일직선으로 잘리지 않고 캔버스색으로 스며들며 사라지게 한다.
@@ -486,7 +488,7 @@ const NewHome = () => {
             </div>
 
             {/* 주일에 붙잡은 말씀 — 지난 주일 설교에서 내가 적은 한 줄(월~토만) */}
-            <SermonTakeawayEcho />
+            {!IS_BETA && <SermonTakeawayEcho />}
 
             {/* 지금 함께 읽는 말씀 — 성도들이 지금 모여 있는 장(실시간) 또는 오늘 가장 많이
                 읽힌 장. 아무도 없으면 렌더하지 않는다 */}
@@ -509,22 +511,22 @@ const NewHome = () => {
               </p>
               <div className="feed-card rounded-2xl overflow-hidden divide-y divide-[var(--card-border)]">
                 <ThanksTicker />
-                <WeeklyPrayerBanner />
+                {!IS_BETA && <WeeklyPrayerBanner />}
                 <AnsweredPrayersBanner />
               </div>
             </section>
 
             {/* 누군가의 기도 — 교회 전체 익명 중보 짝. 운영이 열렸을 때만, 쉬는 중이면 숨긴다 */}
-            <IntercessionCard />
+            {!IS_BETA && <IntercessionCard />}
 
             {/* 한 해 기도제목 카드 — 관리자가 켠 기간(연말·연초)에 아직 안 낸 성도에게만 뜬다 */}
-            <PrayerCardBanner />
+            {!IS_BETA && <PrayerCardBanner />}
 
             {/* 진행 중인 설문 — 아직 참여하지 않은 성도에게만 뜬다 */}
-            <SurveyBanner />
+            {!IS_BETA && <SurveyBanner />}
 
             {/* 선거 — 선거인 명부에 있고 지금 투표할 수 있는 성도에게만 뜬다 */}
-            <ElectionBanner />
+            {!IS_BETA && <ElectionBanner />}
 
             {/* 만나 내리기 — 라이브 한 판(진행 중·2시간 안) 또는 월~수요일 지난주 광야 챔피언 */}
             <MannaHomeBanner />
@@ -537,7 +539,7 @@ const NewHome = () => {
             {/* 올해의 말씀 — 교회 연간 비전. 카드 묶음의 맨 끝에 둔다: 접고 펼 때 높이가 크게 바뀌는
                 카드라, 중간에 있으면 아래 카드들이 전부 오르내려 어수선했다. 끝자리면 밀리는 카드가 없다 */}
             <div id={HOME_CARD_IDS.verse}>
-              <AnnualThemeVerse />
+              {!IS_BETA && <AnnualThemeVerse />}
             </div>
 
             {/* 오늘의 감사 (Small Thanks Thread) — 임시 비활성화 */}

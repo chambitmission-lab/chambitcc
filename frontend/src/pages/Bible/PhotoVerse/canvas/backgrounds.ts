@@ -2,6 +2,7 @@
 
 import { CHURCH_PHOTO_BG_ID, churchSceneKey, churchSceneSrc, todayChurchScene } from './churchScene'
 import type { ChurchScene } from './churchScene'
+import { IS_BETA } from '../../../../config/site.mjs'
 
 // ── 감성 배경 — 사진이 없어도 '장면'으로 카드를 만들 수 있다 ──────────
 // 그라데이션 한 장이 아니라 하늘·별·안개·보케·종이 결을 직접 그린다.
@@ -17,7 +18,7 @@ export interface VerseBackground {
 
 export const BACKGROUNDS: VerseBackground[] = [
   // 오늘의 참빛교회 — 그린 장면이 아니라 계절 예배당 사진(churchScene.ts). 스와치도 그 사진으로 보인다
-  { id: CHURCH_PHOTO_BG_ID, nameKo: '참빛교회', nameEn: 'Our Church', stops: ['#1a2440', '#8a6a3c', '#e8c27a'], textColor: '#ffffff' },
+  ...(IS_BETA ? [] : [{ id: CHURCH_PHOTO_BG_ID, nameKo: '참빛교회', nameEn: 'Our Church', stops: ['#1a2440', '#8a6a3c', '#e8c27a'], textColor: '#ffffff' }]),
   { id: 'dawn', nameKo: '새벽', nameEn: 'Dawn', stops: ['#1b2447', '#5a6fa8', '#f2c9b0'], textColor: '#ffffff' },
   { id: 'midnight', nameKo: '별밤', nameEn: 'Starry Night', stops: ['#0a1024', '#1c2a52'], textColor: '#ffffff' },
   { id: 'sunset', nameKo: '노을', nameEn: 'Sunset', stops: ['#3b2a4f', '#c75f5f', '#fbd07a'], textColor: '#ffffff' },

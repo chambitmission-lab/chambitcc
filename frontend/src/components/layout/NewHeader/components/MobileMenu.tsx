@@ -4,6 +4,7 @@ import NavigationMenu from './NavigationMenu'
 import SettingsMenu from './SettingsMenu'
 import { Link } from 'react-router-dom'
 import { isPastor } from '../../../../utils/access'
+import { IS_BETA } from '../../../../config/site.mjs'
 import { useLanguage } from '../../../../contexts/LanguageContext'
 import { Svg } from './NavIcons'
 import { safeStorage } from '../../../../utils/safeStorage'
@@ -103,7 +104,7 @@ const footerLinkClass = `
 
 const MobileMenu = ({ isAdminUser, isLoggedIn, isDesktop, onLogout }: MobileMenuProps) => {
   const { t } = useLanguage()
-  const showPastor = isLoggedIn && isPastor()
+  const showPastor = !IS_BETA && isLoggedIn && isPastor()
   // 목회자 홈 청크(35KB)는 메뉴 카탈로그 밖이라 메뉴 스윕이 안 받는다 — 링크가 보이는 순간 데운다
   useEffect(() => {
     if (showPastor) void preloadRoute('/pastor', { idle: true })

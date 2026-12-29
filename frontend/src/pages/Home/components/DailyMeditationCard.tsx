@@ -31,6 +31,7 @@ import TodayChurchEnvelope from './TodayChurchEnvelope'
 import CompanionHeroButton from './CompanionHeroButton'
 import { formatMonthDay } from '../../../utils/date'
 import './DailyMeditationCard.css'
+import { IS_BETA } from '../../../config/site.mjs'
 import HeroLights from './HeroLights'
 import { resolveHero } from './homeHero'
 
@@ -163,7 +164,10 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   /* 실황 날씨(아이콘+기온) — 못 불러오면 null: 칩을 숨기고 인사말 아이콘으로 폴백.
    * 로딩 중(isWeatherLoading)에는 폴백을 띄우지 않는다 — 띄우면 응답이 도착하는
    * 순간 사라져 새로고침마다 아이콘이 깜빡인다. 대신 칩 자리에 '어디 날씨인지'(교회 지명)를 둔다. */
-  const { weather, isLoading: isWeatherLoading } = useCurrentWeather()
+  const liveWeather = useCurrentWeather()
+  // 날씨는 교회 좌표 기준이라 베타에선 쓰지 않는다 — 값이 없는 날과 같은 모습(시간대 아이콘)이 된다
+  const weather = IS_BETA ? null : liveWeather.weather
+  const isWeatherLoading = !IS_BETA && liveWeather.isLoading
   /* 지명 칩을 거쳐 기온이 도착한 경우에만 칩을 살짝 올려 바꾼다 — 캐시로 바로 그려지면 그대로 */
   const [weatherEnteredFromPlace] = useState(() => isWeatherLoading)
   /* 다가오는 주일의 강수확률과 비·눈 구분 — 주일이 3일 안으로 들어왔을 때만 조회된다 */
@@ -262,7 +266,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
   const pop = weather?.precipitationProbability ?? null
   const showPop = pop !== null && pop >= POP_VISIBLE_THRESHOLD
   /* 우산 안내도 칩과 같은 판단선을 쓴다 — 낮은 확률까지 알리면 양치기 소년이 된다 */
-  const showSundayWhisper = sundayForecast !== null && sundayForecast.pop >= POP_VISIBLE_THRESHOLD
+  const showSundayWhisper = !IS_BETA && sundayForecast !== null && sundayForecast.pop >= POP_VISIBLE_THRESHOLD
   /* 강수확률은 비·눈을 가리지 않는다 — 예보가 눈이거나, 주일 당일 지금 눈이 오면 눈 문구로 */
   const isSundaySnow = sundayForecast?.kind === 'snow' || (isSnowing && today.getDay() === 0)
   const sundayWhisperKeys = isSundaySnow ? SUNDAY_SNOW_WHISPER_KEYS : SUNDAY_RAIN_WHISPER_KEYS
@@ -369,7 +373,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
             * 모아 한 쌍으로 읽히게 했다. */}
           <div className="meditation-hero-top">
           {/* 오늘의 교회 봉투 — 기념일에만 맨 앞 칸에. 오른쪽 정렬 클러스터라 생겨도 사라져도 아무것도 밀지 않는다 */}
-          <TodayChurchEnvelope />
+          {!IS_BETA && <TodayChurchEnvelope />}
           {/* 동행 — 받은 초대·오늘 짝의 기도가 있을 때만. 봉투와 같은 이유로 아무것도 밀지 않는다 */}
           <CompanionHeroButton />
           {/* 실황 날씨 칩 — 유리 칩(라인 아이콘+기온). 맑으면 해/달,

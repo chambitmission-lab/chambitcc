@@ -45,6 +45,7 @@ import { findOccasion } from './occasions'
 import { pickMoment } from './momentVerses'
 import type { Moment } from './momentVerses'
 import type { CardOccasion } from './occasions'
+import { IS_BETA } from '../../../config/site.mjs'
 import { useRecentSermonPassage } from './churchVerses'
 import type { SermonPassage } from './churchVerses'
 import { PHOTO_VERSE_TEXTS } from './texts'
@@ -59,7 +60,7 @@ import WallSection from './components/WallSection'
 import { READY_PRESET, READY_RATIO } from './sermonReady'
 import type { ReadyAction } from './sermonReady'
 import { useWallMutations } from './useWall'
-import { drawPeriod, loadDrawn } from './verseDraw'
+import { drawPeriod, loadDrawn, seasonBgIds } from './verseDraw'
 import type { DrawnVerse } from './verseDraw'
 import KakaoIcon from '../../../components/icons/KakaoIcon'
 import './PhotoVerse.css'
@@ -127,7 +128,7 @@ const PhotoVerse = () => {
   const [momentUsed, setMomentUsed] = useState<{ moment: Moment; idx: number } | null>(null)
   // 우리 교회 말씀 — 최근 주일 설교 본문(설교 화면에서 실어 보냈으면 그 본문)과 올해의 말씀
   const recentSermon = useRecentSermonPassage(lang)
-  const sermon = routeSermon ?? recentSermon
+  const sermon = IS_BETA ? null : (routeSermon ?? recentSermon)
   const { data: themeVerseData } = useDailyVerse()
   const themeText = themeVerseData?.verse_text?.trim() ?? ''
   const themeRef = themeVerseData?.verse_reference ? compactReference(themeVerseData.verse_reference) : ''
@@ -472,7 +473,8 @@ const PhotoVerse = () => {
 
   // 지금 어울리는 말씀으로 시작 — 오늘의 예배당 사진(계절·낮밤) 위에 그 말씀을 올린다
   const startMoment = () => {
-    const bg = BACKGROUNDS.find((b) => b.id === CHURCH_PHOTO_BG_ID)
+    // 베타엔 예배당 사진이 없다 — 지금 계절의 배경에서 시작한다
+    const bg = BACKGROUNDS.find((b) => b.id === (IS_BETA ? seasonBgIds()[0] : CHURCH_PHOTO_BG_ID))
     if (!bg) return
     markStart('start:moment')
     setOccasionId(null)

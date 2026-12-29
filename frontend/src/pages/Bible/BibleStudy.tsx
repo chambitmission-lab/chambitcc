@@ -57,6 +57,8 @@ import { requestPageZoom } from '../../utils/textScaleRoutes'
 // 스토리 모드 진행 상태만 가볍게 읽는다 — 42화 콘텐츠 데이터는 스토리 라우트 청크에만 실린다
 import { countMainRead, useStoryProgress } from './Story/storyProgress'
 import { isAuthenticated } from '../../utils/auth'
+import { IS_BETA } from '../../config/site.mjs'
+import { saveGuestLastRead } from '../../utils/guestLastRead'
 import './BibleStudy.css'
 
 const BibleStudy = () => {
@@ -258,6 +260,13 @@ const BibleStudy = () => {
     activeTab === 'read' && selectedBookId > 0
   )
   
+  // 베타 첫 화면(BetaLanding)의 '이어 읽기' — 비로그인일 때만, 본문이 실제로 열린 장을 이 기기에 남긴다
+  const openedBookNumber = selectedBookData?.book_number ?? 0
+  useEffect(() => {
+    if (!IS_BETA || showBookList || activeTab !== 'read' || !chapterData || !openedBookNumber || isAuthenticated()) return
+    saveGuestLastRead(openedBookNumber, selectedChapter)
+  }, [showBookList, activeTab, chapterData, openedBookNumber, selectedChapter])
+
   // ── 읽기 플랜 연동 ──
   // PlanDetail에서 "오늘 분량 읽기"로 진입하면 ?plan=&day= 가 붙는다.
   // 그 본문(장)을 끝까지 읽으면 해당 일차를 자동 완료 처리한다.

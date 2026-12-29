@@ -18,6 +18,7 @@ import {
 } from './prayerAudience'
 import '../ThanksThread/thanks.css'
 import './composer.css'
+import { IS_BETA } from '../../../../config/site.mjs'
 import { SheetGrabber } from '../../../../components/common/SheetGrabber'
 import { pickRandom } from '../../../../utils/random'
 import { ensureFontFamily } from '../../../../utils/deferredFonts'
@@ -147,13 +148,14 @@ const PrayerComposer = ({ onClose, onSuccess, sort = 'popular', groupId, filter,
       active: selectedGroupId === group.id,
       pick: () => setAudience(groupAudience(group.id)),
     })),
-    {
+    // 베타엔 맡아 읽는 목사님이 없다 — 아무도 못 보는 기도가 되지 않게 고를 수 없게 한다
+    ...(IS_BETA ? [] : [{
       key: 'pastor',
       label: t('prayerVisibilityPastor'),
       sub: ko ? '목사님만 읽고 기도해 주세요' : 'Only the pastor reads and prays',
       active: sharedWithPastor,
       pick: () => setAudience(PASTOR_AUDIENCE),
-    },
+    }]),
     {
       key: 'private',
       label: t('prayerVisibilityPrivate'),

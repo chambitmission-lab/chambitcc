@@ -1,0 +1,88 @@
+{
+  "name": "말씀길 — 처음이어도 괜찮은 성경",
+  "short_name": "말씀길",
+  "description": "성경이 처음이어도 괜찮아요. 이야기로 만나는 성경, 상황별 말씀, 성경 라디오, 지도여행까지 — 가볍게 시작하는 성경 플랫폼 말씀길입니다.",
+  "theme_color": "#131313",
+  "background_color": "#131313",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "ko",
+  "categories": [
+    "lifestyle",
+    "books",
+    "social"
+  ],
+  "shortcuts": [
+    {
+      "name": "성경 읽기",
+      "short_name": "성경 읽기",
+      "description": "읽던 자리에서 이어 읽기",
+      "url": "./#/bible",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "성경 이야기",
+      "short_name": "성경 이야기",
+      "description": "3분씩 이야기로 읽는 성경",
+      "url": "./#/bible/story",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "성경 라디오",
+      "short_name": "성경 라디오",
+      "description": "켜 두면 들려오는 성경",
+      "url": "./#/bible/radio",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "상황별 말씀",
+      "short_name": "상황별 말씀",
+      "description": "지금 마음에 맞는 구절",
+      "url": "./#/bible/situation",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { useDailyVerse } from '../../hooks/useDailyVerse'
 import './chatbot.css'
 import { stripEmoji } from './stripEmoji'
 import { useCurrentWeeklyPrayer } from '../../hooks/useWeeklyPrayer'
+import { IS_BETA } from '../../config/site.mjs'
 import ChatBriefList from './ChatBriefList'
 import LetterSeasonFx from '../../pages/Ministry/LetterSeasonFx'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -195,9 +196,16 @@ const PRESETS: Preset[] = [
     bgDark: 'rgba(240, 130, 180, 0.12)', fgDark: '#f0a2c4',
   },
   {
+    match: /라디오/,
+    icon: IconChat,
+    desc: '켜 두면 들려오는 성경',
+    bg: '#eef4ff', bd: '#d5e2fb', fg: '#3b6fd0',
+    bgDark: 'rgba(120, 165, 240, 0.12)', fgDark: '#a3c2f5',
+  },
+  {
     match: /새가족|처음|환영/,
     icon: IconSprout,
-    desc: '처음 오신 분 환영·안내',
+    desc: IS_BETA ? '어디부터 읽을지 알려드려요' : '처음 오신 분 환영·안내',
     bg: '#f1fbf1', bd: '#d5edd5', fg: '#419a4a',
     bgDark: 'rgba(110, 200, 120, 0.11)', fgDark: '#94dc9e',
   },
@@ -365,7 +373,7 @@ export const WelcomeSheet = ({ reply, onAction, onAsk }: Props) => {
         </div>
 
         {/* 함께하는 우리 — 이번 주 함께 기도한 인원 (0명이면 숨긴다) */}
-        {prayedCount > 0 && (
+        {!IS_BETA && prayedCount > 0 && (
           <button type="button" className="cb-together" onClick={() => onAsk('이번 주 기도제목')}>
             <span className="cb-together-icon">{IconPeople}</span>
             <span className="cb-together-copy">

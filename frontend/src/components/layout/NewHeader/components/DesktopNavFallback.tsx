@@ -5,6 +5,7 @@ import {
   NAV_TOP_NEWS,
   NAV_TOP_PILL_CLASS,
   NAV_TOP_ROOT_CLASS,
+  SHOW_NAV_NEWS,
   activeNavTopGroupId,
   navTopClass,
 } from './desktopNavGroups'
@@ -52,7 +53,7 @@ const DesktopNavFallback = () => {
           {cell(t(group.labelKey), activeGroupId === group.id)}
         </div>
       ))}
-      <div>{cell(t(NAV_TOP_NEWS.labelKey), newsActive)}</div>
+      {SHOW_NAV_NEWS && <div>{cell(t(NAV_TOP_NEWS.labelKey), newsActive)}</div>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { IS_BETA } from '../../../../config/site.mjs'
 import type { ReactNode } from 'react'
 import type { Language } from '../../../../locales'
 import { IntroSamples } from './IntroSamples'
@@ -204,7 +205,7 @@ const IntroScreen = ({
     </div>
 
     {/* 우리 교회 말씀 — 이번 주 설교 본문과 올해의 말씀. 온 교회가 같은 말씀으로 카드를 만든다 */}
-    {(sermon || themeText) && (
+    {!IS_BETA && (sermon || themeText) && (
       <div className="pv-intro__church">
         <p className="pv-intro__bg-title">{t.churchTitle}</p>
         <p className="pv-intro__bg-body">{t.churchBody}</p>

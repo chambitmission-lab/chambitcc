@@ -1,0 +1,45 @@
+/* 베타 '이번 주 기도' 카드 — 등불 곁의 양 그림 + 요일 등불 일곱 개(WeekLampsWidget.tsx). 접두사 wl- */
+.wl-art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: #cfe0df;
+}
+:root.dark .wl-art { background-color: #141c22; }
+.wl-art-img {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 92% 50%; /* 등불(그림의 80% 자리)이 제목 오른쪽 아래에 오게 */
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.wl-art-img.is-loaded { opacity: 1; }
+/* 위는 제목이 읽히게, 아래는 카드 바탕으로 녹인다 */
+.wl-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(244, 250, 250, 0.86) 0%, rgba(244, 250, 250, 0.62) 34%, rgba(244, 250, 250, 0) 56%),
+    linear-gradient(to bottom, transparent 76%, var(--surface-container) 100%);
+}
+:root.dark .wl-art::after {
+  background:
+    linear-gradient(to bottom, rgba(8, 14, 20, 0.6) 0%, rgba(8, 14, 20, 0.38) 34%, rgba(8, 14, 20, 0) 56%),
+    linear-gradient(to bottom, transparent 76%, var(--surface-container) 100%);
+}
+.wl-main { color: #a35400; }
+:root.dark .wl-main { color: #ffc766; }
+
+.wl-lamp { color: var(--text-muted); overflow: visible; }
+.wl-lamp .wl-glass { fill: transparent; }
+.wl-lamp.is-unlit { opacity: 0.6; }
+.wl-lamp.is-future { opacity: 0.28; }
+.wl-lamp.is-lit { color: #a8691f; filter: drop-shadow(0 0 6px rgba(255, 180, 70, 0.75)); }
+:root.dark .wl-lamp.is-lit { color: #d9a04a; }
+.wl-lamp.is-lit .wl-glass { fill: #ffe3a3; }
+:root.dark .wl-lamp.is-lit .wl-glass { fill: #7a4d14; }
+.wl-flame { fill: #f08a12; }
+:root.dark .wl-flame { fill: #ffd27a; }

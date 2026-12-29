@@ -1,5 +1,6 @@
 import type { NavIconKey } from '../layout/NewHeader/components/NavIcons'
 import { navEntry } from '../layout/navCatalog'
+import { isHiddenPath } from '../../config/site.mjs'
 import { translations, type Translation } from '../../locales'
 import {
   Books,
@@ -128,7 +129,10 @@ let cached: { en: Translation; index: PageEntry[] } | null = null
 /** 팔레트 페이지 색인 — 카탈로그 항목(현재 사전) + 팔레트 전용 항목 */
 export const getPageIndex = (): PageEntry[] => {
   if (cached && cached.en === translations.en) return cached.index
-  const index = [...CATALOG_PALETTE.map(([path, extras]) => catalogEntry(path, extras)), ...EXTRA_PAGES]
+  const index = [
+    ...CATALOG_PALETTE.filter(([path]) => !isHiddenPath(path)).map(([path, extras]) => catalogEntry(path, extras)),
+    ...EXTRA_PAGES.filter((e) => !isHiddenPath(e.to)),
+  ]
   cached = { en: translations.en, index }
   return index
 }

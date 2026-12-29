@@ -10,6 +10,9 @@ import gAutumnDay from '../../assets/hero/greeting-autumn-day.webp'
 import gAutumnNight from '../../assets/hero/greeting-autumn-night.webp'
 import gWinterDay from '../../assets/hero/greeting-winter-day.webp'
 import gWinterNight from '../../assets/hero/greeting-winter-night.webp'
+import betaDay from '../../assets/situation-moods/rest-light.webp'
+import betaNight from '../../assets/situation-moods/rest-dark.webp'
+import { IS_BETA } from '../../config/site.mjs'
 
 /**
  * 참비 웰컴 "창가 풍경" — 계절 교회 그림(/greeting 히어로와 같은 8장) + 계절 입자 + 바탕 톤.
@@ -27,7 +30,12 @@ export const SEASON_TONE: SceneTone = 'blur'
 /** 창 안 계절 입자 양 — LetterSeasonFx 기본(겨울 64개, 모바일은 그 절반)의 몇 배. 패널 창이 작아 0.4 */
 export const SCENE_FX_AMOUNT = 0.4
 
-export const SCENE_IMAGE: Record<NaturalSeason, { day: string; night: string }> = {
+// 계절 그림에는 교회 건물과 간판이 있다 — 베타에선 양이 쉬는 그림 한 벌로 바꾼다
+const BETA_SCENE = { day: betaDay, night: betaNight }
+
+export const SCENE_IMAGE: Record<NaturalSeason, { day: string; night: string }> = IS_BETA ? {
+  spring: BETA_SCENE, summer: BETA_SCENE, autumn: BETA_SCENE, winter: BETA_SCENE,
+} : {
   spring: { day: gSpringDay, night: gSpringNight },
   summer: { day: gSummerDay, night: gSummerNight },
   autumn: { day: gAutumnDay, night: gAutumnNight },
@@ -84,9 +92,9 @@ export const useSceneReady = (url: string, enabled: boolean): boolean => {
 
 /** 인사 아래 계절 한 줄 — 날짜에 묶이지 않는 말만 */
 export const SEASON_LINE: Record<NaturalSeason, { day: string; night: string }> = {
-  spring: { day: '교회 앞 벚꽃 길이 활짝 열렸어요.', night: '꽃내음이 남아 있는 봄밤이에요.' },
+  spring: { day: IS_BETA ? '벚꽃이 활짝 피는 봄이에요.' : '교회 앞 벚꽃 길이 활짝 열렸어요.', night: '꽃내음이 남아 있는 봄밤이에요.' },
   summer: { day: '초록이 짙은 여름, 시원한 물 한 잔 챙기세요.', night: '반딧불이 날아다니는 여름밤이에요.' },
-  autumn: { day: '교회 마당에 단풍이 곱게 들었어요.', night: '선선한 가을밤, 감사가 깊어지는 계절이에요.' },
+  autumn: { day: IS_BETA ? '단풍이 곱게 물드는 가을이에요.' : '교회 마당에 단풍이 곱게 들었어요.', night: '선선한 가을밤, 감사가 깊어지는 계절이에요.' },
   winter: { day: '눈 소식이 기다려지는 겨울이에요.', night: '고요하고 포근한 겨울밤이에요.' },
 }
 

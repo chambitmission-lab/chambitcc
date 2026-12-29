@@ -6,6 +6,8 @@ import moodLightUrl from '../../../assets/situation-moods/rest-light-sm.webp'
 import moodDarkUrl from '../../../assets/situation-moods/rest-dark-sm.webp'
 import { HUB_PARABLE_PICKS } from '../data/parables/hubPicks'
 import { useParableRead } from '../Parables/parableProgress'
+import betaRadioUrl from '../Story/img/thumb/lost.webp'
+import { IS_BETA } from '../../../config/site.mjs'
 import { getNaturalSeason } from '../../../utils/naturalSeason'
 import { dashTexts } from '../bibleStudyTexts'
 
@@ -44,6 +46,7 @@ const photoArtFor = (stageId: string) => parableArt(stageId === 'sower' ? 'musta
 
 /** 성경 라디오 미리보기 — 라디오 화면과 같은 참빛교회 계절·낮밤 사진의 작은 판(480×180, 10KB 안팎) */
 const radioArt = (): CSSProperties => {
+  if (IS_BETA) return { backgroundImage: `url(${betaRadioUrl})` }
   const now = new Date()
   const hour = now.getHours()
   return { backgroundImage: `url(/images/visit/scene-${getNaturalSeason(now)}-${hour >= 7 && hour < 17 ? 'day' : 'night'}-stamp.webp)` }
