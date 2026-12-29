@@ -46,7 +46,8 @@ const SOFT_RULES = [
   // 한 자리에만 나오는 문장
   [/This week our church/g, 'This week we'],
   [/So far our church/g, 'So far we'],
-  [/교회 사무실이나 관리자에게 말씀해 주시면/g, '관리자에게 알려 주시면'],
+  [/교회 사무실이나 관리자에게 말씀해 주시면/g, `${BETA.contact}으로 메일 주시면`],
+  [/Let the church office or an administrator know and/g, `Email ${BETA.contact} and`],
   [/교회 안에서 이렇게 불러드릴게요/g, '이곳에서 이렇게 불러드릴게요'],
   [/지금까지 우리 교회는/g, '지금까지 우리는'],
   [/homeRailPlaceholderNews: '교회 소식'/g, "homeRailPlaceholderNews: '새 소식'"],

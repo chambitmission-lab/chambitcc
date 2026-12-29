@@ -1,6 +1,7 @@
 // 설치 안내 시트 — "홈 화면에 이렇게 놓여요"를 먼저 보여 주고 설치를 권한다.
 // 안드로이드·PC 크롬은 버튼 한 번으로 브라우저 설치 창을 띄우고,
 // iOS 는 설치 프롬프트가 없어 같은 자리에 "공유 → 홈 화면에 추가" 순서를 그려 준다.
+import { APP_ICON } from '../../../config/site.mjs'
 import { useState, type ReactNode } from 'react'
 import type { InstallReason } from '../../../utils/installNudge'
 import { isInAppBrowser } from '../../../utils/pwa'
@@ -77,7 +78,7 @@ const HomePreview = () => (
       {Array.from({ length: 8 }, (_, i) =>
         i === 5 ? (
           <div key={i} className="inz-slot">
-            <img src="/pwa-192x192.png" alt="" className="inz-app" />
+            <img src={APP_ICON} alt="" className="inz-app" />
             <span className="inz-app-name">참빛교회</span>
           </div>
         ) : (

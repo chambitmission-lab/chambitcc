@@ -88,14 +88,20 @@ def og() -> None:
     canvas.save(OUT / "og-image.jpg", "JPEG", quality=88, optimize=True, progressive=True)
 
 
+# src/config/site.mjs 의 ICON_VERSION 과 같은 값 — 옛 아이콘이 기기에 저장돼 있어도 새로 받게 한다
+ICON_VERSION = "?v=beta1"
+
+
 def manifest() -> None:
     data = json.loads((ROOT / "public/manifest.webmanifest").read_text(encoding="utf-8"))
     data.update(name=f"{NAME} — {TAGLINE}", short_name=NAME, description=DESCRIPTION)
+    for item in data["icons"]:
+        item["src"] += ICON_VERSION
     data.pop("screenshots", None)  # 교회 로고가 찍힌 화면이다
 
     def shortcut(name, description, path):
         return {"name": name, "short_name": name, "description": description, "url": f"./#{path}",
-                "icons": [{"src": "pwa-192x192.png", "sizes": "192x192", "type": "image/png"}]}
+                "icons": [{"src": f"pwa-192x192.png{ICON_VERSION}", "sizes": "192x192", "type": "image/png"}]}
 
     data["shortcuts"] = [
         shortcut("성경 읽기", "읽던 자리에서 이어 읽기", "/bible"),

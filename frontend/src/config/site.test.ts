@@ -42,6 +42,8 @@ describe('사이트 모드', () => {
     const m = await load('beta')
     const text = JSON.stringify([m.TERMS, m.PRIVACY, m.SENSITIVE])
     expect(text).not.toMatch(/참빛|교회|목양|목사|성도|032-323|송내대로/)
+    expect(text).toContain(m.BETA.contact)
+    expect(text).not.toContain('지정 예정')
     expect(m.CONSENT_VERSION).toBe('2026-12-21')
   })
 })

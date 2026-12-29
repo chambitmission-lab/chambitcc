@@ -4,6 +4,7 @@
 //  1) 화면이 "방금 이런 일이 있었다"고 알리면(requestInstallNudge) 그 맥락의 한마디로 권하고,
 //  2) 그런 계기가 없던 사람에게는 두 번째 방문 날부터 조용히 한 번 묻는다.
 // 말풍선은 한 방문에 한 번, 닫으면 7일(두 번째부터 30일) 쉰다.
+import { APP_ICON } from '../../../config/site.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   INSTALL_NUDGE_EVENT,
@@ -226,7 +227,7 @@ const InstallNudgeHost = () => {
             {!fromFab && <img src={avatarJoy} alt="참비" className="inn-avatar shrink-0" />}
             <div className={`inn-bubble flex-1 min-w-0 px-4 pt-3.5 pb-3 ${fromFab ? 'is-from-fab' : ''}`}>
               {/* 실제 설치될 앱 아이콘이 말풍선 모서리에 걸터앉는다 — 무엇이 놓이는지 그대로 보여 준다 */}
-              <img src="/pwa-192x192.png" alt="" aria-hidden className="inn-perch" />
+              <img src={APP_ICON} alt="" aria-hidden className="inn-perch" />
               <p className="pr-14 text-[14.5px] font-semibold text-ink-strong leading-snug">
                 {place(NUDGE_COPY[reason].title)}
               </p>

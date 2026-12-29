@@ -11,4 +11,6 @@ export const BETA: {
   contact: string
   description: string
 }
+export const ICON_VERSION: string
+export const APP_ICON: string
 export const isHiddenPath: (path: string) => boolean

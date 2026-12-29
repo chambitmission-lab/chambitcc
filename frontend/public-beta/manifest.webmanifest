@@ -1,7 +1,7 @@
 {
   "name": "말씀길 — 처음이어도 괜찮은 성경",
   "short_name": "말씀길",
-  "description": "성경이 처음이어도 괜찮아요. 이야기로 만나는 성경, 상황별 말씀, 성경 라디오, 지도여행까지 — 가볍게 시작하는 성경 플랫폼 말씀길입니다.",
+  "description": "말씀길은 처음 읽는 사람도 쉬운 온라인 성경입니다. 신약과 구약 66권 성경 읽기, 장마다 쉬운 길잡이, 3분 성경 이야기, 상황별 성경 구절, 성경 듣기까지 가입 없이 시작하세요.",
   "theme_color": "#131313",
   "background_color": "#131313",
   "display": "standalone",
@@ -9,17 +9,17 @@
   "scope": "./",
   "icons": [
     {
-      "src": "pwa-192x192.png",
+      "src": "pwa-192x192.png?v=beta1",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "pwa-512x512.png",
+      "src": "pwa-512x512.png?v=beta1",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "pwa-512x512.png",
+      "src": "pwa-512x512.png?v=beta1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -39,7 +39,7 @@
       "url": "./#/bible",
       "icons": [
         {
-          "src": "pwa-192x192.png",
+          "src": "pwa-192x192.png?v=beta1",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -52,7 +52,7 @@
       "url": "./#/bible/story",
       "icons": [
         {
-          "src": "pwa-192x192.png",
+          "src": "pwa-192x192.png?v=beta1",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -65,7 +65,7 @@
       "url": "./#/bible/radio",
       "icons": [
         {
-          "src": "pwa-192x192.png",
+          "src": "pwa-192x192.png?v=beta1",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -78,7 +78,7 @@
       "url": "./#/bible/situation",
       "icons": [
         {
-          "src": "pwa-192x192.png",
+          "src": "pwa-192x192.png?v=beta1",
           "sizes": "192x192",
           "type": "image/png"
         }

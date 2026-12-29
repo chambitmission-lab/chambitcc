@@ -26,11 +26,16 @@ export const BETA = {
   botEn: 'Monggle',
   title: '말씀길 | 성경 읽기, 처음이어도 쉬운 온라인 성경',
   tagline: '처음이어도 괜찮은 성경',
-  /** 약관·개인정보 처리방침의 연락처 — ★공개 전에 로그인 없이 닿는 연락처(이메일 등)로 바꿀 것 */
-  contact: "서비스 안의 '의견 보내기'",
+  /** 약관·개인정보 처리방침·비밀번호 분실 안내의 연락처 — 로그인 없이 닿는 곳 */
+  contact: 'k1988522@naver.com',
   description:
     '말씀길은 처음 읽는 사람도 쉬운 온라인 성경입니다. 신약과 구약 66권 성경 읽기, 장마다 쉬운 길잡이, 3분 성경 이야기, 상황별 성경 구절, 성경 듣기까지 가입 없이 시작하세요.',
 }
+
+/** 설치 정보·아이콘 주소에 붙이는 판 번호 — 서비스 워커가 같은 주소의 옛 파일(교회 로고)을 먼저 주므로,
+ *  아이콘이나 manifest 를 바꾸면 올린다. scripts/gen-beta-brand.py 의 ICON_VERSION 과 같은 값이어야 한다 */
+export const ICON_VERSION = IS_BETA ? '?v=beta1' : ''
+export const APP_ICON = `/pwa-192x192.png${ICON_VERSION}`
 
 /** 베타에서 감추는 교회 화면 — 메뉴·검색·미리받기에서 빠지고, 주소로 들어와도 홈으로 간다 */
 const CHURCH_PATHS = [

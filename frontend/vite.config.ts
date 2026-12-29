@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BETA, IS_BETA, SITE_MODE } from './src/config/site.mjs'
+import { BETA, IS_BETA, SITE_MODE, ICON_VERSION } from './src/config/site.mjs'
 import { betaSource } from './src/config/betaWording.mjs'
 
 // SEO 단일 출처(src/seo/publicPages.json)의 JSON-LD 를 index.html 의 자리표시자에 심는다.
@@ -38,6 +38,9 @@ const betaIndexHtml = (html: string): string => {
   out = meta(out, 'name', 'twitter:title', BETA.title)
   out = meta(out, 'name', 'twitter:description', BETA.description)
   out = meta(out, 'name', 'twitter:image', image)
+  // 예전 방문자의 서비스 워커가 옛 설치 정보(교회 이름·로고)를 주지 않게 새 주소로 부른다
+  for (const path of ['/favicon.ico', '/favicon-16.png', '/favicon-32.png', '/favicon-48.png', '/pwa-192x192.png', '/manifest.webmanifest'])
+    out = swap(out, new RegExp(`href="${path.replace(/\./g, '\\.')}"`), `href="${path}${ICON_VERSION}"`)
   const links = seo.pages.map((p: { path: string; title: string }) => `<li><a href="${p.path}">${p.title}</a></li>`).join('')
   out = swap(
     out,
