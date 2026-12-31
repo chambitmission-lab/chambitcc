@@ -165,9 +165,11 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
    * 로딩 중(isWeatherLoading)에는 폴백을 띄우지 않는다 — 띄우면 응답이 도착하는
    * 순간 사라져 새로고침마다 아이콘이 깜빡인다. 대신 칩 자리에 '어디 날씨인지'(교회 지명)를 둔다. */
   const liveWeather = useCurrentWeather()
-  // 날씨는 교회 좌표 기준이라 베타에선 쓰지 않는다 — 값이 없는 날과 같은 모습(시간대 아이콘)이 된다
-  const weather = IS_BETA ? null : liveWeather.weather
-  const isWeatherLoading = !IS_BETA && liveWeather.isLoading
+  /* 베타에서도 날씨는 켠다(2026-12-31) — 좌표는 그대로 교회(부천 상동)지만 기온 칩·눈·비가 있어야
+   * 원래 화면의 느낌이 난다. 좌측 레일 삽화도 같은 값을 쓰므로 둘이 어긋나지 않는다.
+   * 베타에서 빼는 것은 교회 이야기뿐이다: 로딩 중 지명 칩('상동')과 주일 우산 안내 */
+  const weather = liveWeather.weather
+  const isWeatherLoading = liveWeather.isLoading
   /* 지명 칩을 거쳐 기온이 도착한 경우에만 칩을 살짝 올려 바꾼다 — 캐시로 바로 그려지면 그대로 */
   const [weatherEnteredFromPlace] = useState(() => isWeatherLoading)
   /* 다가오는 주일의 강수확률과 비·눈 구분 — 주일이 3일 안으로 들어왔을 때만 조회된다 */
@@ -382,7 +384,7 @@ const DailyMeditationCard = ({ onWriteMeditation }: DailyMeditationCardProps) =>
           {/* 로딩 동안은 빈 스켈레톤 대신 '어디 날씨인지'를 먼저 밝힌다 —
             * 날씨는 사용자 위치가 아니라 교회(부천 상동) 좌표 기준이다.
             * 칩과 같은 유리 모양이라 기온이 도착해도 히어로 우측이 흔들리지 않는다 */}
-          {isWeatherLoading && !weather && (
+          {!IS_BETA && isWeatherLoading && !weather && (
             <span
               className="meditation-weather-chip is-place"
               role="img"
