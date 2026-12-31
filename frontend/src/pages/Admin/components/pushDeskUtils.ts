@@ -5,7 +5,7 @@ export const TITLE_MAX = 50
 export const BODY_MAX = 200
 // 상대 경로로 보내면 수신 측 sw.js가 자기 배포 위치(BASE_PATH) 기준으로 절대 URL을 만든다.
 // (Vercel 구독자는 루트, 구 GitHub Pages 구독자는 /chambitcc/ 기준으로 각각 올바르게 해석됨)
-export const DEFAULT_ICON = 'notification-icon-192.png?v=2'
+export const DEFAULT_ICON = 'notification-icon-192.png?v=3'
 
 // 특정 화면이 없는 인사·안내 푸시의 기본 도착지 — 앱을 열고 알림함을 펼쳐 방금 받은 내용을 다시 보게 한다.
 // (푸시는 기기에서 사라지지만 알림함에는 같은 내용이 기록돼 있다)

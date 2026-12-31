@@ -150,8 +150,8 @@ self.addEventListener('push', (event) => {
   const defaultData = {
     title: '알림',
     body: '새로운 알림이 도착했습니다.',
-    icon: getAbsoluteUrl('notification-icon-192.png?v=2'),
-    badge: getAbsoluteUrl('notification-badge-96.png?v=3'),
+    icon: getAbsoluteUrl('notification-icon-192.png?v=3'),
+    badge: getAbsoluteUrl('notification-badge-96.png?v=4'),
     url: BASE_PATH
   };
 
@@ -245,8 +245,8 @@ self.addEventListener('push', (event) => {
         console.log('🔄 기본 알림으로 재시도...');
         return await self.registration.showNotification('알림', {
           body: data.body || '새로운 알림이 도착했습니다.',
-          icon: getAbsoluteUrl('notification-icon-192.png?v=2'),
-          badge: getAbsoluteUrl('notification-badge-96.png?v=3')
+          icon: getAbsoluteUrl('notification-icon-192.png?v=3'),
+          badge: getAbsoluteUrl('notification-badge-96.png?v=4')
         });
       } catch (retryError) {
         console.error('❌ 재시도도 실패:', retryError);

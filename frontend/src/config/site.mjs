@@ -34,7 +34,7 @@ export const BETA = {
 
 /** 설치 정보·아이콘 주소에 붙이는 판 번호 — 서비스 워커가 같은 주소의 옛 파일(교회 로고)을 먼저 주므로,
  *  아이콘이나 manifest 를 바꾸면 올린다. scripts/gen-beta-brand.py 의 ICON_VERSION 과 같은 값이어야 한다 */
-export const ICON_VERSION = IS_BETA ? '?v=beta1' : ''
+export const ICON_VERSION = IS_BETA ? '?v=beta2' : ''
 export const APP_ICON = `/pwa-192x192.png${ICON_VERSION}`
 
 /** 베타에서 감추는 교회 화면 — 메뉴·검색·미리받기에서 빠지고, 주소로 들어와도 홈으로 간다 */
