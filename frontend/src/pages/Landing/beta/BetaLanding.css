@@ -1,130 +1,133 @@
-/* 베타 첫 화면 — 그림(등불을 들고 길을 걷는 아이)이 바탕. PC 는 글이 왼쪽·아이가 오른쪽, 휴대폰은 글이 위·아이가 아래 */
+/* 베타 첫 화면 — 말씀이 제목이고 메뉴는 문장 속 파란 단어. 큰 글씨만 고운바탕(BetaLanding.tsx 가 서체를 붙인다) */
+.bl {
+  --bl-serif: 'Gowun Batang', var(--font-serif-kr);
+  --bl-ink: #17202e;
+  --bl-soft: #4d5868;
+  --bl-rest: #5d687a;
+  --bl-blue: #1b64da;
+  --bl-line: #d5dbe4;
+  min-height: 100vh;
+  background: #fff;
+  color: var(--bl-ink);
+  word-break: keep-all;
+}
+[data-theme='dark'] .bl {
+  --bl-ink: #eef3f8;
+  --bl-soft: #b7c3d4;
+  --bl-rest: #9aa8bc;
+  --bl-blue: #8ab8ff;
+  --bl-line: rgba(255, 255, 255, 0.14);
+  background: #0c1422;
+}
+.bl :is(h1, h2, h3, p) { margin: 0; }
+.bl :is(a, button):focus-visible { outline: 3px solid var(--bl-blue); outline-offset: 4px; border-radius: 6px; }
+.bl-wrap { box-sizing: border-box; width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.bl-section { padding-top: 88px; }
+
+/* ── 첫 화면: 그림(등불을 들고 길을 걷는 아이)이 바탕. 휴대폰은 글이 위·아이가 아래, PC 는 글이 왼쪽·아이가 오른쪽 */
 .bl-hero {
   position: relative;
   overflow: hidden;
-  display: flex;
-  min-height: min(620px, 82vh);
-  background: #cfe2fb;
+  min-height: min(780px, 92vh);
+  background: #b9d6f8;
 }
 [data-theme='dark'] .bl-hero { background: #0b1a3a; }
-
-.bl-hero__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 56% 100%;
-}
+.bl-hero__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .bl-hero::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(246, 250, 255, 0.78) 0%, rgba(246, 250, 255, 0.55) 46%, rgba(246, 250, 255, 0) 76%);
+  background: linear-gradient(180deg, rgba(240, 247, 255, 0.66), rgba(240, 247, 255, 0.4) 50%, rgba(240, 247, 255, 0) 72%);
 }
-[data-theme='dark'] .bl-hero::after {
-  background: linear-gradient(180deg, rgba(6, 13, 32, 0.5) 0%, rgba(6, 13, 32, 0.3) 48%, rgba(6, 13, 32, 0) 78%);
-}
-.bl-hero__copy {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 48px 20px 260px;
-}
-.bl-hero__kicker { margin: 0; font-size: 14px; font-weight: 700; color: #1b55b8; }
-[data-theme='dark'] .bl-hero__kicker { color: #ffd27a; }
+[data-theme='dark'] .bl-hero::after { background: linear-gradient(180deg, rgba(6, 13, 32, 0.5), rgba(6, 13, 32, 0.28) 50%, rgba(6, 13, 32, 0) 76%); }
+.bl-hero__copy { position: relative; z-index: 1; box-sizing: border-box; max-width: 1160px; margin: 0 auto; padding: 48px 24px 320px; }
 .bl-hero__title {
-  margin: 12px 0 0;
-  font-size: clamp(34px, 6.4vw, 58px);
-  line-height: 1.2;
-  font-weight: 800;
-  color: var(--text-strong, #16213a);
-  white-space: pre-line;
-  word-break: keep-all;
-}
-.bl-hero__body {
-  margin: 16px 0 0;
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--text-body, #33415a);
-  white-space: pre-line;
-  word-break: keep-all;
-}
-/* 첫 화면에 펼쳐 둔 성경 본문 — 그림 위에서도 또렷하게 종이 한 장. 높이는 본문이 오기 전에도 자리를 지킨다 */
-.bl-passage {
-  max-width: 560px;
-  min-height: 210px;
-  margin-top: 22px;
-  padding: 20px 22px;
-  border-radius: 20px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-container);
-}
-.bl-passage p.bl-passage__ref { margin: 0; font-size: 14px; font-weight: 700; color: var(--brand); }
-.bl-passage p.bl-passage__verse { margin: 10px 0 0; font-size: 17.5px; line-height: 1.75; color: var(--text-strong, #16213a); word-break: keep-all; }
-[data-theme='dark'] .bl-passage p.bl-passage__verse { color: #e4eaf1; }
-.bl-passage__verse sup { margin-right: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
-.bl-hero__note { margin: 14px 0 0; font-size: 13.5px; color: var(--text-body, #33415a); }
-[data-theme='dark'] .bl-hero__title { color: #eef3f8; }
-[data-theme='dark'] .bl-hero__body,
-[data-theme='dark'] .bl-hero__note { color: #cbd6e2; }
-
-.bl-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-.bl-btn {
-  min-height: 50px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-container);
-  color: var(--text-strong, #16213a);
-  font-size: 15.5px;
+  max-width: 9.6em;
+  min-height: 2.6em; /* 본문이 오기 전에도 자리를 지킨다 */
+  font-family: var(--bl-serif);
+  font-size: 38px;
   font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: var(--bl-ink);
+  text-wrap: balance;
 }
-[data-theme='dark'] .bl-btn { color: #eef3f8; }
+.bl-hero__title[data-size='l'] { max-width: 14em; font-size: 32px; }
+.bl-hero__title[data-size='m'] { max-width: 18em; font-size: 26px; line-height: 1.45; }
+.bl-hero__title[data-size='s'] { max-width: 24em; font-size: 21px; line-height: 1.6; }
+.bl-hero__note { margin-top: 20px !important; font-size: 18px; line-height: 1.5; font-weight: 600; color: #1d3f75; }
+[data-theme='dark'] .bl-hero__note { color: #ffd98a; }
+.bl-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 26px; }
+.bl-btn { min-height: 54px; padding: 0 28px; border-radius: 14px; background: #1b64da; color: #fff; font-size: 17px; font-weight: 600; }
+.bl-btn:hover { background: #1553b8; }
 .bl-btn:active { transform: scale(0.98); }
-.bl-btn--main,
-[data-theme='dark'] .bl-btn--main { border-color: transparent; background: var(--brand); color: var(--on-brand, #fff); }
-
-.bl-chip {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-container);
-  font-size: 15px;
-  font-weight: 600;
-  color: inherit;
+.bl-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bl-ink);
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
 }
-.bl-chip:hover { border-color: var(--brand); color: var(--brand); }
+.bl-link:hover { color: var(--bl-blue); }
 
-.bl-door {
+/* ── 마음 고르기: 한 줄에 한 마음, 누르면 말씀이 그 자리에서 열린다 */
+.bl-label { font-size: 18px; line-height: 1.5; font-weight: 600; color: var(--bl-soft); }
+.bl-moods { margin: 18px 0 12px; border-bottom: 1px solid var(--bl-line); }
+.bl-mood { border-top: 1px solid var(--bl-line); }
+.bl-mood__name {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
   width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid var(--card-border);
-  background: var(--surface-container);
+  min-height: 76px;
   text-align: left;
-  text-decoration: none;
-  color: inherit;
+  font-family: var(--bl-serif);
+  font-size: clamp(23px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--bl-rest);
 }
-.bl-door__art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.bl-door__copy { display: block; padding: 16px 18px 20px; }
-.bl-door__title { display: block; font-size: 18px; font-weight: 700; }
-.bl-door__body { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+.bl-mood__name:hover,
+.bl-mood__name[aria-expanded='true'] { color: var(--bl-ink); }
+.bl-mood__sign { position: relative; flex: none; width: 20px; height: 20px; }
+.bl-mood__sign::before,
+.bl-mood__sign::after { content: ''; position: absolute; left: 0; top: 9px; width: 20px; height: 2px; background: currentColor; transition: transform 0.3s ease; }
+.bl-mood__sign::after { transform: rotate(90deg); }
+[aria-expanded='true'] > .bl-mood__sign::after { transform: none; }
+.bl-mood__panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease; }
+.bl-mood__panel[data-open='true'] { grid-template-rows: 1fr; }
+.bl-mood__clip { overflow: hidden; }
+.bl-mood__body { min-height: 150px; padding: 2px 0 24px; }
+.bl-mood__body .bl-link:focus-visible { outline-offset: -2px; } /* 접히는 칸이 넘치는 테두리를 자른다 */
+.bl-mood__verse { max-width: 34em; font-family: var(--bl-serif); font-size: clamp(20px, 2vw, 27px); line-height: 1.65; letter-spacing: -0.02em; color: var(--bl-ink); text-wrap: pretty; }
+.bl-mood__ref { margin: 8px 0 10px !important; font-size: 17px; color: var(--bl-soft); }
 
-.bl-join { padding: 30px 24px; border-radius: 24px; background: var(--brand-soft); }
-.bl-join__title { margin: 0; font-size: 23px; line-height: 1.35; font-weight: 800; word-break: keep-all; }
-.bl-join__body { margin: 10px 0 0; max-width: 56ch; font-size: 15.5px; line-height: 1.7; word-break: keep-all; }
+/* ── 문장으로 된 메뉴·가입: 파란 단어가 링크 */
+.bl-say { font-family: var(--bl-serif); font-size: clamp(26px, 4.7vw, 66px); font-weight: 700; line-height: 1.55; letter-spacing: -0.03em; color: var(--bl-ink); }
+.bl-say__line { display: block; }
+.bl-word { color: var(--bl-blue); text-decoration: none; }
+.bl-word:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.16em; }
+.bl-word__art { display: inline-block; width: 1.7em; height: 0.92em; margin-right: 0.14em; border-radius: 0.24em; object-fit: cover; vertical-align: -0.1em; }
+.bl-join { margin-top: 96px; padding: 84px 0 92px; background: #e9f1fc; }
+[data-theme='dark'] .bl-join { background: #13203a; }
+.bl-say--join { font-size: clamp(27px, 4.4vw, 62px); line-height: 1.5; }
+.bl-join__note { margin-top: 24px !important; font-size: 18px; line-height: 1.7; color: var(--bl-soft); text-wrap: pretty; }
 
 @media (min-width: 1024px) {
-  .bl-hero__art { object-position: 84% 92%; }
-  .bl-hero::after { background: linear-gradient(90deg, rgba(246, 250, 255, 0.76) 0%, rgba(246, 250, 255, 0.52) 36%, rgba(246, 250, 255, 0) 62%); }
-  [data-theme='dark'] .bl-hero::after { background: linear-gradient(90deg, rgba(6, 13, 32, 0.55) 0%, rgba(6, 13, 32, 0.32) 38%, rgba(6, 13, 32, 0) 64%); }
-  .bl-hero__copy { padding: 96px 20px 120px; }
-  .bl-join { padding: 40px; }
+  .bl-section { padding-top: 120px; }
+  .bl-hero__art { object-position: 84% 100%; }
+  .bl-hero__copy { padding: 72px 24px 200px; }
+  .bl-hero__title { font-size: clamp(62px, 6.1vw, 88px); line-height: 1.24; }
+  .bl-hero__title[data-size='l'] { font-size: clamp(48px, 4.6vw, 66px); }
+  .bl-hero__title[data-size='m'] { font-size: clamp(34px, 3.2vw, 46px); }
+  .bl-hero__title[data-size='s'] { font-size: 30px; }
+  .bl-join { margin-top: 136px; padding: 112px 0 116px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-mood__panel, .bl-mood__sign::before, .bl-mood__sign::after { transition: none; }
 }
